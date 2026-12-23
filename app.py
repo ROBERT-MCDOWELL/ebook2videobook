@@ -35,7 +35,7 @@ def check_virtual_env(script_mode:str)->bool:
         return check_uv()
     if search_python_env == 'python_env':
         # the launchers rebuild a python_env of any other python: one outside min/max was made by hand, with packages
-        # e2a never resolved for it (a python 3.13 one ran gradio 5.50 against the 6.32 pin and failed in build_interface)
+        # e2v never resolved for it (a python 3.13 one ran gradio 5.50 against the 6.32 pin and failed in build_interface)
         if current_version < min_python_version or current_version > max_python_version:
             error=f'''***********
 {legends['error_python_version'].format(version=f'{current_version[0]}.{current_version[1]}')}
@@ -88,7 +88,7 @@ def check_virtual_env(script_mode:str)->bool:
             return False
         return check_uv()
     if script_mode == NATIVE:
-        # app.py started directly with a python outside python_env: e2a is not installed, or not run with its own python
+        # app.py started directly with a python outside python_env: e2v is not installed, or not run with its own python
         error=f'''***********
 {legends['error_launcher_required']}
 {install_info}
@@ -122,7 +122,7 @@ def is_running_in_container()->bool:
     return os.environ.get("IN_DOCKER") == "1"
 
 def check_data_dirs(script_mode:str)->bool:
-    # the folders e2a writes into, bind mounted from the host in Docker. One it cannot write to (SELinux label,
+    # the folders e2v writes into, bind mounted from the host in Docker. One it cannot write to (SELinux label,
     # owner, read-only mount) failed later at the first import writing there with a raw PermissionError.
     # ebooks/ stays out: it is only read and may be mounted read-only on purpose
     denied = []
@@ -303,75 +303,75 @@ def main()->None:
 Example usage: 
 Windows native mode:
 Gradio/GUI:
-ebook2audiobook.cmd
+ebook2videobook.cmd
 Headless mode:
-ebook2audiobook.cmd --headless --ebook '/path/to/file' --language eng
+ebook2videobook.cmd --headless --ebook '/path/to/file' --language eng
 Linux/Mac native mode:
 Gradio/GUI:
-./ebook2audiobook.command
+./ebook2videobook.command
 Headless mode:
-./ebook2audiobook.command --headless --ebook '/path/to/file' --language eng
+./ebook2videobook.command --headless --ebook '/path/to/file' --language eng
 pip/pipx install (all OS, python 3.8+, no clone needed):
-pipx install ebook2audiobook
-(or: uv tool install ebook2audiobook, or: pip install ebook2audiobook)
+pipx install git+https://github.com/ROBERT-MCDOWELL/ebook2videobook.git
+(or: uv tool install git+https://github.com/ROBERT-MCDOWELL/ebook2videobook.git, or: pip install git+https://github.com/ROBERT-MCDOWELL/ebook2videobook.git)
 Gradio/GUI:
-ebook2audiobook
+ebook2videobook
 Headless mode:
-ebook2audiobook --headless --ebook '/path/to/file' --language eng
+ebook2videobook --headless --ebook '/path/to/file' --language eng
 Docker build image:
-ebook2audiobook --script_mode build_docker [--docker_mode compose|podman]
-The first start installs e2a in ~/ebook2audiobook, or in the folder set in E2A_HOME,
-where ./ebook2audiobook.command (e2a.sh) or ebook2audiobook.cmd (e2a.cmd) also work.
+ebook2videobook --script_mode build_docker [--docker_mode compose|podman]
+The first start installs e2v in ~/ebook2videobook, or in the folder set in E2V_HOME,
+where ./ebook2videobook.command (e2v.sh) or ebook2videobook.cmd (e2v.cmd) also work.
 Run the docker commands printed after a build from that folder.
-Uninstall: ebook2audiobook --uninstall (it deletes the audiobooks folder too), then the command it prints.
+Uninstall: ebook2videobook --uninstall (it deletes the audiobooks folder too), then the command it prints.
 Docker build image:
 Windows:
 Docker:
-ebook2audiobook.cmd --script_mode build_docker
+ebook2videobook.cmd --script_mode build_docker
 Docker Compose:
-ebook2audiobook.cmd --script_mode build_docker --docker_mode compose
+ebook2videobook.cmd --script_mode build_docker --docker_mode compose
 Podman Compose:
-ebook2audiobook.cmd --script_mode build_docker --docker_mode podman
+ebook2videobook.cmd --script_mode build_docker --docker_mode podman
 Linux/Mac
 Docker:
-./ebook2audiobook.command --script_mode build_docker
+./ebook2videobook.command --script_mode build_docker
 Docker Compose
-./ebook2audiobook.command --script_mode build_docker --docker_mode compose
+./ebook2videobook.command --script_mode build_docker --docker_mode compose
 Podman Compose: 
-./ebook2audiobook.command --script_mode build_docker --docker_mode podman
+./ebook2videobook.command --script_mode build_docker --docker_mode podman
 Docker run image:
 Gradio/GUI:
 CPU:
-{wsl_cmd} docker run -v "./ebooks:/app/ebooks" -v "./audiobooks:/app/audiobooks" -v "./models:/app/models" -v "./voices:/app/voices" -v "./tmp:/app/tmp" -v "e2a_venvs:/app/lib/classes/tts_engines/venvs" --rm -it -p 7860:7860 athomasson2/ebook2audiobook:cpu
+{wsl_cmd} docker run -v "./ebooks:/app/ebooks" -v "./audiobooks:/app/audiobooks" -v "./models:/app/models" -v "./voices:/app/voices" -v "./tmp:/app/tmp" -v "e2v_venvs:/app/lib/classes/tts_engines/venvs" --rm -it -p 7860:7860 ebook2videobook:cpu
 CUDA:
-{wsl_cmd} docker run -v "./ebooks:/app/ebooks" -v "./audiobooks:/app/audiobooks" -v "./models:/app/models" -v "./voices:/app/voices" -v "./tmp:/app/tmp" -v "e2a_venvs:/app/lib/classes/tts_engines/venvs" --gpus all --rm -it -p 7860:7860 athomasson2/ebook2audiobook:cu[118/122/124/126 etc..]
+{wsl_cmd} docker run -v "./ebooks:/app/ebooks" -v "./audiobooks:/app/audiobooks" -v "./models:/app/models" -v "./voices:/app/voices" -v "./tmp:/app/tmp" -v "e2v_venvs:/app/lib/classes/tts_engines/venvs" --gpus all --rm -it -p 7860:7860 ebook2videobook:cu[118/122/124/126 etc..]
 ROCM:
-{wsl_cmd} docker run -v "./ebooks:/app/ebooks" -v "./audiobooks:/app/audiobooks" -v "./models:/app/models" -v "./voices:/app/voices" -v "./tmp:/app/tmp" -v "e2a_venvs:/app/lib/classes/tts_engines/venvs" --device=/dev/kfd --device=/dev/dri --rm -it -p 7860:7860 athomasson2/ebook2audiobook:rocm[6.0/6.1/6.4 etc..]
+{wsl_cmd} docker run -v "./ebooks:/app/ebooks" -v "./audiobooks:/app/audiobooks" -v "./models:/app/models" -v "./voices:/app/voices" -v "./tmp:/app/tmp" -v "e2v_venvs:/app/lib/classes/tts_engines/venvs" --device=/dev/kfd --device=/dev/dri --rm -it -p 7860:7860 ebook2videobook:rocm[6.0/6.1/6.4 etc..]
 XPU:
-{wsl_cmd} docker run -v "./ebooks:/app/ebooks" -v "./audiobooks:/app/audiobooks" -v "./models:/app/models" -v "./voices:/app/voices" -v "./tmp:/app/tmp" -v "e2a_venvs:/app/lib/classes/tts_engines/venvs" --device=/dev/dri --rm -it -p 7860:7860 athomasson2/ebook2audiobook:xpu
+{wsl_cmd} docker run -v "./ebooks:/app/ebooks" -v "./audiobooks:/app/audiobooks" -v "./models:/app/models" -v "./voices:/app/voices" -v "./tmp:/app/tmp" -v "e2v_venvs:/app/lib/classes/tts_engines/venvs" --device=/dev/dri --rm -it -p 7860:7860 ebook2videobook:xpu
 JETSON:
-{wsl_cmd} docker run -v "./ebooks:/app/ebooks" -v "./audiobooks:/app/audiobooks" -v "./models:/app/models" -v "./voices:/app/voices" -v "./tmp:/app/tmp" -v "e2a_venvs:/app/lib/classes/tts_engines/venvs" --runtime nvidia --rm -it -p 7860:7860 athomasson2/ebook2audiobook:jetson[5/6/7 etc...]
+{wsl_cmd} docker run -v "./ebooks:/app/ebooks" -v "./audiobooks:/app/audiobooks" -v "./models:/app/models" -v "./voices:/app/voices" -v "./tmp:/app/tmp" -v "e2v_venvs:/app/lib/classes/tts_engines/venvs" --runtime nvidia --rm -it -p 7860:7860 ebook2videobook:jetson[5/6/7 etc...]
 Headless mode:
 CPU:
-{wsl_cmd} docker run -v "./ebooks:/app/ebooks" -v "./audiobooks:/app/audiobooks" -v "./models:/app/models" -v "./voices:/app/voices" -v "./tmp:/app/tmp" -v "e2a_venvs:/app/lib/classes/tts_engines/venvs" -v "/my/real/ebooks/folder/absolute/path:/app/another_ebook_folder" --rm -it -p 7860:7860 athomasson2/ebook2audiobook:cpu --headless --ebook "/app/another_ebook_folder/myfile.pdf" [--voice /app/my/voicepath/voice.mp3 etc..]
+{wsl_cmd} docker run -v "./ebooks:/app/ebooks" -v "./audiobooks:/app/audiobooks" -v "./models:/app/models" -v "./voices:/app/voices" -v "./tmp:/app/tmp" -v "e2v_venvs:/app/lib/classes/tts_engines/venvs" -v "/my/real/ebooks/folder/absolute/path:/app/another_ebook_folder" --rm -it -p 7860:7860 ebook2videobook:cpu --headless --ebook "/app/another_ebook_folder/myfile.pdf" [--voice /app/my/voicepath/voice.mp3 etc..]
 CUDA:
-{wsl_cmd} docker run -v "./ebooks:/app/ebooks" -v "./audiobooks:/app/audiobooks" -v "./models:/app/models" -v "./voices:/app/voices" -v "./tmp:/app/tmp" -v "e2a_venvs:/app/lib/classes/tts_engines/venvs" -v "/my/real/ebooks/folder/absolute/path:/app/another_ebook_folder" --gpus all --rm -it -p 7860:7860 athomasson2/ebook2audiobook:cu[118/122/124/126 etc..] --headless --ebook "/app/another_ebook_folder/myfile.pdf" [--voice /app/my/voicepath/voice.mp3 etc..]
+{wsl_cmd} docker run -v "./ebooks:/app/ebooks" -v "./audiobooks:/app/audiobooks" -v "./models:/app/models" -v "./voices:/app/voices" -v "./tmp:/app/tmp" -v "e2v_venvs:/app/lib/classes/tts_engines/venvs" -v "/my/real/ebooks/folder/absolute/path:/app/another_ebook_folder" --gpus all --rm -it -p 7860:7860 ebook2videobook:cu[118/122/124/126 etc..] --headless --ebook "/app/another_ebook_folder/myfile.pdf" [--voice /app/my/voicepath/voice.mp3 etc..]
 ROCM:
-{wsl_cmd} docker run -v "./ebooks:/app/ebooks" -v "./audiobooks:/app/audiobooks" -v "./models:/app/models" -v "./voices:/app/voices" -v "./tmp:/app/tmp" -v "e2a_venvs:/app/lib/classes/tts_engines/venvs" -v "/my/real/ebooks/folder/absolute/path:/app/another_ebook_folder" --device=/dev/kfd --device=/dev/dri --rm -it -p 7860:7860 athomasson2/ebook2audiobook:rocm[6.0/6.1/6.4 etc.] --headless --ebook "/app/another_ebook_folder/myfile.pdf" [--voice /app/my/voicepath/voice.mp3 etc..]
+{wsl_cmd} docker run -v "./ebooks:/app/ebooks" -v "./audiobooks:/app/audiobooks" -v "./models:/app/models" -v "./voices:/app/voices" -v "./tmp:/app/tmp" -v "e2v_venvs:/app/lib/classes/tts_engines/venvs" -v "/my/real/ebooks/folder/absolute/path:/app/another_ebook_folder" --device=/dev/kfd --device=/dev/dri --rm -it -p 7860:7860 ebook2videobook:rocm[6.0/6.1/6.4 etc.] --headless --ebook "/app/another_ebook_folder/myfile.pdf" [--voice /app/my/voicepath/voice.mp3 etc..]
 XPU:
-{wsl_cmd} docker run -v "./ebooks:/app/ebooks" -v "./audiobooks:/app/audiobooks" -v "./models:/app/models" -v "./voices:/app/voices" -v "./tmp:/app/tmp" -v "e2a_venvs:/app/lib/classes/tts_engines/venvs" -v "/my/real/ebooks/folder/absolute/path:/app/another_ebook_folder" --device=/dev/dri --rm -it -p 7860:7860 athomasson2/ebook2audiobook:xpu --headless --ebook "/app/another_ebook_folder/myfile.pdf" [--voice /app/my/voicepath/voice.mp3 etc..]
+{wsl_cmd} docker run -v "./ebooks:/app/ebooks" -v "./audiobooks:/app/audiobooks" -v "./models:/app/models" -v "./voices:/app/voices" -v "./tmp:/app/tmp" -v "e2v_venvs:/app/lib/classes/tts_engines/venvs" -v "/my/real/ebooks/folder/absolute/path:/app/another_ebook_folder" --device=/dev/dri --rm -it -p 7860:7860 ebook2videobook:xpu --headless --ebook "/app/another_ebook_folder/myfile.pdf" [--voice /app/my/voicepath/voice.mp3 etc..]
 JETSON:
-{wsl_cmd} docker run -v "./ebooks:/app/ebooks" -v "./audiobooks:/app/audiobooks" -v "./models:/app/models" -v "./voices:/app/voices" -v "./tmp:/app/tmp" -v "e2a_venvs:/app/lib/classes/tts_engines/venvs" -v "/my/real/ebooks/folder/absolute/path:/app/another_ebook_folder" --runtime nvidia --rm -it -p 7860:7860 athomasson2/ebook2audiobook:jetson[5/6/7 etc.] --headless --ebook "/app/another_ebook_folder/myfile.pdf" [--voice /app/my/voicepath/voice.mp3 etc..]
+{wsl_cmd} docker run -v "./ebooks:/app/ebooks" -v "./audiobooks:/app/audiobooks" -v "./models:/app/models" -v "./voices:/app/voices" -v "./tmp:/app/tmp" -v "e2v_venvs:/app/lib/classes/tts_engines/venvs" -v "/my/real/ebooks/folder/absolute/path:/app/another_ebook_folder" --runtime nvidia --rm -it -p 7860:7860 ebook2videobook:jetson[5/6/7 etc.] --headless --ebook "/app/another_ebook_folder/myfile.pdf" [--voice /app/my/voicepath/voice.mp3 etc..]
 Docker Compose (i.e. cuda 12.8:
 Run Gradio GUI:
 {wsl_cmd} {wsl_extra} docker compose --profile cuda up --no-log-prefix
 Run Headless mode:
-{wsl_cmd} {wsl_extra} docker compose --profile cuda run --rm ebook2audiobook-cuda --headless --ebook "/app/ebooks/myfile.pdf" --voice /app/voices/eng/adult/female/some_voice.wav etc..
+{wsl_cmd} {wsl_extra} docker compose --profile cuda run --rm ebook2videobook-cuda --headless --ebook "/app/ebooks/myfile.pdf" --voice /app/voices/eng/adult/female/some_voice.wav etc..
 Podman Compose (i.e. cuda 12.8:
 Run Gradio GUI:
 {wsl_cmd} {wsl_extra} podman-compose -f podman-compose.yml --profile cuda up
 Run Headless mode:
-{wsl_cmd} {wsl_extra} podman-compose -f podman-compose.yml --profile cuda run --rm ebook2audiobook-cuda --headless --ebook "/app/ebooks/myfile.pdf" --voice /app/voices/eng/adult/female/some_voice.wav etc..
+{wsl_cmd} {wsl_extra} podman-compose -f podman-compose.yml --profile cuda run --rm ebook2videobook-cuda --headless --ebook "/app/ebooks/myfile.pdf" --voice /app/voices/eng/adult/female/some_voice.wav etc..
 SML tags available:
 [break] — silence (random range 0.3–0.6 sec.)
 [pause] — silence (random range 1.0–1.6 sec.)
@@ -456,7 +456,7 @@ valence, arousal (-1 to 1).""")
     headless_optional_group.add_argument(cli_options[32], action='store_true', help='Add music before the first chapter, between chapters, and at the end of the audiobook. Settings are in ./lib/conf_interlude.py')
     headless_optional_group.add_argument(cli_options[41], type=str, default=default_interlude_model, choices=list(interlude_music_models.keys()), help=f"""(with --enable_interlude, optional) Music model of the interludes: audiocraft (MusicGen) or magenta (Magenta RealTime 3).
 Default is {default_interlude_model}, the only one used on CPU. When magenta cannot run on this machine, a warning says why and audiocraft takes over.""")
-    headless_optional_group.add_argument(cli_options[33], action='version', version=f'ebook2audiobook version {prog_version}', help='Show the version of the script and exit')
+    headless_optional_group.add_argument(cli_options[33], action='version', version=f'ebook2videobook version {prog_version}', help='Show the version of the script and exit')
 
     internal_group = parser.add_argument_group(argparse.SUPPRESS)
     internal_group.add_argument(cli_options[34], type=str, default=None, help=argparse.SUPPRESS)
@@ -482,7 +482,7 @@ Default is {default_interlude_model}, the only one used on CPU. When magenta can
             sys.exit(1)
         elif not check_data_dirs(args['script_mode']):
             sys.exit(1)
-        # e2a's shared Hugging Face token for gated repos only, the user's own HF_TOKEN kept as is (hf_token_setup())
+        # e2v's shared Hugging Face token for gated repos only, the user's own HF_TOKEN kept as is (hf_token_setup())
         hf_token_setup()
         if args['script_mode'] in [NATIVE, FULL_DOCKER]:
             from lib.classes.bug_reporter import bug_reporter
@@ -557,7 +557,7 @@ Default is {default_interlude_model}, the only one used on CPU. When magenta can
                 # argostranslate missing, gradio imported fine by lib.core then without metadata like coqui-tts): the env
                 # changed in between, e.g. another start's install pass, which the install lock only keeps from
                 # overlapping this start's pass. The pass runs again under the lock, so after any install in progress,
-                # puts back what is missing, and lib.core is imported once more. e2a's own modules: nothing to install
+                # puts back what is missing, and lib.core is imported once more. e2v's own modules: nothing to install
                 if args['script_mode'] != NATIVE or (e.name or '').split('.', 1)[0] == 'lib':
                     raise
                 msg = legends['msg_import_missing_repair'].format(module=e.name)
@@ -566,7 +566,7 @@ Default is {default_interlude_model}, the only one used on CPU. When magenta can
                     # this pass runs with lib.core's packages loaded (torch, numpy, gradio...): on Windows their files are
                     # locked and cannot be reinstalled, and the env had lost more than e.name (crash report
                     # fde84426e3e1c1ec: minisbd missing, no metadata left for torch, gradio nor argostranslate). A failed
-                    # install pass stops e2a with its own message, as the one before every start does, not with a bug
+                    # install pass stops e2v with its own message, as the one before every start does, not with a bug
                     # report: the next start's pass runs before anything is loaded
                     error = legends['error_import_missing_restart'].format(module=e.name)
                     print(error)
@@ -587,7 +587,7 @@ Default is {default_interlude_model}, the only one used on CPU. When magenta can
             c.context = c.SessionContext() if c.context is None else c.context
         except PermissionError as e:
             # the system refusing the pipe multiprocessing.Manager() opens to its server process ([WinError 5] in
-            # connection.Pipe(), the pipe e2a just created): a security program or sandbox restricting python, not a bug
+            # connection.Pipe(), the pipe e2v just created): a security program or sandbox restricting python, not a bug
             error = f'''***********
 {legends['error_session_manager_denied'].format(error=e, python=sys.executable)}
 ***********'''

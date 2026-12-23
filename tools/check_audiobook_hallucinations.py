@@ -5,9 +5,9 @@ root_dir = str(Path(__file__).resolve().parents[1])
 python_env_dir = os.path.join(root_dir, 'python_env')
 python_env_exec = os.path.join(python_env_dir, 'Scripts', 'python.exe') if sys.platform == 'win32' else os.path.join(python_env_dir, 'bin', 'python')
 # runs on e2a's python_env (torch, transformers, uroman, pykakasi): started by another interpreter, it starts again with python_env's
-if os.path.isfile(python_env_exec) and os.path.normcase(os.path.realpath(sys.prefix)) != os.path.normcase(os.path.realpath(python_env_dir)) and not os.environ.get('E2A_CHECK_AUDIOBOOK_HALLUCINATIONS'):
+if os.path.isfile(python_env_exec) and os.path.normcase(os.path.realpath(sys.prefix)) != os.path.normcase(os.path.realpath(python_env_dir)) and not os.environ.get('E2V_CHECK_AUDIOBOOK_HALLUCINATIONS'):
     try:
-        sys.exit(subprocess.run([python_env_exec, os.path.abspath(__file__), *sys.argv[1:]], env={**os.environ, 'E2A_CHECK_AUDIOBOOK_HALLUCINATIONS': '1'}).returncode)
+        sys.exit(subprocess.run([python_env_exec, os.path.abspath(__file__), *sys.argv[1:]], env={**os.environ, 'E2V_CHECK_AUDIOBOOK_HALLUCINATIONS': '1'}).returncode)
     except KeyboardInterrupt:
         sys.exit(130)
 examples = '''examples:

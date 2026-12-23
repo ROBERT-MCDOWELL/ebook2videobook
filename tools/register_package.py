@@ -11,7 +11,7 @@ def read_version(repo_root: str) -> str:
 
 def register_package(repo_root: str) -> int:
     version_str = read_version(repo_root)
-    print(f'Registering ebook2audiobook {version_str}...')
+    print(f'Registering ebook2videobook {version_str}...')
 
     # Prefer uv if available, otherwise fall back to pip
     uv_bin = shutil.which('uv')
@@ -28,7 +28,7 @@ def register_package(repo_root: str) -> int:
     if result.returncode != 0:
         print('FAILED: pyproject.toml/setup.py did not build. Fix before pushing.')
         return 1
-    print(f'OK: ebook2audiobook {version_str} registered. Safe to push.')
+    print(f'OK: ebook2videobook {version_str} registered. Safe to push.')
     return 0
 
 

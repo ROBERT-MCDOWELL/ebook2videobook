@@ -19,7 +19,7 @@
 # Copilot stops the chain only when it found something to fix: a conversation it opened on the pull request, neither
 # resolved nor outdated. Fix it in a new pull request, or resolve the conversation and "Re-run failed jobs". Without a
 # review (quota, no Copilot plan, Copilot error) nothing is found: a warning, and the chain goes on.
-# Runs only in DrewThomasson/ebook2audiobook: in a fork it is skipped.
+# Off until ebook2videobook has releases to publish: put its name in place of DrewThomasson/ebook2audiobook in the "if" of plan.
 # No marketplace actions used here.
 
 name: PR Merged

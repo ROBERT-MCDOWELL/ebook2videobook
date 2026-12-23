@@ -124,16 +124,16 @@ RUN set -eux; \
 COPY . /app
 
 RUN set -eux; \
-    if [ -f ./ebook2audiobook.command ]; then \
-        chmod +x ./ebook2audiobook.command; \
-    elif [ -f ./e2a.sh ]; then \
-        chmod +x ./e2a.sh; \
-        ln -sf ./e2a.sh ./ebook2audiobook.command; \
-    elif [ -f ./ebook2audiobook.sh ]; then \
-        chmod +x ./ebook2audiobook.sh; \
-        ln -sf ./ebook2audiobook.sh ./ebook2audiobook.command; \
+    if [ -f ./ebook2videobook.command ]; then \
+        chmod +x ./ebook2videobook.command; \
+    elif [ -f ./e2v.sh ]; then \
+        chmod +x ./e2v.sh; \
+        ln -sf ./e2v.sh ./ebook2videobook.command; \
+    elif [ -f ./ebook2videobook.sh ]; then \
+        chmod +x ./ebook2videobook.sh; \
+        ln -sf ./ebook2videobook.sh ./ebook2videobook.command; \
     else \
-        echo "No launcher found: expected ebook2audiobook.command, e2a.sh, or ebook2audiobook.sh"; \
+        echo "No launcher found: expected ebook2videobook.command, e2v.sh, or ebook2videobook.sh"; \
         exit 1; \
     fi
 
@@ -146,7 +146,7 @@ RUN set -eux; \
         esac; \
         DOCKER_DEVICE_STR="{\"name\": \"${device_name}\", \"os\": \"manylinux_2_28\", \"arch\": \"x86_64\", \"pyvenv\": [3, 12], \"tag\": \"${DEVICE_TAG}\", \"note\": \"Hugging Face ${device_name} device\"}"; \
     fi; \
-    ./ebook2audiobook.command --script_mode build_docker --docker_device "${DOCKER_DEVICE_STR}"; \
+    ./ebook2videobook.command --script_mode build_docker --docker_device "${DOCKER_DEVICE_STR}"; \
     rustup self uninstall -y 2>/dev/null || true; \
     apt-get update; \
     apt-get purge -y --auto-remove \
@@ -172,4 +172,4 @@ VOLUME ["/app/ebooks", "/app/audiobooks", "/app/models", "/app/voices", "/app/ru
 
 EXPOSE 7860
 
-CMD ["bash", "ebook2audiobook.command", "--script_mode", "full_docker"]
+CMD ["bash", "ebook2videobook.command", "--script_mode", "full_docker"]

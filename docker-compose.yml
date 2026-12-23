@@ -3,22 +3,19 @@
 #
 # LOCAL BUILD BY DEFAULT — the app image is not pulled from a registry:
 # `pull_policy: never` means `up` uses the local image or fails loudly. The
-# image is produced by ebook2audiobook.command --script_mode build_docker
+# image is produced by ebook2videobook.command --script_mode build_docker
 # (DOCKER_MODE=compose runs `docker compose build` against the build: block
 # below). Only the FROM base (python:<ver>-slim-trixie) is fetched remotely.
 #
-# Published image instead of a local build: E2A_PULL_POLICY lets compose pull
-# it (missing: only when the tag is not there yet, always: at every up), and
-# E2A_IMAGE names another repository if needed (default
-# athomasson2/ebook2audiobook, which docker reads as docker.io/...). Docker Hub
-# carries cpu (amd64 + arm64), cu132, cu134, cu135, rocm7.2, rocm7.14 and xpu (amd64):
-#   E2A_PULL_POLICY=missing DEVICE_TAG=cu135 docker compose --profile cuda up
-# A local build gets the same name: `always` replaces it with the published
-# image of that tag. Set neither variable when building.
+# Published image instead of a local build: ebook2videobook has none on Docker Hub
+# yet. Once it has one, E2V_IMAGE names its repository and E2V_PULL_POLICY lets
+# compose pull it (missing: only when the tag is not there yet, always: at every up):
+#   E2V_IMAGE=<repository> E2V_PULL_POLICY=missing DEVICE_TAG=cu135 docker compose --profile cuda up
+# Set neither variable when building.
 #
 # The build context is the WHOLE repo, not just the Dockerfile: the Dockerfile
 # does `COPY . /app` and then runs
-#   ./ebook2audiobook.command --script_mode build_docker --docker_device "$DOCKER_DEVICE_STR"
+#   ./ebook2videobook.command --script_mode build_docker --docker_device "$DOCKER_DEVICE_STR"
 # so this file only works from the root of a full checkout, never from a
 # directory holding a lone downloaded Dockerfile.
 #
@@ -47,9 +44,9 @@
 
 services:
   # --- shared base: exists only for extends, never runs (dummy _base profile)
-  ebook2audiobook-base:
-    image: ${E2A_IMAGE:-athomasson2/ebook2audiobook}:${DEVICE_TAG:-cpu}
-    pull_policy: ${E2A_PULL_POLICY:-never}
+  ebook2videobook-base:
+    image: ${E2V_IMAGE:-ebook2videobook}:${DEVICE_TAG:-cpu}
+    pull_policy: ${E2V_PULL_POLICY:-never}
     build:
       context: .
       dockerfile: Dockerfile
@@ -58,7 +55,7 @@ services:
         DEVICE_TAG: ${DEVICE_TAG:-cpu}
         # A null value means "resolve from the environment at build time, and
         # if unset leave the Dockerfile default alone". These are exactly the
-        # vars build_docker_image() in ebook2audiobook.command exports. Without
+        # vars build_docker_image() in ebook2videobook.command exports. Without
         # them the Dockerfile keeps its own defaults — DOCKER_DEVICE_STR is
         # cuda/cu130/x86_64 — so a --profile cpu build would still resolve the
         # cuda wheel set.
@@ -69,7 +66,7 @@ services:
         ISO3_LANG:
         INSTALL_RUST:
     working_dir: /app
-    entrypoint: ["bash", "ebook2audiobook.command", "--script_mode", "full_docker"]
+    entrypoint: ["bash", "ebook2videobook.command", "--script_mode", "full_docker"]
     tty: true
     stdin_open: true
     ports:
@@ -84,21 +81,21 @@ services:
       - ./models:/app/models:rw
       - ./voices:/app/voices:rw
       - ./tmp:/app/tmp:rw
-      - e2a_venvs:/app/lib/classes/tts_engines/venvs:rw
+      - e2v_venvs:/app/lib/classes/tts_engines/venvs:rw
     restart: unless-stopped
     profiles: [_base]
 
   # --- CPU: no device wiring at all -----------------------------------------
-  ebook2audiobook-cpu:
+  ebook2videobook-cpu:
     extends:
-      service: ebook2audiobook-base
+      service: ebook2videobook-base
     profiles: [cpu]
 
   # --- NVIDIA discrete (amd64 dGPU, or arm64 SBSA) --------------------------
   # Needs the nvidia-container-toolkit installed on the host.
-  ebook2audiobook-cuda:
+  ebook2videobook-cuda:
     extends:
-      service: ebook2audiobook-base
+      service: ebook2videobook-base
     profiles: [cuda]
     deploy:
       resources:
@@ -112,9 +109,9 @@ services:
   # Uses the nvidia runtime (set "default-runtime": "nvidia" in
   # /etc/docker/daemon.json, or rely on this runtime: line). The deploy.devices
   # path above does NOT work on Tegra — Jetson goes through the runtime.
-  ebook2audiobook-jetson:
+  ebook2videobook-jetson:
     extends:
-      service: ebook2audiobook-base
+      service: ebook2videobook-base
     profiles: [jetson]
     runtime: nvidia
     environment:
@@ -124,9 +121,9 @@ services:
       - video
 
   # --- AMD ROCm -------------------------------------------------------------
-  ebook2audiobook-rocm:
+  ebook2videobook-rocm:
     extends:
-      service: ebook2audiobook-base
+      service: ebook2videobook-base
     profiles: [rocm]
     environment:
       # Set by the launcher's run hint when the host needs a gfx override
@@ -142,9 +139,9 @@ services:
       - "${RENDER_GID:-44}"
 
   # --- Intel XPU (oneAPI / IPEX) --------------------------------------------
-  ebook2audiobook-xpu:
+  ebook2videobook-xpu:
     extends:
-      service: ebook2audiobook-base
+      service: ebook2videobook-base
     profiles: [xpu]
     devices:
       - /dev/dri
@@ -152,9 +149,9 @@ services:
       - "${RENDER_GID:-44}"
 
   # --- Vulkan: AMD / Intel / NVIDIA (nouveau) through Mesa ------------------
-  ebook2audiobook-vulkan:
+  ebook2videobook-vulkan:
     extends:
-      service: ebook2audiobook-base
+      service: ebook2videobook-base
     profiles: [vulkan]
     devices:
       - /dev/dri
@@ -162,5 +159,5 @@ services:
       - "${RENDER_GID:-44}"
 
 volumes:
-  e2a_venvs:
-    name: e2a_venvs
+  e2v_venvs:
+    name: e2v_venvs

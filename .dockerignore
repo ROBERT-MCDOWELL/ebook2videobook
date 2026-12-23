@@ -4,7 +4,7 @@
 *.pyc
 __pycache__
 python_env
-ebook2audiobook.egg-info
+ebook2videobook.egg-info
 dockerfiles
 Notebooks
 assets

@@ -21,7 +21,7 @@
         let
           # nix/package.nix is the nixpkgs package, which fetches its release tag: built here from this
           # checkout, at the version of VERSION.txt
-          ebook2audiobook = pkgs.callPackage ./nix/package.nix {
+          ebook2videobook = pkgs.callPackage ./nix/package.nix {
             fetchFromGitHub = _: self;
             buildFHSEnv = args: pkgs.buildFHSEnv (args // { inherit version; });
             python3Packages = pkgs.python3Packages // {
@@ -31,8 +31,8 @@
           };
         in
         {
-          inherit ebook2audiobook;
-          default = ebook2audiobook;
+          inherit ebook2videobook;
+          default = ebook2videobook;
         }
       );
     };

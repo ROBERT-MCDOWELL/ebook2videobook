@@ -1,7 +1,7 @@
-# Contributing to ebook2audiobook (E2A)
+# Contributing to ebook2videobook (E2V)
 
 Thanks for taking the time to contribute! Every bug report, language fix, voice, model and pull request
-helps to improve the quality of E2A.
+helps to improve the quality of E2V.
 
 By participating in this project you agree to follow our [Code of Conduct](CODE_OF_CONDUCT.md).
 
@@ -29,7 +29,7 @@ Never attach copyrighted eBooks or audio to an issue or a pull request.
 <a id="ways-to-contribute"></a>
 ## Ways to Contribute
 - **Bug reports** with a full terminal log (see [Reporting Issues](#reporting-issues))
-- **Language help**: E2A supports 1696 languages and we don't speak them all. Native speakers are welcome to
+- **Language help**: E2V supports 1696 languages and we don't speak them all. Native speakers are welcome to
   report truncated audio, bad sentence splitting, wrong number reading, etc.
 - **Translations** of the GUI legends and the README
 - **Voices**: clean voice samples in languages other than English to add to the built-in voices list
@@ -39,7 +39,7 @@ Never attach copyrighted eBooks or audio to an issue or a pull request.
 - **Hardware for beta tests** (CUDA, ROCm, XPU cards), see [README](README.md#hardware-donation-for-beta-tests-wanted)
 - **Code**: every item of the [ROADMAP](README.md#-roadmap-) is open to public contributions
 
-For questions and general discussion, use [GitHub Discussions](https://github.com/DrewThomasson/ebook2audiobook/discussions)
+For questions and general discussion, use [GitHub Discussions](https://github.com/ROBERT-MCDOWELL/ebook2videobook/issues)
 or our [Discord](https://discord.gg/63Tv3F65k6), not the issue tracker.
 
 <a id="reporting-issues"></a>
@@ -50,7 +50,7 @@ or our [Discord](https://discord.gg/63Tv3F65k6), not the issue tracker.
 1. **Search first.** Check the open **and closed** issues to be sure your issue does not exist already.
    Also check [Common Issues](README.md#common-issues) and the [GPU ISSUES Wiki Page](https://github.com/DrewThomasson/ebook2audiobook/wiki/GPU-ISSUES).
 2. **Use the right template**: `CPU Bug report` or `GPU Bug report`, and fill every field
-   (OS, script mode Native/Docker, E2A version from `VERSION.txt`, Gradio/Headless, hardware).
+   (OS, script mode Native/Docker, E2V version from `VERSION.txt`, Gradio/Headless, hardware).
 3. **Attach the full terminal log as a file**, from the launch command until the end.
    Don't paste it as a comment.
 4. Include the exact command line you used, the TTS engine, the language and, when possible,
@@ -73,27 +73,27 @@ Requirements: `git` and an internet connection. The launch scripts install every
 
 1. Fork the repository on GitHub, then clone your fork:
 	```bash
-	git clone https://github.com/<your_username>/ebook2audiobook.git
-	cd ebook2audiobook
-	git remote add upstream https://github.com/DrewThomasson/ebook2audiobook.git
+	git clone https://github.com/<your_username>/ebook2videobook.git
+	cd ebook2videobook
+	git remote add upstream https://github.com/ROBERT-MCDOWELL/ebook2videobook.git
 	```
-2. Run E2A once to build the environment:
+2. Run E2V once to build the environment:
    - **Linux/MacOS**
      ```bash
-     ./ebook2audiobook.command
+     ./ebook2videobook.command
      ```
    - **Windows**
      ```bash
-     ebook2audiobook.cmd
+     ebook2videobook.cmd
      ```
-   The first launch creates `python_env/`, the Python environment used by E2A and by everything under `tools/`.
+   The first launch creates `python_env/`, the Python environment used by E2V and by everything under `tools/`.
    Engines with conflicting dependencies are installed on first use in their own venv under
    `lib/classes/tts_engines/venvs/`.
 3. Work with the same entry points users have:
-   - GUI: `./ebook2audiobook.command` then open `http://localhost:7860/`
-   - Headless: `./ebook2audiobook.command --headless --ebook <path_to_ebook_file> --language <language_code>`
-   - All parameters: `./ebook2audiobook.command --help`
-4. Docker (optional): `./ebook2audiobook.command --script_mode build_docker` (see [Docker](README.md#docker)).
+   - GUI: `./ebook2videobook.command` then open `http://localhost:7860/`
+   - Headless: `./ebook2videobook.command --headless --ebook <path_to_ebook_file> --language <language_code>`
+   - All parameters: `./ebook2videobook.command --help`
+4. Docker (optional): `./ebook2videobook.command --script_mode build_docker` (see [Docker](README.md#docker)).
 
 > [!NOTE]
 **`python_env/`, `models/`, `tmp/`, `run/`, `audiobooks/` and the engine venvs are local only and ignored by git.<br>
@@ -104,7 +104,7 @@ Never commit them, nor any generated audio.**
 | Path | Content |
 |---|---|
 | `app.py` | Entry point and CLI arguments |
-| `ebook2audiobook.command` / `ebook2audiobook.cmd` | Launch and install scripts (Linux/MacOS / Windows) |
+| `ebook2videobook.command` / `ebook2videobook.cmd` | Launch and install scripts (Linux/MacOS / Windows) |
 | `lib/conf.py` | Global settings (paths, formats, devices) |
 | `lib/conf_models.py` | TTS engines list (`TTS_ENGINES`) and their settings (`default_engine_settings`) |
 | `lib/conf_lang.py` | Languages and language-specific text rules |
@@ -185,16 +185,16 @@ if config['default_role'] in roles:
 ```
 
 Also:
-- E2A runs on Windows, Linux, MacOS, ARM and Docker, on CPU, CUDA, ROCm, XPU, MPS and Jetson.
+- E2V runs on Windows, Linux, MacOS, ARM and Docker, on CPU, CUDA, ROCm, XPU, MPS and Jetson.
   Use `os.path` for paths, never hardcode `/` or `\`, and don't assume a device is present.
 - Comments explain **why**, not what. Keep them short and in English.
 
 <a id="launch-scripts"></a>
 ## Launch Scripts
-`ebook2audiobook.command` (bash, Linux/MacOS) and `ebook2audiobook.cmd` (batch, Windows) do the same job.
+`ebook2videobook.command` (bash, Linux/MacOS) and `ebook2videobook.cmd` (batch, Windows) do the same job.
 A change in one of them (new option, new program to install, new check) must be done in the other one too.
 The same applies to `uninstall.command` / `uninstall.cmd` and to `tools/translate_ebook.sh` / `tools/translate_ebook.cmd`.
-`ebook2audiobook.sh`, `e2a.sh` and `uninstall.sh` are symlinks: don't replace them with files.
+`ebook2videobook.sh`, `e2v.sh` and `uninstall.sh` are symlinks: don't replace them with files.
 
 <a id="user-facing-strings-legends"></a>
 ## User-Facing Strings (Legends)
@@ -244,10 +244,10 @@ An engine is made of:
    behind a persistent worker. See `gptsovits.py` and `workers/gptsovits_worker.py` as reference.
 5. **Legends** for the new GUI tab, parameters and messages in `lib/lang/legends_eng.py`.
 6. **README**: the engine in the ROADMAP `TTS engines` list.
-7. **CI**: a headless test step in `.github/workflows/E2A-Test.yml` when the engine can run on the test runner.
+7. **CI**: a headless test step in `.github/workflows/E2V-Test.yml` when the engine can run on the test runner.
 
 Pin upstream sources to a commit or a release (never a moving branch), and state the engine's license and the
-license of its model weights in the PR: they must allow redistribution and use by E2A users.
+license of its model weights in the PR: they must allow redistribution and use by E2V users.
 
 <a id="dependencies"></a>
 ## Dependencies
@@ -263,17 +263,17 @@ There is no unit test suite. Changes are validated by real conversions.
 
 - Test with the headless samples in `tools/workflow-testing/`, i.e.:
 	```bash
-	./ebook2audiobook.command --headless --language eng --ebook "tools/workflow-testing/test1.txt" --tts_engine XTTS --voice "voices/eng/elder/male/DavidAttenborough.wav"
+	./ebook2videobook.command --headless --language eng --ebook "tools/workflow-testing/test1.txt" --tts_engine XTTS --voice "voices/eng/elder/male/DavidAttenborough.wav"
 	```
 - Test the GUI too if your change touches `lib/gradio.py`, `lib/core.py` or the session flow.
 - Test on every OS and device you have access to, and say in the PR which ones you tested and which ones you couldn't.
 - A change to text processing (splitting, numbers, SML tags) must be tested with at least one non-English language,
   ideally one with a non-Latin script.
-- The [E2A Test](.github/workflows/E2A-Test.yml) workflow runs headless conversions with several engines on a
+- The [E2V Test](.github/workflows/E2V-Test.yml) workflow runs headless conversions with several engines on a
   self-hosted runner, after each pull request merged into `main`, on releases and on demand. Your manual tests are
   what gets your PR reviewed.
 - A pull request merged into `main` starts the [PR Merged](.github/workflows/PR-Merged.yml) workflow: Copilot code
-  review, legends and README translations, E2A Test, PyPI Publish, Docker Build and Hugging Face Space, one after the
+  review, legends and README translations, E2V Test, PyPI Publish, Docker Build and Hugging Face Space, one after the
   other. The first one that fails stops the chain. A new version in `VERSION.txt` runs the entire chain, the same
   version starts it again at the workflow that failed.
 
@@ -286,6 +286,6 @@ There is no unit test suite. Changes are validated by real conversions.
 
 <a id="license"></a>
 ## License
-ebook2audiobook is released under the [Apache License 2.0](LICENSE). By submitting a contribution, you agree
+ebook2videobook is released under the [Apache License 2.0](LICENSE). By submitting a contribution, you agree
 that it is licensed under the same license (section 5 of the license), and you confirm that you have the right
 to submit it: your own code, or code, models and voices under a compatible license with their attribution kept.

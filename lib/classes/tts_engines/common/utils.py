@@ -26,7 +26,7 @@ if TYPE_CHECKING:
 # kernel, copy or allocation on that GPU fails with the same error until the process exits. CUDA reports them at the
 # next call it checks, so the traceback names an innocent op (XTTS: the GELU of its GPT2). In-process engines (XTTS,
 # Bark...), the voice tools and onnxruntime share that context: each new conversion on the GPU failed again, at load
-# or at the first sentence, with the same opaque error until ebook2audiobook was restarted
+# or at the first sentence, with the same opaque error until ebook2videobook was restarted
 gpu_fault_re = re.compile(r'illegal memory access|illegal instruction|misaligned address|unspecified launch failure|device-side assert|hardware stack error|uncorrectable ECC|invalid program counter|launch timed out|UR_RESULT_ERROR_DEVICE_LOST', re.IGNORECASE)
 gpu_fault_state:dict = {'error': None}
 

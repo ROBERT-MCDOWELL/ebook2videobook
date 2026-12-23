@@ -1,6 +1,5 @@
-<a id="ebook2audiobook"></a>
-# 📚 ई-बुक से ऑडियोबुक (E2A)
-<a href="https://trendshift.io/repositories/12252?utm_source=repository-badge&amp;utm_medium=badge&amp;utm_campaign=badge-repository-12252" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/repositories/12252" alt="DrewThomasson%2Febook2audiobook | Trendshift" width="250" height="55"/></a>
+<a id="ebook2videobook"></a>
+# 📚 ई-बुक से ऑडियोबुक (E2V)
 
 अध्यायों और मेटाडेटा के साथ ई-बुक से ऑडियोबुक में बदलने वाला CPU/GPU कन्वर्टर<br/>
 उन्नत TTS इंजनों आदि का उपयोग करते हुए।<br/>
@@ -12,7 +11,7 @@
 
 [![Discord](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fdiscord.com%2Fapi%2Finvites%2F63Tv3F65k6%3Fwith_counts%3Dtrue&query=%24.approximate_member_count&logo=discord&logoColor=white&color=5865F2&label=Discord&suffix=%20members)](https://discord.gg/63Tv3F65k6)
 
-### Ebook2audiobook डेवलपर्स का समर्थन करने के लिए धन्यवाद!
+### Ebook2videobook डेवलपर्स का समर्थन करने के लिए धन्यवाद!
 <p>
   <a href="https://ko-fi.com/athomasson2">
     <img src="https://img.shields.io/badge/Ko--fi-F16061?style=for-the-badge&logo=ko-fi&logoColor=white" alt="Ko-Fi">
@@ -24,28 +23,25 @@
 
 ### स्थानीय रूप से चलाएँ
 [![Quick Start](https://img.shields.io/badge/Quick%20Start-blue?style=for-the-badge) ](#instructions)
-[![Docker Build](https://github.com/DrewThomasson/ebook2audiobook/actions/workflows/Docker-Build.yml/badge.svg)](https://github.com/DrewThomasson/ebook2audiobook/actions/workflows/Docker-Build.yml)  [![Download](https://img.shields.io/badge/Download-Now-blue.svg)](https://github.com/DrewThomasson/ebook2audiobook/releases/latest)   
+[![Docker Build](https://github.com/ROBERT-MCDOWELL/ebook2videobook/actions/workflows/Docker-Build.yml/badge.svg)](https://github.com/ROBERT-MCDOWELL/ebook2videobook/actions/workflows/Docker-Build.yml)  [![Download](https://img.shields.io/badge/Download-Now-blue.svg)](https://github.com/ROBERT-MCDOWELL/ebook2videobook/releases/latest)   
 
-<a href="https://github.com/DrewThomasson/ebook2audiobook">
+<a href="https://github.com/ROBERT-MCDOWELL/ebook2videobook">
   <img src="https://img.shields.io/badge/Platform-mac%20|%20linux%20|%20windows-lightgrey" alt="Platform">
-</a><a href="https://hub.docker.com/r/athomasson2/ebook2audiobook">
-<img alt="Docker Pull Count" src="https://img.shields.io/docker/pulls/athomasson2/ebook2audiobook.svg"/>
 </a>
 
 <a id="run-remotely"></a>
 ### दूरस्थ रूप से चलाएं
-[![Hugging Face](https://img.shields.io/badge/Hugging%20Face-Spaces-yellow?style=flat&logo=huggingface)](https://huggingface.co/spaces/drewThomasson/ebook2audiobook)
-[![Free Google Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/DrewThomasson/ebook2audiobook/blob/main/Notebooks/colab_ebook2audiobook.ipynb) [![Kaggle](https://img.shields.io/badge/Kaggle-035a7d?style=flat&logo=kaggle&logoColor=white)](https://github.com/Rihcus/ebook2audiobookXTTS/blob/main/Notebooks/kaggle-ebook2audiobook.ipynb)
+[![Free Google Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/ROBERT-MCDOWELL/ebook2videobook/blob/main/Notebooks/colab_ebook2videobook.ipynb)
 
 <a id="gui-interface"></a>
 #### ग्राफ़िकल इंटरफ़ेस (GUI)
-![demo_web_gui](https://raw.githubusercontent.com/DrewThomasson/ebook2audiobook/HEAD/assets/demo_web_gui.gif)
+![demo_web_gui](https://raw.githubusercontent.com/ROBERT-MCDOWELL/ebook2videobook/HEAD/assets/demo_web_gui.gif)
 
 <details>
   <summary>वेब GUI की छवियां देखने के लिए क्लिक करें</summary>
-  <img width="1728" alt="GUI Screen 1" src="https://raw.githubusercontent.com/DrewThomasson/ebook2audiobook/HEAD/assets/gui_1.png">
-  <img width="1728" alt="GUI Screen 2" src="https://raw.githubusercontent.com/DrewThomasson/ebook2audiobook/HEAD/assets/gui_2.png">
-  <img width="1728" alt="GUI Screen 3" src="https://raw.githubusercontent.com/DrewThomasson/ebook2audiobook/HEAD/assets/gui_3.png">
+  <img width="1728" alt="GUI Screen 1" src="https://raw.githubusercontent.com/ROBERT-MCDOWELL/ebook2videobook/HEAD/assets/gui_1.png">
+  <img width="1728" alt="GUI Screen 2" src="https://raw.githubusercontent.com/ROBERT-MCDOWELL/ebook2videobook/HEAD/assets/gui_2.png">
+  <img width="1728" alt="GUI Screen 3" src="https://raw.githubusercontent.com/ROBERT-MCDOWELL/ebook2videobook/HEAD/assets/gui_3.png">
 </details>
 
 <a id="demos"></a>
@@ -83,7 +79,7 @@ https://github.com/user-attachments/assets/81c4baad-117e-4db5-ac86-efc2b7fea921
 
 <a id="table-of-contents"></a>
 ## विषय-सूची
-- [ebook2audiobook](#ebook2audiobook)
+- [ebook2videobook](#ebook2videobook)
 - [Features](#features)
 - [GUI Interface](#gui-interface)
 - [Demos](#demos)
@@ -101,7 +97,7 @@ https://github.com/user-attachments/assets/81c4baad-117e-4db5-ac86-efc2b7fea921
     - [Steps to Run](#docker)
 - [Tools](#tools)
   - [Preload models for offline installs](#preload-models)
-  - [Translate ebooks out of e2a](#translate-ebooks)
+  - [Translate ebooks out of e2v](#translate-ebooks)
   - [Check an audiobook for hallucinations](#check-audiobook-hallucinations)
   
 - [Cloned Voices](#cloned-voices)
@@ -130,7 +126,7 @@ https://github.com/user-attachments/assets/81c4baad-117e-4db5-ac86-efc2b7fea921
 - 🎵 **ऑडियोबुक आउटपुट प्रारूप**: mono or stereo , , , , , , , , , `aac` `flac` `mp3` `m4b` `m4a` `mp4` `mov` `ogg` `wav` `webm`
 - 🧠 **SML टैग समर्थित** — रुकावटों, विरामों, आवाज़ बदलने आदि पर सूक्ष्म नियंत्रण () [see below](#sml-tags-available)
 - 🧩 अपने स्वयं के प्रशिक्षित मॉडल का उपयोग करके **वैकल्पिक कस्टम मॉडल** (XTTSv2, VITS, FAIRSEQ, PIPER, others on request)
-- 🎛️ E2A टीम द्वारा प्रशिक्षित **फ़ाइन-ट्यून किए गए प्रीसेट मॉडल** <br/>
+- 🎛️ E2V टीम द्वारा प्रशिक्षित **फ़ाइन-ट्यून किए गए प्रीसेट मॉडल** <br/>
      (यदि आपको अतिरिक्त फ़ाइन-ट्यून किए गए मॉडलों की आवश्यकता है, या यदि आप आधिकारिक प्रीसेट सूची में अपने मॉडल साझा करना चाहते हैं, तो हमसे संपर्क करें) <i> </i>
 
 
@@ -147,7 +143,7 @@ https://github.com/user-attachments/assets/81c4baad-117e-4db5-ac86-efc2b7fea921
 
 <a id="supported-languages"></a>
 ## समर्थित भाषाएं
-[+1696 languages here](https://github.com/DrewThomasson/ebook2audiobook/blob/HEAD/SUPPORTED_LANGUAGES.md)
+[+1696 languages here](https://github.com/ROBERT-MCDOWELL/ebook2videobook/blob/HEAD/SUPPORTED_LANGUAGES.md)
 
 
 <a id="supported-ebook-formats"></a>
@@ -184,35 +180,35 @@ https://github.com/user-attachments/assets/81c4baad-117e-4db5-ac86-efc2b7fea921
 ### निर्देश
 1. **रिपॉज़िटरी क्लोन करें**
 	```bash
-	git clone https://github.com/DrewThomasson/ebook2audiobook.git
-	cd ebook2audiobook
+	git clone https://github.com/ROBERT-MCDOWELL/ebook2videobook.git
+	cd ebook2videobook
 	```
 
-2. **ebook2audiobook इंस्टॉल / चलाएं**:
+2. **ebook2videobook इंस्टॉल / चलाएं**:
 
    - **Linux/MacOS**  
      ```bash
-     ./ebook2audiobook.command
+     ./ebook2videobook.command
      ```
      <i>MacOS उपयोगकर्ताओं के लिए ध्यान दें: गुम प्रोग्राम इंस्टॉल करने के लिए homebrew इंस्टॉल किया जाता है।</i>
      
    - **Mac लॉन्चर**  
-     `Mac Ebook2Audiobook Launcher.command` पर डबल क्लिक करें
+     `Mac Ebook2Videobook Launcher.command` पर डबल क्लिक करें
 
 
    - **Windows**  
      ```bash
-     ebook2audiobook.cmd
+     ebook2videobook.cmd
      ```
      या
-     `ebook2audiobook.cmd` पर डबल क्लिक करें
+     `ebook2videobook.cmd` पर डबल क्लिक करें
 
      <i>Windows उपयोगकर्ताओं के लिए ध्यान दें: व्यवस्थापक विशेषाधिकारों के बिना गुम प्रोग्रामों को इंस्टॉल करने के लिए scoop इंस्टॉल किया जाता है।</i>
    
 1. **वेब ऐप खोलें**: वेब ऐप तक पहुंचने और ई-बुक्स को बदलने के लिए टर्मिनल में दिए गए URL पर क्लिक करें। `http://localhost:7860/`
 2. **सार्वजनिक लिंक के लिए**:
-   `./ebook2audiobook.command --share` (Linux/MacOS)
-   `ebook2audiobook.cmd --share` (Windows)
+   `./ebook2videobook.command --share` (Linux/MacOS)
+   `ebook2videobook.cmd --share` (Windows)
    `python app.py --share` (सभी ऑपरेटिंग सिस्टम, केवल एक बार इंस्टॉल किया गया और अपने python_env फ़ोल्डर के पायथन के साथ)
 
 > [!IMPORTANT] 
@@ -221,72 +217,72 @@ https://github.com/user-attachments/assets/81c4baad-117e-4db5-ac86-efc2b7fea921
 
 <a id="pip-install"></a>
 ### pip / pipx के साथ इंस्टॉल करें
-रिपो को क्लोन किए बिना ebook2audiobook को इंस्टॉल करने और लॉन्च करने का एक और तरीका: pip `ebook2audiobook` कमांड<br> इंस्टॉल करता है
+रिपो को क्लोन किए बिना ebook2videobook को इंस्टॉल करने और लॉन्च करने का एक और तरीका: pip `ebook2videobook` कमांड<br> इंस्टॉल करता है
 (सभी OS, कोई भी python 3.8+)। ऊपर दिए गए लॉन्च स्क्रिप्ट वाले क्लोन किए गए रेपो का काम करने का तरीका पहले जैसा ही बना रहता है।
 
 1. PyPI से **कमांड इंस्टॉल करें**
    ```bash
-   pipx install ebook2audiobook
+   pipx install git+https://github.com/ROBERT-MCDOWELL/ebook2videobook.git
    ```
    या यूवी के साथ
    ```bash
-   uv tool install ebook2audiobook
+   uv tool install git+https://github.com/ROBERT-MCDOWELL/ebook2videobook.git
    ```
    या पिप के साथ
    ```bash
-   pip install ebook2audiobook
+   pip install git+https://github.com/ROBERT-MCDOWELL/ebook2videobook.git
    ```
-   <i>अभी तक रिलीज़ नहीं किया गया नवीनतम कोड के लिए, `ebook2audiobook` के स्थान पर `git+https://github.com/DrewThomasson/ebook2audiobook.git` का उपयोग करें।</i>
+   <i>अभी तक रिलीज़ नहीं किया गया नवीनतम कोड के लिए, `ebook2videobook` के स्थान पर `git+https://github.com/ROBERT-MCDOWELL/ebook2videobook.git` का उपयोग करें।</i>
 
-2. **ebook2audiobook इंस्टॉल करें / चलाएँ**, लॉन्च स्क्रिप्ट के समान विकल्पों के साथ:
+2. **ebook2videobook इंस्टॉल करें / चलाएँ**, लॉन्च स्क्रिप्ट के समान विकल्पों के साथ:
    ```bash
-   ebook2audiobook
+   ebook2videobook
    ```
    ```bash
-   ebook2audiobook --headless --ebook <path_to_ebook_file> --voice <path_to_voice_file> --language <language_code>
+   ebook2videobook --headless --ebook <path_to_ebook_file> --voice <path_to_voice_file> --language <language_code>
    ```
-   अगर कमांड नहीं मिला (pip का स्क्रिप्ट फ़ोल्डर आपके PATH में नहीं है): `python -m ebook2audiobook`
+   अगर कमांड नहीं मिला (pip का स्क्रिप्ट फ़ोल्डर आपके PATH में नहीं है): `python -m ebook2videobook`
 
-- पहला स्टार्ट ebook2audiobook को `~/ebook2audiobook` (Windows पर `%USERPROFILE%\ebook2audiobook`) पर कॉपी करता है और उसे वहीं इंस्टॉल करता है<br>
-  अपने लॉन्च स्क्रिप्ट के साथ, बिल्कुल वैसे ही जैसे `./ebook2audiobook.command` या `ebook2audiobook.cmd` करते।
-- कोई दूसरा फ़ोल्डर इस्तेमाल करने के लिए, पहली बार शुरू करने से पहले `E2A_HOME` सेट करें और इसे अगले बार शुरू करने के लिए भी सेट रखें<br>
-  (यानी Linux/MacOS पर `export E2A_HOME=/data/ebook2audiobook`, फिर Windows पर `setx E2A_HOME D:\ebook2audiobook` एक नया टर्मिनल)।<br>
+- पहला स्टार्ट ebook2videobook को `~/ebook2videobook` (Windows पर `%USERPROFILE%\ebook2videobook`) पर कॉपी करता है और उसे वहीं इंस्टॉल करता है<br>
+  अपने लॉन्च स्क्रिप्ट के साथ, बिल्कुल वैसे ही जैसे `./ebook2videobook.command` या `ebook2videobook.cmd` करते।
+- कोई दूसरा फ़ोल्डर इस्तेमाल करने के लिए, पहली बार शुरू करने से पहले `E2V_HOME` सेट करें और इसे अगले बार शुरू करने के लिए भी सेट रखें<br>
+  (यानी Linux/MacOS पर `export E2V_HOME=/data/ebook2videobook`, फिर Windows पर `setx E2V_HOME D:\ebook2videobook` एक नया टर्मिनल)।<br>
   इसका पथ छोटा रखें: Linux/MacOS पर ज़्यादा-से-ज़्यादा 98 कैरेक्टर, Windows पर 179 कैरेक्टर, [Common Issues](#common-issues) देखें।
-- वह फ़ोल्डर एक सामान्य ebook2audiobook फ़ोल्डर है: `./ebook2audiobook.command` (`./e2a.sh`) और `ebook2audiobook.cmd` (`e2a.cmd`) भी उसमें काम करते हैं।
-- अगर उस फ़ोल्डर में पहले से ही कोई क्लोन की गई या डाउनलोड की गई ebook2audiobook मौजूद है, तो उसे वैसे ही शुरू किया जाता है और pip उसे कभी नहीं बदलता।
+- वह फ़ोल्डर एक सामान्य ebook2videobook फ़ोल्डर है: `./ebook2videobook.command` (`./e2v.sh`) और `ebook2videobook.cmd` (`e2v.cmd`) भी उसमें काम करते हैं।
+- अगर उस फ़ोल्डर में पहले से ही कोई क्लोन की गई या डाउनलोड की गई ebook2videobook मौजूद है, तो उसे वैसे ही शुरू किया जाता है और pip उसे कभी नहीं बदलता।
 - `--ebook`, `--ebooks_dir`, `--voice`, `--voice_map`, `--custom_model` और `--output_dir`<br> को दिए गए रिलेटिव पाथ
   उसी फ़ोल्डर से पढ़े जाते हैं, जहाँ आप कमांड टाइप करते हैं।
-- आपको अपने venv या conda env को डिऐक्टिवेट करने की ज़रूरत नहीं है: ebook2audiobook हमेशा अपने खुद के `python_env` में चलता है।
-- **Docker**: `ebook2audiobook --script_mode build_docker` (वैकल्पिक रूप से `--docker_mode compose` या `--docker_mode podman` के साथ)<br>
+- आपको अपने venv या conda env को डिऐक्टिवेट करने की ज़रूरत नहीं है: ebook2videobook हमेशा अपने खुद के `python_env` में चलता है।
+- **Docker**: `ebook2videobook --script_mode build_docker` (वैकल्पिक रूप से `--docker_mode compose` या `--docker_mode podman` के साथ)<br>
   उस फ़ोल्डर से इमेज बनाता है। इसके द्वारा उस फ़ोल्डर से प्रिंट किए जाने वाले `docker run` / `docker compose` कमांड भी चलाएँ:<br>
   उनके `./ebooks`, `./audiobooks`... माउंट और कंपोज़ फ़ाइलें इनसे संबंधित हैं। इमेज में वही विकल्प होते हैं,<br>
   कंटेनर के अंदर के पाथ के साथ (`/app/...`), [Docker](#docker) देखें।
-- **अपडेट**: `pipx upgrade ebook2audiobook`, `uv tool upgrade ebook2audiobook` या `pip install -U ebook2audiobook`.<br>
+- **अपडेट**: `pipx upgrade ebook2videobook`, `uv tool upgrade ebook2videobook` या `pip install -U git+https://github.com/ROBERT-MCDOWELL/ebook2videobook.git`.<br>
   अगली बार ऐप शुरू होने पर ऐप फ़ाइलें अपडेट हो जाएँगी और `python_env`, मॉडल, आवाज़ें, ऑडियोबुक और फ़ोल्डर में आपके द्वारा जोड़ी गई कोई भी चीज़ बनी रहेगी।
 - **अनइंस्टॉल करें**: सिर्फ़ `pip uninstall`, `pipx uninstall` या `uv tool uninstall` से केवल कमांड हट जाती है:<br>
-  फ़ोल्डर और उसमें मौजूद मॉडल की कई जीबी फ़ाइलें बनी रहेंगी। पहले कमांड का इस्तेमाल करके ही ebook2audiobook को अनइंस्टॉल करें:
+  फ़ोल्डर और उसमें मौजूद मॉडल की कई जीबी फ़ाइलें बनी रहेंगी। पहले कमांड का इस्तेमाल करके ही ebook2videobook को अनइंस्टॉल करें:
   1. अपनी ऑडियोबुक्स को फ़ोल्डर के `audiobooks` सबफ़ोल्डर से बाहर निकालें: फ़ोल्डर में मौजूद हर चीज़ डिलीट कर दी जाएगी।
-  2. `ebook2audiobook --uninstall`<br>
+  2. `ebook2videobook --uninstall`<br>
      यह फ़ोल्डर के अनइंस्टॉलर को चलाता है, जो आपसे पुष्टि करने के लिए कहता है और फिर शॉर्टकट, इसके द्वारा इंस्टॉल किए गए प्रोग्राम हटा देता है<br>
      (`.installed` में लिस्ट किया गया है) और फ़ोल्डर की सामग्री, फिर यह फ़ोल्डर को डिलीट कर देता है।
-  3. वह कमांड चलाएँ, जो `ebook2audiobook` को हटाने के लिए सबसे आखिर में प्रिंट होती है, यह इस बात पर निर्भर करता है कि आपने इसे कैसे इंस्टॉल किया है:<br>
-     `pipx uninstall ebook2audiobook`, `uv tool uninstall ebook2audiobook` या `pip uninstall ebook2audiobook`।
-  4. अगर आपने Docker इमेज बनाई हैं: `docker rmi athomasson2/ebook2audiobook:<tag>` और `docker volume rm e2a_venvs`<br>
-     (Podman के साथ: `podman rmi localhost/athomasson2/ebook2audiobook:<tag>` और `podman volume rm e2a_venvs`)।
+  3. वह कमांड चलाएँ, जो `ebook2videobook` को हटाने के लिए सबसे आखिर में प्रिंट होती है, यह इस बात पर निर्भर करता है कि आपने इसे कैसे इंस्टॉल किया है:<br>
+     `pipx uninstall ebook2videobook`, `uv tool uninstall ebook2videobook` या `pip uninstall ebook2videobook`।
+  4. अगर आपने Docker इमेज बनाई हैं: `docker rmi ebook2videobook:<tag>` और `docker volume rm e2v_venvs`<br>
+     (Podman के साथ: `podman rmi localhost/ebook2videobook:<tag>` और `podman volume rm e2v_venvs`)।
 
 <a id="basic-usage"></a>
 ### बुनियादी उपयोग
    - **Linux/MacOS**:
      ```bash
-     ./ebook2audiobook.command --headless --ebook <path_to_ebook_file> --voice <path_to_voice_file> --language <language_code>
+     ./ebook2videobook.command --headless --ebook <path_to_ebook_file> --voice <path_to_voice_file> --language <language_code>
      ```
    - **Windows**
      ```bash
-     ebook2audiobook.cmd --headless --ebook <path_to_ebook_file> --voice <path_to_voice_file> --language <language_code>
+     ebook2videobook.cmd --headless --ebook <path_to_ebook_file> --voice <path_to_voice_file> --language <language_code>
      ```
    - **pip / pipx इंस्टॉल करें** (सभी ऑपरेटिंग सिस्टम)
      ```bash
-     ebook2audiobook --headless --ebook <path_to_ebook_file> --voice <path_to_voice_file> --language <language_code>
+     ebook2videobook --headless --ebook <path_to_ebook_file> --voice <path_to_voice_file> --language <language_code>
      ```
      
   - **[--ebook]**: आपकी ई-बुक फ़ाइल का पथ
@@ -301,11 +297,11 @@ https://github.com/user-attachments/assets/81c4baad-117e-4db5-ac86-efc2b7fea921
   (यह अनिवार्य मॉडल फ़ाइलों वाली .zip फ़ाइल होनी चाहिए। XTTSv2 के लिए उदाहरण: config.json, model.pth, vocab.json और ref.wav)
    - **Linux/MacOS**
      ```bash
-     ./ebook2audiobook.command --headless --ebook <ebook_file_path> --language <language> --custom_model <custom_model_path>
+     ./ebook2videobook.command --headless --ebook <ebook_file_path> --language <language> --custom_model <custom_model_path>
      ```
    - **Windows**
      ```bash
-     ebook2audiobook.cmd --headless --ebook <ebook_file_path> --language <language> --custom_model <custom_model_path>
+     ebook2videobook.cmd --headless --ebook <ebook_file_path> --language <language> --custom_model <custom_model_path>
      ```
      <i>ध्यान दें: आपके कस्टम मॉडल की ref.wav हमेशा रूपांतरण के लिए चुनी गई आवाज़ होती है</i>
      
@@ -316,15 +312,15 @@ https://github.com/user-attachments/assets/81c4baad-117e-4db5-ac86-efc2b7fea921
 ### सभी उपयोग योग्य पैरामीटर की सूची के साथ विस्तृत गाइड
    - **Linux/MacOS**
      ```bash
-     ./ebook2audiobook.command --help
+     ./ebook2videobook.command --help
      ```
    - **Windows**
      ```bash
-     ebook2audiobook.cmd --help
+     ebook2videobook.cmd --help
      ```
    - **pip / pipx इंस्टॉल करें** (सभी ऑपरेटिंग सिस्टम)
      ```bash
-     ebook2audiobook --help
+     ebook2videobook --help
      ```
    - **या सभी OS के लिए**
     ```python
@@ -430,27 +426,27 @@ optional parameters:
 Example usage:
 Windows:
     Gradio/GUI:
-    ebook2audiobook.cmd
+    ebook2videobook.cmd
     Headless mode:
-    ebook2audiobook.cmd --headless --ebook '/path/to/file' --language eng
+    ebook2videobook.cmd --headless --ebook '/path/to/file' --language eng
 Linux/Mac:
     Gradio/GUI:
-    ./ebook2audiobook.command
+    ./ebook2videobook.command
     Headless mode:
-    ./ebook2audiobook.command --headless --ebook '/path/to/file' --language eng
+    ./ebook2videobook.command --headless --ebook '/path/to/file' --language eng
 pip/pipx install (all OS, python 3.8+, no clone needed):
-    pipx install ebook2audiobook
-    (or: uv tool install ebook2audiobook, or: pip install ebook2audiobook)
+    pipx install git+https://github.com/ROBERT-MCDOWELL/ebook2videobook.git
+    (or: uv tool install git+https://github.com/ROBERT-MCDOWELL/ebook2videobook.git, or: pip install git+https://github.com/ROBERT-MCDOWELL/ebook2videobook.git)
     Gradio/GUI:
-    ebook2audiobook
+    ebook2videobook
     Headless mode:
-    ebook2audiobook --headless --ebook '/path/to/file' --language eng
+    ebook2videobook --headless --ebook '/path/to/file' --language eng
     Docker build image:
-    ebook2audiobook --script_mode build_docker [--docker_mode compose|podman]
-    The first start installs e2a in ~/ebook2audiobook, or in the folder set in E2A_HOME,
-    where ./ebook2audiobook.command (e2a.sh) or ebook2audiobook.cmd (e2a.cmd) also work.
+    ebook2videobook --script_mode build_docker [--docker_mode compose|podman]
+    The first start installs e2v in ~/ebook2videobook, or in the folder set in E2V_HOME,
+    where ./ebook2videobook.command (e2v.sh) or ebook2videobook.cmd (e2v.cmd) also work.
     Run the docker commands printed after a build from that folder.
-    Uninstall: ebook2audiobook --uninstall (it deletes the audiobooks folder too), then the command it prints.
+    Uninstall: ebook2videobook --uninstall (it deletes the audiobooks folder too), then the command it prints.
 
 SML tags available:
 	[break] — silence (random range **0.3–0.6 sec.**)
@@ -468,76 +464,76 @@ SML tags available:
 ### Docker
 1. **रिपॉज़िटरी क्लोन करें**:
 ```bash
-   git clone https://github.com/DrewThomasson/ebook2audiobook.git
-   cd ebook2audiobook
+   git clone https://github.com/ROBERT-MCDOWELL/ebook2videobook.git
+   cd ebook2videobook
 ```
 2. **कंटेनर बिल्ड करें**
 ```bash
     Windows:
         Docker:
-            ebook2audiobook.cmd --script_mode build_docker
+            ebook2videobook.cmd --script_mode build_docker
         Docker Compose:
-            ebook2audiobook.cmd --script_mode build_docker --docker_mode compose
+            ebook2videobook.cmd --script_mode build_docker --docker_mode compose
         Podman Compose:
-            ebook2audiobook.cmd --script_mode build_docker --docker_mode podman
+            ebook2videobook.cmd --script_mode build_docker --docker_mode podman
     Linux/Mac
         Docker:
-            ./ebook2audiobook.command --script_mode build_docker
+            ./ebook2videobook.command --script_mode build_docker
         Docker Compose
-            ./ebook2audiobook.command --script_mode build_docker --docker_mode compose
+            ./ebook2videobook.command --script_mode build_docker --docker_mode compose
         Podman Compose:
-            ./ebook2audiobook.command --script_mode build_docker --docker_mode podman
+            ./ebook2videobook.command --script_mode build_docker --docker_mode podman
 ```
 4. **कंटेनर चलाएँ:**
 ```bash
 Docker run image:
     Gradio/GUI:
         CPU:
-          docker run --security-opt label=disable -v "./ebooks:/app/ebooks" -v "./audiobooks:/app/audiobooks" -v "./models:/app/models" -v "./voices:/app/voices" -v "./tmp:/app/tmp" -v "e2a_venvs:/app/lib/classes/tts_engines/venvs" --rm -it -p 7860:7860 athomasson2/ebook2audiobook:cpu
+          docker run --security-opt label=disable -v "./ebooks:/app/ebooks" -v "./audiobooks:/app/audiobooks" -v "./models:/app/models" -v "./voices:/app/voices" -v "./tmp:/app/tmp" -v "e2v_venvs:/app/lib/classes/tts_engines/venvs" --rm -it -p 7860:7860 ebook2videobook:cpu
         CUDA:
-          docker run --security-opt label=disable -v "./ebooks:/app/ebooks" -v "./audiobooks:/app/audiobooks" -v "./models:/app/models" -v "./voices:/app/voices" -v "./tmp:/app/tmp" -v "e2a_venvs:/app/lib/classes/tts_engines/venvs" --gpus all --rm -it -p 7860:7860 athomasson2/ebook2audiobook:cu[118/122/124/126 etc..]
+          docker run --security-opt label=disable -v "./ebooks:/app/ebooks" -v "./audiobooks:/app/audiobooks" -v "./models:/app/models" -v "./voices:/app/voices" -v "./tmp:/app/tmp" -v "e2v_venvs:/app/lib/classes/tts_engines/venvs" --gpus all --rm -it -p 7860:7860 ebook2videobook:cu[118/122/124/126 etc..]
         ROCM:
-          docker run --security-opt label=disable -v "./ebooks:/app/ebooks" -v "./audiobooks:/app/audiobooks" -v "./models:/app/models" -v "./voices:/app/voices" -v "./tmp:/app/tmp" -v "e2a_venvs:/app/lib/classes/tts_engines/venvs" --device=/dev/kfd --device=/dev/dri --rm -it -p 7860:7860 athomasson2/ebook2audiobook:rocm[6.0/6.1/6.4 etc..]
+          docker run --security-opt label=disable -v "./ebooks:/app/ebooks" -v "./audiobooks:/app/audiobooks" -v "./models:/app/models" -v "./voices:/app/voices" -v "./tmp:/app/tmp" -v "e2v_venvs:/app/lib/classes/tts_engines/venvs" --device=/dev/kfd --device=/dev/dri --rm -it -p 7860:7860 ebook2videobook:rocm[6.0/6.1/6.4 etc..]
         XPU:
-          docker run --security-opt label=disable -v "./ebooks:/app/ebooks" -v "./audiobooks:/app/audiobooks" -v "./models:/app/models" -v "./voices:/app/voices" -v "./tmp:/app/tmp" -v "e2a_venvs:/app/lib/classes/tts_engines/venvs" --device=/dev/dri --rm -it -p 7860:7860 athomasson2/ebook2audiobook:xpu
+          docker run --security-opt label=disable -v "./ebooks:/app/ebooks" -v "./audiobooks:/app/audiobooks" -v "./models:/app/models" -v "./voices:/app/voices" -v "./tmp:/app/tmp" -v "e2v_venvs:/app/lib/classes/tts_engines/venvs" --device=/dev/dri --rm -it -p 7860:7860 ebook2videobook:xpu
         JETSON:
-          docker run --security-opt label=disable -v "./ebooks:/app/ebooks" -v "./audiobooks:/app/audiobooks" -v "./models:/app/models" -v "./voices:/app/voices" -v "./tmp:/app/tmp" -v "e2a_venvs:/app/lib/classes/tts_engines/venvs" --runtime nvidia --rm -it -p 7860:7860 athomasson2/ebook2audiobook:jetson[5/6/7 etc...]
+          docker run --security-opt label=disable -v "./ebooks:/app/ebooks" -v "./audiobooks:/app/audiobooks" -v "./models:/app/models" -v "./voices:/app/voices" -v "./tmp:/app/tmp" -v "e2v_venvs:/app/lib/classes/tts_engines/venvs" --runtime nvidia --rm -it -p 7860:7860 ebook2videobook:jetson[5/6/7 etc...]
     Headless mode:
         CPU:
-          docker run --security-opt label=disable -v "./ebooks:/app/ebooks" -v "./audiobooks:/app/audiobooks" -v "./models:/app/models" -v "./voices:/app/voices" -v "./tmp:/app/tmp" -v "e2a_venvs:/app/lib/classes/tts_engines/venvs" -v "/my/real/ebooks/folder/absolute/path:/app/another_ebook_folder" --rm -it -p 7860:7860 athomasson2/ebook2audiobook:cpu --headless --ebook "/app/another_ebook_folder/myfile.pdf" [--voice /app/my/voicepath/voice.mp3 etc..]
+          docker run --security-opt label=disable -v "./ebooks:/app/ebooks" -v "./audiobooks:/app/audiobooks" -v "./models:/app/models" -v "./voices:/app/voices" -v "./tmp:/app/tmp" -v "e2v_venvs:/app/lib/classes/tts_engines/venvs" -v "/my/real/ebooks/folder/absolute/path:/app/another_ebook_folder" --rm -it -p 7860:7860 ebook2videobook:cpu --headless --ebook "/app/another_ebook_folder/myfile.pdf" [--voice /app/my/voicepath/voice.mp3 etc..]
         CUDA:
-          docker run --security-opt label=disable -v "./ebooks:/app/ebooks" -v "./audiobooks:/app/audiobooks" -v "./models:/app/models" -v "./voices:/app/voices" -v "./tmp:/app/tmp" -v "e2a_venvs:/app/lib/classes/tts_engines/venvs" -v "/my/real/ebooks/folder/absolute/path:/app/another_ebook_folder" --gpus all --rm -it -p 7860:7860 athomasson2/ebook2audiobook:cu[118/122/124/126 etc..] --headless --ebook "/app/another_ebook_folder/myfile.pdf" [--voice /app/my/voicepath/voice.mp3 etc..]
+          docker run --security-opt label=disable -v "./ebooks:/app/ebooks" -v "./audiobooks:/app/audiobooks" -v "./models:/app/models" -v "./voices:/app/voices" -v "./tmp:/app/tmp" -v "e2v_venvs:/app/lib/classes/tts_engines/venvs" -v "/my/real/ebooks/folder/absolute/path:/app/another_ebook_folder" --gpus all --rm -it -p 7860:7860 ebook2videobook:cu[118/122/124/126 etc..] --headless --ebook "/app/another_ebook_folder/myfile.pdf" [--voice /app/my/voicepath/voice.mp3 etc..]
         ROCM:
-          docker run --security-opt label=disable -v "./ebooks:/app/ebooks" -v "./audiobooks:/app/audiobooks" -v "./models:/app/models" -v "./voices:/app/voices" -v "./tmp:/app/tmp" -v "e2a_venvs:/app/lib/classes/tts_engines/venvs" -v "/my/real/ebooks/folder/absolute/path:/app/another_ebook_folder" --device=/dev/kfd --device=/dev/dri --rm -it -p 7860:7860 athomasson2/ebook2audiobook:rocm[6.0/6.1/6.4 etc.] --headless --ebook "/app/another_ebook_folder/myfile.pdf" [--voice /app/my/voicepath/voice.mp3 etc..]
+          docker run --security-opt label=disable -v "./ebooks:/app/ebooks" -v "./audiobooks:/app/audiobooks" -v "./models:/app/models" -v "./voices:/app/voices" -v "./tmp:/app/tmp" -v "e2v_venvs:/app/lib/classes/tts_engines/venvs" -v "/my/real/ebooks/folder/absolute/path:/app/another_ebook_folder" --device=/dev/kfd --device=/dev/dri --rm -it -p 7860:7860 ebook2videobook:rocm[6.0/6.1/6.4 etc.] --headless --ebook "/app/another_ebook_folder/myfile.pdf" [--voice /app/my/voicepath/voice.mp3 etc..]
         XPU:
-          docker run --security-opt label=disable -v "./ebooks:/app/ebooks" -v "./audiobooks:/app/audiobooks" -v "./models:/app/models" -v "./voices:/app/voices" -v "./tmp:/app/tmp" -v "e2a_venvs:/app/lib/classes/tts_engines/venvs" -v "/my/real/ebooks/folder/absolute/path:/app/another_ebook_folder" --device=/dev/dri --rm -it -p 7860:7860 athomasson2/ebook2audiobook:xpu --headless --ebook "/app/another_ebook_folder/myfile.pdf" [--voice /app/my/voicepath/voice.mp3 etc..]
+          docker run --security-opt label=disable -v "./ebooks:/app/ebooks" -v "./audiobooks:/app/audiobooks" -v "./models:/app/models" -v "./voices:/app/voices" -v "./tmp:/app/tmp" -v "e2v_venvs:/app/lib/classes/tts_engines/venvs" -v "/my/real/ebooks/folder/absolute/path:/app/another_ebook_folder" --device=/dev/dri --rm -it -p 7860:7860 ebook2videobook:xpu --headless --ebook "/app/another_ebook_folder/myfile.pdf" [--voice /app/my/voicepath/voice.mp3 etc..]
         JETSON:
-          docker run --security-opt label=disable -v "./ebooks:/app/ebooks" -v "./audiobooks:/app/audiobooks" -v "./models:/app/models" -v "./voices:/app/voices" -v "./tmp:/app/tmp" -v "e2a_venvs:/app/lib/classes/tts_engines/venvs" -v "/my/real/ebooks/folder/absolute/path:/app/another_ebook_folder" --runtime nvidia --rm -it -p 7860:7860 athomasson2/ebook2audiobook:jetson[5/6/7 etc.] --headless --ebook "/app/another_ebook_folder/myfile.pdf" [--voice /app/my/voicepath/voice.mp3 etc..]
+          docker run --security-opt label=disable -v "./ebooks:/app/ebooks" -v "./audiobooks:/app/audiobooks" -v "./models:/app/models" -v "./voices:/app/voices" -v "./tmp:/app/tmp" -v "e2v_venvs:/app/lib/classes/tts_engines/venvs" -v "/my/real/ebooks/folder/absolute/path:/app/another_ebook_folder" --runtime nvidia --rm -it -p 7860:7860 ebook2videobook:jetson[5/6/7 etc.] --headless --ebook "/app/another_ebook_folder/myfile.pdf" [--voice /app/my/voicepath/voice.mp3 etc..]
 Docker Compose (i.e. cuda 12.8:
         Run Gradio GUI:
                DEVICE_TAG=cu128 docker compose --profile cuda up --no-log-prefix
         Run Headless mode:
-               DEVICE_TAG=cu128 docker compose --profile cuda run --rm ebook2audiobook-cuda --headless --ebook "/app/ebooks/myfile.pdf" --voice /app/voices/eng/adult/female/some_voice.wav etc..
+               DEVICE_TAG=cu128 docker compose --profile cuda run --rm ebook2videobook-cuda --headless --ebook "/app/ebooks/myfile.pdf" --voice /app/voices/eng/adult/female/some_voice.wav etc..
 Podman Compose (i.e. cuda 12.8:
         Run Gradio GUI:
                DEVICE_TAG=cu128 podman-compose -f podman-compose.yml --profile cuda up
         Run Headless mode:
-               DEVICE_TAG=cu128 podman-compose -f podman-compose.yml --profile cuda run --rm ebook2audiobook-cuda --headless --ebook "/app/ebooks/myfile.pdf" --voice /app/voices/eng/adult/female/some_voice.wav etc..
+               DEVICE_TAG=cu128 podman-compose -f podman-compose.yml --profile cuda run --rm ebook2videobook-cuda --headless --ebook "/app/ebooks/myfile.pdf" --voice /app/voices/eng/adult/female/some_voice.wav etc..
 ```
 - ध्यान दें: Docker में MPS उपलब्ध नहीं है, इसलिए CPU का उपयोग करना होगा
-- नोट: नाम दिया गया वॉल्यूम `e2a_venvs` TTS इंजन को उनके अपने venv (GPT-SoVITS, Zonos2, Zonos3, OmniVoice, F5-TTS, ZipVoice, Orpheus, Spark-TTS, ChatTTS, OpenVoice, MeloTTS, CSM, Kitten TTS वगैरह) में इंस्टॉल रखता है।
-  कंटेनर के अलग-अलग रन के बीच सुरक्षित रखता है, इसलिए उन्हें हर बार दोबारा इंस्टॉल नहीं करना पड़ता। उन्हें रीसेट करने के लिए: `docker volume rm e2a_venvs`
+- नोट: नाम दिया गया वॉल्यूम `e2v_venvs` TTS इंजन को उनके अपने venv (GPT-SoVITS, Zonos2, Zonos3, OmniVoice, F5-TTS, ZipVoice, Orpheus, Spark-TTS, ChatTTS, OpenVoice, MeloTTS, CSM, Kitten TTS वगैरह) में इंस्टॉल रखता है।
+  कंटेनर के अलग-अलग रन के बीच सुरक्षित रखता है, इसलिए उन्हें हर बार दोबारा इंस्टॉल नहीं करना पड़ता। उन्हें रीसेट करने के लिए: `docker volume rm e2v_venvs`
 
 <a id="tools"></a>
 ## टूल्स
-स्टैंडअलोन टूल्स, जो e2a के अपने Python (`python_env`, e2a के पहले लॉन्च पर बनाया जाता है) से चलते हैं।
+स्टैंडअलोन टूल्स, जो e2v के अपने Python (`python_env`, e2v के पहले लॉन्च पर बनाया जाता है) से चलते हैं।
 
 <a id="preload-models"></a>
 ### ऑफ़लाइन इंस्टॉल के लिए मॉडल पहले से डाउनलोड करें: `tools/preload_models.py`
-e2a द्वारा उपयोग किए जाने वाले हर मॉडल (TTS इंजन और उनके फ़ाइन-ट्यून, वॉइस कन्वर्ज़न, stanza, pyannote, demucs,
+e2v द्वारा उपयोग किए जाने वाले हर मॉडल (TTS इंजन और उनके फ़ाइन-ट्यून, वॉइस कन्वर्ज़न, stanza, pyannote, demucs,
 वॉइस आइसोलेटर, म्यूज़िक इंटरल्यूड, argos-translate पैकेज, टेसेरैक्ट डेटा, jieba और आवाज़ें) को एक फ़ोल्डर में व्यवस्थित किया गया है
-बिल्कुल `./models` जैसी होती है, जैसे कोई USB ड्राइव। ऑफ़लाइन मशीन पर उस फ़ोल्डर को e2a के `./models` में कॉपी करें
-और उसके बगल में लिखे गए `voices` फ़ोल्डर को e2a के `./voices` में।
+बिल्कुल `./models` जैसी होती है, जैसे कोई USB ड्राइव। ऑफ़लाइन मशीन पर उस फ़ोल्डर को e2v के `./models` में कॉपी करें
+और उसके बगल में लिखे गए `voices` फ़ोल्डर को e2v के `./voices` में।
 हर पूरा हुआ काम `<models_dir>/.e2a_downloads.json` में दर्ज होता है: दोबारा चलाने पर पूरे हो चुके काम छोड़ दिए जाते हैं और
 बीच में रुके काम (ctrl-c, क्रैश, निकाली गई ड्राइव) उनकी अधूरी फ़ाइलें हटाने के बाद फिर से शुरू किए जाते हैं।
    - **Linux/MacOS**
@@ -555,7 +551,7 @@ usage: preload_models.py [-h] [--only ONLY] [--skip SKIP] [--languages LANGUAGES
                          [--audiocpp_packages AUDIOCPP_PACKAGES] [--refresh] [--dry_run]
                          models_dir
 
-Download every model e2a uses into one folder laid out exactly like ./models (i.e. a USB key for offline
+Download every model e2v uses into one folder laid out exactly like ./models (i.e. a USB key for offline
 installs).
 
 positional arguments:
@@ -569,7 +565,7 @@ options:
                         emucs,voice_isolator,interlude,argos,tessdata,jieba,voices
   --skip SKIP           Comma list of categories to leave out
   --languages LANGUAGES
-                        Comma list of e2a ISO-639-3 codes (eng,fra,ita...): single-language models and fine-
+                        Comma list of e2v ISO-639-3 codes (eng,fra,ita...): single-language models and fine-
                         tunes for these only, multilingual models only for engines speaking one of them
   --audiocpp_packages AUDIOCPP_PACKAGES
                         audiocpp_server category: auto (the packages this machine runs, GPU and CPU), all
@@ -581,13 +577,13 @@ options:
 ```
 
 <a id="translate-ebooks"></a>
-### e2a के बाहर ईबुक का अनुवाद: `tools/translate_ebook.sh` / `tools/translate_ebook.cmd`
+### e2v के बाहर ईबुक का अनुवाद: `tools/translate_ebook.sh` / `tools/translate_ebook.cmd`
 EPUB/AZW3 फ़ाइलों, पूरे फ़ोल्डर (उसके सबफ़ोल्डरों के लिए `-r`) या पथों की सूची (`@list.txt`) का
 ऑफ़लाइन अनुवाद करके अनुवादित ईबुक बनाता है, इसके लिए इस फ़ाइल में शामिल Argos Translate calibre प्लगइन का उपयोग होता है:
 `tools/translate_ebook/argostranslate-calibre-plugin.zip`। यह ऑडियोबुक रूपांतरण से स्वतंत्र है: यह केवल ईबुक लिखता है।
-इसके लिए calibre चाहिए (जो e2a के लिए पहले से आवश्यक है) और यह e2a के `python_env` और argos-translate पैकेजों पर चलता है:
-e2a द्वारा पहले से उपयोग की जा रही भाषा जोड़ी दोबारा डाउनलोड नहीं होती, गुम जोड़ी पहली बार उपयोग पर डाउनलोड होती है।
-प्लगइन पहली बार उपयोग पर e2a की अपनी calibre प्रोफ़ाइल (`./run`) में इंस्टॉल होता है, आपका calibre अछूता रहता है।
+इसके लिए calibre चाहिए (जो e2v के लिए पहले से आवश्यक है) और यह e2v के `python_env` और argos-translate पैकेजों पर चलता है:
+e2v द्वारा पहले से उपयोग की जा रही भाषा जोड़ी दोबारा डाउनलोड नहीं होती, गुम जोड़ी पहली बार उपयोग पर डाउनलोड होती है।
+प्लगइन पहली बार उपयोग पर e2v की अपनी calibre प्रोफ़ाइल (`./run`) में इंस्टॉल होता है, आपका calibre अछूता रहता है।
 `--to fra,ara,spa` एक साथ कई भाषाओं में अनुवाद करता है, हर भाषा के लिए एक ईबुक, और `--to all` उन सभी
 भाषाओं में जिन तक स्रोत पहुँचता है (`--from`, अन्यथा हर पुस्तक की अपनी भाषा; `--no_download` के साथ केवल इंस्टॉल की गई भाषा जोड़ियाँ)।
 `--list --from eng` उन भाषाओं की सूची दिखाता है जिनमें अंग्रेज़ी से अनुवाद होता है (इंस्टॉल की गई, डाउनलोड योग्य, या किसी अन्य स्रोत भाषा के लिए
@@ -609,10 +605,10 @@ calibre का `ebook-convert` जिन अन्य फ़ॉर्मैट (
    - या सीधे `python_env` के Python से: `./python_env/bin/python tools/translate_ebook/translate_ebook.py ...`
      (Windows: `python_env\Scripts\python.exe tools\translate_ebook\translate_ebook.py ...`)। किसी अन्य Python से शुरू करने पर,
      स्क्रिप्ट खुद को `python_env` के Python से फिर से शुरू कर लेती है।
-   - **Docker**: इसे e2a कंटेनर के अंदर चलाएँ, जैसे `docker exec -it <container> python3 tools/translate_ebook/translate_ebook.py ...`
+   - **Docker**: इसे e2v कंटेनर के अंदर चलाएँ, जैसे `docker exec -it <container> python3 tools/translate_ebook/translate_ebook.py ...`
      कंटेनर से दिखने वाले पथों के साथ।
    - **गति**: argostranslate अपनी डिफ़ॉल्ट सेटिंग्स पर चलता है (CTranslate2 थ्रेड और सबसे तेज़ कंप्यूट टाइप चुनता है,
-     CPU पर int8), e2a के float32 वाले 1 थ्रेड पर नहीं। इन्हें बदलने के लिए `ARGOS_INTRA_THREADS` या `ARGOS_COMPUTE_TYPE` सेट करें।
+     CPU पर int8), e2v के float32 वाले 1 थ्रेड पर नहीं। इन्हें बदलने के लिए `ARGOS_INTRA_THREADS` या `ARGOS_COMPUTE_TYPE` सेट करें।
 
 ```bash
 usage: translate_ebook.py [-h] [-t LANG[,LANG...]] [-f LANG] [-r] [-o OUTPUT] [--output_dir OUTPUT_DIR]
@@ -620,12 +616,12 @@ usage: translate_ebook.py [-h] [-t LANG[,LANG...]] [-f LANG] [-r] [-o OUTPUT] [-
                           [--batch_size BATCH_SIZE] [--no_cache] [--no_download] [--allow_changes] [--list]
                           [books ...]
 
-Translate ebooks offline, out of e2a, with the Argos Translate calibre plugin
+Translate ebooks offline, out of e2v, with the Argos Translate calibre plugin
 (tools/translate_ebook/argostranslate-calibre-plugin.zip). EPUB/AZW3 are translated as they are, the other formats
 calibre's ebook-convert reads (PDF, DOCX, MOBI, ...) are converted to EPUB once, before the first
-language, and their translations saved as EPUB. It runs on e2a's python_env and argos-translate packages
-(models/argos-translate): a language pair e2a already uses is not downloaded again, a missing one is
-downloaded on first use (direct or through English). The plugin is installed into e2a's own calibre
+language, and their translations saved as EPUB. It runs on e2v's python_env and argos-translate packages
+(models/argos-translate): a language pair e2v already uses is not downloaded again, a missing one is
+downloaded on first use (direct or through English). The plugin is installed into e2v's own calibre
 profile (run/) on first use, your calibre setup is left untouched.
 Translated paths are printed on stdout, progress and logs on stderr.
 
@@ -675,10 +671,10 @@ examples:
 
 <a id="check-audiobook-hallucinations"></a>
 ### ऑडियोबुक में गड़बड़ी की जाँच करें: `tools/check_audiobook_hallucinations.py`
-किसी पूरी हो चुकी e2a ऑडियोबुक के उन वाक्यों की लिस्ट दिखाता है, जिनमें टेक्स्ट नहीं बताया गया है: अस्पष्ट आवाज़, कोई शब्द या वाक्यांश दो बार कहा गया
+किसी पूरी हो चुकी e2v ऑडियोबुक के उन वाक्यों की लिस्ट दिखाता है, जिनमें टेक्स्ट नहीं बताया गया है: अस्पष्ट आवाज़, कोई शब्द या वाक्यांश दो बार कहा गया
 या स्किप किया गया है, टेक्स्ट से पहले या बाद में अस्पष्ट आवाज़ सुनाई दे रही है, कोई वाक्य अपने टेक्स्ट के लिहाज़ से बहुत लंबा या बहुत छोटा है (XTTS और अन्य
 ऑटोरिग्रेसिव इंजन कभी-कभी ऐसा करते हैं)। सिर्फ़ रिपोर्ट करें: ऑडियोबुक में कोई बदलाव नहीं किया गया है, आप तय करें कि क्या फिर से करना है।
-यह हर ऑडियोबुक के बगल में मौजूद `.vtt` e2a राइट को पढ़ता है (हर वाक्य के लिए एक क्यू), हर वाक्य को
+यह हर ऑडियोबुक के बगल में मौजूद `.vtt` e2v राइट को पढ़ता है (हर वाक्य के लिए एक क्यू), हर वाक्य को
 `facebook/mms-1b-all` (1162 भाषाएँ, लगभग 4 GB, पहले इस्तेमाल के समय `./models/tts` में डाउनलोड की जाती हैं) और इसकी तुलना
 दोनों टेक्स्ट के अक्षरों को रोमन लिपि में लिखा गया है, इसलिए कोई भी लिपि काम करेगी। सीमाएँ पुस्तक से ही आती हैं (इसके सभी अक्षरों के माध्य)
 वाक्यों), नाम या कठिन टेक्स्ट की वजह से पूरी किताब में ये समस्याएँ पैदा होती हैं, जबकि भटकाव स्पष्ट रूप से नज़र आता है।
@@ -687,9 +683,9 @@ examples:
 आसपास के ऑडियो से पता चलता है कि यह वहाँ नहीं है: रिकग्नाइज़र एक लंबे वाक्य के शुरू या अंत में एक शब्द छोड़ देता है
 जो वह खुद सुनता है। आमतौर पर 3 या 4 अक्षरों वाला कोई शब्द गायब नहीं होता है: रिकग्नाइज़र अच्छी ऑडियो में भी छोटे शब्दों को छोड़ देता है।
 हर फ़्लैग किया गया वाक्य जैसे ही पाया जाता है, उसे प्रिंट किया जाता है और अंत में उन सभी को फिर से एक टेबल में उनके ब्लॉक और
-वाक्यों की संख्याएँ, जैसा कि e2a उन्हें संख्या देता है (0 से)। हर वाक्य अपनी समस्या, अपने टेक्स्ट, इसके बजाय जो सुना गया और
+वाक्यों की संख्याएँ, जैसा कि e2v उन्हें संख्या देता है (0 से)। हर वाक्य अपनी समस्या, अपने टेक्स्ट, इसके बजाय जो सुना गया और
 इसके माप `<audiobook>.hallucinations.json` में सेव किए जाते हैं। जब यह चलता है, तो किसी वाक्य का आकलन उससे पहले के वाक्यों के आधार पर किया जाता है
-यह, पूरी किताब पर मौजूद टेबल: पहले प्रिंट की गई कोई भी पंक्ति अंत में हटाई जा सकती है, टेबल के नीचे दी गई पंक्ति यही बताती है। संख्याएँ `.vtt` से आती हैं (e2a प्रत्येक क्यू को `block <n> sentence <n>` नाम देता है); पहले बनाई गई एक ऑडियोबुक में,
+यह, पूरी किताब पर मौजूद टेबल: पहले प्रिंट की गई कोई भी पंक्ति अंत में हटाई जा सकती है, टेबल के नीचे दी गई पंक्ति यही बताती है। संख्याएँ `.vtt` से आती हैं (e2v प्रत्येक क्यू को `block <n> sentence <n>` नाम देता है); पहले बनाई गई एक ऑडियोबुक में,
 ब्लॉक की गिनती इसके अध्यायों से की जाती है, रूपांतरण से बाहर रखे गए ब्लॉक के बाद।
    - **Linux/MacOS**
      ```bash
@@ -701,8 +697,8 @@ examples:
      ```
    - एक फ़ोल्डर उसमें मौजूद हर ऐसी ऑडियोबुक की जाँच करता है, जिसका `.vtt` हो (एक विभाजित ऑडियोबुक के सभी हिस्से)।
    - अनुवादित पुस्तक के लिए `--language` की आवश्यकता होती है: इसका भाषा टैग ई-बुक की भाषा को बनाए रखता है।
-   - **डिवाइस**: `--device` e2a के नाम, `cpu`, `cuda`, `rocm`, `xpu`, `mps` या `jetson` लेता है (आधे पर परिशुद्धता
-     GPU, लेकिन MPS)। डिफ़ॉल्ट रूप से, यह वही है जिसके लिए e2a इंस्टॉल किया गया था और जब उसका इस्तेमाल नहीं किया जा सकता, तो यह सीपीयू होता है।
+   - **डिवाइस**: `--device` e2v के नाम, `cpu`, `cuda`, `rocm`, `xpu`, `mps` या `jetson` लेता है (आधे पर परिशुद्धता
+     GPU, लेकिन MPS)। डिफ़ॉल्ट रूप से, यह वही है जिसके लिए e2v इंस्टॉल किया गया था और जब उसका इस्तेमाल नहीं किया जा सकता, तो यह सीपीयू होता है।
    - **गति**: 7.6 मिनट के ऑडियो को 4 CPU कोर पर 2.3 से 5.4 मिनट का समय लगा, पूरी किताब के लिए GPU का इस्तेमाल करना ही सही होगा।
 
 ```bash
@@ -710,15 +706,15 @@ usage: check_audiobook_hallucinations.py [-h] [-l LANGUAGE] [--vtt VTT] [-o OUTP
                                          [--device {auto,cpu,cuda,rocm,xpu,mps,jetson}]
                                          audiobooks [audiobooks ...]
 
-Report the sentences of an e2a audiobook that do not say their text: babble, a word or a phrase
+Report the sentences of an e2v audiobook that do not say their text: babble, a word or a phrase
 said twice or skipped, mumble before or after the text, a sentence too long or too short for its text.
 Report only: the audiobook is not changed.
-It reads the .vtt e2a writes beside each audiobook (one cue per sentence), transcribes each sentence with
+It reads the .vtt e2v writes beside each audiobook (one cue per sentence), transcribes each sentence with
 facebook/mms-1b-all (1162 languages, downloaded into models/tts on first use) and compares the letters of
 both texts, romanized (uroman, pykakasi for Japanese). The limits come from the book itself, from the
 medians of all its sentences: names or a hard text raise them for the whole book, a hallucination stands out.
 Each flagged sentence is printed as soon as it is found, all of them in a table at the end, by their block and
-sentence numbers as in e2a (from 0). Every sentence with its problem, its text, what was heard and its measures
+sentence numbers as in e2v (from 0). Every sentence with its problem, its text, what was heard and its measures
 is saved in <audiobook>.hallucinations.json.
 
 positional arguments:
@@ -728,14 +724,14 @@ positional arguments:
 options:
   -h, --help            show this help message and exit
   -l LANGUAGE, --language LANGUAGE
-                        Language spoken, e2a ISO-639-3 code (default: the audiobook's language tag; set it
+                        Language spoken, e2v ISO-639-3 code (default: the audiobook's language tag; set it
                         for a translated book, its tag keeps the ebook's language)
   --vtt VTT             Subtitles of the audiobook, single audiobook only (default: <audiobook>.vtt)
   -o OUTPUT, --output OUTPUT
                         JSON report, single audiobook only (default: <audiobook>.hallucinations.json beside
                         it)
   --device {auto,cpu,cuda,rocm,xpu,mps,jetson}
-                        Device the speech recognizer runs on, named as in e2a (default: the one e2a was
+                        Device the speech recognizer runs on, named as in e2v (default: the one e2v was
                         installed for, cpu when it cannot be used)
 
 examples:
@@ -747,7 +743,7 @@ examples:
 <a id="cloned-voices"></a>
 ## क्लोन की गई आवाज़ें
 आप किसी भी समर्थित ऑडियो प्रारूप में कोई भी ध्वनि ऑडियो अपलोड कर सकते हैं, आदर्श अवधि लगभग 1 से 5 मिलियन है।
-इससे कोई फर्क नहीं पड़ता कि रिकॉर्डिंग में शोरगुल वाला बैकग्राउंड है या संगीत बज रहा है — E2A आपकी आवाज़ को साफ़ कर देगा।
+इससे कोई फर्क नहीं पड़ता कि रिकॉर्डिंग में शोरगुल वाला बैकग्राउंड है या संगीत बज रहा है — E2V आपकी आवाज़ को साफ़ कर देगा।
 बैकग्राउंड को डिफ़ॉल्ट रूप से demucs (htdemucs) द्वारा या [Inworld Voice Isolator](https://huggingface.co/inworld/voice-isolator) द्वारा हटाया जाता है
 `lib/conf.py` में `default_voice_separation_engine = 'voice_isolator'` के साथ audio.cpp पर (अगर यह रन नहीं हो पाता, तो demucs काम संभाल लेता है)।
 
@@ -773,15 +769,15 @@ examples:
 
 कस्टम XTTSv2 मॉडल के लिए, आवाज़ का एक संदर्भ ऑडियो क्लिप अनिवार्य है:
 
-## आपका स्वयं का Ebook2Audiobook अनुकूलन
+## आपका स्वयं का Ebook2Videobook अनुकूलन
 आप अपनी इच्छित सेटिंग्स जोड़ने या हटाने के लिए libs/conf.py को स्वतंत्र रूप से संशोधित कर सकते हैं। यदि आप ऐसा करने की योजना बना रहे हैं, तो बस
-मूल conf.py की एक प्रतिलिपि बना लें ताकि प्रत्येक ebook2audiobook अद्यतन पर आप अपने संशोधित conf.py का बैकअप ले सकें और
+मूल conf.py की एक प्रतिलिपि बना लें ताकि प्रत्येक ebook2videobook अद्यतन पर आप अपने संशोधित conf.py का बैकअप ले सकें और
 मूल को वापस रख सकें। आपको models.py के लिए भी वही प्रक्रिया योजना बनानी होगी। यदि आप अपने स्वयं के कस्टम मॉडल को
-एक आधिकारिक फ़ाइन-ट्यून किया गया ebook2audiobook मॉडल बनाना चाहते हैं, तो कृपया हमसे संपर्क करें और हम इसे प्रीसेट सूची में जोड़ देंगे।
+एक आधिकारिक फ़ाइन-ट्यून किया गया ebook2videobook मॉडल बनाना चाहते हैं, तो कृपया हमसे संपर्क करें और हम इसे प्रीसेट सूची में जोड़ देंगे।
 
 <a id="reverting-to-older-versions"></a>
 ## पुराने संस्करणों पर लौटना
-रिलीज़ यहाँ मिल सकती हैं -> [here](https://github.com/DrewThomasson/ebook2audiobook/releases)
+रिलीज़ यहाँ मिल सकती हैं -> [here](https://github.com/ROBERT-MCDOWELL/ebook2videobook/releases)
 ```bash
 git checkout tags/VERSION_NUM # Locally/Compose -> Example: git checkout tags/v25.7.7
 ```
@@ -796,12 +792,12 @@ git checkout tags/VERSION_NUM # Locally/Compose -> Example: git checkout tags/v2
    अधिक जानकारी के लिए docker run कमांड के अंत में `--help` पैरामीटर जोड़ें।
 - "मुझे कटे हुए ऑडियो की समस्या हो रही है!" - कृपया इस बारे में एक ISSUE बनाएं,
    हम हर भाषा नहीं बोलते और वाक्य विभाजन तर्क को बेहतर बनाने के लिए हमें उपयोगकर्ताओं की सलाह की आवश्यकता है।😊
-- "इस ebook2audiobook फ़ोल्डर का पथ बहुत लंबा है", या piper `Error processing file '.../phontab'` पर रुक जाता है?
+- "इस ebook2videobook फ़ोल्डर का पथ बहुत लंबा है", या piper `Error processing file '.../phontab'` पर रुक जाता है?
    Piper अपना espeak-ng डेटा `python_env/lib/python3.x/site-packages/piper/espeak-ng-data`<br> से पढ़ता है
    (Windows पर `python_env\Lib\site-packages\piper\espeak-ng-data`) और इसे 159 बाइट्स (Windows पर 229) से आगे नहीं खोला जा सकता,<br>
    इसलिए फ़ोल्डर का पथ खुद ही Linux/MacOS पर ज़्यादा-से-ज़्यादा 98 कैरेक्टर का, Windows पर 179 कैरेक्टर का होना चाहिए (एक नॉन-ASCII कैरेक्टर को 2 से 4 कैरेक्टर के बराबर गिना जाता है)।<br>
    लॉन्च स्क्रिप्ट हर बार स्टार्ट होने पर, कुछ भी इंस्टॉल करने से पहले इसकी जाँच करती हैं और किसी लंबे फ़ोल्डर में रुक जाती हैं, जो इंस्टॉल किया हुआ भी होता है।<br>
-   फ़ोल्डर को किसी छोटे पथ पर ले जाएँ, इसके `python_env` और मॉडल भी इसके साथ ही चले जाएँगे (pip / pipx / Nix: फिर `E2A_HOME` को इसके नए पथ पर सेट करें)।
+   फ़ोल्डर को किसी छोटे पथ पर ले जाएँ, इसके `python_env` और मॉडल भी इसके साथ ही चले जाएँगे (pip / pipx / Nix: फिर `E2V_HOME` को इसके नए पथ पर सेट करें)।
 
 ## ***** रोडमैप *****
 - सभी विशेषताएं सार्वजनिक योगदान के लिए खुली हैं ⭐
@@ -928,7 +924,7 @@ git checkout tags/VERSION_NUM # Locally/Compose -> Example: git checkout tags/v2
 
 <a id="contributing"></a>
 ## योगदान
-कोई समस्या या पुल अनुरोध खोलने से पहले, [CONTRIBUTING.md](https://github.com/DrewThomasson/ebook2audiobook/blob/main/CONTRIBUTING.md) पढ़ें: पायथन कोड सामान्यीकरण नियम,
+कोई समस्या या पुल अनुरोध खोलने से पहले, [CONTRIBUTING.md](https://github.com/ROBERT-MCDOWELL/ebook2videobook/blob/main/CONTRIBUTING.md) पढ़ें: पायथन कोड सामान्यीकरण नियम,
 शाखा और पुल अनुरोध वर्कफ़्लो, जीयूआई लीजेंड्स और रीडमी अनुवाद, एक टीटीएस इंजन जोड़ना, परीक्षण।
 
 ## बीटा परीक्षणों के लिए हार्डवेयर दान की तलाश है
@@ -947,4 +943,4 @@ git checkout tags/VERSION_NUM # Locally/Compose -> Example: git checkout tags/v2
 
 <a id="special-thanks"></a>
 ## विशेष धन्यवाद
-सभी वित्तीय और कोड योगदानकर्ताओं के लिए, प्रत्येक योगदान और सुझाव E2A की गुणवत्ता में सुधार करने में मदद करता है।
+सभी वित्तीय और कोड योगदानकर्ताओं के लिए, प्रत्येक योगदान और सुझाव E2V की गुणवत्ता में सुधार करने में मदद करता है।

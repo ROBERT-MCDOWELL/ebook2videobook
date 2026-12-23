@@ -29,14 +29,14 @@ jobs:
 
       - name: Wipe & Re-Clone E2A E2ADockerBuild
         if: ${{ inputs.wipeAndReinstall }}
-        run: rm -rf ~/E2ADockerBuild/ebook2audiobook
+        run: rm -rf ~/E2ADockerBuild/ebook2videobook
 
-      - name: Clone ebook2audiobook
+      - name: Clone ebook2videobook
         shell: bash
         run: |
           set -e
       
-          REPO_DIR=~/E2ADockerBuild/ebook2audiobook
+          REPO_DIR=~/E2ADockerBuild/ebook2videobook
           REPO_URL="https://github.com/${{ github.repository }}"
           IS_PR="${{ github.event_name == 'pull_request' }}"
           BASE_REF="${{ github.event.pull_request.base.ref }}"
@@ -125,14 +125,14 @@ jobs:
           password: ${{ secrets.DOCKER_PASSWORD }}
 
       - name: Get Git Commit Hash
-        run: echo "GIT_HASH=$(git -C ~/E2ADockerBuild/ebook2audiobook rev-parse HEAD | cut -c1-9)" >> $GITHUB_ENV
+        run: echo "GIT_HASH=$(git -C ~/E2ADockerBuild/ebook2videobook rev-parse HEAD | cut -c1-9)" >> $GITHUB_ENV
 
       - name: Get Latest Release Tag
         run: |
           if [ -n "${{ inputs.sha }}" ]; then
             # chain of PR-Merged.yml: the release of a new version is published after it, the latest one is still the
             # previous version, whose images must not be overwritten
-            TAG="v$(tr -d '[:space:]' < ~/E2ADockerBuild/ebook2audiobook/VERSION.txt)"
+            TAG="v$(tr -d '[:space:]' < ~/E2ADockerBuild/ebook2videobook/VERSION.txt)"
           else
             TAG=$(curl -s https://api.github.com/repos/${{ github.repository }}/releases/latest | jq -r .tag_name)
           fi
@@ -148,8 +148,8 @@ jobs:
       # ==================== CPU Build x86_64 (linux/amd64) ====================
       - name: Build and Push CPU Docker Image (x86_64)
         run: |
-          cd ~/E2ADockerBuild/ebook2audiobook
-          CPU_AMD64_TAG="${{ secrets.DOCKER_USERNAME }}/ebook2audiobook:${GIT_HASH}-cpu-amd64"
+          cd ~/E2ADockerBuild/ebook2videobook
+          CPU_AMD64_TAG="${{ secrets.DOCKER_USERNAME }}/ebook2videobook:${GIT_HASH}-cpu-amd64"
           docker buildx build --pull --platform linux/amd64 \
             --build-arg DEVICE_TAG=cpu \
             --build-arg DOCKER_DEVICE_STR='{"name": "cpu", "os": "manylinux_2_28", "arch": "x86_64", "pyvenv": [3, 12], "tag": "cpu", "note": "CPU only"}' \
@@ -159,8 +159,8 @@ jobs:
       # ==================== CPU Build aarch64 (linux/arm64) ====================
       - name: Build and Push CPU Docker Image (aarch64)
         run: |
-          cd ~/E2ADockerBuild/ebook2audiobook
-          CPU_ARM64_TAG="${{ secrets.DOCKER_USERNAME }}/ebook2audiobook:${GIT_HASH}-cpu-arm64"
+          cd ~/E2ADockerBuild/ebook2videobook
+          CPU_ARM64_TAG="${{ secrets.DOCKER_USERNAME }}/ebook2videobook:${GIT_HASH}-cpu-arm64"
           docker buildx build --pull --platform linux/arm64 \
             --build-arg DEVICE_TAG=cpu \
             --build-arg DOCKER_DEVICE_STR='{"name": "cpu", "os": "manylinux_2_28", "arch": "aarch64", "pyvenv": [3, 12], "tag": "cpu", "note": "CPU only"}' \
@@ -170,12 +170,12 @@ jobs:
       # ==================== CPU Multi-Arch Manifest ====================
       - name: Create CPU Multi-Arch Manifest
         run: |
-          CPU_AMD64_TAG="${{ secrets.DOCKER_USERNAME }}/ebook2audiobook:${GIT_HASH}-cpu-amd64"
-          CPU_ARM64_TAG="${{ secrets.DOCKER_USERNAME }}/ebook2audiobook:${GIT_HASH}-cpu-arm64"
+          CPU_AMD64_TAG="${{ secrets.DOCKER_USERNAME }}/ebook2videobook:${GIT_HASH}-cpu-amd64"
+          CPU_ARM64_TAG="${{ secrets.DOCKER_USERNAME }}/ebook2videobook:${GIT_HASH}-cpu-arm64"
           for TAG in \
-            "${{ secrets.DOCKER_USERNAME }}/ebook2audiobook:${GIT_HASH}-cpu" \
-            "${{ secrets.DOCKER_USERNAME }}/ebook2audiobook:${RELEASE_TAG}-cpu" \
-            "${{ secrets.DOCKER_USERNAME }}/ebook2audiobook:cpu"
+            "${{ secrets.DOCKER_USERNAME }}/ebook2videobook:${GIT_HASH}-cpu" \
+            "${{ secrets.DOCKER_USERNAME }}/ebook2videobook:${RELEASE_TAG}-cpu" \
+            "${{ secrets.DOCKER_USERNAME }}/ebook2videobook:cpu"
           do
             docker buildx imagetools create -t "$TAG" "$CPU_AMD64_TAG" "$CPU_ARM64_TAG"
           done
@@ -183,11 +183,11 @@ jobs:
       # ==================== CUDA 13.2 Build (linux/amd64 only) ====================
       - name: Build and Push CUDA 13.2 Docker Image
         run: |
-          cd ~/E2ADockerBuild/ebook2audiobook
-          CUDA_TAG_1="${{ secrets.DOCKER_USERNAME }}/ebook2audiobook:${GIT_HASH}-cu132"
-          CUDA_TAG_2="${{ secrets.DOCKER_USERNAME }}/ebook2audiobook:${RELEASE_TAG}-cu132"
-          CUDA_TAG_3="${{ secrets.DOCKER_USERNAME }}/ebook2audiobook:cu132"
-          CUDA_TAG_4="${{ secrets.DOCKER_USERNAME }}/ebook2audiobook:latest"
+          cd ~/E2ADockerBuild/ebook2videobook
+          CUDA_TAG_1="${{ secrets.DOCKER_USERNAME }}/ebook2videobook:${GIT_HASH}-cu132"
+          CUDA_TAG_2="${{ secrets.DOCKER_USERNAME }}/ebook2videobook:${RELEASE_TAG}-cu132"
+          CUDA_TAG_3="${{ secrets.DOCKER_USERNAME }}/ebook2videobook:cu132"
+          CUDA_TAG_4="${{ secrets.DOCKER_USERNAME }}/ebook2videobook:latest"
           docker buildx build --pull --platform linux/amd64 \
             --build-arg DEVICE_TAG=cu132 \
             --build-arg DOCKER_DEVICE_STR='{"name": "cuda", "os": "manylinux_2_28", "arch": "x86_64", "pyvenv": [3, 12], "tag": "cu132", "note": "CUDA 13.2"}' \
@@ -203,10 +203,10 @@ jobs:
       - name: Build and Push CUDA 13.4 Docker Image
         continue-on-error: true
         run: |
-          cd ~/E2ADockerBuild/ebook2audiobook
-          CUDA_TAG_1="${{ secrets.DOCKER_USERNAME }}/ebook2audiobook:${GIT_HASH}-cu134"
-          CUDA_TAG_2="${{ secrets.DOCKER_USERNAME }}/ebook2audiobook:${RELEASE_TAG}-cu134"
-          CUDA_TAG_3="${{ secrets.DOCKER_USERNAME }}/ebook2audiobook:cu134"
+          cd ~/E2ADockerBuild/ebook2videobook
+          CUDA_TAG_1="${{ secrets.DOCKER_USERNAME }}/ebook2videobook:${GIT_HASH}-cu134"
+          CUDA_TAG_2="${{ secrets.DOCKER_USERNAME }}/ebook2videobook:${RELEASE_TAG}-cu134"
+          CUDA_TAG_3="${{ secrets.DOCKER_USERNAME }}/ebook2videobook:cu134"
           docker buildx build --pull --platform linux/amd64 \
             --build-arg DEVICE_TAG=cu134 \
             --build-arg DOCKER_DEVICE_STR='{"name": "cuda", "os": "manylinux_2_28", "arch": "x86_64", "pyvenv": [3, 12], "tag": "cu134", "note": "CUDA 13.4"}' \
@@ -222,10 +222,10 @@ jobs:
       - name: Build and Push CUDA 13.5 Docker Image
         continue-on-error: true
         run: |
-          cd ~/E2ADockerBuild/ebook2audiobook
-          CUDA_TAG_1="${{ secrets.DOCKER_USERNAME }}/ebook2audiobook:${GIT_HASH}-cu135"
-          CUDA_TAG_2="${{ secrets.DOCKER_USERNAME }}/ebook2audiobook:${RELEASE_TAG}-cu135"
-          CUDA_TAG_3="${{ secrets.DOCKER_USERNAME }}/ebook2audiobook:cu135"
+          cd ~/E2ADockerBuild/ebook2videobook
+          CUDA_TAG_1="${{ secrets.DOCKER_USERNAME }}/ebook2videobook:${GIT_HASH}-cu135"
+          CUDA_TAG_2="${{ secrets.DOCKER_USERNAME }}/ebook2videobook:${RELEASE_TAG}-cu135"
+          CUDA_TAG_3="${{ secrets.DOCKER_USERNAME }}/ebook2videobook:cu135"
           docker buildx build --pull --platform linux/amd64 \
             --build-arg DEVICE_TAG=cu135 \
             --build-arg DOCKER_DEVICE_STR='{"name": "cuda", "os": "manylinux_2_28", "arch": "x86_64", "pyvenv": [3, 12], "tag": "cu135", "note": "CUDA 13.5"}' \
@@ -236,13 +236,13 @@ jobs:
 
       # ==================== ROCm 7.2 Build (linux/amd64 only) ====================
       # amd64 only: torch_matrix has no aarch64 ROCm row. At run time the host passes /dev/kfd and /dev/dri (compose
-      # profile rocm, ebook2audiobook.sh --device flags)
+      # profile rocm, ebook2videobook.sh --device flags)
       - name: Build and Push ROCm 7.2 Docker Image
         run: |
-          cd ~/E2ADockerBuild/ebook2audiobook
-          ROCM_TAG_1="${{ secrets.DOCKER_USERNAME }}/ebook2audiobook:${GIT_HASH}-rocm7.2"
-          ROCM_TAG_2="${{ secrets.DOCKER_USERNAME }}/ebook2audiobook:${RELEASE_TAG}-rocm7.2"
-          ROCM_TAG_3="${{ secrets.DOCKER_USERNAME }}/ebook2audiobook:rocm7.2"
+          cd ~/E2ADockerBuild/ebook2videobook
+          ROCM_TAG_1="${{ secrets.DOCKER_USERNAME }}/ebook2videobook:${GIT_HASH}-rocm7.2"
+          ROCM_TAG_2="${{ secrets.DOCKER_USERNAME }}/ebook2videobook:${RELEASE_TAG}-rocm7.2"
+          ROCM_TAG_3="${{ secrets.DOCKER_USERNAME }}/ebook2videobook:rocm7.2"
           docker buildx build --pull --platform linux/amd64 \
             --build-arg DEVICE_TAG=rocm7.2 \
             --build-arg DOCKER_DEVICE_STR='{"name": "rocm", "os": "manylinux_2_28", "arch": "x86_64", "pyvenv": [3, 12], "tag": "rocm7.2", "note": "ROCm 7.2"}' \
@@ -258,10 +258,10 @@ jobs:
       - name: Build and Push ROCm 7.14 Docker Image
         continue-on-error: true
         run: |
-          cd ~/E2ADockerBuild/ebook2audiobook
-          ROCM_TAG_1="${{ secrets.DOCKER_USERNAME }}/ebook2audiobook:${GIT_HASH}-rocm7.14"
-          ROCM_TAG_2="${{ secrets.DOCKER_USERNAME }}/ebook2audiobook:${RELEASE_TAG}-rocm7.14"
-          ROCM_TAG_3="${{ secrets.DOCKER_USERNAME }}/ebook2audiobook:rocm7.14"
+          cd ~/E2ADockerBuild/ebook2videobook
+          ROCM_TAG_1="${{ secrets.DOCKER_USERNAME }}/ebook2videobook:${GIT_HASH}-rocm7.14"
+          ROCM_TAG_2="${{ secrets.DOCKER_USERNAME }}/ebook2videobook:${RELEASE_TAG}-rocm7.14"
+          ROCM_TAG_3="${{ secrets.DOCKER_USERNAME }}/ebook2videobook:rocm7.14"
           docker buildx build --pull --platform linux/amd64 \
             --build-arg DEVICE_TAG=rocm7.14 \
             --build-arg DOCKER_DEVICE_STR='{"name": "rocm", "os": "manylinux_2_28", "arch": "x86_64", "pyvenv": [3, 12], "tag": "rocm7.14", "note": "ROCm 7.14"}' \
@@ -274,10 +274,10 @@ jobs:
       # amd64 only: Intel NEO / IGC / GMM release debs pulled by the Dockerfile xpu block are amd64 builds
       - name: Build and Push XPU Docker Image
         run: |
-          cd ~/E2ADockerBuild/ebook2audiobook
-          XPU_TAG_1="${{ secrets.DOCKER_USERNAME }}/ebook2audiobook:${GIT_HASH}-xpu"
-          XPU_TAG_2="${{ secrets.DOCKER_USERNAME }}/ebook2audiobook:${RELEASE_TAG}-xpu"
-          XPU_TAG_3="${{ secrets.DOCKER_USERNAME }}/ebook2audiobook:xpu"
+          cd ~/E2ADockerBuild/ebook2videobook
+          XPU_TAG_1="${{ secrets.DOCKER_USERNAME }}/ebook2videobook:${GIT_HASH}-xpu"
+          XPU_TAG_2="${{ secrets.DOCKER_USERNAME }}/ebook2videobook:${RELEASE_TAG}-xpu"
+          XPU_TAG_3="${{ secrets.DOCKER_USERNAME }}/ebook2videobook:xpu"
           docker buildx build --pull --platform linux/amd64 \
             --build-arg DEVICE_TAG=xpu \
             --build-arg DOCKER_DEVICE_STR='{"name": "xpu", "os": "manylinux_2_28", "arch": "x86_64", "pyvenv": [3, 12], "tag": "xpu", "note": "Intel XPU"}' \
@@ -289,10 +289,10 @@ jobs:
       # ==================== Huggingface Docker Build (linux/amd64 only) ====================
       - name: Build and Push Huggingface Docker Image
         run: |
-          cd ~/E2ADockerBuild/ebook2audiobook
+          cd ~/E2ADockerBuild/ebook2videobook
           docker buildx build --platform linux/amd64 \
             -f dockerfiles/HuggingfaceDockerfile \
-            -t ${{ secrets.DOCKER_USERNAME }}/ebook2audiobook:HuggingfaceSpace \
+            -t ${{ secrets.DOCKER_USERNAME }}/ebook2videobook:HuggingfaceSpace \
             --push .
             
 

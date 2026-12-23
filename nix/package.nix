@@ -11,17 +11,18 @@ let
   version = "26.12.24";
 
   src = fetchFromGitHub {
-    owner = "DrewThomasson";
-    repo = "ebook2audiobook";
+    owner = "ROBERT-MCDOWELL";
+    repo = "ebook2videobook";
     tag = "v${version}";
-    hash = "sha256-9s8aRqTS4+akv6XceyoJL0uFwRkQNzjQA1ffjfNilJM=";
+    # no release tag yet: the hash of the first one goes here (flake.nix builds from its checkout, without it)
+    hash = lib.fakeHash;
   };
 
   # The pip package of upstream: a bootstrap on the standard library only (tools/pip_bootstrap) shipping the app
-  # files as data. Its ebook2audiobook command copies them to ~/ebook2audiobook (or $E2A_HOME) and runs the
+  # files as data. Its ebook2videobook command copies them to ~/ebook2videobook (or $E2V_HOME) and runs the
   # launcher there, which installs python, torch for the detected GPU and the tts engines at first run.
-  ebook2audiobook-unwrapped = python3Packages.buildPythonApplication {
-    pname = "ebook2audiobook-unwrapped";
+  ebook2videobook-unwrapped = python3Packages.buildPythonApplication {
+    pname = "ebook2videobook-unwrapped";
     inherit version src;
     pyproject = true;
 
@@ -30,22 +31,22 @@ let
     # the app files are copied out of the store and run by the launcher with its own python: shipped verbatim
     dontPatchShebangs = true;
 
-    pythonImportsCheck = [ "ebook2audiobook.bootstrap" ];
+    pythonImportsCheck = [ "ebook2videobook.bootstrap" ];
 
     meta = {
-      description = "Bootstrap of ebook2audiobook carrying its app files (unwrapped)";
-      homepage = "https://github.com/DrewThomasson/ebook2audiobook";
+      description = "Bootstrap of ebook2videobook carrying its app files (unwrapped)";
+      homepage = "https://github.com/ROBERT-MCDOWELL/ebook2videobook";
       license = lib.licenses.asl20;
-      mainProgram = "ebook2audiobook";
+      mainProgram = "ebook2videobook";
     };
   };
 
   desktopItem = makeDesktopItem {
-    name = "ebook2audiobook";
-    desktopName = "ebook2audiobook";
+    name = "ebook2videobook";
+    desktopName = "ebook2videobook";
     comment = "Convert eBooks to audiobooks with chapters and metadata";
-    exec = "ebook2audiobook";
-    icon = "ebook2audiobook";
+    exec = "ebook2videobook";
+    icon = "ebook2videobook";
     terminal = true;
     categories = [
       "AudioVideo"
@@ -55,7 +56,7 @@ let
   };
 in
 buildFHSEnv {
-  pname = "ebook2audiobook";
+  pname = "ebook2videobook";
   inherit version;
 
   targetPkgs =
@@ -106,23 +107,23 @@ buildFHSEnv {
 
   profile = ''
     # this package ships the menu entry: the launcher must not write its own, which would run it outside this env
-    export E2A_NO_DESKTOP_ENTRY=1
+    export E2V_NO_DESKTOP_ENTRY=1
   '';
 
-  runScript = lib.getExe ebook2audiobook-unwrapped;
+  runScript = lib.getExe ebook2videobook-unwrapped;
 
   extraInstallCommands = ''
-    install -Dm644 ${desktopItem}/share/applications/ebook2audiobook.desktop -t $out/share/applications
+    install -Dm644 ${desktopItem}/share/applications/ebook2videobook.desktop -t $out/share/applications
     for size in 16 24 32 48 64 128 256; do
       install -Dm644 ${src}/tools/icons/linux/icon-$size.png \
-        $out/share/icons/hicolor/''${size}x''${size}/apps/ebook2audiobook.png
+        $out/share/icons/hicolor/''${size}x''${size}/apps/ebook2videobook.png
     done
-    install -Dm644 ${src}/tools/icons/linux/appIcon.svg $out/share/icons/hicolor/scalable/apps/ebook2audiobook.svg
+    install -Dm644 ${src}/tools/icons/linux/appIcon.svg $out/share/icons/hicolor/scalable/apps/ebook2videobook.svg
   '';
 
   passthru = {
-    inherit ebook2audiobook-unwrapped;
-    updateScript = nix-update-script { attrPath = "ebook2audiobook.ebook2audiobook-unwrapped"; };
+    inherit ebook2videobook-unwrapped;
+    updateScript = nix-update-script { attrPath = "ebook2videobook.ebook2videobook-unwrapped"; };
   };
 
   meta = {
@@ -132,22 +133,22 @@ buildFHSEnv {
       with dozens of TTS engines, voice cloning and 1100+ languages, from a web GUI or the command line.
 
       Runs the upstream launcher in an FHS environment. Like upstream, it manages its own runtime in
-      ~/ebook2audiobook (or $E2A_HOME): on first run it installs python with uv, the PyTorch wheels
+      ~/ebook2videobook (or $E2V_HOME): on first run it installs python with uv, the PyTorch wheels
       matching the detected GPU (CUDA, ROCm, XPU, Vulkan or CPU) and the python packages, then downloads
       the TTS models on demand. These runtime components are not part of this package.
 
       Crash reports are on by default (anonymized, sent to the maintainers): DO_NOT_TRACK=1 turns them off.
 
-      ebook2audiobook --uninstall removes that folder.
+      ebook2videobook --uninstall removes that folder.
     '';
-    homepage = "https://github.com/DrewThomasson/ebook2audiobook";
-    changelog = "https://github.com/DrewThomasson/ebook2audiobook/releases/tag/v${version}";
+    homepage = "https://github.com/ROBERT-MCDOWELL/ebook2videobook";
+    changelog = "https://github.com/ROBERT-MCDOWELL/ebook2videobook/releases/tag/v${version}";
     license = lib.licenses.asl20;
     maintainers = with lib.maintainers; [ ];
     platforms = [
       "x86_64-linux"
       "aarch64-linux"
     ];
-    mainProgram = "ebook2audiobook";
+    mainProgram = "ebook2videobook";
   };
 }

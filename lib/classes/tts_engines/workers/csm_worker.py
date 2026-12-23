@@ -53,13 +53,13 @@ def main()->int:
             return False
 
         def hf_snapshot(repo_id:str, local_dir:str, allow_patterns:list)->str:
-            # anonymous, or the user's own HF_TOKEN, first: e2a's shared token (E2A_HF_TOKEN) only when a gated repo
+            # anonymous, or the user's own HF_TOKEN, first: e2a's shared token (E2V_HF_TOKEN) only when a gated repo
             # refuses it, so public downloads never count against the egress quota of e2a's shared account. That
             # token's account out of its egress allowance: the gated repo's refusal stands (e2a's alert)
             try:
                 return snapshot_download(repo_id, local_dir=local_dir, allow_patterns=allow_patterns)
             except GatedRepoError as gated:
-                token = os.environ.get('E2A_HF_TOKEN')
+                token = os.environ.get('E2V_HF_TOKEN')
                 if not token:
                     raise
                 try:

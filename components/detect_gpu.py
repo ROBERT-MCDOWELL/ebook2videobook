@@ -335,7 +335,7 @@ def main()->None:
         if backend == 'rocm':
             result['hsa_override'] = handle_rocm_override(rocm_arch_list())
             if (denied := rocm_denied_nodes()):
-                result['error'] = f"no read/write access to {', '.join(denied)}: user not in its group (render or video), relaunch ebook2audiobook.command or log out and back in"
+                result['error'] = f"no read/write access to {', '.join(denied)}: user not in its group (render or video), relaunch ebook2videobook.command or log out and back in"
 
         # torch import costs seconds: only pay it when there is a device count to read
         if backend in ('cuda', 'rocm', 'xpu') and result['error'] is None:
@@ -346,11 +346,11 @@ def main()->None:
                     result['count'] = torch.cuda.device_count()
                 case 'xpu' if hasattr(torch, 'xpu') and torch.xpu.is_available():
                     result['count'] = torch.xpu.device_count()
-            # E2A_GPU_TEST=0: the count alone (DeviceInstaller.cuda_torch_crashes, which judges wheels, not GPUs)
-            if result['count'] > 0 and os.environ.get('E2A_GPU_TEST') != '0':
+            # E2V_GPU_TEST=0: the count alone (DeviceInstaller.cuda_torch_crashes, which judges wheels, not GPUs)
+            if result['count'] > 0 and os.environ.get('E2V_GPU_TEST') != '0':
                 # torch's own count, before the tests: a verdict about these GPUs, not about a runtime that sees none
                 result['listed'] = result['count']
-                skip = {int(index) for index in os.environ.get('E2A_GPU_SKIP', '').split(',') if index.strip().isdigit()}
+                skip = {int(index) for index in os.environ.get('E2V_GPU_SKIP', '').split(',') if index.strip().isdigit()}
                 usable, reasons, gfx = usable_devices(torch, backend, result['count'], result['hsa_override'], skip)
                 result['count'] = len(usable)
                 result['devices'] = usable

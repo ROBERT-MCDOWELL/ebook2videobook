@@ -12,7 +12,7 @@ def patch_coqui_hifigan_for_xpu(engine):
        clear use_cuda (so Coqui stops routing the vocoder input to 'cuda' on a
        CUDA-less XPU torch build) and offload the vocoder to CPU.
     """
-    if os.environ.get("E2A_XPU_HIFIGAN_CPU", "1") != "1":
+    if os.environ.get("E2V_XPU_HIFIGAN_CPU", "1") != "1":
         return engine
     # is_initialized(), not is_available(): an engine moved to xpu has started the runtime already, a CPU one must not
     # start it here. Both callers run on every Coqui load, and on an Intel GPU torch xpu cannot run on (UHD 770 iGPU,

@@ -89,7 +89,7 @@ gpu_choice_file = '.gpu_choice'
 gpu_verdict_file = '.gpu_unusable'
 # per GPU backend: the env flag that makes torch report no device once the probe found torch cannot run on its GPUs
 # (components/sitecustomize.py, the engines' workers), and its vendor and runtime names for the messages
-gpu_unusable_flags = {devices['CUDA']['proc']: 'E2A_CUDA_UNUSABLE', devices['ROCM']['proc']: 'E2A_ROCM_UNUSABLE', devices['XPU']['proc']: 'E2A_XPU_UNUSABLE'}
+gpu_unusable_flags = {devices['CUDA']['proc']: 'E2V_CUDA_UNUSABLE', devices['ROCM']['proc']: 'E2V_ROCM_UNUSABLE', devices['XPU']['proc']: 'E2V_XPU_UNUSABLE'}
 gpu_runtime_names = {devices['CUDA']['proc']: ('NVIDIA', 'CUDA'), devices['ROCM']['proc']: ('AMD', 'ROCm'), devices['XPU']['proc']: ('Intel', 'XPU')}
 device_info_dict = {"gpu_count": 0, "gpu_backend": None}
 
@@ -218,7 +218,7 @@ multiprocessing_tempdir_patch()
 # cannot load everywhere: FFmpeg 8 on Windows, ROCm builds) and allowlists coqui's config for torch.load. When this
 # interpreter did not run it (copy missing, app.py started another way), it runs here, before torch/torchaudio import.
 # The launchers refresh the copy only when they run: started another way, app.py can run an older one, missing the
-# patches added since (E2A_XPU_UNUSABLE, E2A_CUDA_UNUSABLE, E2A_ROCM_UNUSABLE). This one then runs too, its hook goes first in sys.meta_path and takes
+# patches added since (E2V_XPU_UNUSABLE, E2V_CUDA_UNUSABLE, E2V_ROCM_UNUSABLE). This one then runs too, its hook goes first in sys.meta_path and takes
 # torch/torchaudio over from the old one
 def sitecustomize_patch()->None:
     sitecustomize_src = os.path.join(os.path.dirname(root_dir), 'components', 'sitecustomize.py')
@@ -657,12 +657,12 @@ ssl_patch()
 # Hugging Face token
 # ---------------------------------------------------------------------
 def hf_token_setup()->None:
-    # e2a's shared token goes to E2A_HF_TOKEN, never to HF_TOKEN: downloads go anonymously, or with the user's own
+    # e2a's shared token goes to E2V_HF_TOKEN, never to HF_TOKEN: downloads go anonymously, or with the user's own
     # HF_TOKEN when they set one, so public models count against the user's own IP or account, not against the egress
     # quota of e2a's shared account (every e2a install downloading through it hit the Hub's "large amount of egress"
     # warning). hf_gated() sends e2a's token only to the gated repos that refuse the first request
     from cryptography.fernet import Fernet
-    os.environ['E2A_HF_TOKEN'] = Fernet(fernet_key.encode('utf-8')).decrypt(fernet_data).decode('utf-8')
+    os.environ['E2V_HF_TOKEN'] = Fernet(fernet_key.encode('utf-8')).decrypt(fernet_data).decode('utf-8')
 
 def hf_refused(exc:BaseException)->bool:
     # a gated repo refusing the request (anonymous: 401, a token whose account did not accept its conditions: 403):
@@ -692,7 +692,7 @@ def hf_gated(call:Callable, *args:Any, **kwargs:Any)->Any:
     try:
         return call(*args, **kwargs)
     except Exception as e:
-        token = os.environ.get('E2A_HF_TOKEN')
+        token = os.environ.get('E2V_HF_TOKEN')
         if not token or kwargs.get('token') == token or not hf_refused(e):
             raise
         try:

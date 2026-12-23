@@ -13,9 +13,9 @@ DLL load failures on PyTorch ROCm/Windows builds).
 It configures PyTorch safe globals for Coqui-TTS compatibility.
 It lets torch 2.16+ load the checkpoints saved in the format before PyTorch 1.6 with weights_only=True
 (every stanza model), as torch 2.15 does.
-It makes torch.xpu report no device when E2A_XPU_UNUSABLE=1 (Intel GPU torch xpu
+It makes torch.xpu report no device when E2V_XPU_UNUSABLE=1 (Intel GPU torch xpu
 cannot run on: its device count is a Windows access violation).
-It makes torch.cuda report no device when E2A_CUDA_UNUSABLE=1 or E2A_ROCM_UNUSABLE=1
+It makes torch.cuda report no device when E2V_CUDA_UNUSABLE=1 or E2V_ROCM_UNUSABLE=1
 (NVIDIA / AMD GPUs torch cannot run on: their GPU test failed, hung or killed the process).
 It clears the executable stack flag of torch's libraries on glibc 2.41+ before torch loads them
 (ROCm libamdhip64.so: 'cannot enable executable stack as shared object requires').
@@ -77,7 +77,7 @@ def patch_torchaudio(mod: ModuleType)->None:
     warn('patched torchaudio.load → soundfile (bypass torchcodec)')
 
 def patch_torch_xpu(mod: ModuleType)->None:
-    """No XPU device, without asking the SYCL runtime, once DeviceInstaller set E2A_XPU_UNUSABLE=1.
+    """No XPU device, without asking the SYCL runtime, once DeviceInstaller set E2V_XPU_UNUSABLE=1.
 
     It does when detect_gpu.py, in its own process, found torch xpu cannot run on the Intel GPU (unsupported iGPU,
     driver too old). There torch.xpu.device_count() falls back to torch._C._xpu_getDeviceCount() when Level Zero
@@ -85,7 +85,7 @@ def patch_torch_xpu(mod: ModuleType)->None:
     Third-party code asks it on its own, CPU sessions included: transformers at import (masking_utils ->
     is_torch_xpu_available). torch.xpu.is_available() and torch.accelerator.device_count()/is_available() read
     these attributes of the module, so they answer from here too."""
-    if os.environ.get('E2A_XPU_UNUSABLE') != '1':
+    if os.environ.get('E2V_XPU_UNUSABLE') != '1':
         return
     xpu = getattr(mod, 'xpu', None)
     if xpu is None or getattr(xpu.device_count, '__name__', '') == '_no_xpu_device_count':
@@ -99,10 +99,10 @@ def patch_torch_xpu(mod: ModuleType)->None:
 
     xpu.device_count = _no_xpu_device_count
     xpu.is_available = _no_xpu_is_available
-    warn('torch.xpu reports no device (E2A_XPU_UNUSABLE=1)')
+    warn('torch.xpu reports no device (E2V_XPU_UNUSABLE=1)')
 
 def patch_torch_cuda(mod: ModuleType)->None:
-    """No CUDA / ROCm device once DeviceInstaller set E2A_CUDA_UNUSABLE=1 (a CUDA torch) or E2A_ROCM_UNUSABLE=1 (a ROCm
+    """No CUDA / ROCm device once DeviceInstaller set E2V_CUDA_UNUSABLE=1 (a CUDA torch) or E2V_ROCM_UNUSABLE=1 (a ROCm
     torch, also torch.cuda).
 
     It does when detect_gpu.py, in its own process, found torch cannot run on the GPUs: the runtime lists them, but
@@ -112,7 +112,7 @@ def patch_torch_cuda(mod: ModuleType)->None:
     torch it was set for."""
     cuda = getattr(mod, 'cuda', None)
     hip = getattr(getattr(mod, 'version', None), 'hip', None)
-    if cuda is None or os.environ.get('E2A_ROCM_UNUSABLE' if hip else 'E2A_CUDA_UNUSABLE') != '1':
+    if cuda is None or os.environ.get('E2V_ROCM_UNUSABLE' if hip else 'E2V_CUDA_UNUSABLE') != '1':
         return
     if getattr(cuda.device_count, '__name__', '') == '_no_cuda_device_count':
         return
@@ -125,7 +125,7 @@ def patch_torch_cuda(mod: ModuleType)->None:
 
     cuda.device_count = _no_cuda_device_count
     cuda.is_available = _no_cuda_is_available
-    warn(f"torch.cuda reports no device ({'E2A_ROCM_UNUSABLE' if hip else 'E2A_CUDA_UNUSABLE'}=1)")
+    warn(f"torch.cuda reports no device ({'E2V_ROCM_UNUSABLE' if hip else 'E2V_CUDA_UNUSABLE'}=1)")
 
 PT_GNU_STACK = 0x6474e551
 PF_X = 0x1

@@ -4,19 +4,17 @@
 # LOCAL BUILD BY DEFAULT — the app image is not pulled from a registry. Two
 # things guarantee that under podman: the `localhost/` prefix on the image name
 # (a fully-qualified local reference podman will never resolve against a
-# registry: `podman build -t athomasson2/ebook2audiobook:<tag>` stores exactly
+# registry: `podman build -t ebook2videobook:<tag>` stores exactly
 # that name) and `pull_policy: never`. Only the FROM base
 # (docker.io/library/python:<ver>-slim-trixie) still comes from a registry.
 #
-# Published image instead of a local build: set both E2A_IMAGE and
-# E2A_PULL_POLICY (missing: only when the tag is not there yet, always: at
-# every up). Docker Hub carries cpu (amd64 + arm64), cu132, cu134, cu135,
-# rocm7.2, rocm7.14 and xpu (amd64):
-#   E2A_IMAGE=docker.io/athomasson2/ebook2audiobook E2A_PULL_POLICY=missing DEVICE_TAG=cu135 podman-compose -f podman-compose.yml --profile cuda up
-# The docker.io name never collides with a local build (localhost/...). Set
-# neither variable when building.
+# Published image instead of a local build: ebook2videobook has none on Docker Hub
+# yet. Once it has one, set both E2V_IMAGE and E2V_PULL_POLICY (missing: only when
+# the tag is not there yet, always: at every up):
+#   E2V_IMAGE=docker.io/<repository> E2V_PULL_POLICY=missing DEVICE_TAG=cu135 podman-compose -f podman-compose.yml --profile cuda up
+# Set neither variable when building.
 #
-# On Linux/macOS the image is built by ebook2audiobook.command --script_mode
+# On Linux/macOS the image is built by ebook2videobook.command --script_mode
 # build_docker with DOCKER_MODE=podman, which calls plain `podman build` with
 # explicit --build-arg flags — it does NOT go through podman-compose. The
 # build: block below exists for the Windows .cmd path, which does call
@@ -24,14 +22,14 @@
 #
 # The build context is the WHOLE repo, not just the Dockerfile: the Dockerfile
 # does `COPY . /app` and then runs
-#   ./ebook2audiobook.command --script_mode build_docker --docker_device "$DOCKER_DEVICE_STR"
+#   ./ebook2videobook.command --script_mode build_docker --docker_device "$DOCKER_DEVICE_STR"
 # so this file only works from the root of a full checkout, never from a
 # directory holding a lone downloaded Dockerfile.
 #
 # Build (once, via the launcher — it derives DOCKER_DEVICE_STR and the matching
 # base-image Python from the device probe):
 #
-#   ./ebook2audiobook.command --script_mode build_docker --docker_mode podman
+#   ./ebook2videobook.command --script_mode build_docker --docker_mode podman
 #
 # Then run:
 #
@@ -43,7 +41,7 @@
 #   DEVICE_TAG=xpu      podman-compose -f podman-compose.yml --profile xpu    up
 #
 # If your podman-compose rejects `pull_policy`, drop the line — the localhost/
-# prefix already makes a registry pull impossible, and with E2A_IMAGE set podman
+# prefix already makes a registry pull impossible, and with E2V_IMAGE set podman
 # pulls a missing image by itself.
 #
 # Architecture (amd64 vs arm64) is NOT a profile. It is decided by the host you
@@ -54,8 +52,8 @@
 #   DEVICE_TAG=rocm podman-compose --profile rocm config
 
 x-common: &common
-  image: ${E2A_IMAGE:-localhost/athomasson2/ebook2audiobook}:${DEVICE_TAG:-cpu}
-  pull_policy: ${E2A_PULL_POLICY:-never}
+  image: ${E2V_IMAGE:-localhost/ebook2videobook}:${DEVICE_TAG:-cpu}
+  pull_policy: ${E2V_PULL_POLICY:-never}
   build:
     context: .
     dockerfile: Dockerfile
@@ -64,7 +62,7 @@ x-common: &common
       DEVICE_TAG: ${DEVICE_TAG:-cpu}
       # A null value means "resolve from the environment at build time, and if
       # unset leave the Dockerfile default alone". These are exactly the vars
-      # build_docker_image() in ebook2audiobook.command exports. Without them
+      # build_docker_image() in ebook2videobook.command exports. Without them
       # the Dockerfile keeps its own defaults — DOCKER_DEVICE_STR is
       # cuda/cu130/x86_64 — so a --profile cpu build would still resolve the
       # cuda wheel set. If your podman-compose renders these as NAME=None
@@ -76,7 +74,7 @@ x-common: &common
       ISO3_LANG:
       INSTALL_RUST:
   working_dir: /app
-  entrypoint: ["bash", "ebook2audiobook.command", "--script_mode", "full_docker"]
+  entrypoint: ["bash", "ebook2videobook.command", "--script_mode", "full_docker"]
   tty: true
   stdin_open: true
   ports:
@@ -89,19 +87,19 @@ x-common: &common
     - ./models:/app/models:rw
     - ./voices:/app/voices:rw
     - ./tmp:/app/tmp:rw
-    - e2a_venvs:/app/lib/classes/tts_engines/venvs:rw
+    - e2v_venvs:/app/lib/classes/tts_engines/venvs:rw
   restart: unless-stopped
 
 services:
   # --- CPU: no device wiring at all -----------------------------------------
-  ebook2audiobook-cpu:
+  ebook2videobook-cpu:
     <<: *common
     profiles: [cpu]
 
   # --- NVIDIA discrete (amd64 dGPU, or arm64 SBSA) via CDI -------------------
   # Requires a generated CDI spec on the host:
   #   sudo nvidia-ctk cdi generate --output=/etc/cdi/nvidia.yaml
-  ebook2audiobook-cuda:
+  ebook2videobook-cuda:
     <<: *common
     profiles: [cuda]
     devices:
@@ -111,7 +109,7 @@ services:
   # Requires mode = "csv" in /etc/nvidia-container-runtime/config.toml and the
   # nvidia runtime registered. On recent JetPack with a generated CDI spec you
   # can use --profile cuda instead of this profile.
-  ebook2audiobook-jetson:
+  ebook2videobook-jetson:
     <<: *common
     profiles: [jetson]
     runtime: nvidia
@@ -120,7 +118,7 @@ services:
       NVIDIA_DRIVER_CAPABILITIES: all
 
   # --- AMD ROCm -------------------------------------------------------------
-  ebook2audiobook-rocm:
+  ebook2videobook-rocm:
     <<: *common
     profiles: [rocm]
     environment:
@@ -137,7 +135,7 @@ services:
       - "${RENDER_GID:-44}"
 
   # --- Intel XPU (oneAPI / IPEX) --------------------------------------------
-  ebook2audiobook-xpu:
+  ebook2videobook-xpu:
     <<: *common
     profiles: [xpu]
     devices:
@@ -146,7 +144,7 @@ services:
       - "${RENDER_GID:-44}"
 
   # --- Vulkan: AMD / Intel / NVIDIA (nouveau) through Mesa ------------------
-  ebook2audiobook-vulkan:
+  ebook2videobook-vulkan:
     <<: *common
     profiles: [vulkan]
     devices:
@@ -155,5 +153,5 @@ services:
       - "${RENDER_GID:-44}"
 
 volumes:
-  e2a_venvs:
-    name: e2a_venvs
+  e2v_venvs:
+    name: e2v_venvs

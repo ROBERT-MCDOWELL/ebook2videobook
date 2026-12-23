@@ -4,7 +4,7 @@ setlocal EnableExtensions EnableDelayedExpansion
 :: ========================================================
 :: CONFIG
 :: ========================================================
-set "APP_NAME=ebook2audiobook"
+set "APP_NAME=ebook2videobook"
 set "SCRIPT_DIR=%~dp0"
 set "SCRIPT_DIR=%SCRIPT_DIR:~0,-1%"
 set "REAL_INSTALL_DIR=%SCRIPT_DIR%"
@@ -48,9 +48,9 @@ echo.
 :: ========================================================
 :: TERMINATE APP PROCESS ONLY
 :: ========================================================
-:: started by "ebook2audiobook --uninstall", ebook2audiobook.exe is that pip command waiting for this script
+:: started by "ebook2videobook --uninstall", ebook2videobook.exe is that pip command waiting for this script
 :: (it already checked nothing runs from this folder): killing it would stop the uninstall halfway
-if not defined E2A_PIP_UNINSTALL (
+if not defined E2V_PIP_UNINSTALL (
 	tasklist | find /i "%APP_NAME%.exe" >nul && (
 		echo Terminating %APP_NAME%.exe
 		taskkill /IM "%APP_NAME%.exe" /F >nul 2>&1
@@ -149,8 +149,8 @@ if exist "%DESKTOP_LNK%" (
 	echo Removing %DESKTOP_LNK%...
 	del /q "%DESKTOP_LNK%" >nul 2>&1
 )
-echo Deleting registry HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\ebook2audiobook...
-reg delete "HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\ebook2audiobook" /f >nul 2>&1
+echo Deleting registry HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\ebook2videobook...
+reg delete "HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\ebook2videobook" /f >nul 2>&1
 
 :: ========================================================
 :: CLEAN REPOSITORY CONTENT
@@ -182,15 +182,15 @@ echo ========================================================
 echo   Uninstallation completed.
 echo.
 echo   The application content has been removed.
-:: started by "ebook2audiobook --uninstall" (pip command): it removes the folder itself right after.
+:: started by "ebook2videobook --uninstall" (pip command): it removes the folder itself right after.
 :: One line ifs, no block: a ")" in the install path would close a block early
-if not defined E2A_PIP_UNINSTALL echo   Please remove the empty repository folder manually:
-if not defined E2A_PIP_UNINSTALL echo.
-if not defined E2A_PIP_UNINSTALL echo     %REAL_INSTALL_DIR%
+if not defined E2V_PIP_UNINSTALL echo   Please remove the empty repository folder manually:
+if not defined E2V_PIP_UNINSTALL echo.
+if not defined E2V_PIP_UNINSTALL echo     %REAL_INSTALL_DIR%
 echo.
 echo ========================================================
 echo.
-if defined E2A_PIP_UNINSTALL exit /b 0
+if defined E2V_PIP_UNINSTALL exit /b 0
 echo Press a key to continue . . .
 pause >nul
 

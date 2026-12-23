@@ -19,8 +19,9 @@ on:
 
 jobs:
   check-space:
+    # updates the Space of ebook2audiobook: off here until ebook2videobook has its own
     # after Docker Build only when it is successful: "completed" also covers a failed one, and one skipped because E2A Test failed
-    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
+    if: ${{ github.repository == 'DrewThomasson/ebook2audiobook' && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success') }}
     runs-on: ubuntu-latest
     outputs:
       is_running: ${{ steps.check-status.outputs.is_running }}
@@ -109,7 +110,7 @@ jobs:
           # Read version from the source repository's VERSION.txt
           VERSION=$(cat source/VERSION.txt | tr -d ' \t\n')
           echo "Updating README with version $VERSION"
-          cd ebook2audiobook
+          cd ebook2videobook
           # Update updates.txt (append or create if it doesn't exist)
           if [ ! -f updates.txt ]; then
             echo "update" > updates.txt
@@ -117,7 +118,7 @@ jobs:
             echo "update" >> updates.txt
           fi
           # Update the version in the README file using sed
-          sed -i "s/^title: Ebook2audiobook v[0-9.]\+/title: Ebook2audiobook v$VERSION/" README.md
+          sed -i "s/^title: Ebook2videobook v[0-9.]\+/title: Ebook2videobook v$VERSION/" README.md
           git add updates.txt README.md
           git commit -m "Update version in README to $VERSION and add update entry to updates.txt"
           git push

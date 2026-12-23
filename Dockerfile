@@ -28,12 +28,12 @@ ARG IGC_BUILD=2.34.4+21428
 ARG GMM_VERSION=22.10.0
 ARG ZE_LOADER_MIN=1.32.0-1
 
-LABEL org.opencontainers.image.title="ebook2audiobook" \
+LABEL org.opencontainers.image.title="ebook2videobook" \
 	org.opencontainers.image.description="Generate audiobooks from e-books, voice cloning & 1158 languages!" \
 	org.opencontainers.image.version="${APP_VERSION}" \
 	org.opencontainers.image.authors="Drew Thomasson / Rob McDowell" \
 	org.opencontainers.image.licenses="MIT" \
-	org.opencontainers.image.source="https://github.com/DrewThomasson/ebook2audiobook"
+	org.opencontainers.image.source="https://github.com/ROBERT-MCDOWELL/ebook2videobook"
 
 ENV DEBIAN_FRONTEND=noninteractive \
 	PYTHONDONTWRITEBYTECODE=1 \
@@ -191,7 +191,7 @@ ENV QT_QPA_PLATFORM=offscreen
 
 # Build the image and Cleanup build-only packages and Rust toolchain to shrink the image
 RUN set -eux; \
-	./ebook2audiobook.command --script_mode build_docker --docker_device "${DOCKER_DEVICE_STR}"; \
+	./ebook2videobook.command --script_mode build_docker --docker_device "${DOCKER_DEVICE_STR}"; \
 	rustup self uninstall -y 2>/dev/null || true; \
 	apt-get update; \
 	apt-get purge -y --auto-remove gcc g++ make pkg-config cmake wget git xz-utils python3-dev; \
@@ -207,4 +207,4 @@ VOLUME \
 
 EXPOSE 7860
 
-ENTRYPOINT ["bash", "ebook2audiobook.command", "--script_mode", "full_docker"]
+ENTRYPOINT ["bash", "ebook2videobook.command", "--script_mode", "full_docker"]

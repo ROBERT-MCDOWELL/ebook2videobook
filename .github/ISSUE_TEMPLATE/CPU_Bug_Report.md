@@ -23,7 +23,7 @@ Thanks for your donation, even $1 is important for us to continue to maintain th
 **Script Mode**
 - Native, Docker
 
-**Ebook2Audiobook Version**
+**Ebook2Videobook Version**
 - v25.12.4
 
 **Process Mode**

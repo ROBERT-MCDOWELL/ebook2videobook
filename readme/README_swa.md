@@ -1,6 +1,5 @@
-<a id="ebook2audiobook"></a>
-# 📚 Kitabu cha kielektroniki kuwa kitabu cha kusikiliza (E2A)
-<a href="https://trendshift.io/repositories/12252?utm_source=repository-badge&amp;utm_medium=badge&amp;utm_campaign=badge-repository-12252" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/repositories/12252" alt="DrewThomasson%2Febook2audiobook | Trendshift" width="250" height="55"/></a>
+<a id="ebook2videobook"></a>
+# 📚 Kitabu cha kielektroniki kuwa kitabu cha kusikiliza (E2V)
 
 Kibadilishaji cha CPU/GPU kutoka E-Kitabu hadi kitabu cha sauti chenye sura na metadata<br/>
 kwa kutumia injini za hali ya juu za TTS na mengi zaidi.<br/>
@@ -12,7 +11,7 @@ Tumia zana hii kwa uwajibikaji na kwa kufuata sheria zote zinazotumika.
 
 [![Discord](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fdiscord.com%2Fapi%2Finvites%2F63Tv3F65k6%3Fwith_counts%3Dtrue&query=%24.approximate_member_count&logo=discord&logoColor=white&color=5865F2&label=Discord&suffix=%20members)](https://discord.gg/63Tv3F65k6)
 
-### Shukrani kwa watengenezaji wa ebook2audiobook wanaosaidia!
+### Shukrani kwa watengenezaji wa ebook2videobook wanaosaidia!
 <p>
   <a href="https://ko-fi.com/athomasson2">
     <img src="https://img.shields.io/badge/Ko--fi-F16061?style=for-the-badge&logo=ko-fi&logoColor=white" alt="Ko-Fi">
@@ -24,28 +23,25 @@ Tumia zana hii kwa uwajibikaji na kwa kufuata sheria zote zinazotumika.
 
 ### Kimbia katika eneo lako
 [![Quick Start](https://img.shields.io/badge/Quick%20Start-blue?style=for-the-badge)Maelekezo
-[![Docker Build](https://github.com/DrewThomasson/ebook2audiobook/actions/workflows/Docker-Build.yml/badge.svg)](https://github.com/DrewThomasson/ebook2audiobook/actions/workflows/Docker-Build.yml)  [![Download](https://img.shields.io/badge/Download-Now-blue.svg)](https://github.com/DrewThomasson/ebook2audiobook/releases/latest)   
+[![Docker Build](https://github.com/ROBERT-MCDOWELL/ebook2videobook/actions/workflows/Docker-Build.yml/badge.svg)](https://github.com/ROBERT-MCDOWELL/ebook2videobook/actions/workflows/Docker-Build.yml)  [![Download](https://img.shields.io/badge/Download-Now-blue.svg)](https://github.com/ROBERT-MCDOWELL/ebook2videobook/releases/latest)   
 
-<a href="https://github.com/DrewThomasson/ebook2audiobook">
+<a href="https://github.com/ROBERT-MCDOWELL/ebook2videobook">
   <img src="https://img.shields.io/badge/Platform-mac%20|%20linux%20|%20windows-lightgrey" alt="Platform">
-</a><a href="https://hub.docker.com/r/athomasson2/ebook2audiobook">
-<img alt="Docker Pull Count" src="https://img.shields.io/docker/pulls/athomasson2/ebook2audiobook.svg"/>
 </a>
 
 <a id="run-remotely"></a>
 ### Endesha kwa Mbali
-[![Hugging Face](https://img.shields.io/badge/Hugging%20Face-Spaces-yellow?style=flat&logo=huggingface)](https://huggingface.co/spaces/drewThomasson/ebook2audiobook)
-[![Free Google Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/DrewThomasson/ebook2audiobook/blob/main/Notebooks/colab_ebook2audiobook.ipynb) [![Kaggle](https://img.shields.io/badge/Kaggle-035a7d?style=flat&logo=kaggle&logoColor=white)](https://github.com/Rihcus/ebook2audiobookXTTS/blob/main/Notebooks/kaggle-ebook2audiobook.ipynb)
+[![Free Google Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/ROBERT-MCDOWELL/ebook2videobook/blob/main/Notebooks/colab_ebook2videobook.ipynb)
 
 <a id="gui-interface"></a>
 #### Kiolesura cha GUI
-![demo_web_gui](https://raw.githubusercontent.com/DrewThomasson/ebook2audiobook/HEAD/assets/demo_web_gui.gif)
+![demo_web_gui](https://raw.githubusercontent.com/ROBERT-MCDOWELL/ebook2videobook/HEAD/assets/demo_web_gui.gif)
 
 <details>
   <summary>Bofya ili kuona picha za GUI ya Wavuti</summary>
-  <img width="1728" alt="GUI Screen 1" src="https://raw.githubusercontent.com/DrewThomasson/ebook2audiobook/HEAD/assets/gui_1.png">
-  <img width="1728" alt="GUI Screen 2" src="https://raw.githubusercontent.com/DrewThomasson/ebook2audiobook/HEAD/assets/gui_2.png">
-  <img width="1728" alt="GUI Screen 3" src="https://raw.githubusercontent.com/DrewThomasson/ebook2audiobook/HEAD/assets/gui_3.png">
+  <img width="1728" alt="GUI Screen 1" src="https://raw.githubusercontent.com/ROBERT-MCDOWELL/ebook2videobook/HEAD/assets/gui_1.png">
+  <img width="1728" alt="GUI Screen 2" src="https://raw.githubusercontent.com/ROBERT-MCDOWELL/ebook2videobook/HEAD/assets/gui_2.png">
+  <img width="1728" alt="GUI Screen 3" src="https://raw.githubusercontent.com/ROBERT-MCDOWELL/ebook2videobook/HEAD/assets/gui_3.png">
 </details>
 
 <a id="demos"></a>
@@ -83,7 +79,7 @@ https://github.com/user-attachments/assets/81c4baad-117e-4db5-ac86-efc2b7fea921
 
 <a id="table-of-contents"></a>
 ## Jedwali la Yaliyomo
-- [ebook2audiobook](#ebook2audiobook)
+- [ebook2videobook](#ebook2videobook)
 - [Features](#features)
 - [GUI Interface](#gui-interface)
 - [Demos](#demos)
@@ -101,7 +97,7 @@ https://github.com/user-attachments/assets/81c4baad-117e-4db5-ac86-efc2b7fea921
     - [Steps to Run](#docker)
 - [Tools](#tools)
   - [Preload models for offline installs](#preload-models)
-  - [Translate ebooks out of e2a](#translate-ebooks)
+  - [Translate ebooks out of e2v](#translate-ebooks)
   - [Check an audiobook for hallucinations](#check-audiobook-hallucinations)
   
 - [Cloned Voices](#cloned-voices)
@@ -130,7 +126,7 @@ https://github.com/user-attachments/assets/81c4baad-117e-4db5-ac86-efc2b7fea921
 - 🎵 **Miundo ya matokeo ya kitabu cha sauti**: mono or stereo `aac`, `flac`, `mp3`, `m4b`, `m4a`, `mp4`, `mov`, `ogg`, `wav`, `webm`
 - 🧠 **Lebo za SML zinaungwa mkono** — udhibiti wa kina wa mapumziko, vituo, ubadilishaji wa sauti na zaidi ([see below](#sml-tags-available))
 - 🧩 **Modeli maalum ya hiari** kwa kutumia modeli yako uliyofunza mwenyewe (XTTSv2, VITS, FAIRSEQ, PIPER, others on request)
-- 🎛️ **Modeli za mipangilio iliyowekwa awali zilizoboreshwa** zilizofunzwa na Timu ya E2A<br/>
+- 🎛️ **Modeli za mipangilio iliyowekwa awali zilizoboreshwa** zilizofunzwa na Timu ya E2V<br/>
      <i>(Wasiliana nasi ikiwa unahitaji modeli za ziada zilizoboreshwa, au ikiwa ungependa kushiriki zako kwenye orodha rasmi ya mipangilio iliyowekwa awali)</i>
 
 
@@ -147,7 +143,7 @@ https://github.com/user-attachments/assets/81c4baad-117e-4db5-ac86-efc2b7fea921
 
 <a id="supported-languages"></a>
 ## Lugha Zinazoungwa Mkono
-[+1696 languages here](https://github.com/DrewThomasson/ebook2audiobook/blob/HEAD/SUPPORTED_LANGUAGES.md)
+[+1696 languages here](https://github.com/ROBERT-MCDOWELL/ebook2videobook/blob/HEAD/SUPPORTED_LANGUAGES.md)
 
 
 <a id="supported-ebook-formats"></a>
@@ -184,35 +180,35 @@ Kwa hivyo unapaswa kwanza kuondoa kwa mkono maandishi yoyote ambayo hutaki kubad
 ### Maelekezo
 1. **Nakili (clone) hazina**
 	```bash
-	git clone https://github.com/DrewThomasson/ebook2audiobook.git
-	cd ebook2audiobook
+	git clone https://github.com/ROBERT-MCDOWELL/ebook2videobook.git
+	cd ebook2videobook
 	```
 
-2. **Sakinisha / Endesha ebook2audiobook**:
+2. **Sakinisha / Endesha ebook2videobook**:
 
    - **Linux/MacOS**  
      ```bash
-     ./ebook2audiobook.command
+     ./ebook2videobook.command
      ```
      <i>Kumbuka kwa watumiaji wa MacOS: homebrew husakinishwa ili kusakinisha programu zinazokosekana.</i>
      
    - **Kizinduzi cha Mac**  
-     Bofya mara mbili `Mac Ebook2Audiobook Launcher.command`
+     Bofya mara mbili `Mac Ebook2Videobook Launcher.command`
 
 
    - **Windows**  
      ```bash
-     ebook2audiobook.cmd
+     ebook2videobook.cmd
      ```
      au
-     Bofya mara mbili `ebook2audiobook.cmd`
+     Bofya mara mbili `ebook2videobook.cmd`
 
      <i>Kumbuka kwa watumiaji wa Windows: scoop husakinishwa ili kusakinisha programu zinazokosekana bila ruhusa za msimamizi.</i>
    
 1. **Fungua Programu ya Wavuti**: Bofya URL iliyotolewa kwenye terminal ili kufikia programu ya wavuti na kubadilisha eBooks. `http://localhost:7860/`
 2. **Kwa Kiungo cha Umma**:
-   `./ebook2audiobook.command --share` (Linux/MacOS)
-   `ebook2audiobook.cmd --share` (Windows)
+   `./ebook2videobook.command --share` (Linux/MacOS)
+   `ebook2videobook.cmd --share` (Windows)
    `python app.py --share` (OS zote, mara moja tu baada ya kufungwa na kwa kutumia python ya folda yake ya python_env)
 
 > Muhimu
@@ -221,72 +217,72 @@ ili kuruhusu ukurasa wa wavuti uunganishe upya kwa soketi mpya ya muunganisho.**
 
 <a id="pip-install"></a>
 ### Sakinisha kwa kutumia pip / pipx
-Njia nyingine ya kusakinisha na kuzindua ebook2audiobook, bila kunakili hifadhi: pip husakinisha amri ya `ebook2audiobook`<br>
+Njia nyingine ya kusakinisha na kuzindua ebook2videobook, bila kunakili hifadhi: pip husakinisha amri ya `ebook2videobook`<br>
 (OS zote, python yoyote 3.8 na kuendelea). Hifadhi iliyonakiliwa pamoja na hati zake za uzinduzi zilizo hapo juu zinaendelea kufanya kazi kwa njia ileile.
 
 1. **Sakinisha amri** kutoka PyPI
    ```bash
-   pipx install ebook2audiobook
+   pipx install git+https://github.com/ROBERT-MCDOWELL/ebook2videobook.git
    ```
    au yenye uv
    ```bash
-   uv tool install ebook2audiobook
+   uv tool install git+https://github.com/ROBERT-MCDOWELL/ebook2videobook.git
    ```
    au kwa pip
    ```bash
-   pip install ebook2audiobook
+   pip install git+https://github.com/ROBERT-MCDOWELL/ebook2videobook.git
    ```
-   <i>Kwa msimbo wa hivi karibuni ambao bado haujatolewa, tumia `git+https://github.com/DrewThomasson/ebook2audiobook.git` badala ya `ebook2audiobook`.</i>
+   <i>Kwa msimbo wa hivi karibuni ambao bado haujatolewa, tumia `git+https://github.com/ROBERT-MCDOWELL/ebook2videobook.git` badala ya `ebook2videobook`.</i>
 
-2. **Sakinisha / Endesha ebook2audiobook**, ukitumia machaguo yale yale kama yale ya hati za uzinduzi:
+2. **Sakinisha / Endesha ebook2videobook**, ukitumia machaguo yale yale kama yale ya hati za uzinduzi:
    ```bash
-   ebook2audiobook
+   ebook2videobook
    ```
    ```bash
-   ebook2audiobook --headless --ebook <path_to_ebook_file> --voice <path_to_voice_file> --language <language_code>
+   ebook2videobook --headless --ebook <path_to_ebook_file> --voice <path_to_voice_file> --language <language_code>
    ```
-   Ikiwa amri haipatikani (folda ya hati za pip haipo kwenye PATH yako): `python -m ebook2audiobook`
+   Ikiwa amri haipatikani (folda ya hati za pip haipo kwenye PATH yako): `python -m ebook2videobook`
 
-- Ufunguzi wa kwanza hunakili ebook2audiobook kwenye `~/ebook2audiobook` (`%USERPROFILE%\ebook2audiobook` kwenye Windows) na kuiweka hapo<br>
-  kwa kutumia hati yake ya uzinduzi, kama vile `./ebook2audiobook.command` au `ebook2audiobook.cmd` ingefanya.
-- Ili utumie folda nyingine, weka `E2A_HOME` kabla ya ufunguzi wa kwanza na uendelee kuiweka kwa ajili ya ufunguzi unaofuata<br>
-  (yaani `export E2A_HOME=/data/ebook2audiobook` kwenye Linux/MacOS, `setx E2A_HOME D:\ebook2audiobook` kisha terminali mpya kwenye Windows).<br>
+- Ufunguzi wa kwanza hunakili ebook2videobook kwenye `~/ebook2videobook` (`%USERPROFILE%\ebook2videobook` kwenye Windows) na kuiweka hapo<br>
+  kwa kutumia hati yake ya uzinduzi, kama vile `./ebook2videobook.command` au `ebook2videobook.cmd` ingefanya.
+- Ili utumie folda nyingine, weka `E2V_HOME` kabla ya ufunguzi wa kwanza na uendelee kuiweka kwa ajili ya ufunguzi unaofuata<br>
+  (yaani `export E2V_HOME=/data/ebook2videobook` kwenye Linux/MacOS, `setx E2V_HOME D:\ebook2videobook` kisha terminali mpya kwenye Windows).<br>
   Fanya njia yake iwe fupi: Herufi 98 zaidi kwenye Linux/MacOS, 179 kwenye Windows, angalia [Common Issues](#common-issues).
-- Folda hiyo ni folda ya kawaida ya ebook2audiobook: `./ebook2audiobook.command` (`./e2a.sh`) na `ebook2audiobook.cmd` (`e2a.cmd`) pia zinafanya kazi ndani yake.
+- Folda hiyo ni folda ya kawaida ya ebook2videobook: `./ebook2videobook.command` (`./e2v.sh`) na `ebook2videobook.cmd` (`e2v.cmd`) pia zinafanya kazi ndani yake.
 - Ikiwa folda hiyo tayari ina kitabu cha kielektroniki kilichonakiliwa au kupakuliwa, kinazinduliwa jinsi kilivyo na pip haikibadilishi kamwe.
 - Njia za kulinganisha zilizotolewa kwa `--ebook`, `--ebooks_dir`, `--voice`, `--voice_map`, `--custom_model` na `--output_dir`<br>
   husomwa kutoka kwenye folda ambapo unaandika amri.
-- Hakuna haja ya kulemaza venv yako au conda env: ebook2audiobook daima hufanya kazi katika `python_env` yake mwenyewe.
-- **Docker**: `ebook2audiobook --script_mode build_docker` (kwa hiari pamoja na `--docker_mode compose` au `--docker_mode podman`)<br>
+- Hakuna haja ya kulemaza venv yako au conda env: ebook2videobook daima hufanya kazi katika `python_env` yake mwenyewe.
+- **Docker**: `ebook2videobook --script_mode build_docker` (kwa hiari pamoja na `--docker_mode compose` au `--docker_mode podman`)<br>
   hujenga picha kutoka kwenye folda hiyo. Endesha amri za `docker run` / `docker compose` zinazochapishwa kutoka kwenye folda hiyo pia:<br>
   `./ebooks`, `./audiobooks`... zao huwekwa na mafaili ya kuunganisha yanahusiana nayo. Picha inachukua machaguo yaleyale,<br>
   yenye njia ndani ya kontena (`/app/...`), angalia [Docker](#docker).
-- **Sasisho**: `pipx upgrade ebook2audiobook`, `uv tool upgrade ebook2audiobook` au `pip install -U ebook2audiobook`.<br>
+- **Sasisho**: `pipx upgrade ebook2videobook`, `uv tool upgrade ebook2videobook` au `pip install -U git+https://github.com/ROBERT-MCDOWELL/ebook2videobook.git`.<br>
   Ufunguzi unaofuata unasasisha mafaili ya programu na kuhifadhi `python_env`, miundo, sauti, vitabu vya sauti na kitu chochote ulichoweka kwenye folda.
 - **Ondoa**: `pip uninstall`, `pipx uninstall` au `uv tool uninstall` pekee huondoa tu amri:<br>
-  folda na gigabaiti zake za modeli hubaki. Ondoa ebook2audiobook kwa kutumia amri yenyewe kwanza:
+  folda na gigabaiti zake za modeli hubaki. Ondoa ebook2videobook kwa kutumia amri yenyewe kwanza:
   1. Ondoa vitabu vyako vya sauti kutoka kwenye folda ndogo ya `audiobooks` ya folda: kila kitu kilicho kwenye folda kinafutwa.
-  2. `ebook2audiobook --uninstall`<br>
+  2. `ebook2videobook --uninstall`<br>
      Inatumia programu ya kuondoa ya folda, ambayo inakuomba uthibitishe kisha inaondoa njia za mkato, programu ambazo iliweka<br>
      (imeorodheshwa katika `.installed`) na maudhui ya folda, kisha inafuta folda hiyo.
-  3. Tumia amri inayochapisha mwisho ili kuondoa `ebook2audiobook` yenyewe, ambayo inategemea jinsi ulivyoifunga:<br>
-     `pipx uninstall ebook2audiobook`, `uv tool uninstall ebook2audiobook` au `pip uninstall ebook2audiobook`.
-  4. Ikiwa ulijenga picha za Docker: `docker rmi athomasson2/ebook2audiobook:<tag>` na `docker volume rm e2a_venvs`<br>
-     (pamoja na Podman: `podman rmi localhost/athomasson2/ebook2audiobook:<tag>` na `podman volume rm e2a_venvs`).
+  3. Tumia amri inayochapisha mwisho ili kuondoa `ebook2videobook` yenyewe, ambayo inategemea jinsi ulivyoifunga:<br>
+     `pipx uninstall ebook2videobook`, `uv tool uninstall ebook2videobook` au `pip uninstall ebook2videobook`.
+  4. Ikiwa ulijenga picha za Docker: `docker rmi ebook2videobook:<tag>` na `docker volume rm e2v_venvs`<br>
+     (pamoja na Podman: `podman rmi localhost/ebook2videobook:<tag>` na `podman volume rm e2v_venvs`).
 
 <a id="basic-usage"></a>
 ### Matumizi ya Msingi
    - **Linux/MacOS**:
      ```bash
-     ./ebook2audiobook.command --headless --ebook <path_to_ebook_file> --voice <path_to_voice_file> --language <language_code>
+     ./ebook2videobook.command --headless --ebook <path_to_ebook_file> --voice <path_to_voice_file> --language <language_code>
      ```
    - **Windows**
      ```bash
-     ebook2audiobook.cmd --headless --ebook <path_to_ebook_file> --voice <path_to_voice_file> --language <language_code>
+     ebook2videobook.cmd --headless --ebook <path_to_ebook_file> --voice <path_to_voice_file> --language <language_code>
      ```
    - **pip / pipx install** (mifumo yote ya uendeshaji)
      ```bash
-     ebook2audiobook --headless --ebook <path_to_ebook_file> --voice <path_to_voice_file> --language <language_code>
+     ebook2videobook --headless --ebook <path_to_ebook_file> --voice <path_to_voice_file> --language <language_code>
      ```
      
   - **[--ebook]**: Njia ya faili yako ya eBook
@@ -301,11 +297,11 @@ Njia nyingine ya kusakinisha na kuzindua ebook2audiobook, bila kunakili hifadhi:
   (lazima iwe faili ya .zip yenye faili za lazima za modeli. Mfano wa XTTSv2: config.json, model.pth, vocab.json na ref.wav)
    - **Linux/MacOS**
      ```bash
-     ./ebook2audiobook.command --headless --ebook <ebook_file_path> --language <language> --custom_model <custom_model_path>
+     ./ebook2videobook.command --headless --ebook <ebook_file_path> --language <language> --custom_model <custom_model_path>
      ```
    - **Windows**
      ```bash
-     ebook2audiobook.cmd --headless --ebook <ebook_file_path> --language <language> --custom_model <custom_model_path>
+     ebook2videobook.cmd --headless --ebook <ebook_file_path> --language <language> --custom_model <custom_model_path>
      ```
      <i>Kumbuka: ref.wav ya modeli yako maalum ndiyo sauti inayochaguliwa kila mara kwa ubadilishaji</i>
      
@@ -316,15 +312,15 @@ Njia nyingine ya kusakinisha na kuzindua ebook2audiobook, bila kunakili hifadhi:
 ### Mwongozo wa Kina wenye Orodha ya Vigezo Vyote Vinavyoweza Kutumika
    - **Linux/MacOS**
      ```bash
-     ./ebook2audiobook.command --help
+     ./ebook2videobook.command --help
      ```
    - **Windows**
      ```bash
-     ebook2audiobook.cmd --help
+     ebook2videobook.cmd --help
      ```
    - **pip / pipx install** (mifumo yote ya uendeshaji)
      ```bash
-     ebook2audiobook --help
+     ebook2videobook --help
      ```
    - **Au kwa mifumo yote ya uendeshaji**
     ```python
@@ -430,27 +426,27 @@ optional parameters:
 Example usage:
 Windows:
     Gradio/GUI:
-    ebook2audiobook.cmd
+    ebook2videobook.cmd
     Headless mode:
-    ebook2audiobook.cmd --headless --ebook '/path/to/file' --language eng
+    ebook2videobook.cmd --headless --ebook '/path/to/file' --language eng
 Linux/Mac:
     Gradio/GUI:
-    ./ebook2audiobook.command
+    ./ebook2videobook.command
     Headless mode:
-    ./ebook2audiobook.command --headless --ebook '/path/to/file' --language eng
+    ./ebook2videobook.command --headless --ebook '/path/to/file' --language eng
 pip/pipx install (all OS, python 3.8+, no clone needed):
-    pipx install ebook2audiobook
-    (or: uv tool install ebook2audiobook, or: pip install ebook2audiobook)
+    pipx install git+https://github.com/ROBERT-MCDOWELL/ebook2videobook.git
+    (or: uv tool install git+https://github.com/ROBERT-MCDOWELL/ebook2videobook.git, or: pip install git+https://github.com/ROBERT-MCDOWELL/ebook2videobook.git)
     Gradio/GUI:
-    ebook2audiobook
+    ebook2videobook
     Headless mode:
-    ebook2audiobook --headless --ebook '/path/to/file' --language eng
+    ebook2videobook --headless --ebook '/path/to/file' --language eng
     Docker build image:
-    ebook2audiobook --script_mode build_docker [--docker_mode compose|podman]
-    The first start installs e2a in ~/ebook2audiobook, or in the folder set in E2A_HOME,
-    where ./ebook2audiobook.command (e2a.sh) or ebook2audiobook.cmd (e2a.cmd) also work.
+    ebook2videobook --script_mode build_docker [--docker_mode compose|podman]
+    The first start installs e2v in ~/ebook2videobook, or in the folder set in E2V_HOME,
+    where ./ebook2videobook.command (e2v.sh) or ebook2videobook.cmd (e2v.cmd) also work.
     Run the docker commands printed after a build from that folder.
-    Uninstall: ebook2audiobook --uninstall (it deletes the audiobooks folder too), then the command it prints.
+    Uninstall: ebook2videobook --uninstall (it deletes the audiobooks folder too), then the command it prints.
 
 SML tags available:
 	[break] — silence (random range **0.3–0.6 sec.**)
@@ -468,76 +464,76 @@ KIDOKEZO: ikiwa inahitaji pumziko zaidi, ongeza '[pause:3]' kwa sekunde 3 n.k.
 ### Docker
 1. **Nakili (clone) hazina**:
 ```bash
-   git clone https://github.com/DrewThomasson/ebook2audiobook.git
-   cd ebook2audiobook
+   git clone https://github.com/ROBERT-MCDOWELL/ebook2videobook.git
+   cd ebook2videobook
 ```
 2. **Jenga kontena**
 ```bash
     Windows:
         Docker:
-            ebook2audiobook.cmd --script_mode build_docker
+            ebook2videobook.cmd --script_mode build_docker
         Docker Compose:
-            ebook2audiobook.cmd --script_mode build_docker --docker_mode compose
+            ebook2videobook.cmd --script_mode build_docker --docker_mode compose
         Podman Compose:
-            ebook2audiobook.cmd --script_mode build_docker --docker_mode podman
+            ebook2videobook.cmd --script_mode build_docker --docker_mode podman
     Linux/Mac
         Docker:
-            ./ebook2audiobook.command --script_mode build_docker
+            ./ebook2videobook.command --script_mode build_docker
         Docker Compose
-            ./ebook2audiobook.command --script_mode build_docker --docker_mode compose
+            ./ebook2videobook.command --script_mode build_docker --docker_mode compose
         Podman Compose:
-            ./ebook2audiobook.command --script_mode build_docker --docker_mode podman
+            ./ebook2videobook.command --script_mode build_docker --docker_mode podman
 ```
 4. **Endesha kontena:**
 ```bash
 Docker run image:
     Gradio/GUI:
         CPU:
-          docker run --security-opt label=disable -v "./ebooks:/app/ebooks" -v "./audiobooks:/app/audiobooks" -v "./models:/app/models" -v "./voices:/app/voices" -v "./tmp:/app/tmp" -v "e2a_venvs:/app/lib/classes/tts_engines/venvs" --rm -it -p 7860:7860 athomasson2/ebook2audiobook:cpu
+          docker run --security-opt label=disable -v "./ebooks:/app/ebooks" -v "./audiobooks:/app/audiobooks" -v "./models:/app/models" -v "./voices:/app/voices" -v "./tmp:/app/tmp" -v "e2v_venvs:/app/lib/classes/tts_engines/venvs" --rm -it -p 7860:7860 ebook2videobook:cpu
         CUDA:
-          docker run --security-opt label=disable -v "./ebooks:/app/ebooks" -v "./audiobooks:/app/audiobooks" -v "./models:/app/models" -v "./voices:/app/voices" -v "./tmp:/app/tmp" -v "e2a_venvs:/app/lib/classes/tts_engines/venvs" --gpus all --rm -it -p 7860:7860 athomasson2/ebook2audiobook:cu[118/122/124/126 etc..]
+          docker run --security-opt label=disable -v "./ebooks:/app/ebooks" -v "./audiobooks:/app/audiobooks" -v "./models:/app/models" -v "./voices:/app/voices" -v "./tmp:/app/tmp" -v "e2v_venvs:/app/lib/classes/tts_engines/venvs" --gpus all --rm -it -p 7860:7860 ebook2videobook:cu[118/122/124/126 etc..]
         ROCM:
-          docker run --security-opt label=disable -v "./ebooks:/app/ebooks" -v "./audiobooks:/app/audiobooks" -v "./models:/app/models" -v "./voices:/app/voices" -v "./tmp:/app/tmp" -v "e2a_venvs:/app/lib/classes/tts_engines/venvs" --device=/dev/kfd --device=/dev/dri --rm -it -p 7860:7860 athomasson2/ebook2audiobook:rocm[6.0/6.1/6.4 etc..]
+          docker run --security-opt label=disable -v "./ebooks:/app/ebooks" -v "./audiobooks:/app/audiobooks" -v "./models:/app/models" -v "./voices:/app/voices" -v "./tmp:/app/tmp" -v "e2v_venvs:/app/lib/classes/tts_engines/venvs" --device=/dev/kfd --device=/dev/dri --rm -it -p 7860:7860 ebook2videobook:rocm[6.0/6.1/6.4 etc..]
         XPU:
-          docker run --security-opt label=disable -v "./ebooks:/app/ebooks" -v "./audiobooks:/app/audiobooks" -v "./models:/app/models" -v "./voices:/app/voices" -v "./tmp:/app/tmp" -v "e2a_venvs:/app/lib/classes/tts_engines/venvs" --device=/dev/dri --rm -it -p 7860:7860 athomasson2/ebook2audiobook:xpu
+          docker run --security-opt label=disable -v "./ebooks:/app/ebooks" -v "./audiobooks:/app/audiobooks" -v "./models:/app/models" -v "./voices:/app/voices" -v "./tmp:/app/tmp" -v "e2v_venvs:/app/lib/classes/tts_engines/venvs" --device=/dev/dri --rm -it -p 7860:7860 ebook2videobook:xpu
         JETSON:
-          docker run --security-opt label=disable -v "./ebooks:/app/ebooks" -v "./audiobooks:/app/audiobooks" -v "./models:/app/models" -v "./voices:/app/voices" -v "./tmp:/app/tmp" -v "e2a_venvs:/app/lib/classes/tts_engines/venvs" --runtime nvidia --rm -it -p 7860:7860 athomasson2/ebook2audiobook:jetson[5/6/7 etc...]
+          docker run --security-opt label=disable -v "./ebooks:/app/ebooks" -v "./audiobooks:/app/audiobooks" -v "./models:/app/models" -v "./voices:/app/voices" -v "./tmp:/app/tmp" -v "e2v_venvs:/app/lib/classes/tts_engines/venvs" --runtime nvidia --rm -it -p 7860:7860 ebook2videobook:jetson[5/6/7 etc...]
     Headless mode:
         CPU:
-          docker run --security-opt label=disable -v "./ebooks:/app/ebooks" -v "./audiobooks:/app/audiobooks" -v "./models:/app/models" -v "./voices:/app/voices" -v "./tmp:/app/tmp" -v "e2a_venvs:/app/lib/classes/tts_engines/venvs" -v "/my/real/ebooks/folder/absolute/path:/app/another_ebook_folder" --rm -it -p 7860:7860 athomasson2/ebook2audiobook:cpu --headless --ebook "/app/another_ebook_folder/myfile.pdf" [--voice /app/my/voicepath/voice.mp3 etc..]
+          docker run --security-opt label=disable -v "./ebooks:/app/ebooks" -v "./audiobooks:/app/audiobooks" -v "./models:/app/models" -v "./voices:/app/voices" -v "./tmp:/app/tmp" -v "e2v_venvs:/app/lib/classes/tts_engines/venvs" -v "/my/real/ebooks/folder/absolute/path:/app/another_ebook_folder" --rm -it -p 7860:7860 ebook2videobook:cpu --headless --ebook "/app/another_ebook_folder/myfile.pdf" [--voice /app/my/voicepath/voice.mp3 etc..]
         CUDA:
-          docker run --security-opt label=disable -v "./ebooks:/app/ebooks" -v "./audiobooks:/app/audiobooks" -v "./models:/app/models" -v "./voices:/app/voices" -v "./tmp:/app/tmp" -v "e2a_venvs:/app/lib/classes/tts_engines/venvs" -v "/my/real/ebooks/folder/absolute/path:/app/another_ebook_folder" --gpus all --rm -it -p 7860:7860 athomasson2/ebook2audiobook:cu[118/122/124/126 etc..] --headless --ebook "/app/another_ebook_folder/myfile.pdf" [--voice /app/my/voicepath/voice.mp3 etc..]
+          docker run --security-opt label=disable -v "./ebooks:/app/ebooks" -v "./audiobooks:/app/audiobooks" -v "./models:/app/models" -v "./voices:/app/voices" -v "./tmp:/app/tmp" -v "e2v_venvs:/app/lib/classes/tts_engines/venvs" -v "/my/real/ebooks/folder/absolute/path:/app/another_ebook_folder" --gpus all --rm -it -p 7860:7860 ebook2videobook:cu[118/122/124/126 etc..] --headless --ebook "/app/another_ebook_folder/myfile.pdf" [--voice /app/my/voicepath/voice.mp3 etc..]
         ROCM:
-          docker run --security-opt label=disable -v "./ebooks:/app/ebooks" -v "./audiobooks:/app/audiobooks" -v "./models:/app/models" -v "./voices:/app/voices" -v "./tmp:/app/tmp" -v "e2a_venvs:/app/lib/classes/tts_engines/venvs" -v "/my/real/ebooks/folder/absolute/path:/app/another_ebook_folder" --device=/dev/kfd --device=/dev/dri --rm -it -p 7860:7860 athomasson2/ebook2audiobook:rocm[6.0/6.1/6.4 etc.] --headless --ebook "/app/another_ebook_folder/myfile.pdf" [--voice /app/my/voicepath/voice.mp3 etc..]
+          docker run --security-opt label=disable -v "./ebooks:/app/ebooks" -v "./audiobooks:/app/audiobooks" -v "./models:/app/models" -v "./voices:/app/voices" -v "./tmp:/app/tmp" -v "e2v_venvs:/app/lib/classes/tts_engines/venvs" -v "/my/real/ebooks/folder/absolute/path:/app/another_ebook_folder" --device=/dev/kfd --device=/dev/dri --rm -it -p 7860:7860 ebook2videobook:rocm[6.0/6.1/6.4 etc.] --headless --ebook "/app/another_ebook_folder/myfile.pdf" [--voice /app/my/voicepath/voice.mp3 etc..]
         XPU:
-          docker run --security-opt label=disable -v "./ebooks:/app/ebooks" -v "./audiobooks:/app/audiobooks" -v "./models:/app/models" -v "./voices:/app/voices" -v "./tmp:/app/tmp" -v "e2a_venvs:/app/lib/classes/tts_engines/venvs" -v "/my/real/ebooks/folder/absolute/path:/app/another_ebook_folder" --device=/dev/dri --rm -it -p 7860:7860 athomasson2/ebook2audiobook:xpu --headless --ebook "/app/another_ebook_folder/myfile.pdf" [--voice /app/my/voicepath/voice.mp3 etc..]
+          docker run --security-opt label=disable -v "./ebooks:/app/ebooks" -v "./audiobooks:/app/audiobooks" -v "./models:/app/models" -v "./voices:/app/voices" -v "./tmp:/app/tmp" -v "e2v_venvs:/app/lib/classes/tts_engines/venvs" -v "/my/real/ebooks/folder/absolute/path:/app/another_ebook_folder" --device=/dev/dri --rm -it -p 7860:7860 ebook2videobook:xpu --headless --ebook "/app/another_ebook_folder/myfile.pdf" [--voice /app/my/voicepath/voice.mp3 etc..]
         JETSON:
-          docker run --security-opt label=disable -v "./ebooks:/app/ebooks" -v "./audiobooks:/app/audiobooks" -v "./models:/app/models" -v "./voices:/app/voices" -v "./tmp:/app/tmp" -v "e2a_venvs:/app/lib/classes/tts_engines/venvs" -v "/my/real/ebooks/folder/absolute/path:/app/another_ebook_folder" --runtime nvidia --rm -it -p 7860:7860 athomasson2/ebook2audiobook:jetson[5/6/7 etc.] --headless --ebook "/app/another_ebook_folder/myfile.pdf" [--voice /app/my/voicepath/voice.mp3 etc..]
+          docker run --security-opt label=disable -v "./ebooks:/app/ebooks" -v "./audiobooks:/app/audiobooks" -v "./models:/app/models" -v "./voices:/app/voices" -v "./tmp:/app/tmp" -v "e2v_venvs:/app/lib/classes/tts_engines/venvs" -v "/my/real/ebooks/folder/absolute/path:/app/another_ebook_folder" --runtime nvidia --rm -it -p 7860:7860 ebook2videobook:jetson[5/6/7 etc.] --headless --ebook "/app/another_ebook_folder/myfile.pdf" [--voice /app/my/voicepath/voice.mp3 etc..]
 Docker Compose (i.e. cuda 12.8:
         Run Gradio GUI:
                DEVICE_TAG=cu128 docker compose --profile cuda up --no-log-prefix
         Run Headless mode:
-               DEVICE_TAG=cu128 docker compose --profile cuda run --rm ebook2audiobook-cuda --headless --ebook "/app/ebooks/myfile.pdf" --voice /app/voices/eng/adult/female/some_voice.wav etc..
+               DEVICE_TAG=cu128 docker compose --profile cuda run --rm ebook2videobook-cuda --headless --ebook "/app/ebooks/myfile.pdf" --voice /app/voices/eng/adult/female/some_voice.wav etc..
 Podman Compose (i.e. cuda 12.8:
         Run Gradio GUI:
                DEVICE_TAG=cu128 podman-compose -f podman-compose.yml --profile cuda up
         Run Headless mode:
-               DEVICE_TAG=cu128 podman-compose -f podman-compose.yml --profile cuda run --rm ebook2audiobook-cuda --headless --ebook "/app/ebooks/myfile.pdf" --voice /app/voices/eng/adult/female/some_voice.wav etc..
+               DEVICE_TAG=cu128 podman-compose -f podman-compose.yml --profile cuda run --rm ebook2videobook-cuda --headless --ebook "/app/ebooks/myfile.pdf" --voice /app/voices/eng/adult/female/some_voice.wav etc..
 ```
 - KUMBUKA: MPS haipatikani ndani ya Docker kwa hiyo lazima CPU itumike
-- KUMBUKA: Kiasi kilichotajwa `e2a_venvs` kinahifadhi injini za TTS zilizosakinishwa katika venv yao wenyewe (GPT-SoVITS, Zonos2, Zonos3, OmniVoice, F5-TTS, ZipVoice, Orpheus, Spark-TTS, ChatTTS, OpenVoice, MeloTTS, CSM, Kitten TTS n.k.)
-  kati ya uendeshaji mmoja wa kontena na mwingine, kwa hiyo hazisakinishwi upya kila mara. Ili kuziweka upya: `docker volume rm e2a_venvs`
+- KUMBUKA: Kiasi kilichotajwa `e2v_venvs` kinahifadhi injini za TTS zilizosakinishwa katika venv yao wenyewe (GPT-SoVITS, Zonos2, Zonos3, OmniVoice, F5-TTS, ZipVoice, Orpheus, Spark-TTS, ChatTTS, OpenVoice, MeloTTS, CSM, Kitten TTS n.k.)
+  kati ya uendeshaji mmoja wa kontena na mwingine, kwa hiyo hazisakinishwi upya kila mara. Ili kuziweka upya: `docker volume rm e2v_venvs`
 
 <a id="tools"></a>
 ## Zana
-Zana zinazojitegemea, zinazoendeshwa kwa Python ya e2a yenyewe (`python_env`, inayoundwa e2a inapozinduliwa mara ya kwanza).
+Zana zinazojitegemea, zinazoendeshwa kwa Python ya e2v yenyewe (`python_env`, inayoundwa e2v inapozinduliwa mara ya kwanza).
 
 <a id="preload-models"></a>
 ### Pakua modeli mapema kwa usakinishaji nje ya mtandao: `tools/preload_models.py`
-Hupakua kila modeli ambayo e2a hutumia (injini za TTS na matoleo yake yaliyoboreshwa, ubadilishaji wa sauti, stanza, pyannote, demucs,
+Hupakua kila modeli ambayo e2v hutumia (injini za TTS na matoleo yake yaliyoboreshwa, ubadilishaji wa sauti, stanza, pyannote, demucs,
 kitenganishi cha sauti, vipindi vya muziki, vifurushi vya argos-translate, data ya tesseract, jieba na sauti) katika folda moja iliyopangwa
-sawasawa na `./models`, kwa mfano kifaa cha USB. Kwenye kompyuta isiyo na mtandao, nakili folda hiyo kwenye `./models` ya e2a
-na folda ya `voices` iliyoandikwa kando yake kwenye `./voices` ya e2a.
+sawasawa na `./models`, kwa mfano kifaa cha USB. Kwenye kompyuta isiyo na mtandao, nakili folda hiyo kwenye `./models` ya e2v
+na folda ya `voices` iliyoandikwa kando yake kwenye `./voices` ya e2v.
 Kila kazi iliyokamilika hurekodiwa katika `<models_dir>/.e2a_downloads.json`: kuendesha tena huruka kilichokamilika na huanza
 upya kilichokatizwa (ctrl-c, programu kuanguka, kifaa kuchomolewa) baada ya kufuta faili zake ambazo hazijakamilika.
    - **Linux/MacOS**
@@ -555,7 +551,7 @@ usage: preload_models.py [-h] [--only ONLY] [--skip SKIP] [--languages LANGUAGES
                          [--audiocpp_packages AUDIOCPP_PACKAGES] [--refresh] [--dry_run]
                          models_dir
 
-Download every model e2a uses into one folder laid out exactly like ./models (i.e. a USB key for offline
+Download every model e2v uses into one folder laid out exactly like ./models (i.e. a USB key for offline
 installs).
 
 positional arguments:
@@ -569,7 +565,7 @@ options:
                         emucs,voice_isolator,interlude,argos,tessdata,jieba,voices
   --skip SKIP           Comma list of categories to leave out
   --languages LANGUAGES
-                        Comma list of e2a ISO-639-3 codes (eng,fra,ita...): single-language models and fine-
+                        Comma list of e2v ISO-639-3 codes (eng,fra,ita...): single-language models and fine-
                         tunes for these only, multilingual models only for engines speaking one of them
   --audiocpp_packages AUDIOCPP_PACKAGES
                         audiocpp_server category: auto (the packages this machine runs, GPU and CPU), all
@@ -581,13 +577,13 @@ options:
 ```
 
 <a id="translate-ebooks"></a>
-### Tafsiri vitabu pepe nje ya e2a: `tools/translate_ebook.sh` / `tools/translate_ebook.cmd`
+### Tafsiri vitabu pepe nje ya e2v: `tools/translate_ebook.sh` / `tools/translate_ebook.cmd`
 Hutafsiri faili za EPUB/AZW3, folda nzima (`-r` kwa folda zake ndogo) au orodha ya njia (`@list.txt`)
 kuwa vitabu pepe vilivyotafsiriwa, nje ya mtandao, kwa programu-jalizi ya calibre ya Argos Translate inayokuja ndani ya
 `tools/translate_ebook/argostranslate-calibre-plugin.zip`. Inajitegemea kutoka kwa ubadilishaji wa kitabu cha sauti: huandika vitabu pepe tu.
-Inahitaji calibre (ambayo e2a tayari inaihitaji) na huendeshwa kwa `python_env` na vifurushi vya argos-translate vya e2a:
-jozi ya lugha ambayo e2a tayari inaitumia haipakuliwi tena, inayokosekana hupakuliwa inapotumika mara ya kwanza.
-Programu-jalizi husakinishwa inapotumika mara ya kwanza kwenye wasifu wa calibre wa e2a yenyewe (`./run`), calibre yako haiguswi.
+Inahitaji calibre (ambayo e2v tayari inaihitaji) na huendeshwa kwa `python_env` na vifurushi vya argos-translate vya e2v:
+jozi ya lugha ambayo e2v tayari inaitumia haipakuliwi tena, inayokosekana hupakuliwa inapotumika mara ya kwanza.
+Programu-jalizi husakinishwa inapotumika mara ya kwanza kwenye wasifu wa calibre wa e2v yenyewe (`./run`), calibre yako haiguswi.
 `--to fra,ara,spa` hutafsiri katika lugha kadhaa kwa wakati mmoja, kitabu pepe kimoja kwa kila lugha, na `--to all` katika kila
 lugha ambayo chanzo kinaifikia (`--from`, la sivyo lugha ya kila kitabu; kwa `--no_download` ni jozi za lugha zilizosakinishwa pekee).
 `--list --from eng` huorodhesha lugha ambazo Kiingereza hutafsiriwa kwenda (zilizosakinishwa, zinazoweza kupakuliwa, au kupitia Kiingereza kwa
@@ -609,10 +605,10 @@ kutoka folda yoyote (njia za jamaa huchukuliwa kutoka mahali kilipoanzishwa):
    - Au moja kwa moja kwa Python ya `python_env`: `./python_env/bin/python tools/translate_ebook/translate_ebook.py ...`
      (Windows: `python_env\Scripts\python.exe tools\translate_ebook\translate_ebook.py ...`). Kikianzishwa kwa Python nyingine yoyote,
      hati hujianzisha upya kwa Python ya `python_env`.
-   - **Docker**: iendeshe ndani ya kontena la e2a, kwa mfano `docker exec -it <container> python3 tools/translate_ebook/translate_ebook.py ...`
+   - **Docker**: iendeshe ndani ya kontena la e2v, kwa mfano `docker exec -it <container> python3 tools/translate_ebook/translate_ebook.py ...`
      kwa njia kama zinavyoonekana kutoka ndani ya kontena.
    - **Kasi**: argostranslate huendeshwa kwa chaguo-msingi zake (CTranslate2 huchagua nyuzi na aina ya hesabu iliyo ya haraka zaidi,
-     int8 kwenye CPU), si kwa uzi 1 wa float32 wa e2a. Weka `ARGOS_INTRA_THREADS` au `ARGOS_COMPUTE_TYPE` ili kuzibadilisha.
+     int8 kwenye CPU), si kwa uzi 1 wa float32 wa e2v. Weka `ARGOS_INTRA_THREADS` au `ARGOS_COMPUTE_TYPE` ili kuzibadilisha.
 
 ```bash
 usage: translate_ebook.py [-h] [-t LANG[,LANG...]] [-f LANG] [-r] [-o OUTPUT] [--output_dir OUTPUT_DIR]
@@ -620,12 +616,12 @@ usage: translate_ebook.py [-h] [-t LANG[,LANG...]] [-f LANG] [-r] [-o OUTPUT] [-
                           [--batch_size BATCH_SIZE] [--no_cache] [--no_download] [--allow_changes] [--list]
                           [books ...]
 
-Translate ebooks offline, out of e2a, with the Argos Translate calibre plugin
+Translate ebooks offline, out of e2v, with the Argos Translate calibre plugin
 (tools/translate_ebook/argostranslate-calibre-plugin.zip). EPUB/AZW3 are translated as they are, the other formats
 calibre's ebook-convert reads (PDF, DOCX, MOBI, ...) are converted to EPUB once, before the first
-language, and their translations saved as EPUB. It runs on e2a's python_env and argos-translate packages
-(models/argos-translate): a language pair e2a already uses is not downloaded again, a missing one is
-downloaded on first use (direct or through English). The plugin is installed into e2a's own calibre
+language, and their translations saved as EPUB. It runs on e2v's python_env and argos-translate packages
+(models/argos-translate): a language pair e2v already uses is not downloaded again, a missing one is
+downloaded on first use (direct or through English). The plugin is installed into e2v's own calibre
 profile (run/) on first use, your calibre setup is left untouched.
 Translated paths are printed on stdout, progress and logs on stderr.
 
@@ -675,10 +671,10 @@ examples:
 
 <a id="check-audiobook-hallucinations"></a>
 ### Kagua kitabu cha sauti ili kuona ikiwa kuna sauti zisizotarajiwa: `tools/check_audiobook_hallucinations.py`
-Inaorodhesha sentensi za kitabu cha sauti cha e2a kilichokamilika ambazo hazisomi maandishi yake: maneno yasiyoeleweka, neno au kirai kilichosemwa mara mbili
+Inaorodhesha sentensi za kitabu cha sauti cha e2v kilichokamilika ambazo hazisomi maandishi yake: maneno yasiyoeleweka, neno au kirai kilichosemwa mara mbili
 au kurukwa, kunong'ona kabla au baada ya maandishi, sentensi ndefu sana au fupi sana kwa maandishi yake (XTTS na
 injini za kujirejeshia hufanya hivyo mara kwa mara). Ripoti pekee: kitabu cha sauti hakijabadilishwa, unaamua nini cha kufanya upya.
-Inasoma `.vtt` e2a inaandika kando ya kila kitabu cha sauti (ishara moja kwa kila sentensi), inanakili kila sentensi kwa
+Inasoma `.vtt` e2v inaandika kando ya kila kitabu cha sauti (ishara moja kwa kila sentensi), inanakili kila sentensi kwa
 `facebook/mms-1b-all` (lugha 1162, takribani GB 4, zinapakuliwa kwenye `./models/tts` wakati wa matumizi ya kwanza) na hulinganisha
 herufi za maandishi yote mawili, zimeandikwa kwa herufi za Kilatini, kwa hivyo maandishi yoyote yanafaa. Mipaka inatokana na kitabu chenyewe (wastani wa
 sentensi), majina au maandishi magumu huyaongeza kwa kitabu kizima huku udanganyifu wa akili ukionekana.
@@ -687,9 +683,9 @@ Neno linalokosekana lenye herufi 5 au zaidi linagunduliwa (yote 19 katika senten
 ya sauti inayouzunguka inathibitisha kwamba haupo: kitambuzi kinaacha neno mwanzoni au mwishoni mwa sentensi ndefu
 ambayo inasikia yenyewe. Neno linalokosekana lenye herufi 3 au 4 kwa kawaida halipo: kipengele cha kutambua huacha maneno mafupi hata katika sauti nzuri.
 Kila sentensi iliyowekewa alama inachapishwa mara tu inavyopatikana, zote tena katika jedwali mwishoni, kulingana na kifungu chake na
-nambari za sentensi kama e2a inavyozipatia nambari (kuanzia 0). Kila sentensi na tatizo lake, maandishi yake, kile kilichosikika badala yake na
+nambari za sentensi kama e2v inavyozipatia nambari (kuanzia 0). Kila sentensi na tatizo lake, maandishi yake, kile kilichosikika badala yake na
 vipimo vyake huhifadhiwa katika `<audiobook>.hallucinations.json`. Wakati inafanya kazi, sentensi inahukumiwa kulingana na sentensi zilizotangulia
-hicho, jedwali kwenye kitabu kizima: sentensi iliyochapishwa mapema inaweza kufutwa mwishoni, mstari ulio chini ya jedwali unasema hivyo. Nambari zinatoka kwenye `.vtt` (e2a inataja kila kidokezi `block <n> sentence <n>`); katika kitabu cha sauti kilichotengenezwa hapo awali,
+hicho, jedwali kwenye kitabu kizima: sentensi iliyochapishwa mapema inaweza kufutwa mwishoni, mstari ulio chini ya jedwali unasema hivyo. Nambari zinatoka kwenye `.vtt` (e2v inataja kila kidokezi `block <n> sentence <n>`); katika kitabu cha sauti kilichotengenezwa hapo awali,
 vitalu vinahesabiwa kutoka kwenye sura zake, baada ya kitengo kuachwa nje ya ubadilishaji.
    - **Linux/MacOS**
      ```bash
@@ -701,8 +697,8 @@ vitalu vinahesabiwa kutoka kwenye sura zake, baada ya kitengo kuachwa nje ya uba
      ```
    - Folda huangalia kila kitabu cha sauti kilicho ndani yake ambacho kina `.vtt` yake (sehemu zote za kitabu cha sauti kilichogawanywa).
    - `--language` inahitajika kwa ajili ya kitabu kilichotafsiriwa: lebo yake ya lugha inadumisha lugha ya kitabu cha kielektroniki.
-   - **Kifaa**: `--device` inachukua majina ya e2a, `cpu`, `cuda`, `rocm`, `xpu`, `mps` au `jetson` (usahihi wa nusu kwenye
-     GPU lakini MPS). Kwa chaguo-msingi, ni ile ambayo e2a iliwekwa kwa ajili yake na cpu wakati ile haiwezi kutumika.
+   - **Kifaa**: `--device` inachukua majina ya e2v, `cpu`, `cuda`, `rocm`, `xpu`, `mps` au `jetson` (usahihi wa nusu kwenye
+     GPU lakini MPS). Kwa chaguo-msingi, ni ile ambayo e2v iliwekwa kwa ajili yake na cpu wakati ile haiwezi kutumika.
    - **Kasi**: Dakika 7.6 za sauti zilichukua dakika 2.3 hadi 5.4 kwenye kokotoa 4 za CPU, GPU ndiyo njia ya kutumia kwa kitabu kizima.
 
 ```bash
@@ -710,15 +706,15 @@ usage: check_audiobook_hallucinations.py [-h] [-l LANGUAGE] [--vtt VTT] [-o OUTP
                                          [--device {auto,cpu,cuda,rocm,xpu,mps,jetson}]
                                          audiobooks [audiobooks ...]
 
-Report the sentences of an e2a audiobook that do not say their text: babble, a word or a phrase
+Report the sentences of an e2v audiobook that do not say their text: babble, a word or a phrase
 said twice or skipped, mumble before or after the text, a sentence too long or too short for its text.
 Report only: the audiobook is not changed.
-It reads the .vtt e2a writes beside each audiobook (one cue per sentence), transcribes each sentence with
+It reads the .vtt e2v writes beside each audiobook (one cue per sentence), transcribes each sentence with
 facebook/mms-1b-all (1162 languages, downloaded into models/tts on first use) and compares the letters of
 both texts, romanized (uroman, pykakasi for Japanese). The limits come from the book itself, from the
 medians of all its sentences: names or a hard text raise them for the whole book, a hallucination stands out.
 Each flagged sentence is printed as soon as it is found, all of them in a table at the end, by their block and
-sentence numbers as in e2a (from 0). Every sentence with its problem, its text, what was heard and its measures
+sentence numbers as in e2v (from 0). Every sentence with its problem, its text, what was heard and its measures
 is saved in <audiobook>.hallucinations.json.
 
 positional arguments:
@@ -728,14 +724,14 @@ positional arguments:
 options:
   -h, --help            show this help message and exit
   -l LANGUAGE, --language LANGUAGE
-                        Language spoken, e2a ISO-639-3 code (default: the audiobook's language tag; set it
+                        Language spoken, e2v ISO-639-3 code (default: the audiobook's language tag; set it
                         for a translated book, its tag keeps the ebook's language)
   --vtt VTT             Subtitles of the audiobook, single audiobook only (default: <audiobook>.vtt)
   -o OUTPUT, --output OUTPUT
                         JSON report, single audiobook only (default: <audiobook>.hallucinations.json beside
                         it)
   --device {auto,cpu,cuda,rocm,xpu,mps,jetson}
-                        Device the speech recognizer runs on, named as in e2a (default: the one e2a was
+                        Device the speech recognizer runs on, named as in e2v (default: the one e2v was
                         installed for, cpu when it cannot be used)
 
 examples:
@@ -747,7 +743,7 @@ examples:
 <a id="cloned-voices"></a>
 ## Sauti Zilizopambwa
 Unaweza kupakia sauti yoyote ya sauti katika muundo wowote wa sauti unaotumika, muda unaofaa ni karibu 1 hadi 5 mn.
-Haijalishi ikiwa rekodi ina mandharinyuma ya kelele au muziki unaocheza juu yake — E2A itakusafishia sauti.
+Haijalishi ikiwa rekodi ina mandharinyuma ya kelele au muziki unaocheza juu yake — E2V itakusafishia sauti.
 Sauti ya chinichini huondolewa na demucs (htdemucs) kwa chaguomsingi au na [Inworld Voice Isolator](https://huggingface.co/inworld/voice-isolator)
 kwenye audio.cpp na `default_voice_separation_engine = 'voice_isolator'` katika `lib/conf.py` (demucs inachukua nafasi ikiwa haiwezi kufanya kazi).
 
@@ -773,15 +769,15 @@ imeongezwa kwenye orodha, tafadhali wasiliana nasi na tutayaweka baada ya kutath
 
 Kwa modeli maalum ya XTTSv2, klipu ya sauti ya marejeleo ya sauti ni ya lazima:
 
-## Ubinafsishaji wako mwenyewe wa Ebook2Audiobook
+## Ubinafsishaji wako mwenyewe wa Ebook2Videobook
 Uko huru kurekebisha libs/conf.py ili kuongeza au kuondoa mipangilio unayotaka. Ikiwa unapanga kufanya hivyo, fanya tu
-nakala ya conf.py asili ili kila sasisho la ebook2audiobook utahifadhi conf.py yako iliyorekebishwa na kuweka
+nakala ya conf.py asili ili kila sasisho la ebook2videobook utahifadhi conf.py yako iliyorekebishwa na kuweka
 tena ile asili. Lazima upange mchakato huo huo kwa models.py. Ikiwa unataka kuifanya modeli yako maalum
-kuwa modeli rasmi iliyoboreshwa ya ebook2audiobook, tafadhali wasiliana nasi na tutaiongeza kwenye orodha ya mipangilio iliyowekwa awali.
+kuwa modeli rasmi iliyoboreshwa ya ebook2videobook, tafadhali wasiliana nasi na tutaiongeza kwenye orodha ya mipangilio iliyowekwa awali.
 
 <a id="reverting-to-older-versions"></a>
 ## Kurudi kwenye Matoleo ya Zamani
-Matoleo yanaweza kupatikana -> [here](https://github.com/DrewThomasson/ebook2audiobook/releases)
+Matoleo yanaweza kupatikana -> [here](https://github.com/ROBERT-MCDOWELL/ebook2videobook/releases)
 ```bash
 git checkout tags/VERSION_NUM # Locally/Compose -> Example: git checkout tags/v25.7.7
 ```
@@ -796,12 +792,12 @@ git checkout tags/VERSION_NUM # Locally/Compose -> Example: git checkout tags/v2
    ongeza kigezo  mwishoni mwa amri ya docker run kwa maelezo zaidi. `--help`
 - "Ninapata tatizo la sauti iliyokatwa!" - TAFADHALI FUNGUA ISSUE KUHUSU HILI,
    hatuzungumzi kila lugha na tunahitaji ushauri kutoka kwa watumiaji ili kuboresha mantiki ya kugawanya sentensi.😊
-- "Njia ya folda hii ya ebook2audiobook ni ndefu sana", au piper inasimama ikiwa na `Error processing file '.../phontab'`?
+- "Njia ya folda hii ya ebook2videobook ni ndefu sana", au piper inasimama ikiwa na `Error processing file '.../phontab'`?
    Piper husoma data yake ya espeak-ng kutoka `python_env/lib/python3.x/site-packages/piper/espeak-ng-data`<br>
    (`python_env\Lib\site-packages\piper\espeak-ng-data` kwenye Windows) na haiwezi kuifungua zaidi ya baiti 159 (229 kwenye Windows),<br>
    kwa hivyo njia ya folda yenyewe lazima iwe na herufi 98 zaidi kwenye Linux/MacOS, 179 kwenye Windows (herufi isiyo ya ASCII huhesabiwa kuwa 2 hadi 4).<br>
    Hati za uzinduzi huzikagua kila zinapoanza, kabla ya kufunga chochote na husimama katika folda ndefu, pamoja na ile iliyofungwa.<br>
-   Sogeza folda kwenye njia fupi, `python_env` yake na modeli zitasogea pamoja nayo (pip / pipx / Nix: kisha weka `E2A_HOME` kwenye njia yake mpya).
+   Sogeza folda kwenye njia fupi, `python_env` yake na modeli zitasogea pamoja nayo (pip / pipx / Nix: kisha weka `E2V_HOME` kwenye njia yake mpya).
 
 ## ***** RAMANI YA BARABARA *****
 - Vipengele vyote vimefunguliwa kwa Michango ya umma ⭐
@@ -928,7 +924,7 @@ git checkout tags/VERSION_NUM # Locally/Compose -> Example: git checkout tags/v2
 
 <a id="contributing"></a>
 ## Kuchangia
-Kabla ya kufungua tatizo au ombi la kuvuta, soma [CONTRIBUTING.md](https://github.com/DrewThomasson/ebook2audiobook/blob/main/CONTRIBUTING.md): Kanuni za kusawazisha msimbo wa Python,
+Kabla ya kufungua tatizo au ombi la kuvuta, soma [CONTRIBUTING.md](https://github.com/ROBERT-MCDOWELL/ebook2videobook/blob/main/CONTRIBUTING.md): Kanuni za kusawazisha msimbo wa Python,
 tawi na vuta ombi la mtiririko wa kazi, hadithi za GUI na tafsiri za README, ukiongeza injini ya TTS, jaribio.
 
 ## Mchango wa maunzi kwa majaribio ya beta unahitajika
@@ -947,4 +943,4 @@ Tunakubali aina yoyote ya maunzi ili kujaribu maendeleo yetu kama vile:
 
 <a id="special-thanks"></a>
 ## Shukrani za Pekee
-Kwa wachangiaji wote wa kifedha na msimbo, kila mchango na pendekezo husaidia kuboresha ubora wa E2A.
+Kwa wachangiaji wote wa kifedha na msimbo, kila mchango na pendekezo husaidia kuboresha ubora wa E2V.

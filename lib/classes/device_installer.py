@@ -137,7 +137,7 @@ class DeviceInstaller():
     # CUDA majors share folders: nvidia-cudnn-cu13 and nvidia-cudnn-cu12 both unpack nvidia/cudnn/lib/libcudnn.so.9,
     # nvidia-nccl-cu13 and -cu12 nvidia/nccl/lib/libnccl.so.2 (repair_gpu_runtimes())
     gpu_runtime_re = re.compile(r'^(?:nvidia-(?:cuda-[a-z-]+|cublas|cudla|cudnn|cufft|cufile|curand|cusolver|cusparse|cusparselt|nccl|npp|nvfatbin|nvjitlink|nvjpeg|nvshmem|nvtx|nvvm)(?:-cu\d+)?|cuda-(?:toolkit|bindings|pathfinder))$')
-    pip_cache_dir = os.environ.get('E2A_PIP_CACHE_DIR') or os.path.join(tempfile.gettempdir(), 'e2a_pip_cache')
+    pip_cache_dir = os.environ.get('E2V_PIP_CACHE_DIR') or os.path.join(tempfile.gettempdir(), 'e2a_pip_cache')
     # seconds the GPU choice waits for an answer before taking the system's GPU 0, so an unattended install never hangs
     gpu_choice_timeout = 60
     # PCI vendor id -> the device its runtime serves, for the GPU choice
@@ -261,11 +261,11 @@ class DeviceInstaller():
             return None
         if not isinstance(device_info, dict):
             return None
-        # a CUDA image on a container where the driver does not answer (E2A_CUDA_UNUSABLE, set by check_device_info in
+        # a CUDA image on a container where the driver does not answer (E2V_CUDA_UNUSABLE, set by check_device_info in
         # full_docker, inherited by the engine workers and their install children): the engine venvs take the CPU torch,
         # 0.2 GB instead of 3.4 GB of CUDA torch no GPU can run here. Their marker ('device') puts the CUDA torch back
         # once the container has the GPU again. The file stays as built
-        if os.environ.get('E2A_CUDA_UNUSABLE') == '1' and device_info.get('name') == devices['CUDA']['proc']:
+        if os.environ.get('E2V_CUDA_UNUSABLE') == '1' and device_info.get('name') == devices['CUDA']['proc']:
             device_info = {**device_info, 'name': devices['CPU']['proc'], 'tag': devices['CPU']['proc']}
         return device_info
 
@@ -299,8 +299,8 @@ class DeviceInstaller():
 
     def sync_sitecustomize(self, env_dir:str)->None:
         # components/sitecustomize.py in an engine's venv (torchaudio.load -> soundfile, coqui's config allowlisted for
-        # torch.load, checkpoints not in the zipfile format loaded by torch 2.16+, torch.xpu off under E2A_XPU_UNUSABLE,
-        # torch.cuda off under E2A_ROCM_UNUSABLE). Copied when missing or different, an identical copy is left alone:
+        # torch.load, checkpoints not in the zipfile format loaded by torch 2.16+, torch.xpu off under E2V_XPU_UNUSABLE,
+        # torch.cuda off under E2V_ROCM_UNUSABLE). Copied when missing or different, an identical copy is left alone:
         # cheap enough to run at every engine start, so a venv installed before gets the patches added since
         sitecustomize_src = os.path.join(components_dir, 'sitecustomize.py')
         if self.system == systems['WINDOWS']:
@@ -432,7 +432,7 @@ class DeviceInstaller():
                     if error:
                         print(error)
                         name = devices['CPU']['proc']
-                        os.environ['E2A_CUDA_UNUSABLE'] = '1'
+                        os.environ['E2V_CUDA_UNUSABLE'] = '1'
                 # same for the xpu image: without an Intel GPU torch xpu runs on (no --device=/dev/dri, an integrated GPU
                 # PyTorch does not support) the container runs on CPU
                 elif name == devices['XPU']['proc']:
@@ -2977,13 +2977,13 @@ class DeviceInstaller():
         # lib/conf.py sets when the user asked for none (rocm_visible_pinned). Each GPU test is announced on stdout and
         # its end too: a test that kills the child, or does not end in time (a GPU that hangs instead of faulting;
         # first_gpu_test_timeout for the first test of a child, gpu_test_timeout after), fails that device, and the child
-        # runs again without it (E2A_GPU_SKIP), so one GPU never hides the others
+        # runs again without it (E2V_GPU_SKIP), so one GPU never hides the others
         import queue, threading, time
         env = {key: value for key, value in os.environ.items() if not (rocm_visible_pinned and key in ('ROCR_VISIBLE_DEVICES', 'HIP_VISIBLE_DEVICES'))}
         failed:dict = {}
         while True:
             if failed:
-                env['E2A_GPU_SKIP'] = ','.join(str(index) for index in failed)
+                env['E2V_GPU_SKIP'] = ','.join(str(index) for index in failed)
             try:
                 proc = subprocess.Popen([python_exec, detect_gpu_script], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, errors='replace', env=env)
             except OSError as e:
@@ -3379,7 +3379,7 @@ class DeviceInstaller():
         # violation inside python312.dll kills the child without any usable traceback, so only a probe that runs early
         # can tell a working wheel from one that crashes natively on this driver
         try:
-            proc = subprocess.run([python_exec, detect_gpu_script], capture_output=True, text=True, errors='replace', timeout=60, env={**os.environ, 'E2A_GPU_TEST': '0'})
+            proc = subprocess.run([python_exec, detect_gpu_script], capture_output=True, text=True, errors='replace', timeout=60, env={**os.environ, 'E2V_GPU_TEST': '0'})
             if proc.returncode != 0:
                 return None
             data = json.loads(next((line.strip() for line in reversed(proc.stdout.splitlines()) if line.strip().startswith('{')), '{}'))
@@ -3406,9 +3406,9 @@ class DeviceInstaller():
                                '--index-strategy', 'unsafe-best-match')
             if subprocess.call(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) != 0:
                 return False
-            # E2A_GPU_TEST=0: the count alone, as this probe always judged the wheels; the GPU test of probe_gpus() judges
+            # E2V_GPU_TEST=0: the count alone, as this probe always judged the wheels; the GPU test of probe_gpus() judges
             # the GPUs once torch is installed, a GPU failing it would make every row here look crashed and be downloaded
-            env = {**os.environ, 'PYTHONPATH': probe_dir + os.pathsep + os.environ.get('PYTHONPATH', ''), 'E2A_GPU_TEST': '0'}
+            env = {**os.environ, 'PYTHONPATH': probe_dir + os.pathsep + os.environ.get('PYTHONPATH', ''), 'E2V_GPU_TEST': '0'}
             try:
                 proc = subprocess.run([python_exec, detect_gpu_script], capture_output=True, text=True, errors='replace', timeout=120, env=env)
             except (subprocess.TimeoutExpired, OSError):

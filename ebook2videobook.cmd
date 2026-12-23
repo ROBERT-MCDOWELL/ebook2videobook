@@ -43,7 +43,7 @@ set "NATIVE=native"
 set "BUILD_DOCKER=build_docker"
 set "FULL_DOCKER=full_docker"
 set "SCRIPT_MODE=%NATIVE%"
-set "APP_NAME=ebook2audiobook"
+set "APP_NAME=ebook2videobook"
 set /p APP_VERSION=<"%SAFE_SCRIPT_DIR%\VERSION.txt"
 set "APP_FILE=%APP_NAME%.cmd"
 set "OS_LANG="
@@ -73,7 +73,7 @@ set "DOCKER_CALIBRE_INSTALLER_URL=https://download.calibre-ebook.com/linux-insta
 set "DOCKER_WSL_CONTAINER=Debian"
 set "DOCKER_FIX_SCRIPT=dpf.ps1"
 set "DOCKER_MODE="
-set "DOCKER_IMG_NAME=athomasson2/%APP_NAME%"
+set "DOCKER_IMG_NAME=%APP_NAME%"
 set "DOCKER_DEVICE_STR="
 set "DOCKER_RETRIES=0"
 set "DEVICE_INFO_STR="
@@ -256,7 +256,7 @@ set "shortcut=%~1"
 exit /b
 
 :build_gui
-:: every launch but --headless, as check_desktop_app in ebook2audiobook.command
+:: every launch but --headless, as check_desktop_app in ebook2videobook.command
 if /i not "%arguments.headless%"=="true" (
 	if not exist "%STARTMENU_DIR%" mkdir "%STARTMENU_DIR%"
 	if not exist "%STARTMENU_LNK%" (
@@ -272,7 +272,7 @@ if /i not "%arguments.headless%"=="true" (
 	)
 	reg add "HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\%APP_NAME%" /v "DisplayName" /d "%APP_NAME%" /f >nul 2>&1
 	reg add "HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\%APP_NAME%" /v "DisplayVersion" /d "%APP_VERSION%" /f >nul 2>&1
-	reg add "HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\%APP_NAME%" /v "Publisher" /d "ebook2audiobook Team" /f >nul 2>&1
+	reg add "HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\%APP_NAME%" /v "Publisher" /d "ebook2videobook Team" /f >nul 2>&1
 	reg add "HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\%APP_NAME%" /v "InstallLocation" /d "%SAFE_SCRIPT_DIR%" /f >nul 2>&1
 	reg add "HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\%APP_NAME%" /v "UninstallString" /d "\"%UNINSTALLER%\"" /f >nul 2>&1
 	reg add "HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\%APP_NAME%" /v "DisplayIcon" /d "%ICON_PATH%" /f >nul 2>&1
@@ -326,10 +326,10 @@ for /f "tokens=1,2" %%a in ('%PS_EXE% %PS_ARGS% -Command "$r=[Text.Encoding]::UT
 )
 if not defined MAX_ROOT_BYTES exit /b 0
 if %ROOT_BYTES% LEQ %MAX_ROOT_BYTES% exit /b 0
-echo %ESC%[31m=============== Error: the path of this ebook2audiobook folder is too long: %ROOT_BYTES% bytes, %MAX_ROOT_BYTES% at most (a non-ASCII character takes 2 to 4).%ESC%[0m
+echo %ESC%[31m=============== Error: the path of this ebook2videobook folder is too long: %ROOT_BYTES% bytes, %MAX_ROOT_BYTES% at most (a non-ASCII character takes 2 to 4).%ESC%[0m
 echo   "%SAFE_SCRIPT_DIR%"
 echo The piper engine cannot read its espeak-ng data from a longer path:
-echo move this folder to a shorter path, then with a pip or pipx install set E2A_HOME to its new path.
+echo move this folder to a shorter path, then with a pip or pipx install set E2V_HOME to its new path.
 exit /b 1
 
 :check_python
@@ -892,7 +892,7 @@ if /i "%DEVICE_TAG%"=="cpu" (
 ) else (
     set "COMPOSE_PROFILES=cpu"
 )
-set "SERVICE=ebook2audiobook-%COMPOSE_PROFILES%"
+set "SERVICE=ebook2videobook-%COMPOSE_PROFILES%"
 if "%DOCKER_DESKTOP%"=="1" (
 	set "wsl_cmd="
     set "WSL_DIR=%SAFE_SCRIPT_DIR%"
@@ -907,7 +907,7 @@ if /i "%DEVICE_TAG%"=="vulkan" (
 	if "!HAS_DRI!"=="0" (
 		set "cmd_options="
 		set "COMPOSE_PROFILES=cpu"
-		set "SERVICE=ebook2audiobook-cpu"
+		set "SERVICE=ebook2videobook-cpu"
 	)
 )
 call :get_iso3_lang "%OS_LANG%"
@@ -983,9 +983,9 @@ if "%DOCKER_MODE%"=="podman" (
 	%wsl_cmd% docker image prune --force
 	echo Docker image ready. To run your docker:
 	echo GUI mode:
-	echo     %wsl_cmd% docker run -v ".\ebooks:/app/ebooks" -v ".\audiobooks:/app/audiobooks" -v ".\models:/app/models" -v ".\voices:/app/voices" -v ".\tmp:/app/tmp" -v "e2a_venvs:/app/lib/classes/tts_engines/venvs" !cmd_options! --rm -it -p 7860:7860 %DOCKER_IMG_NAME%
+	echo     %wsl_cmd% docker run -v ".\ebooks:/app/ebooks" -v ".\audiobooks:/app/audiobooks" -v ".\models:/app/models" -v ".\voices:/app/voices" -v ".\tmp:/app/tmp" -v "e2v_venvs:/app/lib/classes/tts_engines/venvs" !cmd_options! --rm -it -p 7860:7860 %DOCKER_IMG_NAME%
 	echo Headless mode:
-	echo     %wsl_cmd% docker run -v ".\ebooks:/app/ebooks" -v ".\audiobooks:/app/audiobooks" -v ".\models:/app/models" -v ".\voices:/app/voices" -v ".\tmp:/app/tmp" -v "e2a_venvs:/app/lib/classes/tts_engines/venvs" -v "D:\path\to\custom\voices:/app/custom_voice" !cmd_options! --rm -it -p 7860:7860 %DOCKER_IMG_NAME% --headless --ebook "/app/ebooks/myfile.pdf" [--voice "/app/custom_voice/voice.wav" etc..]
+	echo     %wsl_cmd% docker run -v ".\ebooks:/app/ebooks" -v ".\audiobooks:/app/audiobooks" -v ".\models:/app/models" -v ".\voices:/app/voices" -v ".\tmp:/app/tmp" -v "e2v_venvs:/app/lib/classes/tts_engines/venvs" -v "D:\path\to\custom\voices:/app/custom_voice" !cmd_options! --rm -it -p 7860:7860 %DOCKER_IMG_NAME% --headless --ebook "/app/ebooks/myfile.pdf" [--voice "/app/custom_voice/voice.wav" etc..]
 )
 if "%DOCKER_DESKTOP%"=="1" (
 	set "wsl_cmd=wsl --user root -d %DOCKER_WSL_CONTAINER% --"
@@ -1106,7 +1106,7 @@ if "%SCRIPT_MODE%"=="%NATIVE%" (
 exit /b %errorlevel%
 
 :failed
-echo =============== ebook2audiobook is not correctly installed.
+echo =============== ebook2videobook is not correctly installed.
 exit /b 1
 
 :quit

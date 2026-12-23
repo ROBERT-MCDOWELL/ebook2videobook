@@ -532,7 +532,7 @@ def check_programs(prog_name:str, command:str, options:str)->bool:
         return True
     except FileNotFoundError:
         e = f'''********** Error: {prog_name} is not installed! if your OS calibre package version 
-        is not compatible you still can run ebook2audiobook.sh (linux/mac) or ebook2audiobook.cmd (windows) **********'''
+        is not compatible you still can run ebook2videobook.sh (linux/mac) or ebook2videobook.cmd (windows) **********'''
         DependencyError(e)
     except subprocess.CalledProcessError:
         e = f'Error: There was an issue running {prog_name}.'

@@ -5,9 +5,9 @@
 #   - for each pull request merged into main, started by PR-Merged.yml
 # or by hand (Actions > PyPI Publish > Run workflow, at the branch or tag to publish).
 # PyPI trusted publishing: no token is stored anywhere, the job trades its GitHub OIDC token for a PyPI token
-# valid 15 minutes. Set up once on pypi.org, project ebook2audiobook > Publishing > Add a new publisher > GitHub:
-#   owner DrewThomasson, repository ebook2audiobook, workflow PyPI-Publish.yml, environment pypi
-# Runs only in DrewThomasson/ebook2audiobook: in a fork it is skipped.
+# valid 15 minutes. Set up once on pypi.org, project ebook2videobook > Publishing > Add a new publisher > GitHub:
+#   owner ROBERT-MCDOWELL, repository ebook2videobook, workflow PyPI-Publish.yml, environment pypi
+# Off until ebook2videobook is on PyPI: put its name in place of DrewThomasson/ebook2audiobook in the "if" below.
 # PyPI never accepts the same version twice: a VERSION.txt already published is skipped, bump it to publish again.
 # No marketplace actions used.
 
@@ -55,14 +55,14 @@ jobs:
         run: |
           VERSION="$(tr -d '[:space:]' < VERSION.txt)"
           echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
-          STATUS="$(curl -s -o /dev/null -w '%{http_code}' "https://pypi.org/pypi/ebook2audiobook/${VERSION}/json")"
+          STATUS="$(curl -s -o /dev/null -w '%{http_code}' "https://pypi.org/pypi/ebook2videobook/${VERSION}/json")"
           if [ "$STATUS" = "200" ]; then
-            echo "::notice::ebook2audiobook ${VERSION} is already on PyPI, nothing to publish. Bump VERSION.txt to publish a new one."
+            echo "::notice::ebook2videobook ${VERSION} is already on PyPI, nothing to publish. Bump VERSION.txt to publish a new one."
             echo "publish=false" >> "$GITHUB_OUTPUT"
           elif [ "$STATUS" = "404" ]; then
             echo "publish=true" >> "$GITHUB_OUTPUT"
           else
-            echo "::error::PyPI answered HTTP ${STATUS} for ebook2audiobook ${VERSION}"
+            echo "::error::PyPI answered HTTP ${STATUS} for ebook2videobook ${VERSION}"
             exit 1
           fi
 
@@ -83,9 +83,9 @@ jobs:
           # the command must install the app folder and hand over to its launcher, which then works on its own too
           python3 -m venv "$RUNNER_TEMP/test-venv"
           "$RUNNER_TEMP/test-venv/bin/pip" install --quiet dist/*.whl
-          E2A_HOME="$RUNNER_TEMP/e2a" "$RUNNER_TEMP/test-venv/bin/ebook2audiobook" --version | tee "$RUNNER_TEMP/version.log"
+          E2V_HOME="$RUNNER_TEMP/e2a" "$RUNNER_TEMP/test-venv/bin/ebook2videobook" --version | tee "$RUNNER_TEMP/version.log"
           grep -qx "v${VERSION}" "$RUNNER_TEMP/version.log"
-          "$RUNNER_TEMP/e2a/e2a.sh" --version | grep -qx "v${VERSION}"
+          "$RUNNER_TEMP/e2a/e2v.sh" --version | grep -qx "v${VERSION}"
 
       - name: Publish to PyPI
         if: steps.version.outputs.publish == 'true'

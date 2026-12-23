@@ -1,18 +1,18 @@
-# The ebook2audiobook command of a pip/pipx install, and of the Nix package (nix/package.nix) which runs it in an FHS env.
+# The ebook2videobook command of a pip/pipx install, and of the Nix package (nix/package.nix) which runs it in an FHS env.
 # e2a reads and writes everything next to app.py (models, voices, tmp, audiobooks, python_env) and is installed by
 # its launcher, so it cannot run from site-packages. The wheel ships the app files in app_tree: this command copies
-# them to a user folder (~/ebook2audiobook, or E2A_HOME) then hands over to the launcher of that folder, exactly as
-# if the user ran ./e2a.sh or e2a.cmd there. Standard library only, and python 3.8 syntax: it runs on whatever
+# them to a user folder (~/ebook2videobook, or E2V_HOME) then hands over to the launcher of that folder, exactly as
+# if the user ran ./e2v.sh or e2v.cmd there. Standard library only, and python 3.8 syntax: it runs on whatever
 # python ran pip, e2a itself runs in the python_env the launcher installs.
 import os, sys, json, stat, shlex, shutil, signal, hashlib, subprocess
 
 from typing import Optional
 
-app_name = 'ebook2audiobook'
-home_env = 'E2A_HOME'
+app_name = 'ebook2videobook'
+home_env = 'E2V_HOME'
 marker_file = '.pip_managed'
-posix_launcher = 'ebook2audiobook.command'
-windows_launcher = 'ebook2audiobook.cmd'
+posix_launcher = 'ebook2videobook.command'
+windows_launcher = 'ebook2videobook.cmd'
 # options taking a file or folder: the launcher moves to its own folder before app.py reads them, so a relative
 # path is made absolute here from the folder the command was typed in. --output_dir always (it may not exist yet),
 # the others only when they exist there, so a path relative to the e2a folder (voices/...) keeps working
@@ -144,7 +144,7 @@ def sync_tree(source:str, home:str, marker:Optional[dict], version:str, tree_id:
     write_marker(home, version, tree_id, files)
 
 def is_running(home:str)->bool:
-    # files replaced under a running ebook2audiobook leave it half old, half new (same check as uninstall.sh).
+    # files replaced under a running ebook2videobook leave it half old, half new (same check as uninstall.sh).
     # SCRIPT_DIR of the launcher is a resolved path, so is the one searched in the command lines
     real_home = os.path.realpath(home)
     needles = [os.path.join(real_home, 'app.py').lower(), (os.path.join(real_home, 'python_env') + os.sep).lower()]
@@ -232,8 +232,8 @@ def count_audiobooks(home:str)->int:
 
 def run_uninstaller(uninstaller:str, home:str)->int:
     env = get_launch_env()
-    # uninstall.cmd kills every ebook2audiobook.exe, which on Windows is this pip command too
-    env['E2A_PIP_UNINSTALL'] = '1'
+    # uninstall.cmd kills every ebook2videobook.exe, which on Windows is this pip command too
+    env['E2V_PIP_UNINSTALL'] = '1'
     if os.name == 'nt':
         cmd_line = subprocess.list2cmdline([uninstaller])
         comspec = os.environ.get('COMSPEC', 'cmd.exe')
@@ -259,7 +259,7 @@ def uninstall()->None:
         # never started, or only the uninstaller left by a previous uninstall
         if os.path.isdir(home):
             shutil.rmtree(home, ignore_errors=True)
-        print(f"No ebook2audiobook folder to remove in {home}.")
+        print(f"No ebook2videobook folder to remove in {home}.")
         print(remove_msg)
         return
     if marker is None:
@@ -267,7 +267,7 @@ def uninstall()->None:
         print(remove_msg)
         sys.exit(1)
     if is_running(home):
-        print_error(f"ebook2audiobook is still running from {home}. Quit it first, then run {app_name} {uninstall_option} again.")
+        print_error(f"ebook2videobook is still running from {home}. Quit it first, then run {app_name} {uninstall_option} again.")
         sys.exit(1)
     uninstaller = os.path.join(home, 'uninstall.cmd' if os.name == 'nt' else 'uninstall.command')
     if not os.path.isfile(uninstaller):
@@ -275,7 +275,7 @@ def uninstall()->None:
         sys.exit(1)
     installed = read_installed(home)
     audiobooks = count_audiobooks(home)
-    print(f"Uninstalling ebook2audiobook from {home}, all of it is deleted:")
+    print(f"Uninstalling ebook2videobook from {home}, all of it is deleted:")
     print('  python_env, models, voices and the tts engines venvs')
     if installed:
         print(f"  the programs it installed (listed in .installed): {', '.join(installed)}")
@@ -288,9 +288,9 @@ def uninstall()->None:
         sys.exit(1)
     try:
         shutil.rmtree(home)
-        print(f"ebook2audiobook and {home} are removed.")
+        print(f"ebook2videobook and {home} are removed.")
     except OSError as e:
-        print_error(f"ebook2audiobook is uninstalled but {home} could not be removed ({e}): delete it by hand.")
+        print_error(f"ebook2videobook is uninstalled but {home} could not be removed ({e}): delete it by hand.")
     print(remove_msg)
 
 def main()->None:
@@ -311,7 +311,7 @@ def main()->None:
     version = read_text(os.path.join(source, 'VERSION.txt'))
     home = get_home()
     if os.path.exists(home) and not os.path.isdir(home):
-        print_error(f"{home} is a file. Set {home_env} to the folder ebook2audiobook must be installed in.")
+        print_error(f"{home} is a file. Set {home_env} to the folder ebook2videobook must be installed in.")
         sys.exit(1)
     marker = read_marker(home)
     if marker is None and os.path.isdir(home) and not is_empty_dir(home):
@@ -321,15 +321,15 @@ def main()->None:
             if home_version != version:
                 print_error(f"{home} was not installed by pip, so it stays at version {home_version or '?'} (pip has {version}). Update it as you installed it (git pull, new download), or set {home_env} to another folder.")
             run_launcher(home, args)
-        print_error(f"{home} is not empty and is not an ebook2audiobook folder. Set {home_env} to a new or empty folder.")
+        print_error(f"{home} is not empty and is not an ebook2videobook folder. Set {home_env} to a new or empty folder.")
         sys.exit(1)
     files = list_tree(source)
     tree_id = get_tree_id(source, files)
     if marker is None or marker.get('tree_id') != tree_id:
         if marker is not None and is_running(home):
-            print_error(f"ebook2audiobook is still running from {home}. Quit it first, then run this command again to update it to {version}.")
+            print_error(f"ebook2videobook is still running from {home}. Quit it first, then run this command again to update it to {version}.")
             sys.exit(1)
-        print(f"{'Installing' if marker is None else 'Updating'} ebook2audiobook {version} in {home}", flush=True)
+        print(f"{'Installing' if marker is None else 'Updating'} ebook2videobook {version} in {home}", flush=True)
         os.makedirs(home, exist_ok=True)
         sync_tree(source, home, marker, version, tree_id, files)
     run_launcher(home, args)

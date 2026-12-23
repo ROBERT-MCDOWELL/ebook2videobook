@@ -2,18 +2,18 @@ import os
 
 install_info = r'''
 After the first run, you are free to use your command line with:
-# go into ebook2audiobook folder then:
+# go into ebook2videobook folder then:
 ----------------------------------
 # Linux/Mac
-./e2a.sh [options]
+./e2v.sh [options]
 # Windows
-e2a.cmd [options]
+e2v.cmd [options]
 ----------------------------------
 Available command options, type:
 # Linux/Mac
-./e2a.sh --help
+./e2v.sh --help
 # Windows:
-e2a.cmd --help
+e2v.cmd --help
 '''
 
 default_language_code = 'eng' # ISO-639-3

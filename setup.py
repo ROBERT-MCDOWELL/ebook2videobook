@@ -6,12 +6,12 @@ from setuptools.command.sdist import sdist
 here = os.path.abspath(os.path.dirname(__file__))
 
 # The pip package is the bootstrap in tools/pip_bootstrap plus these app files, shipped as data in app_tree:
-# the bootstrap copies them to the user's ebook2audiobook folder and starts its launcher there.
+# the bootstrap copies them to the user's ebook2videobook folder and starts its launcher there.
 # Everything the launchers need to install and run e2a natively or build its docker image.
 # Dev only files (readme translations, notebooks, i18n and workflow tools, README media) stay out.
 app_tree_items = [
     'app.py', 'VERSION.txt', 'requirements.txt', 'LICENSE', 'README.md', 'SUPPORTED_LANGUAGES.md', 'favicon.ico', '.bh.ps1',
-    'ebook2audiobook.command', 'ebook2audiobook.cmd', 'ebook2audiobook.sh', 'e2a.sh', 'e2a.cmd',
+    'ebook2videobook.command', 'ebook2videobook.cmd', 'ebook2videobook.sh', 'e2v.sh', 'e2v.cmd',
     'uninstall.command', 'uninstall.sh', 'uninstall.cmd',
     'Dockerfile', '.dockerignore', 'docker-compose.yml', 'podman-compose.yml',
     'lib', 'components', 'ext', 'voices', 'models', 'ebooks', 'audiobooks', 'tmp', 'run',
@@ -22,11 +22,11 @@ runtime_dirs = ['voices', 'models', 'ebooks', 'audiobooks', 'tmp', 'run']
 skip_dirs = ['__pycache__']
 skip_paths = ['lib/classes/tts_engines/venvs']
 # the symlinks of the repo
-link_items = ['e2a.sh', 'ebook2audiobook.sh', 'uninstall.sh']
+link_items = ['e2v.sh', 'ebook2videobook.sh', 'uninstall.sh']
 
 def resolve_link(root:str, rel:str)->str:
     # a symlink unpacked without symlink support (pip from a .zip, git on Windows without core.symlinks) is a
-    # text file holding its target name: ship its target, or e2a.sh and uninstall.sh would not run
+    # text file holding its target name: ship its target, or e2v.sh and uninstall.sh would not run
     path = os.path.join(root, rel)
     if rel not in link_items or os.path.islink(path) or os.path.getsize(path) > 255:
         return path
@@ -58,12 +58,12 @@ class build_app_tree(build_py):
         # an editable install (pip install -e .) has no app_tree: its bootstrap runs the checkout in place
         if getattr(self, 'editable_mode', False):
             return
-        target = os.path.join(self.build_lib, 'ebook2audiobook', 'app_tree')
+        target = os.path.join(self.build_lib, 'ebook2videobook', 'app_tree')
         shutil.rmtree(target, ignore_errors=True)
         for rel in list_app_tree(here):
             dst = os.path.join(target, rel)
             os.makedirs(os.path.dirname(dst), exist_ok=True)
-            # copy2 follows symlinks: e2a.sh, ebook2audiobook.sh and uninstall.sh ship as copies of their target
+            # copy2 follows symlinks: e2v.sh, ebook2videobook.sh and uninstall.sh ship as copies of their target
             shutil.copy2(resolve_link(here, rel), dst)
 
 class sdist_app_tree(sdist):

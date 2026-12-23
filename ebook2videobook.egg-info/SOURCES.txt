@@ -1,0 +1,14 @@
+LICENSE
+MANIFEST.in
+README.md
+VERSION.txt
+pyproject.toml
+setup.py
+ebook2videobook.egg-info/PKG-INFO
+ebook2videobook.egg-info/SOURCES.txt
+ebook2videobook.egg-info/dependency_links.txt
+ebook2videobook.egg-info/entry_points.txt
+ebook2videobook.egg-info/top_level.txt
+tools/pip_bootstrap/__init__.py
+tools/pip_bootstrap/__main__.py
+tools/pip_bootstrap/bootstrap.py

@@ -16,16 +16,16 @@ Only the latest release receives security fixes.
 | Latest release | :white_check_mark: |
 | Any older release | :x: |
 
-Upgrade to the [latest release](https://github.com/DrewThomasson/ebook2audiobook/releases/latest) before reporting.
+Upgrade to the [latest release](https://github.com/ROBERT-MCDOWELL/ebook2videobook/releases/latest) before reporting.
 Your version is in `VERSION.txt`.
 
 <a id="reporting-a-vulnerability"></a>
 ## Reporting a Vulnerability
-Report it in a [new issue](https://github.com/DrewThomasson/ebook2audiobook/issues/new/choose) with the `Security report` template.
+Report it in a [new issue](https://github.com/ROBERT-MCDOWELL/ebook2videobook/issues/new/choose) with the `Security report` template.
 Search the open and closed issues first to be sure it hasn't been reported already.
 
 Include:
-- E2A version (`VERSION.txt`), OS, script mode (Native/Docker) and process mode (Gradio/Headless)
+- E2V version (`VERSION.txt`), OS, script mode (Native/Docker) and process mode (Gradio/Headless)
 - The affected component (file, CLI option, GUI element, workflow)
 - Steps to reproduce
 - The impact: what an attacker can do, and what access they need first (local network, GUI access, a crafted file, etc.)
@@ -42,7 +42,7 @@ Use public-domain texts and your own test files only. Never attach copyrighted e
 
 <a id="what-to-expect"></a>
 ## What to Expect
-E2A is maintained by volunteers. We aim to:
+E2V is maintained by volunteers. We aim to:
 - acknowledge your report within 7 days
 - confirm or decline it in the issue, and keep you informed of the progress
 - release a fix, crediting you in the release notes
@@ -64,7 +64,7 @@ There is no bug bounty.
 
 **Out of scope**
 - Vulnerabilities in third-party projects (Gradio, PyTorch, coqui-tts, calibre, ffmpeg, the TTS engines, etc.):
-  report them upstream. Do tell us if E2A uses them in a vulnerable way or pins an affected version.
+  report them upstream. Do tell us if E2V uses them in a vulnerable way or pins an affected version.
 - The documented behaviors listed in [Security Considerations for Users](#security-considerations-for-users)
 - Denial of service of your own instance through very large or complex eBooks
 - Misuse of the tool (DRM, copyright, cloning someone's voice without consent): not a vulnerability,
@@ -79,7 +79,7 @@ There is no bug bounty.
 - The GUI listens on `0.0.0.0:7860` by default (`interface_host` and `interface_port` in `lib/conf.py`):
   **any device on your network can reach it, and there is no authentication.**
 - Anyone who can reach the GUI can upload files and custom models and run conversions on your hardware.
-  Treat GUI access as access to the account running E2A.
+  Treat GUI access as access to the account running E2V.
 - To restrict it to your machine:
   - Native: set `interface_host = '127.0.0.1'` in `lib/conf.py`
   - Docker: `-p 127.0.0.1:7860:7860` instead of `-p 7860:7860`
@@ -92,13 +92,13 @@ There is no bug bounty.
 ### Models and voices
 - Model checkpoints (`.pth`, `.bin`, `.ckpt`, `.pt`) can contain pickled Python code that runs when the model is loaded.
   Only use custom and fine-tuned models from sources you trust, and prefer `.safetensors` models when available.
-- On first use, E2A downloads engines, models and voices from Hugging Face, GitHub and PyPI. Engines with their own
+- On first use, E2V downloads engines, models and voices from Hugging Face, GitHub and PyPI. Engines with their own
   venv install the upstream sources pinned in `lib/conf_models.py`.
 
 <a id="crash-reports"></a>
 ### Crash reports
-- E2A sends anonymized crash reports by default. On an unhandled exception, a JSON report (exception, traceback,
-  E2A and package versions, OS and device information, non-identifying settings such as engine, language and device)
+- E2V sends anonymized crash reports by default. On an unhandled exception, a JSON report (exception, traceback,
+  E2V and package versions, OS and device information, non-identifying settings such as engine, language and device)
   is posted over HTTPS to `bug_report_url` in `lib/conf.py`.
 - To diagnose GPU and install problems remotely, the report also holds the GPU model and driver version, the GPU
   library versions (cuDNN, cuBLAS…), GPU memory use at the time of the crash, the GPU selection environment variables
@@ -111,11 +111,11 @@ There is no bug bounty.
 <a id="secrets"></a>
 ### Secrets
 - The Audiobookshelf token (`--abs_api_token` or the GUI) is only sent to your Audiobookshelf server (`--abs_url`).
-  Prefer an HTTPS URL, and a dedicated Audiobookshelf user limited to the library E2A uploads to.
+  Prefer an HTTPS URL, and a dedicated Audiobookshelf user limited to the library E2V uploads to.
 - Review terminal logs before attaching them to a public issue: remove tokens, paths and anything private.
 
 <a id="installation"></a>
 ### Installation
-- The launch scripts install `uv`, Homebrew (macOS) or Scoop (Windows) and the system programs E2A needs.
+- The launch scripts install `uv`, Homebrew (macOS) or Scoop (Windows) and the system programs E2V needs.
   Read them before running if your environment requires it.
-- Run E2A as a regular user, not as root or administrator. Docker gives the strongest isolation from your system.
+- Run E2V as a regular user, not as root or administrator. Docker gives the strongest isolation from your system.

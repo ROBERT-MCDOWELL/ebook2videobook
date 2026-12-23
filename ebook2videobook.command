@@ -54,12 +54,12 @@ PYTHON_VERSION="$MAX_PYTHON_VERSION"
 PYTHON_ENV="python_env"
 PY_CMD="python3"
 SCRIPT_MODE="$NATIVE"
-APP_NAME="ebook2audiobook"
+APP_NAME="ebook2videobook"
 OS_LANG=$(echo "${LANG:-en}" | cut -d_ -f1 | tr '[:upper:]' '[:lower:]')
 HOST_PROGRAMS=("cmake" "curl" "pkg-config" "xcb-util-cursor" "calibre" "ffmpeg" "mediainfo" "nodejs" "espeak-ng" "cargo" "rust" "sox" "libsoxr" "tesseract")
 DOCKER_PROGRAMS=("curl" "ffmpeg" "mediainfo" "nodejs" "espeak-ng" "sox" "tesseract-ocr") # tesseract-ocr-[lang] and calibre are hardcoded in Dockerfile
 DOCKER_MODE=""
-DOCKER_IMG_NAME="athomasson2/$APP_NAME"
+DOCKER_IMG_NAME="$APP_NAME"
 CALIBRE_INSTALLER_URL="https://download.calibre-ebook.com/linux-installer.sh"
 BREW_INSTALLER_URL="https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh"
 UV_INSTALLER_URL="https://astral.sh/uv/install.sh"
@@ -91,7 +91,7 @@ if [[ -n "${arguments[script_mode]+exists}" ]]; then
 	if [[ "${arguments[script_mode]}" == "$BUILD_DOCKER" || "${arguments[script_mode]}" == "$FULL_DOCKER" || "${arguments[script_mode]}" == "$NATIVE" ]]; then SCRIPT_MODE="${arguments[script_mode]}"
 	else echo "Error: Invalid script mode argument: ${arguments[script_mode]}"; exit 1; fi
 elif [[ "${IN_DOCKER:-}" == "1" ]]; then
-	# inside the image (IN_DOCKER from the Dockerfile) a bare launch, e.g. "docker exec <container> ./e2a.sh --headless …",
+	# inside the image (IN_DOCKER from the Dockerfile) a bare launch, e.g. "docker exec <container> ./e2v.sh --headless …",
 	# runs the image's own install as the entrypoint does. native built a second install in python_env: host programs
 	# through sudo (absent from the image) and a fresh device detection, which ignored the image's device
 	SCRIPT_MODE="$FULL_DOCKER"
@@ -211,7 +211,7 @@ $OPEN_DESKTOP_APP_DEF
 open_desktop_app
 osascript -e '
 tell application "Terminal"
-	do script "cd \"${ESCAPED_APP_ROOT}\" && ./ebook2audiobook.sh"
+	do script "cd \"${ESCAPED_APP_ROOT}\" && ./ebook2videobook.sh"
 	activate
 end tell
 '
@@ -224,10 +224,10 @@ EOF
 <plist version="1.0">
 <dict>
 	<key>CFBundleDevelopmentRegion</key><string>en</string>
-	<key>CFBundleExecutable</key><string>ebook2audiobook</string>
-	<key>CFBundleIdentifier</key><string>com.local.ebook2audiobook</string>
+	<key>CFBundleExecutable</key><string>ebook2videobook</string>
+	<key>CFBundleIdentifier</key><string>com.local.ebook2videobook</string>
 	<key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
-	<key>CFBundleName</key><string>ebook2audiobook</string>
+	<key>CFBundleName</key><string>ebook2videobook</string>
 	<key>CFBundlePackageType</key><string>APPL</string>
 	<key>CFBundleShortVersionString</key><string>1.0</string>
 	<key>CFBundleVersion</key><string>1</string>
@@ -238,7 +238,7 @@ EOF
 </plist>
 PLIST
 	ln -sf "$APP_BUNDLE" "$DESKTOP_SHORTCUT"
-	echo -e "Next launch in GUI mode you just need to double click on the desktop shortcut or go to the launchpad and click on ebook2audiobook icon."
+	echo -e "Next launch in GUI mode you just need to double click on the desktop shortcut or go to the launchpad and click on ebook2videobook icon."
 	open_desktop_app
 }
 
@@ -247,15 +247,15 @@ linux_app() {
 	local DESKTOP_DIR="$(xdg-user-dir DESKTOP 2>/dev/null || echo "$HOME/Desktop")"
 	local DESKTOP_SHORTCUT="$DESKTOP_DIR/$APP_NAME.desktop"
 	local ICON_PATH="$SCRIPT_DIR/tools/icons/linux/appIcon"
-	# E2A_NO_DESKTOP_ENTRY=1: a package (nix) ships its own menu entry running its own command, this one would
+	# E2V_NO_DESKTOP_ENTRY=1: a package (nix) ships its own menu entry running its own command, this one would
 	# start the launcher outside of it
-	if [[ -f "$MENU_ENTRY" || "${E2A_NO_DESKTOP_ENTRY:-0}" == "1" ]]; then open_desktop_app; return 0; fi
+	if [[ -f "$MENU_ENTRY" || "${E2V_NO_DESKTOP_ENTRY:-0}" == "1" ]]; then open_desktop_app; return 0; fi
 	mkdir -p "$HOME/.local/share/applications"
 	cat > "$MENU_ENTRY" <<EOF
 [Desktop Entry]
 Type=Application
-Name=ebook2audiobook
-Exec=$SCRIPT_DIR/ebook2audiobook.sh
+Name=ebook2videobook
+Exec=$SCRIPT_DIR/ebook2videobook.sh
 Icon=$ICON_PATH
 Terminal=true
 Categories=Utility;
@@ -265,7 +265,7 @@ EOF
 	cp "$MENU_ENTRY" "$DESKTOP_SHORTCUT"
 	chmod +x "$DESKTOP_SHORTCUT"
 	if command -v update-desktop-database >/dev/null 2>&1; then update-desktop-database ~/.local/share/applications >/dev/null 2>&1; fi
-	echo -e "Next launch in GUI mode you just need to double click on the desktop shortcut or go to menu entry and click on ebook2audiobook icon."
+	echo -e "Next launch in GUI mode you just need to double click on the desktop shortcut or go to menu entry and click on ebook2videobook icon."
 	open_desktop_app
 }
 
@@ -296,10 +296,10 @@ check_path_length() {
 	if (( data_bytes <= max_bytes )); then return 0; fi
 	root_bytes="$(printf '%s' "$SCRIPT_DIR" | wc -c | tr -d '[:space:]')"
 	max_root_bytes=$(( max_bytes - data_bytes + root_bytes ))
-	echo -e "\e[31m=============== Error: the path of this ebook2audiobook folder is too long: $root_bytes bytes, $max_root_bytes at most (a non-ASCII character takes 2 to 4).\e[0m"
+	echo -e "\e[31m=============== Error: the path of this ebook2videobook folder is too long: $root_bytes bytes, $max_root_bytes at most (a non-ASCII character takes 2 to 4).\e[0m"
 	echo "  $SCRIPT_DIR"
 	echo "The piper engine cannot read its espeak-ng data from a longer path:"
-	echo "move this folder to a shorter path, then with a pip, pipx or Nix install set E2A_HOME to its new path."
+	echo "move this folder to a shorter path, then with a pip, pipx or Nix install set E2V_HOME to its new path."
 	return 1
 }
 
@@ -447,7 +447,7 @@ install_programs() {
 				echo -e "\e[31m=============== sudo is not installed: run this script as root, or install sudo, or install manually: ${programs_missing[*]}\e[0m"
 				return 1
 			fi
-			echo -e "\e[33mInstalling required programs. NOTE: you must have 'sudo' priviliges to install ebook2audiobook.\e[0m"
+			echo -e "\e[33mInstalling required programs. NOTE: you must have 'sudo' priviliges to install ebook2videobook.\e[0m"
 		fi
 		local PACK_MGR_OPTIONS=""
 		if command -v emerge &> /dev/null; then PACK_MGR="emerge"
@@ -705,7 +705,7 @@ build_docker_image() {
 	fi
 	export COMPOSE_PROFILES
 	get_dri_gids
-	SERVICE="ebook2audiobook-${COMPOSE_PROFILES}"
+	SERVICE="ebook2videobook-${COMPOSE_PROFILES}"
 	if [[ "$DOCKER_MODE" == "podman" ]]; then
 		if ! command -v podman >/dev/null 2>&1; then echo "ERROR: podman is not installed" >&2; return 1; fi
 		if ! command -v podman-compose >/dev/null 2>&1 || ! podman-compose -f podman-compose.yml config >/dev/null 2>&1; then echo "WARNING: podman-compose is missing or podman-compose.yml is not valid" >&2; fi
@@ -728,8 +728,8 @@ build_docker_image() {
 		docker build --no-cache --progress plain --build-arg PYTHON_VERSION="$py_vers" --build-arg APP_VERSION="$APP_VERSION" --build-arg DEVICE_TAG="$DEVICE_TAG" --build-arg DOCKER_DEVICE_STR="$ARG" --build-arg DOCKER_PROGRAMS_STR="${DOCKER_PROGRAMS[*]}" --build-arg CALIBRE_INSTALLER_URL="$CALIBRE_INSTALLER_URL" --build-arg ISO3_LANG="$ISO3_LANG" -t "$DOCKER_IMG_NAME" . || return 1
 		docker image prune --force
 		echo "Docker image ready! to run your docker: "
-		echo "	GUI mode: docker run --security-opt label=disable -v \"./ebooks:/app/ebooks\" -v \"./audiobooks:/app/audiobooks\" -v \"./models:/app/models\" -v \"./voices:/app/voices\" -v \"./tmp:/app/tmp\" -v \"e2a_venvs:/app/lib/classes/tts_engines/venvs\" ${cmd_options} --rm -it -p 7860:7860 $DOCKER_IMG_NAME"
-		echo "	Headless mode: docker run --security-opt label=disable -v \"./ebooks:/app/ebooks\" -v \"./audiobooks:/app/audiobooks\" -v \"./models:/app/models\" -v \"./voices:/app/voices\" -v \"./tmp:/app/tmp\" -v \"e2a_venvs:/app/lib/classes/tts_engines/venvs\" -v \"/my/real/ebooks/folder/absolute/path:/app/custom_ebooks\" -v \"/my/real/output/folder/absolute/path:/app/audiobooks\" ${cmd_options} --rm -it -p 7860:7860 $DOCKER_IMG_NAME --headless --ebook /app/custom_ebooks/myfile.pdf [--voice /app/my/voicepath/voice.mp3 etc..]"
+		echo "	GUI mode: docker run --security-opt label=disable -v \"./ebooks:/app/ebooks\" -v \"./audiobooks:/app/audiobooks\" -v \"./models:/app/models\" -v \"./voices:/app/voices\" -v \"./tmp:/app/tmp\" -v \"e2v_venvs:/app/lib/classes/tts_engines/venvs\" ${cmd_options} --rm -it -p 7860:7860 $DOCKER_IMG_NAME"
+		echo "	Headless mode: docker run --security-opt label=disable -v \"./ebooks:/app/ebooks\" -v \"./audiobooks:/app/audiobooks\" -v \"./models:/app/models\" -v \"./voices:/app/voices\" -v \"./tmp:/app/tmp\" -v \"e2v_venvs:/app/lib/classes/tts_engines/venvs\" -v \"/my/real/ebooks/folder/absolute/path:/app/custom_ebooks\" -v \"/my/real/output/folder/absolute/path:/app/audiobooks\" ${cmd_options} --rm -it -p 7860:7860 $DOCKER_IMG_NAME --headless --ebook /app/custom_ebooks/myfile.pdf [--voice /app/my/voicepath/voice.mp3 etc..]"
 	fi
 }
 
@@ -813,7 +813,7 @@ EOF
 			done
 			if (( ${#ROCM_GROUPS[@]} > 0 )); then
 				ROCM_OK="1"
-				if [[ -n "${E2A_ROCM_REEXEC-}" ]] || ! command -v sg &>/dev/null; then ROCM_OK="0"
+				if [[ -n "${E2V_ROCM_REEXEC-}" ]] || ! command -v sg &>/dev/null; then ROCM_OK="0"
 				elif (( ${#ROCM_GROUPS_MISSING[@]} > 0 )); then
 					if [[ -t 0 ]] || sudo -n true 2>/dev/null; then
 						echo "Adding $ROCM_USER to group(s) ${ROCM_GROUPS_MISSING[*]} for ROCm GPU access (requires sudo)…"
@@ -824,7 +824,7 @@ EOF
 					# the login session keeps its old groups: re-exec through sg, innermost sg restores the current primary group
 					ROCM_CMD="$(printf '%q ' "$BASH" "$SCRIPT_DIR/$(basename "$script_path")" "${ARGS[@]}")"
 					for grp in "$(id -gn)" "${ROCM_GROUPS[@]}"; do ROCM_CMD="sg $(printf '%q' "$grp") -c $(printf '%q' "exec $ROCM_CMD")"; done
-					export E2A_ROCM_REEXEC="1"
+					export E2V_ROCM_REEXEC="1"
 					eval "exec $ROCM_CMD"
 				fi
 				echo -e "\e[33m=============== No read/write access to the ROCm GPU, torch will fall back to CPU. Add $ROCM_USER to: ${ROCM_GROUPS[*]} (sudo gpasswd -a $ROCM_USER <group>) then log out and back in.\e[0m"
@@ -837,7 +837,7 @@ EOF
 		check_sitecustomized || exit 1
 		"$PY_CMD" -u "$SCRIPT_DIR/app.py" --script_mode "$SCRIPT_MODE" "${ARGS[@]}" || exit 1
 	else
-		echo -e "\e[31m=============== ebook2audiobook is not correctly installed.\e[0m"
+		echo -e "\e[31m=============== ebook2videobook is not correctly installed.\e[0m"
 	fi
 fi
 exit 0

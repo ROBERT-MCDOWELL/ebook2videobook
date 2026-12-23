@@ -65,7 +65,7 @@ def run_job(fn:Callable[[], None])->None:
     try:
         fn()
     except Exception as e:
-        token = os.environ.get('E2A_HF_TOKEN')
+        token = os.environ.get('E2V_HF_TOKEN')
         if not token or not conf.hf_refused(e):
             raise
         user_token = os.environ.get('HF_TOKEN')

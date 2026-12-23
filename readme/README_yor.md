@@ -1,6 +1,5 @@
-<a id="ebook2audiobook"></a>
-# 📚 ìwé-kọ̀m̀pútà2ìwé-ohùn (E2A)
-<a href="https://trendshift.io/repositories/12252?utm_source=repository-badge&amp;utm_medium=badge&amp;utm_campaign=badge-repository-12252" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/repositories/12252" alt="DrewThomasson%2Febook2audiobook | Trendshift" width="250" height="55"/></a>
+<a id="ebook2videobook"></a>
+# 📚 ìwé-kọ̀m̀pútà2ìwé-ohùn (E2V)
 
 Ayípadà CPU/GPU láti inú ìwé-kàwé ẹ̀rọ sí ìwé-ohùn pẹ̀lú àwọn orí àti metadata<br/>
 ní lílo àwọn ẹ̀rọ TTS tó ní ìlọsíwájú àti púpọ̀ síi.<br/>
@@ -12,7 +11,7 @@ Lo ọ̀pá-ìṣẹ́ yìí pẹ̀lú ojúṣe àti ní ìbámu pẹ̀lú gbogb
 
 [![Discord](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fdiscord.com%2Fapi%2Finvites%2F63Tv3F65k6%3Fwith_counts%3Dtrue&query=%24.approximate_member_count&logo=discord&logoColor=white&color=5865F2&label=Discord&suffix=%20members)](https://discord.gg/63Tv3F65k6)
 
-### O ṣeun fún àtìlẹyìn fún àwọn olùṣèwádìí ebook2audiobook!
+### O ṣeun fún àtìlẹyìn fún àwọn olùṣèwádìí ebook2videobook!
 <p>
   <a href="https://ko-fi.com/athomasson2">
     <img src="https://img.shields.io/badge/Ko--fi-F16061?style=for-the-badge&logo=ko-fi&logoColor=white" alt="Ko-Fi">
@@ -24,28 +23,25 @@ Lo ọ̀pá-ìṣẹ́ yìí pẹ̀lú ojúṣe àti ní ìbámu pẹ̀lú gbogb
 
 ### Ṣiṣẹ ni agbegbe
 [![Quick Start](https://img.shields.io/badge/Quick%20Start-blue?style=for-the-badge)Àwọn Ìlànà
-[![Docker Build](https://github.com/DrewThomasson/ebook2audiobook/actions/workflows/Docker-Build.yml/badge.svg)](https://github.com/DrewThomasson/ebook2audiobook/actions/workflows/Docker-Build.yml)  [![Download](https://img.shields.io/badge/Download-Now-blue.svg)](https://github.com/DrewThomasson/ebook2audiobook/releases/latest)   
+[![Docker Build](https://github.com/ROBERT-MCDOWELL/ebook2videobook/actions/workflows/Docker-Build.yml/badge.svg)](https://github.com/ROBERT-MCDOWELL/ebook2videobook/actions/workflows/Docker-Build.yml)  [![Download](https://img.shields.io/badge/Download-Now-blue.svg)](https://github.com/ROBERT-MCDOWELL/ebook2videobook/releases/latest)   
 
-<a href="https://github.com/DrewThomasson/ebook2audiobook">
+<a href="https://github.com/ROBERT-MCDOWELL/ebook2videobook">
   <img src="https://img.shields.io/badge/Platform-mac%20|%20linux%20|%20windows-lightgrey" alt="Platform">
-</a><a href="https://hub.docker.com/r/athomasson2/ebook2audiobook">
-<img alt="Docker Pull Count" src="https://img.shields.io/docker/pulls/athomasson2/ebook2audiobook.svg"/>
 </a>
 
 <a id="run-remotely"></a>
 ### Ṣíṣe ní Òkèèrè
-[![Hugging Face](https://img.shields.io/badge/Hugging%20Face-Spaces-yellow?style=flat&logo=huggingface)](https://huggingface.co/spaces/drewThomasson/ebook2audiobook)
-[![Free Google Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/DrewThomasson/ebook2audiobook/blob/main/Notebooks/colab_ebook2audiobook.ipynb) [![Kaggle](https://img.shields.io/badge/Kaggle-035a7d?style=flat&logo=kaggle&logoColor=white)](https://github.com/Rihcus/ebook2audiobookXTTS/blob/main/Notebooks/kaggle-ebook2audiobook.ipynb)
+[![Free Google Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/ROBERT-MCDOWELL/ebook2videobook/blob/main/Notebooks/colab_ebook2videobook.ipynb)
 
 <a id="gui-interface"></a>
 #### Wíwo GUI
-![demo_web_gui](https://raw.githubusercontent.com/DrewThomasson/ebook2audiobook/HEAD/assets/demo_web_gui.gif)
+![demo_web_gui](https://raw.githubusercontent.com/ROBERT-MCDOWELL/ebook2videobook/HEAD/assets/demo_web_gui.gif)
 
 <details>
   <summary>Tẹ̀ láti rí àwọn àwòrán GUI Wẹ́ẹ̀bù</summary>
-  <img width="1728" alt="GUI Screen 1" src="https://raw.githubusercontent.com/DrewThomasson/ebook2audiobook/HEAD/assets/gui_1.png">
-  <img width="1728" alt="GUI Screen 2" src="https://raw.githubusercontent.com/DrewThomasson/ebook2audiobook/HEAD/assets/gui_2.png">
-  <img width="1728" alt="GUI Screen 3" src="https://raw.githubusercontent.com/DrewThomasson/ebook2audiobook/HEAD/assets/gui_3.png">
+  <img width="1728" alt="GUI Screen 1" src="https://raw.githubusercontent.com/ROBERT-MCDOWELL/ebook2videobook/HEAD/assets/gui_1.png">
+  <img width="1728" alt="GUI Screen 2" src="https://raw.githubusercontent.com/ROBERT-MCDOWELL/ebook2videobook/HEAD/assets/gui_2.png">
+  <img width="1728" alt="GUI Screen 3" src="https://raw.githubusercontent.com/ROBERT-MCDOWELL/ebook2videobook/HEAD/assets/gui_3.png">
 </details>
 
 <a id="demos"></a>
@@ -83,7 +79,7 @@ https://github.com/user-attachments/assets/81c4baad-117e-4db5-ac86-efc2b7fea921
 
 <a id="table-of-contents"></a>
 ## Àkójọ Àwọn Àkóónú
-- [ebook2audiobook](#ebook2audiobook)
+- [ebook2videobook](#ebook2videobook)
 - [Features](#features)
 - [GUI Interface](#gui-interface)
 - [Demos](#demos)
@@ -101,7 +97,7 @@ https://github.com/user-attachments/assets/81c4baad-117e-4db5-ac86-efc2b7fea921
     - [Steps to Run](#docker)
 - [Tools](#tools)
   - [Preload models for offline installs](#preload-models)
-  - [Translate ebooks out of e2a](#translate-ebooks)
+  - [Translate ebooks out of e2v](#translate-ebooks)
   - [Check an audiobook for hallucinations](#check-audiobook-hallucinations)
   
 - [Cloned Voices](#cloned-voices)
@@ -130,7 +126,7 @@ https://github.com/user-attachments/assets/81c4baad-117e-4db5-ac86-efc2b7fea921
 - 🎵 **Àwọn ọ̀nà ìjáde ìwé-ohùn**: mono or stereo `aac`, `flac`, `mp3`, `m4b`, `m4a`, `mp4`, `mov`, `ogg`, `wav`, `webm`
 - 🧠 **A ṣe àtìlẹ́yìn fún àwọn àmì SML** — ìṣàkóso tó pé fún àwọn ìdáwọ́dúró, ìdúró, ìyípadà ohùn àti púpọ̀ síi ([see below](#sml-tags-available))
 - 🧩 **Àwòṣe àdáni àṣàyàn** ní lílo àwòṣe tí o dá lẹ́kọ̀ọ́ fúnra rẹ (XTTSv2, VITS, FAIRSEQ, PIPER, others on request)
-- 🎛️ **Àwọn àwòṣe preset tí a ti ṣàtúnṣe** tí Ẹgbẹ́ E2A dá lẹ́kọ̀ọ́<br/>
+- 🎛️ **Àwọn àwòṣe preset tí a ti ṣàtúnṣe** tí Ẹgbẹ́ E2V dá lẹ́kọ̀ọ́<br/>
      <i>(Kàn sí wa tí o bá nílò àwọn àwòṣe àfikún tí a ti ṣàtúnṣe, tàbí tí o bá fẹ́ pín tìrẹ sí àkójọ preset oníṣẹ́-aṣẹ)</i>
 
 
@@ -147,7 +143,7 @@ https://github.com/user-attachments/assets/81c4baad-117e-4db5-ac86-efc2b7fea921
 
 <a id="supported-languages"></a>
 ## Àwọn Èdè Tí A Ṣe Àtìlẹ́yìn Fún
-[+1696 languages here](https://github.com/DrewThomasson/ebook2audiobook/blob/HEAD/SUPPORTED_LANGUAGES.md)
+[+1696 languages here](https://github.com/ROBERT-MCDOWELL/ebook2videobook/blob/HEAD/SUPPORTED_LANGUAGES.md)
 
 
 <a id="supported-ebook-formats"></a>
@@ -184,35 +180,35 @@ Nítorí náà o gbọ́dọ̀ kọ́kọ́ yọ ọ̀rọ̀ èyíkéyìí tí o
 ### Àwọn Ìlànà
 1. **Ṣe ẹ̀dà ibi ìpamọ́ (clone repo)**
 	```bash
-	git clone https://github.com/DrewThomasson/ebook2audiobook.git
-	cd ebook2audiobook
+	git clone https://github.com/ROBERT-MCDOWELL/ebook2videobook.git
+	cd ebook2videobook
 	```
 
-2. **Fi sori ẹrọ / Ṣe ebook2audiobook**:
+2. **Fi sori ẹrọ / Ṣe ebook2videobook**:
 
    - **Linux/MacOS**  
      ```bash
-     ./ebook2audiobook.command
+     ./ebook2videobook.command
      ```
      <i>Àkíyèsí fún àwọn olùmúlò MacOS: a máa ń fi homebrew sori ẹ̀rọ láti fi àwọn ètò tó kù sori ẹ̀rọ.</i>
      
    - **Olùṣíṣẹ́ Mac**  
-     Tẹ̀ ní ẹ̀ẹ̀mejì `Mac Ebook2Audiobook Launcher.command`
+     Tẹ̀ ní ẹ̀ẹ̀mejì `Mac Ebook2Videobook Launcher.command`
 
 
    - **Windows**  
      ```bash
-     ebook2audiobook.cmd
+     ebook2videobook.cmd
      ```
      tàbí
-     Tẹ `ebook2audiobook.cmd` lẹ́ẹ̀mejì
+     Tẹ `ebook2videobook.cmd` lẹ́ẹ̀mejì
 
      <i>Àkíyèsí fún àwọn olùmúlò Windows: a fi scoop sori ẹrọ láti fi àwọn ètò tó nù sori ẹrọ láìsí àwọn ẹ̀tọ́ alábòójútó.</i>
    
 1. **Ṣí Ohun-èlò Wẹ́ẹ̀bù**: Tẹ̀ URL tí a pèsè nínú terminal láti wọlé sí ohun-èlò wẹ́ẹ̀bù àti yí àwọn eBook padà. `http://localhost:7860/`
 2. **Fún Ọ̀nà Àjọ̀dún**:
-   `./ebook2audiobook.command --share` (Linux/MacOS)
-   `ebook2audiobook.cmd --share` (Windows)
+   `./ebook2videobook.command --share` (Linux/MacOS)
+   `ebook2videobook.cmd --share` (Windows)
    `python app.py --share` (gbogbo OS, lẹẹkan ṣoṣo ti a fi sii ati pẹlu python ti folda python_env rẹ)
 
 > Pàtàkì
@@ -221,72 +217,72 @@ láti gba ojú-ìwé wẹ́ẹ̀bù láàyè láti tún sopọ̀ mọ́ socket �
 
 <a id="pip-install"></a>
 ### Fi sii pẹ̀lú pip / pipx
-Ọ̀nà mìíràn láti fi sílẹ̀ kí o sì ṣe ìlànà ebook2audiobook, láì ṣe ìdá àkójọpọ̀: pip ń fi àṣẹ `ebook2audiobook` sílẹ̀<br>
+Ọ̀nà mìíràn láti fi sílẹ̀ kí o sì ṣe ìlànà ebook2videobook, láì ṣe ìdá àkójọpọ̀: pip ń fi àṣẹ `ebook2videobook` sílẹ̀<br>
 (gbogbo OS, eyikeyi python 3.8+). Repo tí a ṣe ẹ̀dà pẹ̀lú àwọn ìwé àkọsílẹ̀ ìlọlẹ̀ rẹ̀ tó wà lókè ń bá a lọ láti máa ṣiṣẹ́ bákan náà.
 
 1. **Fi àṣẹ náà síi** láti PyPI
    ```bash
-   pipx install ebook2audiobook
+   pipx install git+https://github.com/ROBERT-MCDOWELL/ebook2videobook.git
    ```
    tabi pẹlu uv
    ```bash
-   uv tool install ebook2audiobook
+   uv tool install git+https://github.com/ROBERT-MCDOWELL/ebook2videobook.git
    ```
    tàbí pẹ̀lú pip
    ```bash
-   pip install ebook2audiobook
+   pip install git+https://github.com/ROBERT-MCDOWELL/ebook2videobook.git
    ```
-   <i>Fún koodu tuntun tí kò tíì jáde, lo `git+https://github.com/DrewThomasson/ebook2audiobook.git` dípò `ebook2audiobook`.</i>
+   <i>Fún koodu tuntun tí kò tíì jáde, lo `git+https://github.com/ROBERT-MCDOWELL/ebook2videobook.git` dípò `ebook2videobook`.</i>
 
-2. **Fi sii / Ṣiṣẹ ebook2audiobook**, pẹlu awọn aṣayan kanna bi awọn iwe afọwọkọ ifilole:
+2. **Fi sii / Ṣiṣẹ ebook2videobook**, pẹlu awọn aṣayan kanna bi awọn iwe afọwọkọ ifilole:
    ```bash
-   ebook2audiobook
+   ebook2videobook
    ```
    ```bash
-   ebook2audiobook --headless --ebook <path_to_ebook_file> --voice <path_to_voice_file> --language <language_code>
+   ebook2videobook --headless --ebook <path_to_ebook_file> --voice <path_to_voice_file> --language <language_code>
    ```
-   Tí a kò bá rí àṣẹ náà (fóòlà àwọn ìwé àkọsílẹ̀ pip kò sí nínú PATH rẹ): `python -m ebook2audiobook`
+   Tí a kò bá rí àṣẹ náà (fóòlà àwọn ìwé àkọsílẹ̀ pip kò sí nínú PATH rẹ): `python -m ebook2videobook`
 
-- Ìbẹ̀rẹ̀ àkọ́kọ́ gbé ebook2audiobook lọ sí `~/ebook2audiobook` (`%USERPROFILE%\ebook2audiobook` lórí Windows) ó sì fi síbẹ̀<br>
-  pẹ̀lú ìwé àtòjọ́ ìbẹ̀rẹ̀ rẹ̀, gẹ́gẹ́ bí `./ebook2audiobook.command` tàbí `ebook2audiobook.cmd` yóò ṣe.
-- Láti lo fọ́ọ̀dà mìíràn, ṣètò `E2A_HOME` ṣáájú ìbẹ̀rẹ̀ àkọ́kọ́ kí o sì jẹ́ kí ó wà bẹ́ẹ̀ fún àwọn tí ó kàn<br>
-  (ìyẹn ni `export E2A_HOME=/data/ebook2audiobook` lórí Linux/MacOS, `setx E2A_HOME D:\ebook2audiobook` lẹ́yìn náà kọ̀m̀pútà tuntun lórí Windows).<br>
+- Ìbẹ̀rẹ̀ àkọ́kọ́ gbé ebook2videobook lọ sí `~/ebook2videobook` (`%USERPROFILE%\ebook2videobook` lórí Windows) ó sì fi síbẹ̀<br>
+  pẹ̀lú ìwé àtòjọ́ ìbẹ̀rẹ̀ rẹ̀, gẹ́gẹ́ bí `./ebook2videobook.command` tàbí `ebook2videobook.cmd` yóò ṣe.
+- Láti lo fọ́ọ̀dà mìíràn, ṣètò `E2V_HOME` ṣáájú ìbẹ̀rẹ̀ àkọ́kọ́ kí o sì jẹ́ kí ó wà bẹ́ẹ̀ fún àwọn tí ó kàn<br>
+  (ìyẹn ni `export E2V_HOME=/data/ebook2videobook` lórí Linux/MacOS, `setx E2V_HOME D:\ebook2videobook` lẹ́yìn náà kọ̀m̀pútà tuntun lórí Windows).<br>
   Jẹ́ kí ọ̀nà rẹ̀ kúkú: àwọn ohun kikọ 98 ní pàtó lórí Linux/MacOS, 179 lórí Windows, wo [Common Issues](#common-issues).
-- Fóòlà náà jẹ́ fóòlà ebook2audiobook déédéé: `./ebook2audiobook.command` (`./e2a.sh`) àti `ebook2audiobook.cmd` (`e2a.cmd`) sì ń ṣiṣẹ́ nínú rẹ̀ pẹ̀lú.
+- Fóòlà náà jẹ́ fóòlà ebook2videobook déédéé: `./ebook2videobook.command` (`./e2v.sh`) àti `ebook2videobook.cmd` (`e2v.cmd`) sì ń ṣiṣẹ́ nínú rẹ̀ pẹ̀lú.
 - Tí fóldà yẹn bá ti ní ìwé-kọ̀m̀pútà tí a ti ṣe àdàkọ tàbí tí a ti ṣe ìgbàsílẹ̀ sí ìwé-ohùn, a óò bẹ̀rẹ̀ bí ó ṣe rí bẹ́ẹ̀, pip kò sì ní yí i padà láéláé.
 - Àwọn ọ̀nà ìbátan tí a fún `--ebook`, `--ebooks_dir`, `--voice`, `--voice_map`, `--custom_model` àti `--output_dir`<br>
   a kà wọ́n láti inú fọ́ọ̀dà tí o ti kọ àṣẹ náà.
-- Kò sílò láti pa venv rẹ tàbí conda env rẹ dá: ebook2audiobook máa ń ṣiṣẹ́ nígbà gbogbo nínú `python_env` tirẹ̀.
-- **Docker**: `ebook2audiobook --script_mode build_docker` (tí ó bá ṣeéṣe pẹ̀lú `--docker_mode compose` tàbí `--docker_mode podman`)<br>
+- Kò sílò láti pa venv rẹ tàbí conda env rẹ dá: ebook2videobook máa ń ṣiṣẹ́ nígbà gbogbo nínú `python_env` tirẹ̀.
+- **Docker**: `ebook2videobook --script_mode build_docker` (tí ó bá ṣeéṣe pẹ̀lú `--docker_mode compose` tàbí `--docker_mode podman`)<br>
   kọ àwòrán náà láti inú fọ́́lídà yẹn. Ṣiṣẹ awọn `docker run` / `docker compose` àwọn àṣẹ tí ó tẹ̀ jáde láti inú fọ́ọ̀dà yẹn náà:<br>
   `./ebooks`, `./audiobooks`... àwọn ohun tí wọ́n gbé sókè wọn àti àwọn fáìlì ìṣàjọpọ̀ wọn jẹ́ ti ìbátan sí i. Àwòrán náà gba àwọn àṣàyàn kan náà,<br>
   pẹ̀lú àwọn ọ̀nà inú apoti náà (`/app/...`), wo [Docker](#docker).
-- **Ìmúdójú-ìwọ̀n**: `pipx upgrade ebook2audiobook`, `uv tool upgrade ebook2audiobook` tàbí `pip install -U ebook2audiobook`.<br>
+- **Ìmúdójú-ìwọ̀n**: `pipx upgrade ebook2videobook`, `uv tool upgrade ebook2videobook` tàbí `pip install -U git+https://github.com/ROBERT-MCDOWELL/ebook2videobook.git`.<br>
   Ìbẹ̀rẹ̀ tó kàn yóò ṣe ìlọsíwájú àwọn fáìlì apilikéṣànnì yóò sì tọ́jú `python_env`, àwọn awoṣe, àwọn ohùn, àwọn ìwé tí wọ́n kà sílẹ̀ àti ohunkóhun tí o fi kún àtupá náà.
 - **Yọ kúrò**: `pip uninstall`, `pipx uninstall` tàbí `uv tool uninstall` nìkan yọ àṣẹ náà kúrò:<br>
-  fóòdà náà àti àwọn gíìgábáàtì àwọn àpẹẹrẹ rẹ̀ wà. Yọ ebook2audiobook kúrò pẹ̀lú àṣẹ náà fúnra rẹ̀ ní àkọ́kọ́:
+  fóòdà náà àti àwọn gíìgábáàtì àwọn àpẹẹrẹ rẹ̀ wà. Yọ ebook2videobook kúrò pẹ̀lú àṣẹ náà fúnra rẹ̀ ní àkọ́kọ́:
   1. Gbé àwọn ìwé-ohùn rẹ jáde kúrò nínú `audiobooks` fódà aláfoludà: gbogbo ohun tí ó wà nínú fódà náà ni a yóò pa rẹ́.
-  2. `ebook2audiobook --uninstall`<br>
+  2. `ebook2videobook --uninstall`<br>
      Ó ń ṣiṣẹ́ ohun tí ó ń yọ àwọn ohun tí ó wà nínú fọ́ọ̀dà náà kúrò, èyí tí ó ń bèèrè lọ́wọ́ rẹ láti jẹ́rìí sí i kí ó tó yọ àwọn ọ̀nà abùjá, àwọn ètò tí ó fi síbẹ̀<br>
      (tí a ṣe àkójọ rẹ̀ ní `.installed`) àti ohun tí ó wà nínú fọ́ọ̀dà náà, lẹ́yìn náà ó ń pa fọ́ọ̀dà náà rẹ́.
-  3. Ṣiṣẹ àṣẹ tí ó tẹ jáde gbẹ̀yìn láti yọ `ebook2audiobook` fúnra rẹ̀ kúrò, èyí tí ó dá lórí bí o ṣe fi sí:<br>
-     `pipx uninstall ebook2audiobook`, `uv tool uninstall ebook2audiobook` tàbí `pip uninstall ebook2audiobook`.
-  4. Tí o bá kọ́ àwọn àwòrán Docker: `docker rmi athomasson2/ebook2audiobook:<tag>` àti `docker volume rm e2a_venvs`<br>
-     (pẹ̀lú Podman: `podman rmi localhost/athomasson2/ebook2audiobook:<tag>` àti `podman volume rm e2a_venvs`).
+  3. Ṣiṣẹ àṣẹ tí ó tẹ jáde gbẹ̀yìn láti yọ `ebook2videobook` fúnra rẹ̀ kúrò, èyí tí ó dá lórí bí o ṣe fi sí:<br>
+     `pipx uninstall ebook2videobook`, `uv tool uninstall ebook2videobook` tàbí `pip uninstall ebook2videobook`.
+  4. Tí o bá kọ́ àwọn àwòrán Docker: `docker rmi ebook2videobook:<tag>` àti `docker volume rm e2v_venvs`<br>
+     (pẹ̀lú Podman: `podman rmi localhost/ebook2videobook:<tag>` àti `podman volume rm e2v_venvs`).
 
 <a id="basic-usage"></a>
 ### Ìlò Ìpìlẹ̀
    - **Linux/MacOS**:
      ```bash
-     ./ebook2audiobook.command --headless --ebook <path_to_ebook_file> --voice <path_to_voice_file> --language <language_code>
+     ./ebook2videobook.command --headless --ebook <path_to_ebook_file> --voice <path_to_voice_file> --language <language_code>
      ```
    - **Windows**
      ```bash
-     ebook2audiobook.cmd --headless --ebook <path_to_ebook_file> --voice <path_to_voice_file> --language <language_code>
+     ebook2videobook.cmd --headless --ebook <path_to_ebook_file> --voice <path_to_voice_file> --language <language_code>
      ```
    - **pip / pipx install** (gbogbo OS)
      ```bash
-     ebook2audiobook --headless --ebook <path_to_ebook_file> --voice <path_to_voice_file> --language <language_code>
+     ebook2videobook --headless --ebook <path_to_ebook_file> --voice <path_to_voice_file> --language <language_code>
      ```
      
   - **[--ebook]**: Ọ̀nà sí fáìlì eBook rẹ
@@ -301,11 +297,11 @@ láti gba ojú-ìwé wẹ́ẹ̀bù láàyè láti tún sopọ̀ mọ́ socket �
   (ó gbọdọ̀ jẹ́ fáìlì .zip tí ó ní àwọn fáìlì àwòṣe tí ó pọn dandan. Àpẹẹrẹ fún XTTSv2: config.json, model.pth, vocab.json àti ref.wav)
    - **Linux/MacOS**
      ```bash
-     ./ebook2audiobook.command --headless --ebook <ebook_file_path> --language <language> --custom_model <custom_model_path>
+     ./ebook2videobook.command --headless --ebook <ebook_file_path> --language <language> --custom_model <custom_model_path>
      ```
    - **Windows**
      ```bash
-     ebook2audiobook.cmd --headless --ebook <ebook_file_path> --language <language> --custom_model <custom_model_path>
+     ebook2videobook.cmd --headless --ebook <ebook_file_path> --language <language> --custom_model <custom_model_path>
      ```
      <i>Àkíyèsí: ref.wav ti àwòṣe àdáni rẹ ni ohùn tí a máa ń yàn fún ìyípadà nígbà gbogbo</i>
      
@@ -316,15 +312,15 @@ láti gba ojú-ìwé wẹ́ẹ̀bù láàyè láti tún sopọ̀ mọ́ socket �
 ### Ìtọ́sọ́nà Kíkún pẹ̀lú Àtòjọ Gbogbo Àwọn Pàrámítà Tí A Lè Lò
    - **Linux/MacOS**
      ```bash
-     ./ebook2audiobook.command --help
+     ./ebook2videobook.command --help
      ```
    - **Windows**
      ```bash
-     ebook2audiobook.cmd --help
+     ebook2videobook.cmd --help
      ```
    - **pip / pipx install** (gbogbo OS)
      ```bash
-     ebook2audiobook --help
+     ebook2videobook --help
      ```
    - **Tàbí fún gbogbo OS**
     ```python
@@ -430,27 +426,27 @@ optional parameters:
 Example usage:
 Windows:
     Gradio/GUI:
-    ebook2audiobook.cmd
+    ebook2videobook.cmd
     Headless mode:
-    ebook2audiobook.cmd --headless --ebook '/path/to/file' --language eng
+    ebook2videobook.cmd --headless --ebook '/path/to/file' --language eng
 Linux/Mac:
     Gradio/GUI:
-    ./ebook2audiobook.command
+    ./ebook2videobook.command
     Headless mode:
-    ./ebook2audiobook.command --headless --ebook '/path/to/file' --language eng
+    ./ebook2videobook.command --headless --ebook '/path/to/file' --language eng
 pip/pipx install (all OS, python 3.8+, no clone needed):
-    pipx install ebook2audiobook
-    (or: uv tool install ebook2audiobook, or: pip install ebook2audiobook)
+    pipx install git+https://github.com/ROBERT-MCDOWELL/ebook2videobook.git
+    (or: uv tool install git+https://github.com/ROBERT-MCDOWELL/ebook2videobook.git, or: pip install git+https://github.com/ROBERT-MCDOWELL/ebook2videobook.git)
     Gradio/GUI:
-    ebook2audiobook
+    ebook2videobook
     Headless mode:
-    ebook2audiobook --headless --ebook '/path/to/file' --language eng
+    ebook2videobook --headless --ebook '/path/to/file' --language eng
     Docker build image:
-    ebook2audiobook --script_mode build_docker [--docker_mode compose|podman]
-    The first start installs e2a in ~/ebook2audiobook, or in the folder set in E2A_HOME,
-    where ./ebook2audiobook.command (e2a.sh) or ebook2audiobook.cmd (e2a.cmd) also work.
+    ebook2videobook --script_mode build_docker [--docker_mode compose|podman]
+    The first start installs e2v in ~/ebook2videobook, or in the folder set in E2V_HOME,
+    where ./ebook2videobook.command (e2v.sh) or ebook2videobook.cmd (e2v.cmd) also work.
     Run the docker commands printed after a build from that folder.
-    Uninstall: ebook2audiobook --uninstall (it deletes the audiobooks folder too), then the command it prints.
+    Uninstall: ebook2videobook --uninstall (it deletes the audiobooks folder too), then the command it prints.
 
 SML tags available:
 	[break] — silence (random range **0.3–0.6 sec.**)
@@ -468,76 +464,76 @@ SML tags available:
 ### Docker
 1. **Ṣe ẹ̀dà ibi ìpamọ́ (clone repository)**:
 ```bash
-   git clone https://github.com/DrewThomasson/ebook2audiobook.git
-   cd ebook2audiobook
+   git clone https://github.com/ROBERT-MCDOWELL/ebook2videobook.git
+   cd ebook2videobook
 ```
 2. **Kọ́ container náà**
 ```bash
     Windows:
         Docker:
-            ebook2audiobook.cmd --script_mode build_docker
+            ebook2videobook.cmd --script_mode build_docker
         Docker Compose:
-            ebook2audiobook.cmd --script_mode build_docker --docker_mode compose
+            ebook2videobook.cmd --script_mode build_docker --docker_mode compose
         Podman Compose:
-            ebook2audiobook.cmd --script_mode build_docker --docker_mode podman
+            ebook2videobook.cmd --script_mode build_docker --docker_mode podman
     Linux/Mac
         Docker:
-            ./ebook2audiobook.command --script_mode build_docker
+            ./ebook2videobook.command --script_mode build_docker
         Docker Compose
-            ./ebook2audiobook.command --script_mode build_docker --docker_mode compose
+            ./ebook2videobook.command --script_mode build_docker --docker_mode compose
         Podman Compose:
-            ./ebook2audiobook.command --script_mode build_docker --docker_mode podman
+            ./ebook2videobook.command --script_mode build_docker --docker_mode podman
 ```
 4. **Bẹ̀rẹ̀ container náà:**
 ```bash
 Docker run image:
     Gradio/GUI:
         CPU:
-          docker run --security-opt label=disable -v "./ebooks:/app/ebooks" -v "./audiobooks:/app/audiobooks" -v "./models:/app/models" -v "./voices:/app/voices" -v "./tmp:/app/tmp" -v "e2a_venvs:/app/lib/classes/tts_engines/venvs" --rm -it -p 7860:7860 athomasson2/ebook2audiobook:cpu
+          docker run --security-opt label=disable -v "./ebooks:/app/ebooks" -v "./audiobooks:/app/audiobooks" -v "./models:/app/models" -v "./voices:/app/voices" -v "./tmp:/app/tmp" -v "e2v_venvs:/app/lib/classes/tts_engines/venvs" --rm -it -p 7860:7860 ebook2videobook:cpu
         CUDA:
-          docker run --security-opt label=disable -v "./ebooks:/app/ebooks" -v "./audiobooks:/app/audiobooks" -v "./models:/app/models" -v "./voices:/app/voices" -v "./tmp:/app/tmp" -v "e2a_venvs:/app/lib/classes/tts_engines/venvs" --gpus all --rm -it -p 7860:7860 athomasson2/ebook2audiobook:cu[118/122/124/126 etc..]
+          docker run --security-opt label=disable -v "./ebooks:/app/ebooks" -v "./audiobooks:/app/audiobooks" -v "./models:/app/models" -v "./voices:/app/voices" -v "./tmp:/app/tmp" -v "e2v_venvs:/app/lib/classes/tts_engines/venvs" --gpus all --rm -it -p 7860:7860 ebook2videobook:cu[118/122/124/126 etc..]
         ROCM:
-          docker run --security-opt label=disable -v "./ebooks:/app/ebooks" -v "./audiobooks:/app/audiobooks" -v "./models:/app/models" -v "./voices:/app/voices" -v "./tmp:/app/tmp" -v "e2a_venvs:/app/lib/classes/tts_engines/venvs" --device=/dev/kfd --device=/dev/dri --rm -it -p 7860:7860 athomasson2/ebook2audiobook:rocm[6.0/6.1/6.4 etc..]
+          docker run --security-opt label=disable -v "./ebooks:/app/ebooks" -v "./audiobooks:/app/audiobooks" -v "./models:/app/models" -v "./voices:/app/voices" -v "./tmp:/app/tmp" -v "e2v_venvs:/app/lib/classes/tts_engines/venvs" --device=/dev/kfd --device=/dev/dri --rm -it -p 7860:7860 ebook2videobook:rocm[6.0/6.1/6.4 etc..]
         XPU:
-          docker run --security-opt label=disable -v "./ebooks:/app/ebooks" -v "./audiobooks:/app/audiobooks" -v "./models:/app/models" -v "./voices:/app/voices" -v "./tmp:/app/tmp" -v "e2a_venvs:/app/lib/classes/tts_engines/venvs" --device=/dev/dri --rm -it -p 7860:7860 athomasson2/ebook2audiobook:xpu
+          docker run --security-opt label=disable -v "./ebooks:/app/ebooks" -v "./audiobooks:/app/audiobooks" -v "./models:/app/models" -v "./voices:/app/voices" -v "./tmp:/app/tmp" -v "e2v_venvs:/app/lib/classes/tts_engines/venvs" --device=/dev/dri --rm -it -p 7860:7860 ebook2videobook:xpu
         JETSON:
-          docker run --security-opt label=disable -v "./ebooks:/app/ebooks" -v "./audiobooks:/app/audiobooks" -v "./models:/app/models" -v "./voices:/app/voices" -v "./tmp:/app/tmp" -v "e2a_venvs:/app/lib/classes/tts_engines/venvs" --runtime nvidia --rm -it -p 7860:7860 athomasson2/ebook2audiobook:jetson[5/6/7 etc...]
+          docker run --security-opt label=disable -v "./ebooks:/app/ebooks" -v "./audiobooks:/app/audiobooks" -v "./models:/app/models" -v "./voices:/app/voices" -v "./tmp:/app/tmp" -v "e2v_venvs:/app/lib/classes/tts_engines/venvs" --runtime nvidia --rm -it -p 7860:7860 ebook2videobook:jetson[5/6/7 etc...]
     Headless mode:
         CPU:
-          docker run --security-opt label=disable -v "./ebooks:/app/ebooks" -v "./audiobooks:/app/audiobooks" -v "./models:/app/models" -v "./voices:/app/voices" -v "./tmp:/app/tmp" -v "e2a_venvs:/app/lib/classes/tts_engines/venvs" -v "/my/real/ebooks/folder/absolute/path:/app/another_ebook_folder" --rm -it -p 7860:7860 athomasson2/ebook2audiobook:cpu --headless --ebook "/app/another_ebook_folder/myfile.pdf" [--voice /app/my/voicepath/voice.mp3 etc..]
+          docker run --security-opt label=disable -v "./ebooks:/app/ebooks" -v "./audiobooks:/app/audiobooks" -v "./models:/app/models" -v "./voices:/app/voices" -v "./tmp:/app/tmp" -v "e2v_venvs:/app/lib/classes/tts_engines/venvs" -v "/my/real/ebooks/folder/absolute/path:/app/another_ebook_folder" --rm -it -p 7860:7860 ebook2videobook:cpu --headless --ebook "/app/another_ebook_folder/myfile.pdf" [--voice /app/my/voicepath/voice.mp3 etc..]
         CUDA:
-          docker run --security-opt label=disable -v "./ebooks:/app/ebooks" -v "./audiobooks:/app/audiobooks" -v "./models:/app/models" -v "./voices:/app/voices" -v "./tmp:/app/tmp" -v "e2a_venvs:/app/lib/classes/tts_engines/venvs" -v "/my/real/ebooks/folder/absolute/path:/app/another_ebook_folder" --gpus all --rm -it -p 7860:7860 athomasson2/ebook2audiobook:cu[118/122/124/126 etc..] --headless --ebook "/app/another_ebook_folder/myfile.pdf" [--voice /app/my/voicepath/voice.mp3 etc..]
+          docker run --security-opt label=disable -v "./ebooks:/app/ebooks" -v "./audiobooks:/app/audiobooks" -v "./models:/app/models" -v "./voices:/app/voices" -v "./tmp:/app/tmp" -v "e2v_venvs:/app/lib/classes/tts_engines/venvs" -v "/my/real/ebooks/folder/absolute/path:/app/another_ebook_folder" --gpus all --rm -it -p 7860:7860 ebook2videobook:cu[118/122/124/126 etc..] --headless --ebook "/app/another_ebook_folder/myfile.pdf" [--voice /app/my/voicepath/voice.mp3 etc..]
         ROCM:
-          docker run --security-opt label=disable -v "./ebooks:/app/ebooks" -v "./audiobooks:/app/audiobooks" -v "./models:/app/models" -v "./voices:/app/voices" -v "./tmp:/app/tmp" -v "e2a_venvs:/app/lib/classes/tts_engines/venvs" -v "/my/real/ebooks/folder/absolute/path:/app/another_ebook_folder" --device=/dev/kfd --device=/dev/dri --rm -it -p 7860:7860 athomasson2/ebook2audiobook:rocm[6.0/6.1/6.4 etc.] --headless --ebook "/app/another_ebook_folder/myfile.pdf" [--voice /app/my/voicepath/voice.mp3 etc..]
+          docker run --security-opt label=disable -v "./ebooks:/app/ebooks" -v "./audiobooks:/app/audiobooks" -v "./models:/app/models" -v "./voices:/app/voices" -v "./tmp:/app/tmp" -v "e2v_venvs:/app/lib/classes/tts_engines/venvs" -v "/my/real/ebooks/folder/absolute/path:/app/another_ebook_folder" --device=/dev/kfd --device=/dev/dri --rm -it -p 7860:7860 ebook2videobook:rocm[6.0/6.1/6.4 etc.] --headless --ebook "/app/another_ebook_folder/myfile.pdf" [--voice /app/my/voicepath/voice.mp3 etc..]
         XPU:
-          docker run --security-opt label=disable -v "./ebooks:/app/ebooks" -v "./audiobooks:/app/audiobooks" -v "./models:/app/models" -v "./voices:/app/voices" -v "./tmp:/app/tmp" -v "e2a_venvs:/app/lib/classes/tts_engines/venvs" -v "/my/real/ebooks/folder/absolute/path:/app/another_ebook_folder" --device=/dev/dri --rm -it -p 7860:7860 athomasson2/ebook2audiobook:xpu --headless --ebook "/app/another_ebook_folder/myfile.pdf" [--voice /app/my/voicepath/voice.mp3 etc..]
+          docker run --security-opt label=disable -v "./ebooks:/app/ebooks" -v "./audiobooks:/app/audiobooks" -v "./models:/app/models" -v "./voices:/app/voices" -v "./tmp:/app/tmp" -v "e2v_venvs:/app/lib/classes/tts_engines/venvs" -v "/my/real/ebooks/folder/absolute/path:/app/another_ebook_folder" --device=/dev/dri --rm -it -p 7860:7860 ebook2videobook:xpu --headless --ebook "/app/another_ebook_folder/myfile.pdf" [--voice /app/my/voicepath/voice.mp3 etc..]
         JETSON:
-          docker run --security-opt label=disable -v "./ebooks:/app/ebooks" -v "./audiobooks:/app/audiobooks" -v "./models:/app/models" -v "./voices:/app/voices" -v "./tmp:/app/tmp" -v "e2a_venvs:/app/lib/classes/tts_engines/venvs" -v "/my/real/ebooks/folder/absolute/path:/app/another_ebook_folder" --runtime nvidia --rm -it -p 7860:7860 athomasson2/ebook2audiobook:jetson[5/6/7 etc.] --headless --ebook "/app/another_ebook_folder/myfile.pdf" [--voice /app/my/voicepath/voice.mp3 etc..]
+          docker run --security-opt label=disable -v "./ebooks:/app/ebooks" -v "./audiobooks:/app/audiobooks" -v "./models:/app/models" -v "./voices:/app/voices" -v "./tmp:/app/tmp" -v "e2v_venvs:/app/lib/classes/tts_engines/venvs" -v "/my/real/ebooks/folder/absolute/path:/app/another_ebook_folder" --runtime nvidia --rm -it -p 7860:7860 ebook2videobook:jetson[5/6/7 etc.] --headless --ebook "/app/another_ebook_folder/myfile.pdf" [--voice /app/my/voicepath/voice.mp3 etc..]
 Docker Compose (i.e. cuda 12.8:
         Run Gradio GUI:
                DEVICE_TAG=cu128 docker compose --profile cuda up --no-log-prefix
         Run Headless mode:
-               DEVICE_TAG=cu128 docker compose --profile cuda run --rm ebook2audiobook-cuda --headless --ebook "/app/ebooks/myfile.pdf" --voice /app/voices/eng/adult/female/some_voice.wav etc..
+               DEVICE_TAG=cu128 docker compose --profile cuda run --rm ebook2videobook-cuda --headless --ebook "/app/ebooks/myfile.pdf" --voice /app/voices/eng/adult/female/some_voice.wav etc..
 Podman Compose (i.e. cuda 12.8:
         Run Gradio GUI:
                DEVICE_TAG=cu128 podman-compose -f podman-compose.yml --profile cuda up
         Run Headless mode:
-               DEVICE_TAG=cu128 podman-compose -f podman-compose.yml --profile cuda run --rm ebook2audiobook-cuda --headless --ebook "/app/ebooks/myfile.pdf" --voice /app/voices/eng/adult/female/some_voice.wav etc..
+               DEVICE_TAG=cu128 podman-compose -f podman-compose.yml --profile cuda run --rm ebook2videobook-cuda --headless --ebook "/app/ebooks/myfile.pdf" --voice /app/voices/eng/adult/female/some_voice.wav etc..
 ```
 - ÀKÍYÈSÍ: MPS kò sí ní àrọ́wọ́tó nínú Docker, nítorí náà a gbọ́dọ̀ lo CPU
-- ÀKÍYÈSÍ: ìwọ̀n tí a dárúkọ `e2a_venvs` ń tọ́jú àwọn ẹ̀rọ TTS tí a fi sori ẹrọ ní venv tiwọn (GPT-SoVITS, Zonos2, Zonos3, OmniVoice, F5-TTS, ZipVoice, Orpheus, Spark-TTS, ChatTTS, OpenVoice, MeloTTS, CSM, Kitten TTS àti bẹ́ẹ̀ bẹ́ẹ̀ lọ.)
-  láti ìgbà kan tí container bá ṣiṣẹ́ sí òmíràn, kí a má baà tún wọn fi sori ẹ̀rọ ní gbogbo ìgbà. Láti tún wọn ṣètò: `docker volume rm e2a_venvs`
+- ÀKÍYÈSÍ: ìwọ̀n tí a dárúkọ `e2v_venvs` ń tọ́jú àwọn ẹ̀rọ TTS tí a fi sori ẹrọ ní venv tiwọn (GPT-SoVITS, Zonos2, Zonos3, OmniVoice, F5-TTS, ZipVoice, Orpheus, Spark-TTS, ChatTTS, OpenVoice, MeloTTS, CSM, Kitten TTS àti bẹ́ẹ̀ bẹ́ẹ̀ lọ.)
+  láti ìgbà kan tí container bá ṣiṣẹ́ sí òmíràn, kí a má baà tún wọn fi sori ẹ̀rọ ní gbogbo ìgbà. Láti tún wọn ṣètò: `docker volume rm e2v_venvs`
 
 <a id="tools"></a>
 ## Àwọn Irinṣẹ́
-Àwọn irinṣẹ́ tí ó dá dúró, tí a ń ṣiṣẹ́ pẹ̀lú Python ti e2a fúnra rẹ̀ (`python_env`, tí a ṣẹ̀dá nígbà tí a kọ́kọ́ ṣí e2a).
+Àwọn irinṣẹ́ tí ó dá dúró, tí a ń ṣiṣẹ́ pẹ̀lú Python ti e2v fúnra rẹ̀ (`python_env`, tí a ṣẹ̀dá nígbà tí a kọ́kọ́ ṣí e2v).
 
 <a id="preload-models"></a>
 ### Ṣe ìgbàsílẹ̀ àwọn àwòṣe ṣáájú fún ìfisórí ẹ̀rọ láìsí ìntánẹ́ẹ̀tì: `tools/preload_models.py`
-Ó ń ṣe ìgbàsílẹ̀ gbogbo àwòṣe tí e2a ń lò (àwọn ẹ̀rọ TTS àti àwọn ẹ̀yà fine-tune wọn, ìyípadà ohùn, stanza, pyannote, demucs,
+Ó ń ṣe ìgbàsílẹ̀ gbogbo àwòṣe tí e2v ń lò (àwọn ẹ̀rọ TTS àti àwọn ẹ̀yà fine-tune wọn, ìyípadà ohùn, stanza, pyannote, demucs,
 oluyọ ohùn, àwọn ìdáwọlé orin, àwọn àkójọpọ̀ argos-translate, àwọn dátà tesseract, jieba, àti àwọn ohùn) sínú fódà kan tí a ṣètò
-gẹ́lẹ́ bí `./models`, fún àpẹẹrẹ USB kan. Lórí ẹ̀rọ tí kò ní ìntánẹ́ẹ̀tì, da fódà yẹn kọ sínú `./models` ti e2a
-àti fódà `voices` tí a kọ sí ẹ̀gbẹ́ rẹ̀ sínú `./voices` ti e2a.
+gẹ́lẹ́ bí `./models`, fún àpẹẹrẹ USB kan. Lórí ẹ̀rọ tí kò ní ìntánẹ́ẹ̀tì, da fódà yẹn kọ sínú `./models` ti e2v
+àti fódà `voices` tí a kọ sí ẹ̀gbẹ́ rẹ̀ sínú `./voices` ti e2v.
 Gbogbo iṣẹ́ tí ó parí ni a kọ sílẹ̀ nínú `<models_dir>/.e2a_downloads.json`: tí a bá tún ṣiṣẹ́ rẹ̀, ó máa fo ohun tí ó ti parí, ó sì máa tún bẹ̀rẹ̀
 ohun tí ó dáwọ́ dúró (ctrl-c, jàǹbá, USB tí a yọ kúrò) lẹ́yìn tí ó bá ti pa àwọn fáìlì àbọ̀ rẹ̀ rẹ́.
    - **Linux/MacOS**
@@ -555,7 +551,7 @@ usage: preload_models.py [-h] [--only ONLY] [--skip SKIP] [--languages LANGUAGES
                          [--audiocpp_packages AUDIOCPP_PACKAGES] [--refresh] [--dry_run]
                          models_dir
 
-Download every model e2a uses into one folder laid out exactly like ./models (i.e. a USB key for offline
+Download every model e2v uses into one folder laid out exactly like ./models (i.e. a USB key for offline
 installs).
 
 positional arguments:
@@ -569,7 +565,7 @@ options:
                         emucs,voice_isolator,interlude,argos,tessdata,jieba,voices
   --skip SKIP           Comma list of categories to leave out
   --languages LANGUAGES
-                        Comma list of e2a ISO-639-3 codes (eng,fra,ita...): single-language models and fine-
+                        Comma list of e2v ISO-639-3 codes (eng,fra,ita...): single-language models and fine-
                         tunes for these only, multilingual models only for engines speaking one of them
   --audiocpp_packages AUDIOCPP_PACKAGES
                         audiocpp_server category: auto (the packages this machine runs, GPU and CPU), all
@@ -581,13 +577,13 @@ options:
 ```
 
 <a id="translate-ebooks"></a>
-### Túmọ̀ àwọn ebook ní ìta e2a: `tools/translate_ebook.sh` / `tools/translate_ebook.cmd`
+### Túmọ̀ àwọn ebook ní ìta e2v: `tools/translate_ebook.sh` / `tools/translate_ebook.cmd`
 Ó ń túmọ̀ àwọn fáìlì EPUB/AZW3, odindi fódà kan (`-r` fún àwọn fódà abẹ́ rẹ̀) tàbí àtòjọ àwọn ọ̀nà (`@list.txt`)
 sí àwọn ebook tí a ti túmọ̀, láìsí ìntánẹ́ẹ̀tì, pẹ̀lú plugin calibre Argos Translate tí ó wà nínú
 `tools/translate_ebook/argostranslate-calibre-plugin.zip`. Ó yàtọ̀ sí ìyípadà ìwé ohùn (audiobook): ebook nìkan ni ó ń kọ.
-Ó nílò calibre (tí e2a ti nílò tẹ́lẹ̀), ó sì ń ṣiṣẹ́ lórí `python_env` àti àwọn package argos-translate ti e2a:
-a kì í tún ṣe ìgbàsílẹ̀ èdè méjì (language pair) tí e2a ti ń lò tẹ́lẹ̀, a máa ń ṣe ìgbàsílẹ̀ èyí tí kò sí nígbà ìlò àkọ́kọ́.
-A máa ń fi plugin náà sori ẹ̀rọ nígbà ìlò àkọ́kọ́ sínú profaili calibre ti e2a fúnra rẹ̀ (`./run`), a kò fọwọ́ kan calibre tìrẹ.
+Ó nílò calibre (tí e2v ti nílò tẹ́lẹ̀), ó sì ń ṣiṣẹ́ lórí `python_env` àti àwọn package argos-translate ti e2v:
+a kì í tún ṣe ìgbàsílẹ̀ èdè méjì (language pair) tí e2v ti ń lò tẹ́lẹ̀, a máa ń ṣe ìgbàsílẹ̀ èyí tí kò sí nígbà ìlò àkọ́kọ́.
+A máa ń fi plugin náà sori ẹ̀rọ nígbà ìlò àkọ́kọ́ sínú profaili calibre ti e2v fúnra rẹ̀ (`./run`), a kò fọwọ́ kan calibre tìrẹ.
 `--to fra,ara,spa` ń túmọ̀ sí èdè púpọ̀ lẹ́ẹ̀kan náà, ebook kan fún èdè kọ̀ọ̀kan, `--to all` sì ń túmọ̀ sí gbogbo
 èdè tí orísun lè dé (`--from`, bí bẹ́ẹ̀ kọ́, èdè ìwé kọ̀ọ̀kan; pẹ̀lú `--no_download`, àwọn èdè méjì tí a ti fi sori ẹ̀rọ nìkan).
 `--list --from eng` ń ṣe àtòjọ àwọn èdè tí a lè túmọ̀ Gẹ̀ẹ́sì sí (tí a ti fi sori ẹ̀rọ, tí a lè gbà sílẹ̀, tàbí nípasẹ̀ Gẹ̀ẹ́sì fún
@@ -609,10 +605,10 @@ láti inú fódà èyíkéyìí (a máa ń ka àwọn ọ̀nà ìbátan láti ib
    - Tàbí ní tààrà pẹ̀lú Python ti `python_env`: `./python_env/bin/python tools/translate_ebook/translate_ebook.py ...`
      (Windows: `python_env\Scripts\python.exe tools\translate_ebook\translate_ebook.py ...`). Tí a bá bẹ̀rẹ̀ rẹ̀ pẹ̀lú Python mìíràn,
      script náà máa tún ara rẹ̀ bẹ̀rẹ̀ pẹ̀lú Python ti `python_env`.
-   - **Docker**: ṣiṣẹ́ rẹ̀ nínú container e2a, fún àpẹẹrẹ `docker exec -it <container> python3 tools/translate_ebook/translate_ebook.py ...`
+   - **Docker**: ṣiṣẹ́ rẹ̀ nínú container e2v, fún àpẹẹrẹ `docker exec -it <container> python3 tools/translate_ebook/translate_ebook.py ...`
      pẹ̀lú àwọn ọ̀nà bí container ṣe ń rí wọn.
    - **Iyára**: argostranslate ń ṣiṣẹ́ lórí àwọn ètò àìyípadà tirẹ̀ (CTranslate2 ló ń yan àwọn thread àti irú ìṣirò tó yára jù lọ,
-     int8 lórí CPU), kì í ṣe lórí thread 1 ti e2a ní float32. Ṣètò `ARGOS_INTRA_THREADS` tàbí `ARGOS_COMPUTE_TYPE` láti yí wọn padà.
+     int8 lórí CPU), kì í ṣe lórí thread 1 ti e2v ní float32. Ṣètò `ARGOS_INTRA_THREADS` tàbí `ARGOS_COMPUTE_TYPE` láti yí wọn padà.
 
 ```bash
 usage: translate_ebook.py [-h] [-t LANG[,LANG...]] [-f LANG] [-r] [-o OUTPUT] [--output_dir OUTPUT_DIR]
@@ -620,12 +616,12 @@ usage: translate_ebook.py [-h] [-t LANG[,LANG...]] [-f LANG] [-r] [-o OUTPUT] [-
                           [--batch_size BATCH_SIZE] [--no_cache] [--no_download] [--allow_changes] [--list]
                           [books ...]
 
-Translate ebooks offline, out of e2a, with the Argos Translate calibre plugin
+Translate ebooks offline, out of e2v, with the Argos Translate calibre plugin
 (tools/translate_ebook/argostranslate-calibre-plugin.zip). EPUB/AZW3 are translated as they are, the other formats
 calibre's ebook-convert reads (PDF, DOCX, MOBI, ...) are converted to EPUB once, before the first
-language, and their translations saved as EPUB. It runs on e2a's python_env and argos-translate packages
-(models/argos-translate): a language pair e2a already uses is not downloaded again, a missing one is
-downloaded on first use (direct or through English). The plugin is installed into e2a's own calibre
+language, and their translations saved as EPUB. It runs on e2v's python_env and argos-translate packages
+(models/argos-translate): a language pair e2v already uses is not downloaded again, a missing one is
+downloaded on first use (direct or through English). The plugin is installed into e2v's own calibre
 profile (run/) on first use, your calibre setup is left untouched.
 Translated paths are printed on stdout, progress and logs on stderr.
 
@@ -675,10 +671,10 @@ examples:
 
 <a id="check-audiobook-hallucinations"></a>
 ### Ṣàyẹwò ìwé tí wọ́n kà fún àwọn ohun tí kò sí: `tools/check_audiobook_hallucinations.py`
-Ó ṣe àkójọ àwọn gbolohun tí ó wà nínú ìwé ohùn e2a tí ó ti parí tí kò sọ ọ̀rọ̀ wọn: ọ̀rọ̀ tí kò yé ẹnikẹ́ni, ọ̀rọ̀ kan tàbí gbólóhùn kan tí a sọ lẹ́ẹ̀mejì
+Ó ṣe àkójọ àwọn gbolohun tí ó wà nínú ìwé ohùn e2v tí ó ti parí tí kò sọ ọ̀rọ̀ wọn: ọ̀rọ̀ tí kò yé ẹnikẹ́ni, ọ̀rọ̀ kan tàbí gbólóhùn kan tí a sọ lẹ́ẹ̀mejì
 tábi tí a fò ju lọ, sọ̀rọ̀ pẹ̀lú ohùn kékeré ṣáájú tàbí lẹ́yìn ọ̀rọ̀ náà, gbolohun tí ó gùn jù tàbí tí ó kúkú kúrú jù fún ọ̀rọ̀ rẹ̀ (XTTS àti àwọn ìlànà
 àwọn ẹ̀rọ ìdápadà-ara-ẹni máa ń ṣe é nígbà mìíràn). Ijabọ nikan: a ko yi iwe ohun naa pada, iwọ ni o pinnu ohun ti o fẹ ṣe lẹẹkansi.
-Ó kà àwọn `.vtt` e2a tí ó kọ sí ẹ̀gbẹ́ gbogbo ìwé-ohùn (àkíyèsí kan fún gbogbo gbolohun), ó kọ gbogbo gbolohun náà sílẹ̀ pẹ̀lú
+Ó kà àwọn `.vtt` e2v tí ó kọ sí ẹ̀gbẹ́ gbogbo ìwé-ohùn (àkíyèsí kan fún gbogbo gbolohun), ó kọ gbogbo gbolohun náà sílẹ̀ pẹ̀lú
 `facebook/mms-1b-all` (àwọn èdè 1162, tó tó 4 GB, tí a gba sí `./models/tts` ní ìgbà àkọ́kọ́ tí a lò ó) ó sì fi wé
 àwọn lẹ́tà àwọn ọ̀rọ̀ méjèèjì, tí a sọ di èdè Látìnì, nítorí náà ìwé èyíkéyìí lè ṣiṣẹ́. Àwọn ìlà ààlà náà wá láti inú ìwé náà fúnra rẹ̀ (àwọn àárín gbogbo
 àwọn gbolohun), àwọn orúkọ tàbí ọ̀rọ̀ tí ó le máa mú wọn dìde fún gbogbo ìwé náà nígbà tí ìrísí àrùn kan bá yàtọ̀.
@@ -687,9 +683,9 @@ A ti rí ọ̀rọ̀ tí ó ṣaláìsí tí ó ní lẹ́tà 5 tàbí jù bẹ�
 ohùn tí ó wà ní àyíká rẹ̀ fi hàn pé kò sí níbẹ̀: ẹ̀rọ ìdámọ̀ náà yọ ọ̀rọ̀ kan kúrò ní ìbẹ̀rẹ̀ tàbí ní òpin gbogbo gbolohun náà
 tí ó gbọ́ fúnra rẹ̀. Ọ̀rọ̀ tí ó ṣaláìsí tí ó ní lẹ́tà 3 tàbí 4 kò kì í jẹ́ bẹ́ẹ̀: ẹ̀rọ ìdámọ̀ máa ń yọ àwọn ọ̀rọ̀ kúkúrú kúrò nínú ohùn tí ó dára náà pẹ̀lú.
 A máa tẹ gbogbo gbolohun tí a fi àmì sí lẹ́sẹ̀kẹsẹ̀ tí a bá rí i, gbogbo wọn ní a tún máa tẹ sí inú tábìlì kan ní òpin, gẹ́gẹ́ bí àkójọ wọn àti
-àwọn nọ́ḿbà gbolohun bí e2a ṣe ka wọn (láti 0). Gbogbo gbolohun pẹlu ìṣòro rẹ̀, ọ̀rọ̀ rẹ̀, ohun tí a gbọ́ dípò rẹ̀ àti
+àwọn nọ́ḿbà gbolohun bí e2v ṣe ka wọn (láti 0). Gbogbo gbolohun pẹlu ìṣòro rẹ̀, ọ̀rọ̀ rẹ̀, ohun tí a gbọ́ dípò rẹ̀ àti
 a fi àwọn ìwọ̀n rẹ̀ pamọ́ sínú `<audiobook>.hallucinations.json`. Bí ó ti ń ṣiṣẹ́, a máa ń ṣe ìdájọ́ gbolohun kan lórí àwọn gbolohun tí ó ṣáájú
-ó, tábìlì lórí gbogbo ìwé náà: gbolohun tí a tẹ jáde ní ìbẹ̀rẹ̀ ni a lè pa mọ́ ní òpin, ìlà tí ó wà lábẹ́ tábìlì náà sọ bẹ́ẹ̀. Àwọn nọ́ḿbà náà wá láti `.vtt` (e2a ń sọ orúkọ olúkúlùkù àmì ìtọ́sọ́nà `block <n> sentence <n>`); nínú ìwé tí wọ́n fi ohùn ṣe ṣáájú,
+ó, tábìlì lórí gbogbo ìwé náà: gbolohun tí a tẹ jáde ní ìbẹ̀rẹ̀ ni a lè pa mọ́ ní òpin, ìlà tí ó wà lábẹ́ tábìlì náà sọ bẹ́ẹ̀. Àwọn nọ́ḿbà náà wá láti `.vtt` (e2v ń sọ orúkọ olúkúlùkù àmì ìtọ́sọ́nà `block <n> sentence <n>`); nínú ìwé tí wọ́n fi ohùn ṣe ṣáájú,
 A ka àwọn ìdènà náà láti inú àwọn orí rẹ̀, lẹ́yìn ìdènà kan tí a kò fi sí inú ìyípadà náà.
    - **Linux/MacOS**
      ```bash
@@ -701,8 +697,8 @@ A ka àwọn ìdènà náà láti inú àwọn orí rẹ̀, lẹ́yìn ìdènà 
      ```
    - Fóòlà kan ṣàyẹwò gbogbo ìwé-ohùn tí ó wà nínú rẹ̀ tí ó ní `.vtt` rẹ̀ (gbogbo àwọn apá ti ìwé-ohùn tí a pín).
    - A nílò `--language` fún ìwé tí a ti túmọ̀: àmì èdè rẹ̀ ń pa èdè ìwé kọ̀m̀pútà mọ́.
-   - **Ẹrọ**: `--device` gba awọn orukọ e2a, `cpu`, `cuda`, `rocm`, `xpu`, `mps` tabi `jetson` (ìdámẹ́wàá ìwọ̀n lórí
-     àwọn GPU ṣùgbọ́n MPS). Ní àkọlé, òun ni e2a tí a fi sori ẹrọ fún, àti cpu nígbà tí èyí kò bá lè ṣiṣẹ́.
+   - **Ẹrọ**: `--device` gba awọn orukọ e2v, `cpu`, `cuda`, `rocm`, `xpu`, `mps` tabi `jetson` (ìdámẹ́wàá ìwọ̀n lórí
+     àwọn GPU ṣùgbọ́n MPS). Ní àkọlé, òun ni e2v tí a fi sori ẹrọ fún, àti cpu nígbà tí èyí kò bá lè ṣiṣẹ́.
    - **Ìyára**: Ìṣẹ́jú 7.6 ti ohùn gba ìṣẹ́jú 2.3 sí 5.4 lórí àwọn kọ́ọ̀rù CPU 4, GPU ni ọ̀nà fún gbogbo ìwé náà.
 
 ```bash
@@ -710,15 +706,15 @@ usage: check_audiobook_hallucinations.py [-h] [-l LANGUAGE] [--vtt VTT] [-o OUTP
                                          [--device {auto,cpu,cuda,rocm,xpu,mps,jetson}]
                                          audiobooks [audiobooks ...]
 
-Report the sentences of an e2a audiobook that do not say their text: babble, a word or a phrase
+Report the sentences of an e2v audiobook that do not say their text: babble, a word or a phrase
 said twice or skipped, mumble before or after the text, a sentence too long or too short for its text.
 Report only: the audiobook is not changed.
-It reads the .vtt e2a writes beside each audiobook (one cue per sentence), transcribes each sentence with
+It reads the .vtt e2v writes beside each audiobook (one cue per sentence), transcribes each sentence with
 facebook/mms-1b-all (1162 languages, downloaded into models/tts on first use) and compares the letters of
 both texts, romanized (uroman, pykakasi for Japanese). The limits come from the book itself, from the
 medians of all its sentences: names or a hard text raise them for the whole book, a hallucination stands out.
 Each flagged sentence is printed as soon as it is found, all of them in a table at the end, by their block and
-sentence numbers as in e2a (from 0). Every sentence with its problem, its text, what was heard and its measures
+sentence numbers as in e2v (from 0). Every sentence with its problem, its text, what was heard and its measures
 is saved in <audiobook>.hallucinations.json.
 
 positional arguments:
@@ -728,14 +724,14 @@ positional arguments:
 options:
   -h, --help            show this help message and exit
   -l LANGUAGE, --language LANGUAGE
-                        Language spoken, e2a ISO-639-3 code (default: the audiobook's language tag; set it
+                        Language spoken, e2v ISO-639-3 code (default: the audiobook's language tag; set it
                         for a translated book, its tag keeps the ebook's language)
   --vtt VTT             Subtitles of the audiobook, single audiobook only (default: <audiobook>.vtt)
   -o OUTPUT, --output OUTPUT
                         JSON report, single audiobook only (default: <audiobook>.hallucinations.json beside
                         it)
   --device {auto,cpu,cuda,rocm,xpu,mps,jetson}
-                        Device the speech recognizer runs on, named as in e2a (default: the one e2a was
+                        Device the speech recognizer runs on, named as in e2v (default: the one e2v was
                         installed for, cpu when it cannot be used)
 
 examples:
@@ -747,7 +743,7 @@ examples:
 <a id="cloned-voices"></a>
 ## Àwọn Oríṣun àwòrán, Cloned Voices
 O lè gbé ohùn ohùn èyíkéyìí sókè nínú èyíkéyìí nínú àwọn fọ́mù ohùn tí a ṣe àtìlẹyìn, iye tí ó dára ni nǹkan bí 1 sí 5 mn.
-Kò ṣe pàtàkì bí àkọsílẹ̀ náà bá ní ìpìlẹ̀ ariwo tàbí orin tí ó ń ṣeré lórí rẹ̀ — E2A yóò fọ ohùn náà fún ọ.
+Kò ṣe pàtàkì bí àkọsílẹ̀ náà bá ní ìpìlẹ̀ ariwo tàbí orin tí ó ń ṣeré lórí rẹ̀ — E2V yóò fọ ohùn náà fún ọ.
 A yọ ohun ìsàlẹ̀ kúrò nipasẹ demucs (htdemucs) gẹgẹbi a ti ṣeto tẹlẹ, tabi nipasẹ [Inworld Voice Isolator](https://huggingface.co/inworld/voice-isolator)
 lórí audio.cpp pẹ̀lú `default_voice_separation_engine = 'voice_isolator'` nínú `lib/conf.py` (demucs yóò gba iṣẹ́ náà bí kò bá lè ṣiṣẹ́).
 
@@ -773,15 +769,15 @@ lórí audio.cpp pẹ̀lú `default_voice_separation_engine = 'voice_isolator'` 
 
 Fún àwòṣe àdáni XTTSv2, klipu ohùn ìtọ́kasí ti ohùn jẹ́ pàtàkì:
 
-## Ìbáamu Ebook2Audiobook tìrẹ
+## Ìbáamu Ebook2Videobook tìrẹ
 O ní òmìnira láti ṣàtúnṣe libs/conf.py láti ṣàfikún tàbí yọ àwọn ètò tí o fẹ́ kúrò. Tí o bá ń gbèrò láti ṣe é, kàn ṣe
-ẹ̀dà conf.py ìpilẹ̀ kí o lè, ní gbogbo ìmúdójúìwọ̀n ebook2audiobook, gba conf.py tí o ṣàtúnṣe pamọ́ kí o sì tún
+ẹ̀dà conf.py ìpilẹ̀ kí o lè, ní gbogbo ìmúdójúìwọ̀n ebook2videobook, gba conf.py tí o ṣàtúnṣe pamọ́ kí o sì tún
 ìpilẹ̀ padà. O gbọ́dọ̀ gbèrò ìṣẹ̀lẹ̀ kan náà fún models.py. Tí o bá fẹ́ sọ àwòṣe àdáni tìrẹ
-di àwòṣe ebook2audiobook oníṣẹ́-aṣẹ tí a ti ṣàtúnṣe, jọ̀wọ́ kàn sí wa a ó sì fi kún àkójọ preset.
+di àwòṣe ebook2videobook oníṣẹ́-aṣẹ tí a ti ṣàtúnṣe, jọ̀wọ́ kàn sí wa a ó sì fi kún àkójọ preset.
 
 <a id="reverting-to-older-versions"></a>
 ## Padà sí Àwọn Ẹ̀yà Àtijọ́
-A lè rí àwọn ìtúsílẹ̀ níbí -> [here](https://github.com/DrewThomasson/ebook2audiobook/releases)
+A lè rí àwọn ìtúsílẹ̀ níbí -> [here](https://github.com/ROBERT-MCDOWELL/ebook2videobook/releases)
 ```bash
 git checkout tags/VERSION_NUM # Locally/Compose -> Example: git checkout tags/v25.7.7
 ```
@@ -796,12 +792,12 @@ git checkout tags/VERSION_NUM # Locally/Compose -> Example: git checkout tags/v2
    ṣàfikún pàrámítà `--help` ní òpin àṣẹ docker run fún ìsọfúnni síi.
 - "Mo ní ìṣòro ohùn tí a gé kúrú!" - JỌ̀WỌ́ ṢÍ ISSUE NÍPA ÈYÍ,
    a kò sọ gbogbo èdè a sì nílò ìmọ̀ràn láti ọ̀dọ̀ àwọn olùmúlò láti ṣàtúnṣe ọgbọ́n pípín gbólóhùn.😊
-- "Ọ̀nà fọ́ldà ebook2audiobook yìí gùn jù", tàbí kí piper dáwọ́ dúró pẹ̀lú `Error processing file '.../phontab'`?
+- "Ọ̀nà fọ́ldà ebook2videobook yìí gùn jù", tàbí kí piper dáwọ́ dúró pẹ̀lú `Error processing file '.../phontab'`?
    Piper ń ka àwọn dátà espeak-ng rẹ̀ láti `python_env/lib/python3.x/site-packages/piper/espeak-ng-data`<br>
    (`python_env\Lib\site-packages\piper\espeak-ng-data` lori Windows) ati pe ko le ṣii rẹ kọja awọn baiti 159 (229 lori Windows),<br>
    nítorí náà ọ̀nà fódà náà fúnra rẹ̀ gbọ́dọ̀ jẹ́ àwọn ohun kikọ 98 ní ọ̀pọ̀lọpọ̀ lórí Linux/MacOS, 179 lórí Windows (ohun kikọ tí kì í ṣe ASCII kan ka 2 sí 4).<br>
    Àwọn ìwé àkọsílẹ̀ ìbẹ̀rẹ̀ máa ń yẹ ẹ́ wò ní gbogbo ìbẹ̀rẹ̀, kí wọ́n tó fi ohunkóhun sí i, tí wọ́n sì máa ń dúró ní àwọn fọ́lídà tí ó gùn, àti èyí tí wọ́n ti fi sí i.<br>
-   Gbé fọ́lídà náà lọ sí ọ̀nà tí ó kúrú, `python_env` rẹ̀ àti àwọn awoṣe yóò bá a lọ (pip / pipx / Nix: lẹ́yìn náà ṣètò `E2A_HOME` sí ọ̀nà tuntun rẹ̀).
+   Gbé fọ́lídà náà lọ sí ọ̀nà tí ó kúrú, `python_env` rẹ̀ àti àwọn awoṣe yóò bá a lọ (pip / pipx / Nix: lẹ́yìn náà ṣètò `E2V_HOME` sí ọ̀nà tuntun rẹ̀).
 
 ## ***** ÈTÒ-ÌLỌSÍWÁJÚ *****
 - Gbogbo Àwọn Ẹ̀yà ṣí sílẹ̀ fún Àwọn Ìdáwó àjọ̀dún ⭐
@@ -928,7 +924,7 @@ git checkout tags/VERSION_NUM # Locally/Compose -> Example: git checkout tags/v2
 
 <a id="contributing"></a>
 ## Ṣíṣe ìfọwọ́sowọ́pọ̀
-Ṣaaju ki o to ṣii ọrọ kan tabi ibeere fa, ka [CONTRIBUTING.md](https://github.com/DrewThomasson/ebook2audiobook/blob/main/CONTRIBUTING.md): Awọn ofin iṣedede koodu Python,
+Ṣaaju ki o to ṣii ọrọ kan tabi ibeere fa, ka [CONTRIBUTING.md](https://github.com/ROBERT-MCDOWELL/ebook2videobook/blob/main/CONTRIBUTING.md): Awọn ofin iṣedede koodu Python,
 ẹ̀ka àti fa ìsọfúnni iṣẹ́, àwọn ìtàn GUI àti àwọn ìtumọ̀ README, fi ẹ̀rọ TTS kún un, ìdánwò.
 
 ## A ń wá ẹ̀bùn ohun-èlò fún àwọn ìdánwò beta
@@ -947,4 +943,4 @@ A gba irú ohun-èlò èyíkéyìí láti dán ìdàgbàsókè wa wò bíi:
 
 <a id="special-thanks"></a>
 ## Ọpẹ́ Pàtàkì
-Fún gbogbo àwọn olùpínlẹ̀ owó àti kóódù, ìfowópamọ́ àti àbá kọ̀ọ̀kan ń ṣe ìrànlọ́wọ́ láti mú kí E2A dára sí i.
+Fún gbogbo àwọn olùpínlẹ̀ owó àti kóódù, ìfowópamọ́ àti àbá kọ̀ọ̀kan ń ṣe ìrànlọ́wọ́ láti mú kí E2V dára sí i.

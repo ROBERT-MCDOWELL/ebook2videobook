@@ -241,7 +241,7 @@ audiocpp_cpu_impl = {"name": "optimized_v1", "min_version": "0.9.9", "cpu_flags"
 # Windows zips carry none. install() puts conda-forge's MSVC build (LGPL-2.1-or-later) next to the server, from the copy
 # tools/preload_models.py keeps beside the package's archives when there is one. It needs vcomp140.dll: in the cpu and
 # vulkan zips, from the VC++ redistributable with the CUDA ones (missing: the same fallback, nothing breaks). macOS
-# (brew) and Linux (the distro) get theirs from ebook2audiobook.command
+# (brew) and Linux (the distro) get theirs from ebook2videobook.command
 audiocpp_soxr = {"url": "https://conda.anaconda.org/conda-forge/win-64/soxr-0.1.3-h8ffe710_2.tar.bz2", "sha256": "acf5ad80e7b074f7f3af4b2ea55f1a37358b3059bdbb28c2e3c4bc117f28df02", "member": "Library/bin/soxr.dll"}
 # reference transcripts for the engines whose cloning takes one (ref_text below): transcribed once per voice clip by this
 # ASR model, loaded in the same server only when needed and unloaded right after

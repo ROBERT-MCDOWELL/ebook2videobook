@@ -17,7 +17,7 @@ class BugReporter:
     # a full commit id, sha1 or sha256 repository (see build_id())
     commit_re = re.compile(r'^(?:[0-9a-f]{40}|[0-9a-f]{64})$')
     # the repository this app comes from, owner/name as GitHub has it (see origin()): a clone of any other is a fork
-    upstream_repo = 'drewthomasson/ebook2audiobook'
+    upstream_repo = 'robert-mcdowell/ebook2videobook'
     # modified() files a report lists, the rest counted
     max_modified = 20
     # the top-level module of a frame in a site-packages / dist-packages folder (see unmet_requirement())
@@ -217,7 +217,7 @@ print(json.dumps(out))
                 sig = sorted({f'{os.path.basename(m.group(1))}:{m.group(3)}' for m in tops if m})
                 location = 'non-Python thread'
             payload = dict(
-                app='ebook2audiobook', version=self.version, kind='native', created=created,
+                app='ebook2videobook', version=self.version, kind='native', created=created,
                 fingerprint=hashlib.sha1('|'.join([title] + sig).encode('utf-8')).hexdigest()[:16],
                 where=note, location=location,
                 error_type=title.split(':')[-1].strip(), error_message=title, root_type=None, root_message=None,
@@ -311,7 +311,7 @@ print(json.dumps(out))
                 text = f'{text[:self.max_traceback // 2]}\n... [truncated] ...\n{text[-self.max_traceback // 2:]}'
             last = root_frames[-1] if root_frames else None
             payload = dict(
-                app='ebook2audiobook', version=self.version, kind=kind, created=datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),
+                app='ebook2videobook', version=self.version, kind=kind, created=datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),
                 fingerprint=fingerprint, where=where, location=f'{os.path.basename(last.filename)}:{last.lineno} {last.name}' if last else None,
                 error_type=exc_type.__qualname__, error_message=str(exc)[:self.max_message],
                 root_type=type(root).__qualname__, root_message=str(root)[:self.max_message],
@@ -1344,7 +1344,7 @@ print(json.dumps(out))
             if path is None and self.interrupted:
                 return
             body = json.dumps(self.scrub(payload), ensure_ascii=False).encode('utf-8')
-            req = urllib.request.Request(self.url, data=body, method='POST', headers={'Content-Type': 'application/json; charset=utf-8', 'User-Agent': f"ebook2audiobook/{self.version}"})
+            req = urllib.request.Request(self.url, data=body, method='POST', headers={'Content-Type': 'application/json; charset=utf-8', 'User-Agent': f"ebook2videobook/{self.version}"})
             if self.ctx is None:
                 try:
                     import certifi

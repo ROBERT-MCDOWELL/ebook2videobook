@@ -12,13 +12,13 @@ Thanks for your donation, even $1 is important for us to continue to maintain th
 [job](https://secure.job-currency.com/_spec/short_r.php/0BJCp4)
 [ko-fi.com/athomasson2]
 
-**BEFORE TO OPEN A SECURITY REPORT, READ [SECURITY.md](https://github.com/DrewThomasson/ebook2audiobook/blob/main/SECURITY.md) AND MAKE SURE IT HASN'T ALREADY BEEN REPORTED. :)**
+**BEFORE TO OPEN A SECURITY REPORT, READ [SECURITY.md](https://github.com/ROBERT-MCDOWELL/ebook2videobook/blob/main/SECURITY.md) AND MAKE SURE IT HASN'T ALREADY BEEN REPORTED. :)**
 
 **IMPORTANT: DON'T COPY/PASTE ANY A.I. OR SCANNER REPORT WITHOUT A VERIFIED, REPRODUCIBLE IMPACT OR YOUR ISSUE WILL BE IMMEDIATELY CLOSED WITHOUT NOTICE**
 
 **Issues are public: don't post a ready-to-use exploit, tokens, personal data or copyrighted eBooks.**
 
-1)**Ebook2Audiobook Version**
+1)**Ebook2Videobook Version**
 - see VERSION.txt
 
 2)**Operating System, Script Mode, Process Mode**

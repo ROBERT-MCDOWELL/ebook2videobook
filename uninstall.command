@@ -28,7 +28,7 @@ else
 	script_path="$0"
 fi
 
-APP_NAME="ebook2audiobook"
+APP_NAME="ebook2videobook"
 SCRIPT_DIR="$(cd "$(dirname "$script_path")" >/dev/null 2>&1 && pwd -P)"
 SCRIPT_NAME="$(basename "$script_path")"
 INSTALLED_LOG="$SCRIPT_DIR/.installed"
@@ -41,7 +41,7 @@ SKIP_DIRS=("python_env" "Miniforge3")
 
 # macOS shortcuts (KNOWN, FIXED PATHS)
 APP_BUNDLE="$HOME/Applications/$APP_NAME.app"
-DESKTOP_ALIAS="$HOME/Desktop/ebook2audiobook"
+DESKTOP_ALIAS="$HOME/Desktop/ebook2videobook"
 
 # =========================================================
 # HEADER
@@ -57,7 +57,7 @@ echo
 # =========================================================
 # REFUSE WHILE RUNNING
 # =========================================================
-# deleting python_env, run/ and the app files under a running ebook2audiobook leaves it half alive: it keeps going
+# deleting python_env, run/ and the app files under a running ebook2videobook leaves it half alive: it keeps going
 # from memory and fails at its next step (its session manager socket goes with run/)
 if command -v pgrep >/dev/null 2>&1; then
 	running_re="$(printf '%s' "$SCRIPT_DIR" | sed 's/[][\.*^$+?(){}|]/\\&/g')/(app\.py|python_env/)"
@@ -266,8 +266,8 @@ echo "================================================"
 echo "  Uninstallation completed."
 echo
 echo "  The application content has been removed."
-# started by "ebook2audiobook --uninstall" (pip command): it removes the folder itself right after
-if [[ -z "${E2A_PIP_UNINSTALL:-}" ]]; then
+# started by "ebook2videobook --uninstall" (pip command): it removes the folder itself right after
+if [[ -z "${E2V_PIP_UNINSTALL:-}" ]]; then
 	echo "  Please remove the empty repository folder manually:"
 	echo
 	echo "	$SCRIPT_DIR"
@@ -276,7 +276,7 @@ echo
 echo "================================================"
 echo
 
-if [[ -t 0 && -z "${E2A_PIP_UNINSTALL:-}" ]]; then
+if [[ -t 0 && -z "${E2V_PIP_UNINSTALL:-}" ]]; then
 	printf "Press Enter to continue..."
 	read -r _ || true
 fi

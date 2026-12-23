@@ -149,7 +149,7 @@ def build_interface(args:dict)->gr.Blocks:
         script_mode = args['script_mode']
         is_gui_process = args['is_gui_process']
         is_gui_shared = args['share']
-        title = 'Ebook2Audiobook'
+        title = 'Ebook2Videobook'
         header_js = Path(root_dir, 'header.js').read_text(encoding='utf-8')
         gr_glassmask_msg = legends['gr_glassmask']
         models = None
@@ -782,7 +782,7 @@ def build_interface(args:dict)->gr.Blocks:
                     gr_ui_language = gr.Dropdown(label=legends['gr_ui_language'], show_label=False, elem_id='gr_ui_language', choices=sorted([(language_mapping[lang]['native_name'] if lang in language_mapping else lang, lang) for lang in legends_langs]), value=system_language, type='value', interactive=True, scale=0, min_width=130)
                 gr_version_markdown = gr.Markdown(elem_id='gr_version_markdown', value=f'''
                     <div style="right:0;margin:auto;padding:10px;text-align:center">
-                        <a href="https://github.com/DrewThomasson/ebook2audiobook" style="text-decoration:none; font-size:14px; white-space:nowrap" target="_blank">
+                        <a href="https://github.com/ROBERT-MCDOWELL/ebook2videobook" style="text-decoration:none; font-size:14px; white-space:nowrap" target="_blank">
                         <b>{title}</b><br/><b style="color:orange; text-shadow: 0.3px 0.3px 0.3px #303030">{prog_version}</b></a>
                     </div>
                     ''', scale=1

@@ -38,9 +38,9 @@ def stdin_to_devnull()->BinaryIO:
 def torch_shims(torch:Any)->None:
     # torch as e2a's device detection left it for this machine, called by every worker right after it imports torch and
     # before anything else does (transformers asks for devices at import, CPU sessions included):
-    # - E2A_XPU_UNUSABLE: e2a found torch xpu cannot run on this Intel GPU (unsupported iGPU, driver too old). Its
+    # - E2V_XPU_UNUSABLE: e2a found torch xpu cannot run on this Intel GPU (unsupported iGPU, driver too old). Its
     #   device count is a Windows access violation in the SYCL runtime, and transformers asks it at import
-    # - E2A_CUDA_UNUSABLE / E2A_ROCM_UNUSABLE: e2a found torch cannot run on the NVIDIA / AMD GPUs (their GPU test
+    # - E2V_CUDA_UNUSABLE / E2V_ROCM_UNUSABLE: e2a found torch cannot run on the NVIDIA / AMD GPUs (their GPU test
     #   failed, hung or killed the probe). Code that picks 'cuda' whenever torch.cuda.is_available() says yes stays on
     #   the CPU. Each flag hides only the torch it was set for
     # e2a's sitecustomize.py in the venv sets both too, but a distro python's own sitecustomize.py comes first and hides
@@ -51,10 +51,10 @@ def torch_shims(torch:Any)->None:
     #   run time (those, and residual_fsq.py: Spark-TTS, ChatTTS' DVAE through vector_quantize_pytorch, whose
     #   torch.distributed.nn also takes group and asks torch.distributed.rpc whether it is available), and the
     #   accelerate / transformers / diffusers imports. A name torch has is left as it is
-    if os.environ.get('E2A_XPU_UNUSABLE') == '1' and hasattr(torch, 'xpu'):
+    if os.environ.get('E2V_XPU_UNUSABLE') == '1' and hasattr(torch, 'xpu'):
         torch.xpu.device_count = lambda: 0
         torch.xpu.is_available = lambda: False
-    if os.environ.get('E2A_ROCM_UNUSABLE' if getattr(torch.version, 'hip', None) else 'E2A_CUDA_UNUSABLE') == '1':
+    if os.environ.get('E2V_ROCM_UNUSABLE' if getattr(torch.version, 'hip', None) else 'E2V_CUDA_UNUSABLE') == '1':
         torch.cuda.device_count = lambda: 0
         torch.cuda.is_available = lambda: False
     import torch.distributed as distributed

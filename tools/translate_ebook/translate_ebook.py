@@ -4,9 +4,9 @@ root_dir = str(Path(__file__).resolve().parents[2])
 python_env_dir = os.path.join(root_dir, 'python_env')
 python_env_exec = os.path.join(python_env_dir, 'Scripts', 'python.exe') if sys.platform == 'win32' else os.path.join(python_env_dir, 'bin', 'python')
 # runs on e2a's python_env (argostranslate, iso639): started by another interpreter, it starts again with python_env's
-if os.path.isfile(python_env_exec) and os.path.normcase(os.path.realpath(sys.prefix)) != os.path.normcase(os.path.realpath(python_env_dir)) and not os.environ.get('E2A_TRANSLATE_EBOOK'):
+if os.path.isfile(python_env_exec) and os.path.normcase(os.path.realpath(sys.prefix)) != os.path.normcase(os.path.realpath(python_env_dir)) and not os.environ.get('E2V_TRANSLATE_EBOOK'):
     try:
-        sys.exit(subprocess.run([python_env_exec, os.path.abspath(__file__), *sys.argv[1:]], env={**os.environ, 'E2A_TRANSLATE_EBOOK': '1'}).returncode)
+        sys.exit(subprocess.run([python_env_exec, os.path.abspath(__file__), *sys.argv[1:]], env={**os.environ, 'E2V_TRANSLATE_EBOOK': '1'}).returncode)
     except KeyboardInterrupt:
         sys.exit(130)
 examples = '''examples:
@@ -190,7 +190,7 @@ def ensure_plugin(env:dict)->str|None:
         return None
     cmd = calibre_cmd('calibre-customize', env)
     if cmd is None:
-        return 'calibre-customize not found, install calibre (ebook2audiobook installs it)'
+        return 'calibre-customize not found, install calibre (ebook2videobook installs it)'
     result = subprocess.run(cmd + ['--add-plugin', plugin_zip], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, text=True, encoding='utf-8', errors='replace', env=env)
     if result.returncode != 0:
         return f'calibre-customize could not install {plugin_zip} (exit code {result.returncode}):\n{result.stdout.strip()}'
@@ -254,7 +254,7 @@ def convert_book(path:str)->str|None:
     # once per book, with calibre's ebook-convert, into an EPUB named as the book: its translations are <name>.<lang>.epub
     convert = calibre_cmd('ebook-convert', env)
     if convert is None:
-        print('ebook-convert not found, install calibre (ebook2audiobook installs it)', file=sys.stderr)
+        print('ebook-convert not found, install calibre (ebook2videobook installs it)', file=sys.stderr)
         return None
     epub = os.path.join(tempfile.mkdtemp(prefix='convert_', dir=run_tmp), f'{os.path.splitext(os.path.basename(path))[0]}.epub')
     print(f'{path}: converting to EPUB', file=sys.stderr, flush=True)
@@ -272,7 +272,7 @@ if error is not None:
     sys.exit(1)
 cmd = calibre_cmd('calibre-debug', env)
 if cmd is None:
-    print('calibre-debug not found, install calibre (ebook2audiobook installs it)', file=sys.stderr)
+    print('calibre-debug not found, install calibre (ebook2videobook installs it)', file=sys.stderr)
     sys.exit(1)
 # a calibre temp folder of its own, removed even when ctrl-c leaves calibre no time to clean it
 os.makedirs(env.get('CALIBRE_TEMP_DIR') or conf.run_dir, exist_ok=True)
