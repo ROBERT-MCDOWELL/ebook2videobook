@@ -1,0 +1,24 @@
+.git
+.cache
+.uv_cache
+*.pyc
+__pycache__
+python_env
+ebook2audiobook.egg-info
+dockerfiles
+Notebooks
+assets
+legacy
+audiobooks/cli/*
+audiobooks/gui/gradio/*
+audiobooks/gui/host/*
+models/*
+# tools stay out but the logo the GUI shows on its convert button (lib/gradio.py build_logo_head)
+tools/*
+!tools/icons
+tools/icons/*
+!tools/icons/appLogo.svg
+tmp/*
+run/*
+.installed
+lib/classes/tts_engines/venvs

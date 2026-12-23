@@ -1,0 +1,302 @@
+name: Docker Build
+
+on:
+  workflow_dispatch:
+    inputs:
+      wipeAndReinstall:
+        type: boolean
+        description: 'Wipe & Re-Install E2A'
+
+  # chain of PR-Merged.yml
+  workflow_call:
+    inputs:
+      sha:
+        type: string
+        description: 'Commit to build'
+        required: true
+
+  # every successful E2A Test run (manual on any branch, or release) chains into Docker Build, it builds the tested commit
+  workflow_run:
+    workflows: ["E2A Test"]
+    types:
+      - completed
+
+jobs:
+  DockerBuild:
+    if: ${{ github.event_name == 'workflow_dispatch' || inputs.sha != '' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event != 'pull_request') }}
+    runs-on: [self-hosted, macos]
+    steps:
+
+      - name: Wipe & Re-Clone E2A E2ADockerBuild
+        if: ${{ inputs.wipeAndReinstall }}
+        run: rm -rf ~/E2ADockerBuild/ebook2audiobook
+
+      - name: Clone ebook2audiobook
+        shell: bash
+        run: |
+          set -e
+      
+          REPO_DIR=~/E2ADockerBuild/ebook2audiobook
+          REPO_URL="https://github.com/${{ github.repository }}"
+          IS_PR="${{ github.event_name == 'pull_request' }}"
+          BASE_REF="${{ github.event.pull_request.base.ref }}"
+          HEAD_REF="${{ github.event.pull_request.head.ref }}"
+          HEAD_SHA="${{ github.event.pull_request.head.sha }}"
+          HEAD_REPO_URL="${{ github.event.pull_request.head.repo.clone_url }}"
+          TRIGGER_SHA="${{ inputs.sha || github.event.workflow_run.head_sha || github.sha }}"
+      
+          echo "==> Event: ${{ github.event_name }}"
+          echo "==> Repo: $REPO_URL"
+      
+          # Clone or reuse
+          if [ -d "$REPO_DIR" ]; then
+            echo "==> Reusing existing repo"
+            cd "$REPO_DIR"
+            # Set correct remote and fix ambiguous refs
+            git remote set-url origin "$REPO_URL"
+            git remote set-head origin -a
+            git remote prune origin
+            git fetch --all --prune
+      
+            echo "==> Cleaning working directory"
+            git reset --hard
+          else
+            echo "==> Cloning fresh"
+            git clone "$REPO_URL" "$REPO_DIR"
+            cd "$REPO_DIR"
+            git remote set-head origin -a
+            git remote prune origin
+            git fetch --all --prune
+          fi
+      
+          if [ "$IS_PR" = "true" ]; then
+            echo "==> PR detected: simulating GitHub merge (base: $BASE_REF ← head: $HEAD_REF)"
+      
+            # Fetch both branches. For the head, we must fetch from the actual source repo (fork)
+            # because 'origin' might not have the fork's branch.
+            git fetch origin "$BASE_REF":"origin/$BASE_REF"
+            
+            if [ -n "$HEAD_REPO_URL" ]; then
+              echo "==> Fetching head from fork: $HEAD_REPO_URL"
+              git fetch "$HEAD_REPO_URL" "$HEAD_REF":refs/remotes/origin/$HEAD_REF
+            else
+              # Fallback (shouldn't happen for PRs)
+              git fetch origin "$HEAD_REF":"origin/$HEAD_REF"
+            fi
+      
+            # Reset to base branch
+            git checkout -B "$BASE_REF" "remotes/origin/$BASE_REF"
+            git reset --hard "origin/$BASE_REF"
+      
+            # Merge PR source
+            if ! git merge --no-ff --no-edit "origin/$HEAD_REF"; then
+              echo "❌ Merge conflict simulating PR merge"
+              exit 1
+            fi
+          else
+            echo "==> Not a PR: checking out triggered commit directly"
+            git fetch origin "$TRIGGER_SHA"
+            git checkout --detach "$TRIGGER_SHA"
+            git reset --hard "$TRIGGER_SHA"
+          fi
+      
+          echo "==> Final repo state:"
+          git status
+          git log -1 --oneline
+
+          # the docker context leaves .git out: the image reads its commit from here (lib/classes/bug_reporter.py build_id()),
+          # the next run's git reset --hard puts the tracked file back
+          printf 'node: %s\n' "$(git rev-parse HEAD)" > .git_archival.txt
+          # and the blob ids of its tracked python files, which the image's files are compared with (bug_reporter.py
+          # manifest_modified()). Written here from the clean checkout, never in the Dockerfile: a build of an edited tree
+          # would take the edits as its baseline. Untracked (.gitignore), rewritten at every run
+          git -c core.quotepath=off ls-files -s -- '*.py' > .git_ls_files.txt
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+        with:
+          driver: docker-container
+          buildkitd-flags: "--allow-insecure-entitlement security.insecure --allow-insecure-entitlement network.host"
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKER_USERNAME }}
+          password: ${{ secrets.DOCKER_PASSWORD }}
+
+      - name: Get Git Commit Hash
+        run: echo "GIT_HASH=$(git -C ~/E2ADockerBuild/ebook2audiobook rev-parse HEAD | cut -c1-9)" >> $GITHUB_ENV
+
+      - name: Get Latest Release Tag
+        run: |
+          if [ -n "${{ inputs.sha }}" ]; then
+            # chain of PR-Merged.yml: the release of a new version is published after it, the latest one is still the
+            # previous version, whose images must not be overwritten
+            TAG="v$(tr -d '[:space:]' < ~/E2ADockerBuild/ebook2audiobook/VERSION.txt)"
+          else
+            TAG=$(curl -s https://api.github.com/repos/${{ github.repository }}/releases/latest | jq -r .tag_name)
+          fi
+          if [ -z "$TAG" ] || [ "$TAG" == "null" ]; then TAG="latest"; fi
+          echo "RELEASE_TAG=$TAG" >> $GITHUB_ENV
+
+      - name: Debug Print Variables
+        run: |
+          echo "DOCKER_USERNAME=${{ secrets.DOCKER_USERNAME }}"
+          echo "GIT_HASH=${GIT_HASH}"
+          echo "RELEASE_TAG=${RELEASE_TAG}"
+
+      # ==================== CPU Build x86_64 (linux/amd64) ====================
+      - name: Build and Push CPU Docker Image (x86_64)
+        run: |
+          cd ~/E2ADockerBuild/ebook2audiobook
+          CPU_AMD64_TAG="${{ secrets.DOCKER_USERNAME }}/ebook2audiobook:${GIT_HASH}-cpu-amd64"
+          docker buildx build --pull --platform linux/amd64 \
+            --build-arg DEVICE_TAG=cpu \
+            --build-arg DOCKER_DEVICE_STR='{"name": "cpu", "os": "manylinux_2_28", "arch": "x86_64", "pyvenv": [3, 12], "tag": "cpu", "note": "CPU only"}' \
+            -t "$CPU_AMD64_TAG" \
+            --push .
+
+      # ==================== CPU Build aarch64 (linux/arm64) ====================
+      - name: Build and Push CPU Docker Image (aarch64)
+        run: |
+          cd ~/E2ADockerBuild/ebook2audiobook
+          CPU_ARM64_TAG="${{ secrets.DOCKER_USERNAME }}/ebook2audiobook:${GIT_HASH}-cpu-arm64"
+          docker buildx build --pull --platform linux/arm64 \
+            --build-arg DEVICE_TAG=cpu \
+            --build-arg DOCKER_DEVICE_STR='{"name": "cpu", "os": "manylinux_2_28", "arch": "aarch64", "pyvenv": [3, 12], "tag": "cpu", "note": "CPU only"}' \
+            -t "$CPU_ARM64_TAG" \
+            --push .
+
+      # ==================== CPU Multi-Arch Manifest ====================
+      - name: Create CPU Multi-Arch Manifest
+        run: |
+          CPU_AMD64_TAG="${{ secrets.DOCKER_USERNAME }}/ebook2audiobook:${GIT_HASH}-cpu-amd64"
+          CPU_ARM64_TAG="${{ secrets.DOCKER_USERNAME }}/ebook2audiobook:${GIT_HASH}-cpu-arm64"
+          for TAG in \
+            "${{ secrets.DOCKER_USERNAME }}/ebook2audiobook:${GIT_HASH}-cpu" \
+            "${{ secrets.DOCKER_USERNAME }}/ebook2audiobook:${RELEASE_TAG}-cpu" \
+            "${{ secrets.DOCKER_USERNAME }}/ebook2audiobook:cpu"
+          do
+            docker buildx imagetools create -t "$TAG" "$CPU_AMD64_TAG" "$CPU_ARM64_TAG"
+          done
+
+      # ==================== CUDA 13.2 Build (linux/amd64 only) ====================
+      - name: Build and Push CUDA 13.2 Docker Image
+        run: |
+          cd ~/E2ADockerBuild/ebook2audiobook
+          CUDA_TAG_1="${{ secrets.DOCKER_USERNAME }}/ebook2audiobook:${GIT_HASH}-cu132"
+          CUDA_TAG_2="${{ secrets.DOCKER_USERNAME }}/ebook2audiobook:${RELEASE_TAG}-cu132"
+          CUDA_TAG_3="${{ secrets.DOCKER_USERNAME }}/ebook2audiobook:cu132"
+          CUDA_TAG_4="${{ secrets.DOCKER_USERNAME }}/ebook2audiobook:latest"
+          docker buildx build --pull --platform linux/amd64 \
+            --build-arg DEVICE_TAG=cu132 \
+            --build-arg DOCKER_DEVICE_STR='{"name": "cuda", "os": "manylinux_2_28", "arch": "x86_64", "pyvenv": [3, 12], "tag": "cu132", "note": "CUDA 13.2"}' \
+            -t "$CUDA_TAG_1" \
+            -t "$CUDA_TAG_2" \
+            -t "$CUDA_TAG_3" \
+            -t "$CUDA_TAG_4" \
+            --push .
+
+      # ==================== CUDA 13.4 Build (linux/amd64 only) ====================
+      # torch 2.15.0 / torchaudio 2.11.1 / torchcodec 1.0.0, all stable. continue-on-error: a failure must not stop the
+      # stable images below
+      - name: Build and Push CUDA 13.4 Docker Image
+        continue-on-error: true
+        run: |
+          cd ~/E2ADockerBuild/ebook2audiobook
+          CUDA_TAG_1="${{ secrets.DOCKER_USERNAME }}/ebook2audiobook:${GIT_HASH}-cu134"
+          CUDA_TAG_2="${{ secrets.DOCKER_USERNAME }}/ebook2audiobook:${RELEASE_TAG}-cu134"
+          CUDA_TAG_3="${{ secrets.DOCKER_USERNAME }}/ebook2audiobook:cu134"
+          docker buildx build --pull --platform linux/amd64 \
+            --build-arg DEVICE_TAG=cu134 \
+            --build-arg DOCKER_DEVICE_STR='{"name": "cuda", "os": "manylinux_2_28", "arch": "x86_64", "pyvenv": [3, 12], "tag": "cu134", "note": "CUDA 13.4"}' \
+            -t "$CUDA_TAG_1" \
+            -t "$CUDA_TAG_2" \
+            -t "$CUDA_TAG_3" \
+            --push .
+
+      # ==================== CUDA 13.5 Build (linux/amd64 only) ====================
+      # torch 2.16.0 / torchaudio 2.11.x / torchcodec 1.1.0 from the nightly tree until they are published: every
+      # rebuild takes the stable builds once they are out. continue-on-error: a broken nightly day must not stop the
+      # stable images below
+      - name: Build and Push CUDA 13.5 Docker Image
+        continue-on-error: true
+        run: |
+          cd ~/E2ADockerBuild/ebook2audiobook
+          CUDA_TAG_1="${{ secrets.DOCKER_USERNAME }}/ebook2audiobook:${GIT_HASH}-cu135"
+          CUDA_TAG_2="${{ secrets.DOCKER_USERNAME }}/ebook2audiobook:${RELEASE_TAG}-cu135"
+          CUDA_TAG_3="${{ secrets.DOCKER_USERNAME }}/ebook2audiobook:cu135"
+          docker buildx build --pull --platform linux/amd64 \
+            --build-arg DEVICE_TAG=cu135 \
+            --build-arg DOCKER_DEVICE_STR='{"name": "cuda", "os": "manylinux_2_28", "arch": "x86_64", "pyvenv": [3, 12], "tag": "cu135", "note": "CUDA 13.5"}' \
+            -t "$CUDA_TAG_1" \
+            -t "$CUDA_TAG_2" \
+            -t "$CUDA_TAG_3" \
+            --push .
+
+      # ==================== ROCm 7.2 Build (linux/amd64 only) ====================
+      # amd64 only: torch_matrix has no aarch64 ROCm row. At run time the host passes /dev/kfd and /dev/dri (compose
+      # profile rocm, ebook2audiobook.sh --device flags)
+      - name: Build and Push ROCm 7.2 Docker Image
+        run: |
+          cd ~/E2ADockerBuild/ebook2audiobook
+          ROCM_TAG_1="${{ secrets.DOCKER_USERNAME }}/ebook2audiobook:${GIT_HASH}-rocm7.2"
+          ROCM_TAG_2="${{ secrets.DOCKER_USERNAME }}/ebook2audiobook:${RELEASE_TAG}-rocm7.2"
+          ROCM_TAG_3="${{ secrets.DOCKER_USERNAME }}/ebook2audiobook:rocm7.2"
+          docker buildx build --pull --platform linux/amd64 \
+            --build-arg DEVICE_TAG=rocm7.2 \
+            --build-arg DOCKER_DEVICE_STR='{"name": "rocm", "os": "manylinux_2_28", "arch": "x86_64", "pyvenv": [3, 12], "tag": "rocm7.2", "note": "ROCm 7.2"}' \
+            -t "$ROCM_TAG_1" \
+            -t "$ROCM_TAG_2" \
+            -t "$ROCM_TAG_3" \
+            --push .
+
+      # ==================== ROCm 7.14 Build (linux/amd64 only) ====================
+      # newest ROCm user space for recent AMD GPUs / drivers, rocm7.2 above stays the one for older host drivers (the
+      # image carries its ROCm in the torch wheel, the host only the amdgpu kernel driver). continue-on-error: above
+      # rocm_version_range's tested max, a failure must not stop the stable images below
+      - name: Build and Push ROCm 7.14 Docker Image
+        continue-on-error: true
+        run: |
+          cd ~/E2ADockerBuild/ebook2audiobook
+          ROCM_TAG_1="${{ secrets.DOCKER_USERNAME }}/ebook2audiobook:${GIT_HASH}-rocm7.14"
+          ROCM_TAG_2="${{ secrets.DOCKER_USERNAME }}/ebook2audiobook:${RELEASE_TAG}-rocm7.14"
+          ROCM_TAG_3="${{ secrets.DOCKER_USERNAME }}/ebook2audiobook:rocm7.14"
+          docker buildx build --pull --platform linux/amd64 \
+            --build-arg DEVICE_TAG=rocm7.14 \
+            --build-arg DOCKER_DEVICE_STR='{"name": "rocm", "os": "manylinux_2_28", "arch": "x86_64", "pyvenv": [3, 12], "tag": "rocm7.14", "note": "ROCm 7.14"}' \
+            -t "$ROCM_TAG_1" \
+            -t "$ROCM_TAG_2" \
+            -t "$ROCM_TAG_3" \
+            --push .
+
+      # ==================== Intel XPU Build (linux/amd64 only) ====================
+      # amd64 only: Intel NEO / IGC / GMM release debs pulled by the Dockerfile xpu block are amd64 builds
+      - name: Build and Push XPU Docker Image
+        run: |
+          cd ~/E2ADockerBuild/ebook2audiobook
+          XPU_TAG_1="${{ secrets.DOCKER_USERNAME }}/ebook2audiobook:${GIT_HASH}-xpu"
+          XPU_TAG_2="${{ secrets.DOCKER_USERNAME }}/ebook2audiobook:${RELEASE_TAG}-xpu"
+          XPU_TAG_3="${{ secrets.DOCKER_USERNAME }}/ebook2audiobook:xpu"
+          docker buildx build --pull --platform linux/amd64 \
+            --build-arg DEVICE_TAG=xpu \
+            --build-arg DOCKER_DEVICE_STR='{"name": "xpu", "os": "manylinux_2_28", "arch": "x86_64", "pyvenv": [3, 12], "tag": "xpu", "note": "Intel XPU"}' \
+            -t "$XPU_TAG_1" \
+            -t "$XPU_TAG_2" \
+            -t "$XPU_TAG_3" \
+            --push .
+
+      # ==================== Huggingface Docker Build (linux/amd64 only) ====================
+      - name: Build and Push Huggingface Docker Image
+        run: |
+          cd ~/E2ADockerBuild/ebook2audiobook
+          docker buildx build --platform linux/amd64 \
+            -f dockerfiles/HuggingfaceDockerfile \
+            -t ${{ secrets.DOCKER_USERNAME }}/ebook2audiobook:HuggingfaceSpace \
+            --push .
+            
+
+      - name: Prune docker & buildx
+        run: |
+          docker system prune -af --volumes
+          docker buildx prune -af
