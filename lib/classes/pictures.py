@@ -307,7 +307,8 @@ class Pictures:
         else:
             voice = 'Nobody talks, mouths closed' if shown else ''
         parts = [self.story.data['image_style'] or image_styles[default_image_style], image_framings[shot['framing']], action, *rest, self.text('light', self.scene_of[shot['id']]), voice, 'The camera does not move' if is_speaking else 'Slow and natural motion, the camera barely moves']
-        return '. '.join(part for part in parts if part)
+        # "The March Hare": the look that takes the place of the name has its own article
+        return re.sub(r'\b([Tt]he) the\b', r'\1', '. '.join(part for part in parts if part))
 
     def references(self, kind:str, item:dict, model:str)->list:
         # [{"file", "crop"}], the pictures given with the prompt of a shot: who is seen, then where, from as near as its framing
