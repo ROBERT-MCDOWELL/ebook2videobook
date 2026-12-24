@@ -96,6 +96,7 @@ https://github.com/user-attachments/assets/81c4baad-117e-4db5-ac86-efc2b7fea921
     - [Install with pip / pipx](#pip-install)
     - [Basic Headless Usage](#basic-usage)
     - [Headless Custom XTTS Model Usage](#example-of-custom-model-zip-upload)
+    - [Characters of the movie](#story-characters)
     - [Help command output](#help-command-output)
   - [Run Remotely](#run-remotely)
   - [Docker](#docker)
@@ -129,6 +130,7 @@ https://github.com/user-attachments/assets/81c4baad-117e-4db5-ac86-efc2b7fea921
 - 🌐 **Supports 1696 languages** ([supported languages list](https://dl.fbaipublicfiles.com/mms/tts/all-tts-languages.html))
 - 💻 **Low-resource friendly** — runs on **2 GB RAM / 1 GB VRAM (minimum)**
 - 🎵 **Audiobook output formats**: mono or stereo `aac`, `flac`, `mp3`, `m4b`, `m4a`, `mp4`, `mov`, `ogg`, `wav`, `webm`
+- 🎭 **Characters of the ebook** found by an LLM, on this machine or on your own server: names, looks, personality, voice, to correct and lock before the movie ([see below](#story-characters))
 - 🧠 **SML tags supported** — fine-grained control of breaks, pauses, voice switching and more ([see below](#sml-tags-available))
 - 🧩 **Optional custom model** using your own trained model (XTTSv2, VITS, FAIRSEQ, PIPER, others on request)
 - 🎛️ **Fine-tuned preset models** trained by the E2A Team<br/>
@@ -313,6 +315,33 @@ Another way to install and launch ebook2videobook, without cloning the repo: pip
       which must contain (according to the tts engine) all the mandatory files<br>
       (see ./lib/models.py).
 
+<a id="story-characters"></a>
+### Characters of the movie
+The first step from an ebook to a movie: an LLM reads the whole ebook and writes one sheet per character (names, role, gender,
+age, appearance, personality, voice, and which one tells the story, if any).
+   - **Web interface**: tick **Characters** and convert. The characters are shown before any speech: correct them, add some,
+     leave some out, then 🡆 goes on with the audiobook. A character you corrected is **locked**: reading the ebook again (⇄) keeps it
+     and replaces only the others.
+   - **Headless mode**: the same sheets are in a project file, `<ebook name>.story.json`
+     1. Write it and stop there:
+     ```bash
+     ./ebook2videobook.command --headless --ebook '/path/to/file' --language eng --story --story_step characters
+     ```
+     2. Edit the file: `"locked": true` keeps a character as it is, `"keep": false` leaves it out, `"narrator": true` is the one telling
+        the story (none: an off voice). Only `"name"` is required, so you can also write the file yourself before the first run.
+     3. Run it again without `--story_step`. A text already read is not read again:
+     ```bash
+     ./ebook2videobook.command --headless --ebook '/path/to/file' --language eng --story
+     ```
+     The interface takes the same file (🡅 and ↧ on the characters page).
+   - **LLM**: downloaded on first use (2.7 GB for the smallest one) and run by llama.cpp on your GPU, or slowly on the CPU. `--llm_model` picks another
+     one, also any `.gguf` file.
+   - **Your own LLM server** (Ollama, LM Studio, vLLM, a cloud API...): `--llm_url`, for the web interface too. The text of the ebook is sent to
+     that server. Its first model is used, `--llm_model` picks another one. An API key goes in the environment only, never on the command line nor in the interface: `E2V_LLM_API_KEY`
+     ```bash
+     ./ebook2videobook.command --llm_url http://localhost:11434/v1
+     ```
+
 ### For Detailed Guide with list of all Parameters to use
    - **Linux/MacOS**
      ```bash
@@ -340,7 +369,8 @@ usage: app.py [-h] [--session SESSION] [--share] [--headless] [--ebook EBOOK] [-
               [--output_channel OUTPUT_CHANNEL] [--temperature TEMPERATURE] [--length_penalty LENGTH_PENALTY]
               [--num_beams NUM_BEAMS] [--repetition_penalty REPETITION_PENALTY] [--top_k TOP_K] [--top_p TOP_P]
               [--speed SPEED] [--enable_text_splitting] [--text_temp TEXT_TEMP] [--waveform_temp WAVEFORM_TEMP]
-              [--output_dir OUTPUT_DIR] [--version]
+              [--output_dir OUTPUT_DIR] [--story [FILE]] [--story_step {characters}] [--llm_model LLM_MODEL]
+              [--llm_url LLM_URL] [--version]
 
 Convert eBooks to Audiobooks using a Text-to-Speech model. You can either launch the Gradio interface or run the script in headless mode for direct conversion.
 
@@ -428,6 +458,20 @@ optional parameters:
   --interlude_model {audiocraft,magenta}
                         (with --enable_interlude, optional) Music model of the interludes: audiocraft (MusicGen) or magenta (Magenta RealTime 3).
                             Default is audiocraft, the only one used on CPU. When magenta cannot run on this machine, a warning says why and audiocraft takes over.
+  --story [FILE]        Read the ebook with an LLM and write its characters in the project file of the movie, a json to edit by hand.
+                        FILE is that file, or an existing folder (required with --ebooks_dir) for one <ebook name>.story.json per ebook.
+                        Alone: <ebook name>.story.json in the output directory. When the file exists, the characters with "locked": true
+                        are never changed, and a text already read is not read again.
+  --story_step {characters}
+                        (with --story, optional) Stop after this step, before any speech, to edit the project file.
+                        Then run the same command without this option.
+  --llm_model LLM_MODEL
+                        (with --story, optional) LLM reading the ebook: auto, qwen3.5-4b, qwen3.5-9b, gemma-4-26b, qwen3.8-27b, qwen4-35b,
+                        or the path of a .gguf file. Default is auto, the best one for the free memory. With --llm_url: a model name of that server,
+                        its first one by default (GUI mode too).
+  --llm_url LLM_URL     Use this OpenAI compatible server (Ollama, LM Studio, vLLM, a cloud API...) instead of the LLM of e2v, GUI mode too.
+                        Its url up to /v1, e.g. http://localhost:11434/v1. The text of the ebook is sent to it. Same as E2V_LLM_URL in the
+                        environment, its API key only there: E2V_LLM_API_KEY.
   --version             Show the version of the script and exit
 
 Example usage:
@@ -538,7 +582,7 @@ Standalone tools, run with e2v's own Python (`python_env`, created by the first 
 <a id="preload-models"></a>
 ### Preload models for offline installs: `tools/preload_models.py`
 Downloads every model e2v uses (TTS engines and their fine-tunes, voice conversion, stanza, pyannote, demucs,
-voice isolator, music interludes, argos-translate packages, tesseract data, jieba, and the voices) into one folder laid out
+voice isolator, music interludes, the LLM of the characters, argos-translate packages, tesseract data, jieba, and the voices) into one folder laid out
 exactly like `./models`, i.e. a USB key. On the offline machine, copy that folder into e2v's `./models`
 and the `voices` folder written beside it into e2v's `./voices`.
 Every finished job is recorded in `<models_dir>/.e2a_downloads.json`: a rerun skips what is done and starts
@@ -555,7 +599,8 @@ again what was cut (ctrl-c, crash, unplugged key) after removing its partial fil
 
 ```bash
 usage: preload_models.py [-h] [--only ONLY] [--skip SKIP] [--languages LANGUAGES]
-                         [--audiocpp_packages AUDIOCPP_PACKAGES] [--refresh] [--dry_run]
+                         [--audiocpp_packages AUDIOCPP_PACKAGES] [--llm_models LLM_MODELS] [--refresh]
+                         [--dry_run]
                          models_dir
 
 Download every model e2v uses into one folder laid out exactly like ./models (i.e. a USB key for offline
@@ -569,7 +614,7 @@ options:
   --only ONLY           Comma list of categories: common,xtts,bark,tortoise,vits,fairseq,glowtts,tacotron,yo
                         urtts,piper,zonos2,zonos3,audiocpp,audiocpp_server,gptsovits,f5tts,zipvoice,omnivoic
                         e,orpheus,sparktts,chattts,csm,kitten_tts,openvoice,melotts,phonon,stanza,pyannote,d
-                        emucs,voice_isolator,interlude,argos,tessdata,jieba,voices
+                        emucs,voice_isolator,interlude,story,argos,tessdata,jieba,voices
   --skip SKIP           Comma list of categories to leave out
   --languages LANGUAGES
                         Comma list of e2v ISO-639-3 codes (eng,fra,ita...): single-language models and fine-
@@ -578,6 +623,10 @@ options:
                         audiocpp_server category: auto (the packages this machine runs, GPU and CPU), all
                         (every platform, for a key used elsewhere), or a comma list of audiocpp_packages
                         keys from lib/conf_models.py
+  --llm_models LLM_MODELS
+                        story category (the LLM reading the characters of the ebook, and its server): comma
+                        list of llm_models keys from lib/conf_llm.py, or all. Default is the smallest one;
+                        select the same one in e2v, its automatic choice follows the free memory
   --refresh             Run every job again, even those already marked done (files already there are still
                         not downloaded twice)
   --dry_run             List every download job with its state (done, interrupted, todo) and exit

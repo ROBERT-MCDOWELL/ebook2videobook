@@ -5,6 +5,7 @@ from lib.conf import *
 from lib.conf_lang import default_language_code, language_mapping, install_info
 from lib.conf_models import TTS_ENGINES, default_fine_tuned, default_engine_settings
 from lib.conf_interlude import interlude_music_models, default_interlude_model
+from lib.conf_llm import llm_models, llm_model_auto, llm_url_env, llm_model_env, llm_api_key_env, llm_external, story_steps
 from lib.lang import legends
 
 warnings.filterwarnings('ignore', category=SyntaxWarning)
@@ -456,6 +457,18 @@ valence, arousal (-1 to 1).""")
     headless_optional_group.add_argument(cli_options[32], action='store_true', help='Add music before the first chapter, between chapters, and at the end of the audiobook. Settings are in ./lib/conf_interlude.py')
     headless_optional_group.add_argument(cli_options[41], type=str, default=default_interlude_model, choices=list(interlude_music_models.keys()), help=f"""(with --enable_interlude, optional) Music model of the interludes: audiocraft (MusicGen) or magenta (Magenta RealTime 3).
 Default is {default_interlude_model}, the only one used on CPU. When magenta cannot run on this machine, a warning says why and audiocraft takes over.""")
+    headless_optional_group.add_argument(cli_options[42], type=str, nargs='?', const=True, default=None, metavar='FILE', help='''Read the ebook with an LLM and write its characters in the project file of the movie, a json to edit by hand.
+FILE is that file, or an existing folder (required with --ebooks_dir) for one <ebook name>.story.json per ebook.
+Alone: <ebook name>.story.json in the output directory. When the file exists, the characters with "locked": true
+are never changed, and a text already read is not read again.''')
+    headless_optional_group.add_argument(cli_options[43], type=str, default=None, choices=story_steps, help='''(with --story, optional) Stop after this step, before any speech, to edit the project file.
+Then run the same command without this option.''')
+    headless_optional_group.add_argument(cli_options[44], type=str, default=None, metavar='LLM_MODEL', help=f'''(with --story, optional) LLM reading the ebook: {', '.join([llm_model_auto] + list(llm_models))},
+or the path of a .gguf file. Default is {llm_model_auto}, the best one for the free memory. With --llm_url: a model name of that server,
+its first one by default (GUI mode too).''')
+    headless_optional_group.add_argument(cli_options[45], type=str, default=None, metavar='LLM_URL', help=f'''Use this OpenAI compatible server (Ollama, LM Studio, vLLM, a cloud API...) instead of the LLM of e2v, GUI mode too.
+Its url up to /v1, e.g. http://localhost:11434/v1. The text of the ebook is sent to it. Same as {llm_url_env} in the
+environment, its API key only there: {llm_api_key_env}.''')
     headless_optional_group.add_argument(cli_options[33], action='version', version=f'ebook2videobook version {prog_version}', help='Show the version of the script and exit')
 
     internal_group = parser.add_argument_group(argparse.SUPPRESS)
@@ -497,6 +510,15 @@ Default is {default_interlude_model}, the only one used on CPU. When magenta can
         args['ebook_mode'] = 'single'
         args['ebook_list'] = None
 
+        if args.get('llm_url'):
+            os.environ[llm_url_env] = args['llm_url']
+        if llm_external() is not None:
+            if not llm_external()['url'].lower().startswith(('http://', 'https://')):
+                error = legends['error_llm_url'].format(url=llm_external()['url'])
+                print(error)
+                sys.exit(1)
+            if args.get('llm_model'):
+                os.environ[llm_model_env] = args['llm_model']
         if args.get('headless', False) and args.get('share', False):
             error = legends['error_share_headless']
             print(error)
@@ -618,6 +640,20 @@ Default is {default_interlude_model}, the only one used on CPU. When magenta can
             args['is_gui_process'] = False
             args['blocks_preview'] = False
             args['interlude_enabled'] = bool(args.get('enable_interlude'))
+            args['story_enabled'] = args.get('story') is not None
+            if isinstance(args.get('story'), str):
+                args['story'] = os.path.abspath(args['story'])
+            # told before the ebook is converted, not after
+            error = ''
+            if not args['story_enabled'] and (args.get('story_step') or args.get('llm_model')):
+                error = legends['error_story_option']
+            elif args.get('llm_model') and llm_external() is None and args['llm_model'] not in [llm_model_auto, *llm_models] and not (args['llm_model'].lower().endswith('.gguf') and os.path.isfile(args['llm_model'])):
+                error = legends['error_llm_model'].format(model=args['llm_model'], models=', '.join([llm_model_auto] + list(llm_models)))
+            elif isinstance(args.get('story'), str) and args.get('ebooks_dir') is not None and not os.path.isdir(args['story']):
+                error = legends['error_story_folder'].format(path=args['story'])
+            if error:
+                print(error)
+                sys.exit(1)
             args['device'] = devices.get(args['device'].upper(), {}).get('proc') or devices['CPU']['proc']
             args['tts_engine'] = TTS_ENGINES[args['tts_engine']] if args['tts_engine'] in TTS_ENGINES.keys() else args['tts_engine'] if args['tts_engine'] in TTS_ENGINES.values() else None
             args['output_split'] = default_output_split
@@ -809,7 +845,7 @@ Default is {default_interlude_model}, the only one used on CPU. When magenta can
         else:
             args['is_gui_process'] = True
             passed_arguments = sys.argv[1:]
-            allowed_arguments = {'--share', '--script_mode'}
+            allowed_arguments = {'--share', '--script_mode', '--llm_url'} | ({'--llm_model'} if llm_external() is not None else set())
             passed_args_set = {arg for arg in passed_arguments if arg.startswith('--')}
             if passed_args_set.issubset(allowed_arguments):
                 app = None

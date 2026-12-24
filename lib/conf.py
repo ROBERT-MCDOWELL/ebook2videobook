@@ -33,7 +33,8 @@ cli_options = [
     '--abs_url', '--abs_api_token', '--abs_library', '--enable_interlude',
     '--version', '--workflow', '--docker_device', '--help',
     '--speaking_rate', '--emotion_strength', '--emotion_cfg_scale', '--enable_emotion',
-    '--interlude_model'
+    '--interlude_model',
+    '--story', '--story_step', '--llm_model', '--llm_url'
 ]
 
 workflow_id = 'ba800d22-ee51-11ef-ac34-d4ae52cfd9ce'

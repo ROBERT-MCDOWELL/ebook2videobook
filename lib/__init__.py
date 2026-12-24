@@ -57,6 +57,11 @@ from .conf_interlude import (
     interlude_templates, interlude_moods, interlude_genre_styles, interlude_classifier_languages, interlude_neutral_style, interlude_neutral_moods
 )
 
+from .conf_llm import (
+    llm_models, llm_model_auto, default_llm_model, llm_url_env, llm_model_env, llm_external,
+    story_steps, story_roles, story_genders, story_ages
+)
+
 __all__ = [
 
     # from conf
@@ -95,5 +100,9 @@ __all__ = [
     "interlude_music_models", "default_interlude_model", "interlude_magenta_model",
     "interlude_duration_range", "interlude_fade_in_range", "interlude_fade_out_range", "interlude_duck_db", "interlude_duck_threshold", "interlude_duck_ratio",
     "interlude_duck_attack", "interlude_duck_release", "interlude_classifier_repo", "interlude_genre_min_score", "interlude_templates",
-    "interlude_moods", "interlude_genre_styles", "interlude_classifier_languages", "interlude_neutral_style", "interlude_neutral_moods"
+    "interlude_moods", "interlude_genre_styles", "interlude_classifier_languages", "interlude_neutral_style", "interlude_neutral_moods",
+
+    # from conf_llm
+    "llm_models", "llm_model_auto", "default_llm_model", "llm_url_env", "llm_model_env", "llm_external",
+    "story_steps", "story_roles", "story_genders", "story_ages"
 ]

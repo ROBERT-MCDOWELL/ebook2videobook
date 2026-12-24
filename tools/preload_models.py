@@ -4,13 +4,14 @@ from typing import Callable
 root_dir = str(Path(__file__).resolve().parents[1])
 os.chdir(root_dir)
 sys.path.insert(0, root_dir)
-categories = ['common', 'xtts', 'bark', 'tortoise', 'vits', 'fairseq', 'glowtts', 'tacotron', 'yourtts', 'piper', 'zonos2', 'zonos3', 'audiocpp', 'audiocpp_server', 'gptsovits', 'f5tts', 'zipvoice', 'omnivoice', 'orpheus', 'sparktts', 'chattts', 'csm', 'kitten_tts', 'openvoice', 'melotts', 'phonon', 'stanza', 'pyannote', 'demucs', 'voice_isolator', 'interlude', 'argos', 'tessdata', 'jieba', 'voices']
+categories = ['common', 'xtts', 'bark', 'tortoise', 'vits', 'fairseq', 'glowtts', 'tacotron', 'yourtts', 'piper', 'zonos2', 'zonos3', 'audiocpp', 'audiocpp_server', 'gptsovits', 'f5tts', 'zipvoice', 'omnivoice', 'orpheus', 'sparktts', 'chattts', 'csm', 'kitten_tts', 'openvoice', 'melotts', 'phonon', 'stanza', 'pyannote', 'demucs', 'voice_isolator', 'interlude', 'story', 'argos', 'tessdata', 'jieba', 'voices']
 parser = argparse.ArgumentParser(description='Download every model e2a uses into one folder laid out exactly like ./models (i.e. a USB key for offline installs).')
 parser.add_argument('models_dir', type=str, help='Target folder, i.e. /media/user/KEY/models or E:\\models')
 parser.add_argument('--only', type=str, default='', help=f"Comma list of categories: {','.join(categories)}")
 parser.add_argument('--skip', type=str, default='', help='Comma list of categories to leave out')
 parser.add_argument('--languages', type=str, default='', help='Comma list of e2a ISO-639-3 codes (eng,fra,ita...): single-language models and fine-tunes for these only, multilingual models only for engines speaking one of them')
 parser.add_argument('--audiocpp_packages', type=str, default='auto', help='audiocpp_server category: auto (the packages this machine runs, GPU and CPU), all (every platform, for a key used elsewhere), or a comma list of audiocpp_packages keys from lib/conf_models.py')
+parser.add_argument('--llm_models', type=str, default='', help='story category (the LLM reading the characters of the ebook, and its server): comma list of llm_models keys from lib/conf_llm.py, or all. Default is the smallest one; select the same one in e2v, its automatic choice follows the free memory')
 parser.add_argument('--refresh', action='store_true', help='Run every job again, even those already marked done (files already there are still not downloaded twice)')
 parser.add_argument('--dry_run', action='store_true', help='List every download job with its state (done, interrupted, todo) and exit')
 args = parser.parse_args()
@@ -28,6 +29,7 @@ conf.hf_token_setup()
 from lib.conf_models import TTS_ENGINES, TTS_VOICE_CONVERSION, default_vc_model_cpu, default_engine_settings, default_voice_detection_model, default_voice_isolator_model, audiocpp_engines, audiocpp_packages, audiocpp_soxr, audiocpp_repo, audiocpp_asr
 from lib.conf_lang import year_to_decades_languages
 from lib.conf_interlude import interlude_classifier_repo, interlude_magenta_model
+from lib.conf_llm import llm_models, llm_auto_order, llamacpp_packages
 languages = {lang.strip().lower() for lang in args.languages.split(',') if lang.strip()}
 skip = {c for c in args.skip.split(',') if c}
 only = [c for c in args.only.split(',') if c] or categories
@@ -167,6 +169,11 @@ def audiocpp_package(name:str)->None:
     urls = audiocpp_packages[name]['urls'] + ([audiocpp_soxr['url']] if audiocpp_packages[name].get('soxr') else [])
     for url in urls:
         url_file(url, os.path.join(tts_dir, 'audiocpp', 'packages', name, os.path.basename(url)))
+
+def llamacpp_package(name:str)->None:
+    # one llama-server package, kept as downloaded where LLMEngine.install() looks for it first
+    for url in llamacpp_packages[name]['urls']:
+        url_file(url, os.path.join(tts_dir, 'llamacpp', 'packages', name, os.path.basename(url)))
 
 def coqui_model(name:str)->None:
     from TTS.utils.manage import ModelManager
@@ -575,6 +582,23 @@ vi = default_voice_isolator_model
 add('voice_isolator', f"{vi['repo']}/{vi['file']}", lambda: hf_file(vi['repo'], vi['file'], os.path.join(tts_dir, 'audiocpp', vi['repo'].replace('/', '--')), vi['revision']))
 for repo in [interlude_classifier_repo] + [f'facebook/musicgen-{stereo}{size}' for stereo in ('', 'stereo-') for size in ('small', 'medium')]:
     add('interlude', repo, lambda repo=repo: hf_cache_repo(repo))
+if 'story' in selected:
+    story_llms = list(llm_models) if args.llm_models == 'all' else [name.strip() for name in args.llm_models.split(',') if name.strip()] or llm_auto_order[:1]
+    unknown_llms = [name for name in story_llms if name not in llm_models]
+    if unknown_llms:
+        parser.error(f"unknown LLM models: {', '.join(unknown_llms)} (known: {', '.join(llm_models)})")
+    for name in story_llms:
+        cfg = llm_models[name]
+        for file in cfg['files']:
+            add('story', f"{cfg['repo']}/{file}", lambda repo=cfg['repo'], file=file, revision=cfg['revision']: hf_file(repo, file, os.path.join(tts_dir, 'llamacpp', repo.replace('/', '--')), revision))
+    # the server packages e2v would try here, on every device of this machine
+    from lib.classes.llm_engine import LLMEngine
+    for device in (conf.devices['CPU']['proc'], conf.devices['CUDA']['proc'], conf.devices['VULKAN']['proc']):
+        try:
+            for name in LLMEngine.packages(device):
+                add('story', f'llama-server {name}', lambda name=name: llamacpp_package(name), (os.path.join(tts_dir, 'llamacpp', 'packages', name),))
+        except RuntimeError as e:
+            print(f'story ({device}): {e}', flush=True)
 # the other music model of the interludes, where InterludeGenerator reads it
 magenta = interlude_magenta_model
 add('interlude', f"{magenta['repo']}/{magenta['file']}", lambda: hf_file(magenta['repo'], magenta['file'], os.path.join(tts_dir, 'audiocpp', magenta['repo'].replace('/', '--')), magenta['revision']))

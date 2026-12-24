@@ -516,16 +516,16 @@ span[data-testid="block-info"] {
 }
 /* two halves side by side: chapters preview + source, music interlude + its model. Without the room for both, the second
    half goes to the next line as a whole: the checkbox and its music model always stay on the same line */
-#gr_row_ebook_mode > .form, #gr_row_interlude {
+#gr_row_ebook_mode > .form, #gr_row_interlude, #gr_row_story {
 	flex: 1 1 0 !important;
 	min-width: min(100%, 280px) !important;
 }
-#gr_row_interlude, #gr_row_interlude > .form {
+#gr_row_interlude, #gr_row_interlude > .form, #gr_row_story, #gr_row_story > .form {
 	flex-wrap: nowrap !important;
 	align-items: stretch !important;
 }
 /* every cell as high as the row, centered, when a label takes two lines */
-#gr_blocks_preview, #gr_interlude_enabled {
+#gr_blocks_preview, #gr_interlude_enabled, #gr_story_enabled {
 	display: flex !important;
 	align-items: center !important;
 	align-self: stretch !important;
@@ -534,12 +534,12 @@ span[data-testid="block-info"] {
 	overflow: visible !important;
 	padding: 20px 0 20px 10px !important;
 }
-#gr_ebook_mode, #gr_interlude_model {
+#gr_ebook_mode, #gr_interlude_model, #gr_llm_model {
 	display: flex !important;
 	flex-direction: column !important;
 	justify-content: center !important;
 }
-#gr_ebook_mode > .container, #gr_interlude_model > .container {
+#gr_ebook_mode > .container, #gr_interlude_model > .container, #gr_llm_model > .container {
 	height: auto !important;
 }
 /* checkbox and label on the right, against the music model */
@@ -556,7 +556,7 @@ span[data-testid="block-info"] {
 }
 /* gradio gives them min-width 0: on a narrow row they clipped their label instead of wrapping to the next line.
    min-content: at least their longest word, in any ui language (Kapitelvorschau, Zwischenspiel...) */
-#gr_blocks_preview, #gr_interlude_enabled, #gr_translate_enabled {
+#gr_blocks_preview, #gr_interlude_enabled, #gr_story_enabled, #gr_translate_enabled {
 	min-width: min-content !important;
 }
 #gr_group_output_split {
@@ -668,9 +668,30 @@ audio:-moz-read-only {
 	width: 60px !important;
 	height: 60px !important;
 }
-#gr_session_update, #gr_restore_session, #gr_save_session,
+#gr_session_update, #gr_restore_session, #gr_save_session, #gr_story_file,
 #gr_audiobook_vtt, #gr_playback_time, #gr_voice_player_hidden {
 	display: none !important;
+}
+/* characters page: one character per line, the list scrolls beside the sheet whatever their number */
+#gr_story_list .wrap {
+	flex-direction: column !important;
+	flex-wrap: nowrap !important;
+	align-items: stretch !important;
+	max-height: 560px !important;
+	overflow-y: auto !important;
+}
+#gr_story_list label {
+	flex: 0 0 auto !important;
+	overflow-wrap: anywhere !important;
+}
+#gr_row_story_tools {
+	justify-content: center !important;
+	padding: 10px !important;
+}
+@media (max-width: 700px) {
+	#gr_story_list .wrap {
+		max-height: 260px !important;
+	}
 }
 #gr_blocks_nav {
 	overflow:hidden !important;
@@ -684,11 +705,16 @@ audio:-moz-read-only {
 	font-size: 16px !important;
 	text-align: center !important;
 }
-#gr_row_buttons {
+#gr_row_buttons, #gr_row_story_buttons {
 	justify-content: center !important;
 	gap: 100px !important;
 }
-#gr_blocks_markdown {
+@media (max-width: 700px) {
+	#gr_row_story_buttons {
+		gap: 20px !important;
+	}
+}
+#gr_blocks_markdown, #gr_story_markdown {
 	background: var(--body-background-fill) !important;
 	width: 100% !important;
 	text-align: center !important;
@@ -697,7 +723,7 @@ audio:-moz-read-only {
 	align-items: center !important;
 	padding-bottom: 20px !important;
 }
-#gr_blocks_markdown p {
+#gr_blocks_markdown p, #gr_story_markdown p {
 	background: var(--body-background-fill) !important;
 	width: 100% !important;
 	font-size: 18px !important;
@@ -1047,6 +1073,9 @@ button[data-icon]::before, .confirm-buttons .btn[data-icon]::before {
 }
 [data-icon="search"] {
 	--e2a-icon: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'><circle cx='11' cy='11' r='6.5'/><path d='M16 16l4 4'/></svg>");
+}
+[data-icon="plus"] {
+	--e2a-icon: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'><path d='M12 5v14M5 12h14'/></svg>");
 }
 [data-icon="upload"] {
 	--e2a-icon: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'><path d='M12 20V9M7 14l5-5 5 5M5 4h14'/></svg>");

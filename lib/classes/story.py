@@ -1,0 +1,480 @@
+import os, json, uuid, hashlib
+import regex as re
+
+from collections import Counter
+from typing import Any, Callable, Optional
+from lib.classes.llm_engine import LLMEngine, LLMTruncated
+from lib.conf_llm import (
+    story_passage_bytes, story_known_max, story_sheets_batch, story_role_share, story_roles, story_genders, story_ages, story_empty,
+    story_system_prompt, story_passage_prompt, story_same_prompt, story_sheets_prompt, story_passage_schema, story_same_schema, story_sheets_schema
+)
+from lib.conf_models import SML_TAG_PATTERN
+from lib.lang import legends
+
+# text fields of a character sheet, written by the LLM in the language of the ebook
+sheet_fields = ['appearance', 'personality', 'voice']
+
+class Story:
+    # The movie's project file of one ebook, the same one for the interface and the headless mode: a JSON the user may edit.
+    # {"version", "title", "language" (ISO 639-3), "model", "text_hash" (the text it was made from), "characters": [{"id", "name", "aliases",
+    # "role", "gender", "age", "appearance", "personality", "voice", "narrator", "keep", "locked", "mentions"}]}
+    # locked: the LLM never changes this character. keep false: not in the movie, and not found again by the next reading.
+    # narrator: the character telling the story, nobody has it when the narrator is an off voice.
+    # The LLM never writes the text of the ebook, only sheets about it
+    version = 1
+
+    def __init__(self, path:str, cache_path:str)->None:
+        self.path = path
+        # answers of the LLM per passage: a reading cancelled or crashed goes on from there
+        self.cache_path = cache_path
+        self.data = {"version": Story.version, "title": "", "language": "", "model": "", "text_hash": "", "characters": []}
+
+    # ---------------------------------------------------------------------
+    # file
+    # ---------------------------------------------------------------------
+    def load(self)->bool:
+        # False when there is no file yet. Raises ValueError, telling what to correct: the user may have written it
+        if not os.path.isfile(self.path):
+            return False
+        try:
+            with open(self.path, 'r', encoding='utf-8-sig') as f:
+                data = json.load(f)
+        except ValueError as e:
+            error = legends['error_story_file'].format(file=self.path, error=e)
+            raise ValueError(error) from e
+        if not isinstance(data, dict) or not isinstance(data.get('characters', []), list):
+            error = legends['error_story_file'].format(file=self.path, error='{"characters": [...]}')
+            raise ValueError(error)
+        characters = []
+        for idx, item in enumerate(data.get('characters', [])):
+            try:
+                characters.append(Story.character(item))
+            except ValueError as e:
+                error = legends['error_story_file'].format(file=self.path, error=f'characters[{idx}]: {e}')
+                raise ValueError(error) from e
+        try:
+            Story.check(characters)
+        except ValueError as e:
+            error = legends['error_story_file'].format(file=self.path, error=e)
+            raise ValueError(error) from e
+        # what a newer version added to the file is kept
+        self.data.update({k: v for k, v in data.items() if k not in ('version', 'characters')})
+        self.data['characters'] = characters
+        return True
+
+    def save(self)->None:
+        os.makedirs(os.path.dirname(os.path.abspath(self.path)), exist_ok=True)
+        # never half a file: the user's corrections are in it
+        tmp_path = f'{self.path}.tmp'
+        with open(tmp_path, 'w', encoding='utf-8') as f:
+            json.dump(self.data, f, ensure_ascii=False, indent=2)
+        os.replace(tmp_path, self.path)
+
+    @staticmethod
+    def character(item:Any)->dict:
+        # a character with every field: missing ones by default, a wrong one raises ValueError
+        if not isinstance(item, dict) or not str(item.get('name') or '').strip():
+            error = legends['error_story_name']
+            raise ValueError(error)
+        character = {"id": str(item.get('id') or uuid.uuid4().hex[:8]), "name": ' '.join(str(item['name']).split())}
+        aliases = item.get('aliases') or []
+        if isinstance(aliases, str):
+            aliases = aliases.split(',')
+        if not isinstance(aliases, list):
+            error = legends['error_story_value'].format(field='aliases', value=aliases, values='["...", "..."]')
+            raise ValueError(error)
+        character['aliases'] = [a for a in dict.fromkeys(' '.join(str(alias).split()) for alias in aliases) if a and a != character['name']]
+        for field, values, default in (('role', story_roles, 'secondary'), ('gender', story_genders, 'unknown'), ('age', story_ages, 'unknown')):
+            value = str(item.get(field) or default).strip().lower()
+            if value not in values:
+                error = legends['error_story_value'].format(field=field, value=item[field], values=', '.join(values))
+                raise ValueError(error)
+            character[field] = value
+        for field in sheet_fields:
+            character[field] = ' '.join(str(item.get(field) or '').split())
+        for field, default in (('narrator', False), ('keep', True), ('locked', False)):
+            value = item.get(field, default)
+            if not isinstance(value, bool):
+                error = legends['error_story_value'].format(field=field, value=value, values='true, false')
+                raise ValueError(error)
+            character[field] = value
+        try:
+            character['mentions'] = max(0, int(item.get('mentions') or 0))
+        except (TypeError, ValueError):
+            character['mentions'] = 0
+        return character
+
+    @staticmethod
+    def check(characters:list)->None:
+        # names and ids are references, only one character tells the story
+        names, ids = Counter(Story.key(c['name']) for c in characters), Counter(c['id'] for c in characters)
+        twice = next((c['name'] for c in characters if names[Story.key(c['name'])] > 1 or ids[c['id']] > 1), None)
+        if twice is not None:
+            error = legends['error_story_twice'].format(name=twice)
+            raise ValueError(error)
+        if sum(c['narrator'] for c in characters) > 1:
+            error = legends['error_story_narrators']
+            raise ValueError(error)
+
+    # ---------------------------------------------------------------------
+    # text
+    # ---------------------------------------------------------------------
+    @staticmethod
+    def key(name:str)->str:
+        # two spellings of one name compare equal: case, punctuation, spaces
+        return ' '.join(re.sub(r'[^\w\s]', ' ', str(name)).casefold().split())
+
+    @staticmethod
+    def text(blocks:list)->list:
+        # the chapters as the LLM reads them: no SML tag nor its escaped form (private use characters)
+        texts = []
+        for block in blocks:
+            text = re.sub(r'\p{Co}', '', SML_TAG_PATTERN.sub(' ', block['text']))
+            text = ' '.join(text.split())
+            if text:
+                texts.append(text)
+        return texts
+
+    @staticmethod
+    def text_hash(texts:list)->str:
+        return hashlib.sha256('\n'.join(texts).encode('utf-8')).hexdigest()
+
+    @staticmethod
+    def passages(texts:list, size:int=story_passage_bytes)->list:
+        # pieces of at most size utf-8 bytes cut after a sentence, short chapters together
+        passages = []
+        current, length = [], 0
+        for text in texts:
+            # scripts without spaces too: the punctuation alone ends a sentence there
+            sentences = [s for s in re.split(r'(?<=[.!?…]["”»’)\]]?\s)|(?<=[。！？।۔؟][」』”]?)(?![」』”])', text) if s and s.strip()]
+            for i, sentence in enumerate(sentences):
+                # no sentence end for longer than a passage: cut on a space, else anywhere
+                while len(sentence.encode('utf-8')) > size:
+                    part = sentence.encode('utf-8')[:size].decode('utf-8', errors='ignore')
+                    part = part.rsplit(' ', 1)[0] if ' ' in part.strip() else part
+                    if current:
+                        passages.append(''.join(current).strip())
+                        current, length = [], 0
+                    passages.append(part.strip())
+                    sentence = sentence[len(part):]
+                piece = sentence if i else f'\n\n{sentence}'
+                piece_length = len(piece.encode('utf-8'))
+                if current and length + piece_length > size:
+                    passages.append(''.join(current).strip())
+                    current, length = [], 0
+                current.append(piece)
+                length += piece_length
+        if current:
+            passages.append(''.join(current).strip())
+        return [p for p in passages if p]
+
+    @staticmethod
+    def is_in(name:str, text:str)->bool:
+        # name, or one word of it, is in text. Its last two letters may differ: many languages decline names
+        folded = text.casefold()
+        for word in Story.key(name).split():
+            stem = word if len(word) < 5 else word[:-2]
+            if (len(stem) > 2 or not word.isascii()) and stem in folded:
+                return True
+        return Story.key(name) in folded
+
+    @staticmethod
+    def mentions(character:dict, text:str)->int:
+        # how many times the text names the character: longest names first, "Anna Karenina" is one mention, not two
+        names = sorted({character['name'], *character['aliases']}, key=len, reverse=True)
+        # "the Hatter" also opens a sentence with its capital
+        pattern = '|'.join(f'(?i:{re.escape(name)})' if name[0].islower() else re.escape(name) for name in names if name)
+        spaced = not re.search(r'[\p{Han}\p{Hiragana}\p{Katakana}\p{Thai}\p{Lao}\p{Khmer}\p{Myanmar}]', pattern)
+        count = len(re.findall(rf'(?<!\w)(?:{pattern})(?!\w)' if spaced else pattern, text))
+        if count == 0 and spaced:
+            # only met declined
+            stems = '|'.join(re.escape(name if len(name) < 5 else name[:-1]) for name in names if name)
+            count = len(re.findall(rf'(?<!\w)(?:{stems})\w{{0,3}}(?!\w)', text))
+        return count
+
+    # ---------------------------------------------------------------------
+    # characters
+    # ---------------------------------------------------------------------
+    def fixed(self)->list:
+        # what a new reading must not touch
+        return [c for c in self.data['characters'] if c['locked'] or not c['keep']]
+
+    def read_characters(self, llm:LLMEngine, texts:list, title:str, language:str, on_step:Callable[[float, str], None], warn:Callable[[str], None])->None:
+        # the whole text passage by passage, each one with the characters known so far, then the same persons put together
+        # and one sheet written from the notes of each. on_step: progress (0..1) and what is being done
+        passages = Story.passages(texts)
+        found = [{**c, 'fixed': True, 'notes': [], 'seen': 0} for c in self.fixed()]
+        narrators = Counter()
+        cache = self._read_cache()
+        skipped = 0
+        for idx, passage in enumerate(passages):
+            desc = legends['msg_story_reading'].format(idx=idx + 1, total=len(passages), count=len(found))
+            share = 0.9 / len(passages)
+            on_step(idx * share, desc)
+            key = hashlib.md5(f'{llm.label}\n{language}\n{passage}'.encode('utf-8')).hexdigest()
+            answer = cache.get(key)
+            if answer is None:
+                try:
+                    answer = self._read_passage(llm, passage, title, language, found, lambda fraction: on_step((idx + 0.5 * fraction) * share, desc))
+                except ValueError as e:
+                    # no usable answer for this passage: the others still count
+                    skipped += 1
+                    print(f'Story.read_characters(): passage {idx + 1}: {e}')
+                    continue
+                self._write_cache(key, answer)
+            self._add_passage(answer, passage, found, narrators)
+        if skipped == len(passages) and passages:
+            error = legends['error_llm_answer'].format(model=llm.label)
+            raise ValueError(error)
+        if skipped:
+            warn(legends['msg_story_skipped'].format(count=skipped, total=len(passages)))
+        on_step(0.9, legends['msg_story_merging'].format(count=len(found)))
+        found = self._merge_same(llm, found)
+        self._set_narrator(found, narrators, len(passages))
+        text = '\n'.join(texts)
+        for character in found:
+            if not character['fixed'] and not Story.is_in(character['name'], text):
+                # "Narrator", a name of the LLM, until the text gave the real one: the longest one it uses
+                names = [a for a in character['aliases'] if not any(Story.key(c['name']) == Story.key(a) for c in found)]
+                if names:
+                    character['name'] = max(names, key=len)
+                    character['aliases'].remove(character['name'])
+            # the ones without a name of their own ("I", the old fisherman) by the passages they are in
+            character['mentions'] = max(Story.mentions(character, text), character['seen'])
+        self._write_sheets(llm, found, title, language, on_step)
+        self._set_roles(found)
+        # the ids of the previous reading for the names it had already: the next steps refer to them
+        ids = {Story.key(c['name']): c['id'] for c in self.data['characters']}
+        taken = {c['id'] for c in found if c.get('fixed')}
+        characters = {}
+        for character in sorted(found, key=lambda c: (not c['fixed'], -c['mentions'])):
+            key = Story.key(character['name'])
+            if key in characters:
+                # two characters took one name on the way: the fixed one, else the most named one
+                continue
+            if not character['fixed'] and ids.get(key) not in taken:
+                character['id'] = ids.get(key)
+                taken.add(character['id'])
+            characters[key] = Story.character(character)
+        characters = sorted(characters.values(), key=lambda c: -c['mentions'])
+        self.data.update({"title": title, "model": llm.label, "text_hash": Story.text_hash(texts), "characters": characters})
+
+    def _read_passage(self, llm:LLMEngine, passage:str, title:str, language:str, found:list, on_progress:Callable[[float], None])->dict:
+        known = sorted((c for c in found), key=lambda c: (not c['fixed'], -c['seen']))[:story_known_max]
+        known_lines = '\n'.join(f"- {c['name']}" + (f" ({', '.join(c['aliases'][:6])})" if c['aliases'] else '') + (f", {c['gender']}" if c['gender'] != 'unknown' else '') for c in known) or '- (none yet)'
+        prompt = story_passage_prompt.format(title=title, known=known_lines, passage=passage, language=language)
+        try:
+            answer = llm.ask(story_system_prompt, prompt, story_passage_schema, on_progress)
+        except LLMTruncated:
+            # more characters than an answer holds: its two halves
+            size = len(passage.encode('utf-8'))
+            if size < 1500:
+                error = legends['error_llm_answer'].format(model=llm.label)
+                raise ValueError(error)
+            answers = [self._read_passage(llm, part, title, language, found, on_progress) for part in Story.passages([passage], size // 2 + 200)]
+            return {"characters": [c for a in answers for c in a['characters']], "narrator": next((a['narrator'] for a in answers if a['narrator']), '')}
+        characters = [c for c in answer.get('characters') or [] if isinstance(c, dict) and str(c.get('name') or '').strip()]
+        return {"characters": characters, "narrator": str(answer.get('narrator') or '').strip()}
+
+    @staticmethod
+    def _find(name:str, found:list)->Optional[dict]:
+        # the character of this name, else the only one having it among its other names
+        key = Story.key(name)
+        exact = next((c for c in found if Story.key(c['name']) == key), None)
+        if exact is not None:
+            return exact
+        others = [c for c in found if any(Story.key(a) == key for a in c['aliases'])]
+        return others[0] if len(others) == 1 else None
+
+    def _add_passage(self, answer:dict, passage:str, found:list, narrators:Counter)->None:
+        narrator_key = Story.key(answer['narrator'])
+        seen = set()
+        for item in answer['characters']:
+            name = ' '.join(str(item['name']).split())
+            if not Story.key(name):
+                continue
+            character = Story._find(name, found)
+            # a name the passage does not have is made up, the one given to a nameless "I" aside
+            if character is None and not Story.is_in(name, passage) and Story.key(name) != narrator_key:
+                continue
+            aliases = item.get('aliases') if isinstance(item.get('aliases'), list) else []
+            if character is None:
+                character = {"name": name, "aliases": [], "gender": 'unknown', "age": 'unknown', "narrator": False, "fixed": False, "notes": [], "seen": 0}
+                found.append(character)
+            if id(character) not in seen:
+                seen.add(id(character))
+                character['seen'] += 1
+            if character['fixed']:
+                continue
+            for alias in [name] + [' '.join(str(a).split()) for a in aliases]:
+                # without any capital it is no name (she, the thief), where the script has capitals
+                if alias and Story.key(alias) != Story.key(character['name']) and alias not in character['aliases'] and Story.is_in(alias, passage) and not alias.islower():
+                    if not any(c is not character and Story.key(c['name']) == Story.key(alias) for c in found):
+                        character['aliases'].append(alias)
+            note = {field: Story._description(item.get(field)) for field in sheet_fields}
+            note['gender'] = item.get('gender') if item.get('gender') in story_genders else 'unknown'
+            note['age'] = item.get('age') if item.get('age') in story_ages else 'unknown'
+            character['notes'].append(note)
+            character['gender'] = Story._vote(character['notes'], 'gender')
+            character['age'] = Story._vote(character['notes'], 'age')
+        if narrator_key:
+            narrator = Story._find(answer['narrator'], found)
+            if narrator is not None:
+                narrators[Story.key(narrator['name'])] += 1
+
+    @staticmethod
+    def _description(value:Any)->str:
+        text = ' '.join(str(value or '').split())
+        return '' if Story.key(text) in story_empty else text
+
+    @staticmethod
+    def _vote(notes:list, field:str)->str:
+        votes = Counter(n[field] for n in notes if n[field] != 'unknown')
+        return votes.most_common(1)[0][0] if votes else 'unknown'
+
+    @staticmethod
+    def _may_be_same(a:dict, b:dict)->bool:
+        if {a['gender'], b['gender']} == {'female', 'male'}:
+            return False
+        # Jane Bennet and Elizabeth Bennet: one family name, two first names
+        words_a, words_b = Story.key(a['name']).split(), Story.key(b['name']).split()
+        if len(words_a) > 1 and len(words_b) > 1 and words_a[-1] == words_b[-1]:
+            return words_a[0].startswith(words_b[0]) or words_b[0].startswith(words_a[0])
+        return True
+
+    @staticmethod
+    def _join(a:dict, b:dict)->None:
+        # b into a: a fixed character keeps its sheet, else the fullest name is the name
+        if not a['fixed']:
+            names = [a['name'], *a['aliases'], b['name'], *b['aliases']]
+            if len(b['name'].split()) > len(a['name'].split()):
+                a['name'] = b['name']
+            a['aliases'] = [n for n in dict.fromkeys(names) if Story.key(n) != Story.key(a['name'])]
+            a['notes'] += b['notes']
+            a['gender'], a['age'] = Story._vote(a['notes'], 'gender'), Story._vote(a['notes'], 'age')
+        a['seen'] += b['seen']
+
+    def _merge_same(self, llm:LLMEngine, found:list)->list:
+        # the same person listed under two names. First what the names tell: "Elizabeth" when only one full name has it
+        for character in list(found):
+            words = Story.key(character['name']).split()
+            if character['fixed'] or len(words) != 1:
+                continue
+            full = [c for c in found if c is not character and len(Story.key(c['name']).split()) > 1 and words[0] in Story.key(c['name']).split()]
+            if len(full) == 1 and Story._may_be_same(full[0], character):
+                Story._join(full[0], character)
+                found = [c for c in found if c is not character]
+        # then the LLM, for the nicknames and titles, its groups checked: a character lost is worse than one listed twice
+        if len(found) > 1:
+            listed = sorted(found, key=lambda c: -c['seen'])[:150]
+            names = '\n'.join(f"- {c['name']}" + (f" (also: {', '.join(c['aliases'][:6])})" if c['aliases'] else '') + (f", {c['gender']}" if c['gender'] != 'unknown' else '') for c in listed)
+            try:
+                groups = llm.ask(story_system_prompt, story_same_prompt.format(names=names), story_same_schema).get('groups') or []
+            except (ValueError, LLMTruncated) as e:
+                print(f'Story._merge_same(): {type(e).__name__} {e}')
+                groups = []
+            for group in groups:
+                members = []
+                for name in group if isinstance(group, list) else []:
+                    character = next((c for c in found if Story.key(c['name']) == Story.key(name)), None)
+                    if character is not None and not any(character is m for m in members):
+                        members.append(character)
+                members.sort(key=lambda c: (not c['fixed'], -c['seen']))
+                for other in members[1:]:
+                    if not other['fixed'] and Story._may_be_same(members[0], other):
+                        Story._join(members[0], other)
+                        found = [c for c in found if c is not other]
+        return found
+
+    def _write_sheets(self, llm:LLMEngine, found:list, title:str, language:str, on_step:Callable[[float, str], None])->None:
+        # one note is a sheet already, several are put together by the LLM
+        todo = []
+        for character in found:
+            if character['fixed']:
+                continue
+            notes = {field: list(dict.fromkeys(n[field] for n in character['notes'] if n[field])) for field in sheet_fields}
+            for field in sheet_fields:
+                character[field] = max(notes[field], key=len, default='')
+            if any(len(values) > 1 for values in notes.values()):
+                todo.append((character, notes))
+        for start in range(0, len(todo), story_sheets_batch):
+            batch = todo[start:start + story_sheets_batch]
+            on_step(0.92 + 0.08 * start / len(todo), legends['msg_story_sheets'].format(idx=min(start + story_sheets_batch, len(todo)), total=len(todo)))
+            lines = []
+            for character, notes in batch:
+                lines.append(f"# {character['name']} (gender: {character['gender']}, age: {character['age']})")
+                lines += [f'{field}: ' + ' / '.join(Story._sample(notes[field])) for field in sheet_fields if notes[field]]
+            try:
+                sheets = llm.ask(story_system_prompt, story_sheets_prompt.format(title=title, notes='\n'.join(lines), language=language), story_sheets_schema).get('characters') or []
+            except (ValueError, LLMTruncated) as e:
+                # the longest note of each field stays
+                print(f'Story._write_sheets(): {type(e).__name__} {e}')
+                continue
+            for character, _ in batch:
+                sheet = next((s for s in sheets if isinstance(s, dict) and Story.key(s.get('name') or '') == Story.key(character['name'])), None)
+                if sheet is None:
+                    continue
+                for field in sheet_fields:
+                    character[field] = Story._description(sheet.get(field)) or character[field]
+                if character['gender'] == 'unknown' and sheet.get('gender') in story_genders:
+                    character['gender'] = sheet['gender']
+                if sheet.get('age') in story_ages and sheet['age'] != 'unknown':
+                    character['age'] = sheet['age']
+
+    @staticmethod
+    def _sample(values:list, size:int=1200)->list:
+        # the notes of a main character fill pages: the ones spread over the book that fit in size bytes
+        total = sum(len(v.encode('utf-8')) for v in values)
+        if total <= size:
+            return values
+        count = max(1, int(len(values) * size / total))
+        return [values[int(i * len(values) / count)] for i in range(count)]
+
+    @staticmethod
+    def _set_narrator(found:list, narrators:Counter, total:int)->None:
+        # told in one passage out of three at least: a letter or a tale inside the story is not the story
+        if any(c.get('narrator') for c in found):
+            return
+        if narrators:
+            key, votes = narrators.most_common(1)[0]
+            narrator = Story._find(key, found)
+            if narrator is not None and not narrator['fixed'] and votes * 3 >= total:
+                narrator['narrator'] = True
+
+    @staticmethod
+    def _set_roles(found:list)->None:
+        top = max((c['mentions'] for c in found), default=0) or 1
+        for character in found:
+            if character['fixed']:
+                continue
+            share = character['mentions'] / top
+            character['role'] = 'main' if character['narrator'] or share >= story_role_share['main'] else 'secondary' if share >= story_role_share['secondary'] else 'minor'
+
+    # ---------------------------------------------------------------------
+    # answers already given
+    # ---------------------------------------------------------------------
+    def _read_cache(self)->dict:
+        cache = {}
+        try:
+            with open(self.cache_path, 'r', encoding='utf-8') as f:
+                for line in f:
+                    try:
+                        item = json.loads(line)
+                        cache[item['key']] = item['answer']
+                    except (ValueError, KeyError, TypeError):
+                        # the line being written when e2v was stopped
+                        continue
+        except OSError:
+            pass
+        return cache
+
+    def _write_cache(self, key:str, answer:dict)->None:
+        with open(self.cache_path, 'a', encoding='utf-8') as f:
+            f.write(json.dumps({'key': key, 'answer': answer}, ensure_ascii=False) + '\n')
+
+    def forget(self)->None:
+        # a new reading must not give the same answers again
+        try:
+            os.unlink(self.cache_path)
+        except FileNotFoundError:
+            pass

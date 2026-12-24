@@ -15,6 +15,7 @@ from lib.lang import legends
 #   tts_dir/xet                             huggingface_hub's xet chunk cache
 #   tts_dir/<engine>/org--repo              an engine's own snapshots (local_dir), tts_dir/piper/<voice> piper's voices
 #   tts_dir/audiocpp/org--repo              audio.cpp's GGUF repos (not packages/, its servers)
+#   tts_dir/llamacpp/org--repo              the LLMs of the story (not packages/, llama.cpp's servers)
 #   stanza_dir/<lang>                       a stanza language (not resources.json, the list of them)
 #   argos_dir/packages/<package>            an installed argos translation package
 #   argos_dir/downloads/<file>.argosmodel   the archive it was installed from
@@ -39,7 +40,7 @@ trash_name = '.e2a_evicted'
 trash_prefix = '.evicted-'
 coqui_prefixes = ('tts_models--', 'vocoder_models--', 'voice_conversion_models--')
 hub_prefixes = ('models--', 'datasets--', 'spaces--')
-containers = frozenset([*default_engine_settings, 'audiocpp'])
+containers = frozenset([*default_engine_settings, 'audiocpp', 'llamacpp'])
 kept_names = frozenset(['packages', 'nltk_data'])
 # the OS refusing a write for lack of room: bytes or inodes (ENOSPC both) or the user's quota (EDQUOT, POSIX only)
 full_errnos = {errno.ENOSPC, getattr(errno, 'EDQUOT', errno.ENOSPC)}

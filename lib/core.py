@@ -50,6 +50,8 @@ from lib.classes.non_text_filter import NonTextFilter
 from lib.classes.argos_translator import ArgosTranslator
 from lib.classes.tts_manager import TTSManager
 from lib.classes.models_storage import disk_full, models_retry, models_used, stanza_dir
+from lib.classes.llm_engine import LLMEngine, LLMCancelled
+from lib.classes.story import Story
 from lib.classes.tts_engines.common.audio import get_audiolist_duration, get_audio_duration
 from lib.classes.tts_engines.common.utils import build_vtt_file, format_timestamp, gpu_fault, gpu_fault_alert, out_of_memory, XttsVoiceConverter
 from lib.classes.tts_engines.common.preset_loader import load_engine_presets
@@ -92,13 +94,18 @@ save_session_keys_except = [
     'blocks_current',
     # the voices a block may play (lib/gradio.py _block_voice_file()): built by the server only, never sent to the browser
     # nor taken back from it, a list restored from the browser would serve any file it names
-    'voice_options'
+    'voice_options',
+    # the story file and its page: a path restored from the browser would be written to
+    'story_json',
+    'story_page',
+    'story_again'
 ]
 
 file_prefixes = {
     "clone": "__",
     "saved": "__saved_",
-    'current': "__current_"
+    'current': "__current_",
+    'story': "__story_"
 }
 
 footnote_markup = {
@@ -276,6 +283,12 @@ class SessionContext:
             "blocks_preview": False,
             "interlude_enabled": False,
             "interlude_model": default_interlude_model,
+            "story_enabled": False,
+            "llm_model": default_llm_model,
+            # the project file of the movie (lib/classes/story.py), its page is shown, a new reading was asked there
+            "story_json": None,
+            "story_page": False,
+            "story_again": False,
             "device": default_device,
             "tts_engine": default_tts_engine,
             "fine_tuned": default_fine_tuned,
@@ -5660,6 +5673,11 @@ def convert_ebook(args:dict)->tuple:
             session['blocks_preview'] = bool(args['blocks_preview']) if args.get('blocks_preview') else False
             session['interlude_enabled'] = bool(args.get('interlude_enabled', False))
             session['interlude_model'] = args.get('interlude_model') if args.get('interlude_model') in interlude_music_models else default_interlude_model
+            session['story_enabled'] = bool(args.get('story_enabled', False))
+            # a .gguf file of the user in headless mode only: the interface would let any browser name a file of this machine
+            session['llm_model'] = str(args['llm_model']) if args.get('llm_model') in llm_models or (args.get('llm_model') and not args['is_gui_process']) else default_llm_model
+            session['story_page'] = False
+            session['story_again'] = False
             session['device'] = str(args['device'])
             session['language'] = str(args['language'])
             session['language_iso1'] = args.get('language_iso1') or ''
@@ -5897,13 +5915,29 @@ def convert_ebook(args:dict)->tuple:
                     elif float(total_vram_gb) >= float(device_vram_required):
                         show_alert(session_id, {"type": "info", "msg": msg_extra})
                         # the voice first, before the ebook: in the XTTS language, then (CLI) cleaned into the session
-                        error = prepare_session_voice(session_id, args.get('voice') is not None)
+                        # --story_step stops before any speech
+                        error = prepare_session_voice(session_id, args.get('voice') is not None) if not args.get('story_step') else None
                         if error is not None:
                             return error, False
                         session['epub_path'] = os.path.join(session['process_dir'], f"__{session['filename_noext']}.epub")
                         session['blocks_orig_json'] = os.path.join(session['process_dir'], f"{file_prefixes['clone']}{session['filename_noext']}.json")
                         session['blocks_saved_json']   = os.path.join(session['process_dir'], f"{file_prefixes['saved']}{session['filename_noext']}.json")
                         session['blocks_current_db']   = os.path.join(session['process_dir'], f"{file_prefixes['current']}{session['filename_noext']}.db")
+                        if session['is_gui_process']:
+                            session['story_json'] = os.path.join(session['process_dir'], f"{file_prefixes['story']}{session['filename_noext']}.json")
+                        elif session['story_enabled']:
+                            story_name = f'{ebook_name}{lang_prfx}.story.json'
+                            if not isinstance(args.get('story'), str):
+                                # --story alone: beside the audiobook, the user corrects it and the next run finds it there
+                                session['story_json'] = os.path.join(session['audiobooks_dir'], story_name)
+                            else:
+                                session['story_json'] = os.path.join(args['story'], story_name) if os.path.isdir(args['story']) else args['story']
+                            try:
+                                # a mistake in a file edited by hand, told before the ebook is converted
+                                Story(session['story_json'], '').load()
+                            except ValueError as e:
+                                error = str(e)
+                                return error, False
                         ok_checksum, error = compare_checksums(session_id)
                         blocks_orig_old = {}
                         if not ok_checksum or not os.path.exists(session['epub_path']):
@@ -6060,9 +6094,17 @@ def convert_ebook(args:dict)->tuple:
                                                 msg = legends['msg_chapters_preview_select']
                                                 print(msg)
                                                 return '', True
-                                            else:
-                                                progress_status, passed = finalize_audiobook(session_id)
-                                                return progress_status, passed
+                                            elif session['story_enabled']:
+                                                error = create_story(session_id)
+                                                if error is not None:
+                                                    return error, False
+                                                if session['is_gui_process']:
+                                                    # the characters page comes next, its 🡆 goes on with the audiobook
+                                                    return '', True
+                                                if args.get('story_step'):
+                                                    return legends['msg_story_saved'].format(file=session['story_json']), True
+                                            progress_status, passed = finalize_audiobook(session_id)
+                                            return progress_status, passed
                                         else:
                                             error = f"get_blocks() or save_json_blocks() failed! {session['blocks_orig']}"
                                     else:
@@ -6083,11 +6125,85 @@ def convert_ebook(args:dict)->tuple:
         error = f'convert_ebook() Exception: {e}\n{traceback.format_exc()}'
         return error, False
 
+def create_story(session_id:str)->str|None:
+    # the LLM reads the kept chapters and writes the characters in the story file, the locked ones untouched. The same text
+    # already read: nothing to do, whatever the user corrected in the file since. Returns an error, None when done; in GUI
+    # mode the characters page can be shown then (status EDIT)
+    progress_bar = getattr(sys.modules.get('lib.gradio'), 'progress_bar', None)
+    llm = None
+    error = None
+    try:
+        session = context.get_session(session_id)
+        if not (session and session.get('id', False)):
+            error = legends['error_session_expired']
+            return error
+        session['status'] = status_tags['CONVERTING']
+        texts = Story.text([block for block in session['blocks_current']['blocks'] if block['keep']])
+        if not texts:
+            error = legends['error_keep_one_block']
+            return error
+        story = Story(session['story_json'], os.path.join(session['process_dir'], f"{file_prefixes['story']}{session['filename_noext']}.cache.jsonl"))
+        story.load()
+        again = bool(session['story_again'])
+        session['story_again'] = False
+        if again:
+            story.forget()
+        if again or story.data['text_hash'] != Story.text_hash(texts):
+            bar = tqdm(total=100, desc='', unit='%', file=sys.stdout, dynamic_ncols=True, leave=False)
+
+            def on_step(share:float, desc:str)->None:
+                bar.set_description_str(desc, refresh=False)
+                bar.update(max(0, round(share * 100) - bar.n))
+                if session['is_gui_process']:
+                    progress_bar(share, desc=desc)
+
+            alert = lambda msg: show_alert(session_id, {'type': 'warning', 'msg': msg})
+            is_cancelled = lambda: bool(session['cancellation_requested'])
+            # the LLM needs the memory a TTS engine of the previous conversion still holds
+            cleanup_models_cache(session_id)
+            llm = LLMEngine(session['device'], session['llm_model'], session['script_mode'], progress_bar if session['is_gui_process'] else None, alert, is_cancelled)
+            llm.start()
+            language = session['translate'] if session['translate_enabled'] and session['translate'] else session['language']
+            # its own name too: a small model writes in it more readily
+            language_name = f"{language_mapping[language]['name']} ({language_mapping[language]['native_name']})"
+            try:
+                story.read_characters(llm, texts, str(session['metadata']['title'] or ''), language_name, on_step, alert)
+            finally:
+                bar.close()
+            story.data['language'] = language
+            story.save()
+            msg = legends['msg_story_created'].format(count=len(story.data['characters']))
+        else:
+            msg = legends['msg_story_loaded'].format(count=len(story.data['characters']))
+        show_alert(session_id, {'type': 'info', 'msg': msg})
+        for character in story.data['characters']:
+            print(f"  {character['name']} ({character['role']}, {character['mentions']})")
+        print(legends['msg_story_saved'].format(file=session['story_json']))
+        if session['is_gui_process'] and session['status'] != status_tags['DISCONNECTED']:
+            session['status'] = status_tags['EDIT']
+            session['story_page'] = True
+        return None
+    except LLMCancelled:
+        error = legends['msg_conversion_cancelled']
+        return error
+    except ValueError as e:
+        # the story file or an option of the user, told as it is
+        error = str(e)
+        return error
+    except Exception as e:
+        error = legends['error_story'].format(error=e)
+        print(traceback.format_exc())
+        return error
+    finally:
+        if llm is not None:
+            llm.unload()
+
 def finalize_audiobook(session_id:str)->tuple:
     progress_bar = getattr(sys.modules.get('lib.gradio'), 'progress_bar', None)
     try:
         session = context.get_session(session_id)
-        is_preview = session.get('blocks_preview', False) if session else False
+        # called by the 🡆 of a page of the interface: the chapters preview or the characters
+        is_preview = bool(session and session.get('is_gui_process') and (session.get('blocks_preview') or session.get('story_enabled')))
         result = lambda msg, ok: (gr.update(value=msg), gr.update(value=ok)) if is_preview else (msg, ok)
 
         def _fail(error):
@@ -6269,6 +6385,9 @@ def reset_ebook_session(session_id:str, force:bool, filter_keys:bool)->None:
         "blocks_orig_json": None,
         "blocks_saved_json": None,
         "blocks_current_db": None,
+        "story_json": None,
+        "story_page": False,
+        "story_again": False,
         "audiobook_overridden": None,
         "audiobook_edit_target": None,
         "audiobook_edit_block_id": None,
