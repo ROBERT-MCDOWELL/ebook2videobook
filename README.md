@@ -105,7 +105,7 @@ https://github.com/user-attachments/assets/81c4baad-117e-4db5-ac86-efc2b7fea921
   - [Preload models for offline installs](#preload-models)
   - [Translate ebooks out of e2v](#translate-ebooks)
   - [Check an audiobook for hallucinations](#check-audiobook-hallucinations)
-  - [Turn a chapter into a videobook](#chapter2video)
+  - [Turn a chapter of the storyboard into a video](#chapter2video)
   
 - [Cloned Voices](#cloned-voices)
 - [Fine Tuned TTS models](#fine-tuned-tts-models) 
@@ -811,99 +811,99 @@ examples:
 ```
 
 <a id="chapter2video"></a>
-### Turn a chapter into a videobook: `tools/chapter2video/chapter2video.py` (prototype)
-Makes an mp4 of one chapter: one voice per character, one picture per shot with a slow zoom or pan, soft subtitles.
-It needs [Ollama](https://ollama.com) running on the same machine (or `--ollama_url`), everything else is installed or
-downloaded on first use.
-It stands apart from the [storyboard](#storyboard): it does not read `<ebook name>.story.json`, it lists the characters and
-cuts the shots of its one chapter itself.
-   1. The Ollama model lists the characters and the places, and tells who says each quoted text (`“…”`, `«…»`, `„…“`,
-      `「…」` or a dialogue starting with a dash). It only picks names from lists: it never writes the text that is read.
-   2. Each character gets a voice of `voices/` of its age and gender, given to e2v as a `[voice:…]` tag. e2v speaks the chapter
-      with the engine of `--tts_engine` (tried with XTTS only): the options this tool does not know (`--speed`,
-      `--temperature`...) are given to e2v.
-   3. The Ollama model cuts the chapter into shots of `--min_shot` to `--max_shot` seconds and describes their pictures.
-   4. A local image model draws them: `flux2-klein`
+### Turn a chapter of the storyboard into a video: `tools/chapter2video/chapter2video.py` (prototype)
+Makes an mp4 of one chapter of the [storyboard](#storyboard): one voice per character, one picture per shot with a slow zoom
+or pan, soft subtitles. It reads `<ebook name>.story.json`, corrected or not: who speaks, the shots and what they show come
+from there. Models and packages are downloaded on first use.
+   1. Each character who speaks gets a voice of `voices/` of its age and gender, for the words it says only: "said Anna" stays
+      in the narrator's voice. e2v speaks the chapter with the engine of `--tts_engine` (tried with XTTS only), the options this
+      tool does not know (`--speed`, `--temperature`...) are given to it.
+   2. The LLM of the storyboard (`--llm_model`, `--llm_url`, same as e2v's) writes in English what the image model reads: the looks,
+      the places and what can be painted of each shot.
+   3. A local image model draws the shots: `flux2-klein`
       ([FLUX.2 klein 4B](https://huggingface.co/black-forest-labs/FLUX.2-klein-4B), about 16 GB) draws a portrait of each
       character first and keeps its face and clothes in every picture, `dreamshaper-lcm`
       ([DreamShaper 8 LCM](https://huggingface.co/Lykon/dreamshaper-8-lcm), about 5 GB) is for small machines, plainer and
       without that.
-   5. ffmpeg puts it all together.
+   4. ffmpeg puts it all together, each picture changing when its shot starts.
 
-Every step is saved in the work folder (`audiobooks/videobooks/<ebook>_chapter<number>/`) as `characters.json`,
-`speakers.json`, `voices.json` and `shots.json`: correct a speaker, a voice, a look or a picture in their `result`, start
-the same command again and only what follows is redone. `--stop_after speakers` or `--stop_after shots` stops there to do it.
    - **Linux/MacOS**
      ```bash
-     ./python_env/bin/python tools/chapter2video/chapter2video.py ebooks/book.epub --chapter 3
+     ./python_env/bin/python tools/chapter2video/chapter2video.py '/path/to/book.story.json' --chapter 3
      ```
    - **Windows**
      ```bash
-     python_env\Scripts\python.exe tools\chapter2video\chapter2video.py ebooks\book.epub --chapter 3
+     python_env\Scripts\python.exe tools\chapter2video\chapter2video.py "C:\path\to\book.story.json" --chapter 3
      ```
-   - A thought without quotes is read by the narrator. A quote nobody is found for is too.
-   - In a dialogue starting with a dash (French, Spanish...), the "said he" on the same line is read by the character's voice.
-   - **Speed**: on 4 CPU cores, a chapter of 1 minute 43 took about 5 minutes of Ollama, 6 of XTTS, and 1 to 3 per picture with
-     `flux2-klein`, 15 seconds with `dreamshaper-lcm`. A GPU is the way for a real chapter.
-
+   - In one go: given an ebook instead of the storyboard, it has e2v write the storyboard first (the whole ebook is read).
+   - To correct a speaker, a shot or a look, edit the storyboard in the web interface or by hand. The voices are in `voices.json`
+     and the English texts in `pictures.json`, in the work folder (`audiobooks/videobooks/<ebook>_chapter<number>/`):
+     `--prepare` writes both and stops. Start the same command again and only what follows a correction is redone.
+   - A corrected picture is drawn again alone. A corrected voice, speaker or sentence has the whole chapter spoken again.
+   - A voice or an English text you corrected stays until the sheet or the shot it comes from changes in the storyboard.
+   - A character with `"keep": false` is neither drawn nor given a voice. Somebody the storyboard does not name (`?`) is read by the
+     narrator.
+   - Shots shorter than `--min_shot` seconds share the picture of their neighbours in the scene.
+   - **Speed**: on 4 CPU cores, a chapter of 110 words (a video of 1 minute) took 8 minutes for the storyboard, 2 to 3 for the
+     English texts, 5 for the voices (XTTS) and 20 to 30 seconds per picture with `dreamshaper-lcm`; `flux2-klein` needs 1 to 3 minutes for
+     each. A GPU is the way for a real chapter.
 ```bash
-usage: chapter2video.py [-h] [-c CHAPTER] [--list_chapters] [-l LANGUAGE] [--voice VOICE]
-                        [--tts_engine TTS_ENGINE] [--device DEVICE] [--ollama_model OLLAMA_MODEL]
-                        [--ollama_url OLLAMA_URL] [--image_model {auto,flux2-klein,dreamshaper-lcm}]
-                        [--style STYLE] [--min_shot MIN_SHOT] [--max_shot MAX_SHOT]
-                        [--video_size VIDEO_SIZE] [--seed SEED] [--stop_after {speakers,shots}]
+usage: chapter2video.py [-h] [-c CHAPTER] [--list_chapters] [--prepare] [-l LANGUAGE] [--voice VOICE]
+                        [--tts_engine TTS_ENGINE] [--device DEVICE] [--llm_model LLM_MODEL]
+                        [--llm_url LLM_URL] [--image_model {auto,flux2-klein,dreamshaper-lcm}]
+                        [--style STYLE] [--min_shot MIN_SHOT] [--video_size VIDEO_SIZE] [--seed SEED]
                         [-o OUTPUT_DIR]
-                        ebook
+                        story
 
-Prototype: turn one chapter of an ebook into a videobook (mp4, soft subtitles).
-A local LLM (Ollama) lists the characters and the places, tells who says each quoted text, cuts the chapter into
-shots and writes their pictures. e2v speaks the chapter with one voice per character, a local image model draws one
-picture per shot and ffmpeg puts them together with a slow zoom or pan.
-Each step is saved as JSON in the work folder and done again only when what it is made from changed: correct a
-speaker, a voice, a look or a prompt in "result", start the same command again and only what follows is redone.
-Options this tool does not know (--speed, --temperature...) are given to e2v.
+Prototype: turn one chapter of a storyboard (<ebook name>.story.json, written by e2v with --story) into a video
+(mp4, soft subtitles). Each character gets a voice of its age and gender for the words it says, e2v speaks the chapter,
+a local image model draws the shots and ffmpeg puts them together with a slow zoom or pan.
+With an ebook in place of the storyboard, e2v writes the storyboard first: it reads the whole ebook.
+Correct the storyboard, or voices.json and pictures.json in the work folder, start the same command again and only what
+follows is redone.
+Options this tool does not know (--speed, --temperature...) are given to e2v for the audio.
 
 positional arguments:
-  ebook                 Ebook file: epub, txt (one chapter), or any format calibre converts
+  story                 Storyboard (<ebook name>.story.json), or an ebook to make it from
 
 options:
   -h, --help            show this help message and exit
   -c CHAPTER, --chapter CHAPTER
-                        Chapter number, as numbered by --list_chapters (default: 1)
-  --list_chapters       Print the chapters and stop
+                        Chapter number, as numbered by --list_chapters (default: the first one with
+                        shots)
+  --list_chapters       Print the chapters of the storyboard and stop
+  --prepare             Write voices.json and pictures.json (looks and actions in English) and stop, to
+                        correct them
   -l LANGUAGE, --language LANGUAGE
-                        Language of the ebook, e2v ISO-639-3 code (default: eng)
-  --voice VOICE         Voice file of the narrator (default: the TTS engine's own)
+                        Language of the ebook, e2v ISO-639-3 code (default: the storyboard's, eng for an
+                        ebook)
+  --voice VOICE         Voice file of the narrator (default: the TTS engine's own, or one for the
+                        character telling the story)
   --tts_engine TTS_ENGINE
                         e2v TTS engine (default: e2v's own)
-  --device DEVICE       Device of the TTS and image models, named as in e2v (default: e2v's own, the GPU
-                        when there is one for the pictures)
-  --ollama_model OLLAMA_MODEL
-                        Ollama model, downloaded on first use (default: qwen3.5:4b)
-  --ollama_url OLLAMA_URL
-                        Ollama server (default: http://127.0.0.1:11434)
+  --device DEVICE       Device of the models, named as in e2v (default: the one e2v was installed for)
+  --llm_model LLM_MODEL
+                        LLM writing the pictures in English, as e2v's --llm_model (default: e2v's own)
+  --llm_url LLM_URL     OpenAI compatible server to use instead, as e2v's --llm_url, i.e.
+                        http://localhost:11434/v1 for Ollama
   --image_model {auto,flux2-klein,dreamshaper-lcm}
                         Image model (default: auto, flux2-klein on a CUDA or ROCm GPU with 12 GB or
                         more, else dreamshaper-lcm)
   --style STYLE         Style of every picture, in English
-  --min_shot MIN_SHOT   Shortest time a picture stays, in seconds (default: 4)
-  --max_shot MAX_SHOT   Longest time a picture stays, in seconds, a longer sentence excepted (default:
-                        20)
+  --min_shot MIN_SHOT   Shortest time a picture stays, in seconds: shorter shots of a scene share one, 0
+                        draws them all (default: 3)
   --video_size VIDEO_SIZE
                         Video size (default: 1280x720)
   --seed SEED           Seed of the pictures (default: 1)
-  --stop_after {speakers,shots}
-                        Stop once the speakers, or the shots and their prompts, are written, to correct
-                        them
   -o OUTPUT_DIR, --output_dir OUTPUT_DIR
                         Work folder, the video is written in it (default:
                         audiobooks/videobooks/<ebook>_chapter<number>)
 
 examples:
-  chapter2video.py ebooks/book.epub --list_chapters
-  chapter2video.py ebooks/book.epub --chapter 3
-  chapter2video.py ebooks/livre.epub --chapter 2 --language fra --ollama_model qwen3.5:9b --device cuda
-  chapter2video.py ebooks/book.epub --chapter 3 --stop_after speakers
+  chapter2video.py book.story.json --list_chapters
+  chapter2video.py book.story.json --chapter 3
+  chapter2video.py book.story.json --chapter 3 --prepare
+  chapter2video.py ebooks/livre.epub --language fra --chapter 2 --llm_url http://localhost:11434/v1
 ```
 
 <a id="cloned-voices"></a>
