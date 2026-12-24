@@ -8,6 +8,7 @@ from lib.conf_interlude import interlude_music_models, default_interlude_model
 from lib.conf_llm import llm_models, llm_model_auto, llm_url_env, llm_model_env, llm_api_key_env, llm_external, story_steps, story_image_steps
 from lib.conf_image import image_models, image_model_auto, image_model_none, default_image_model, image_styles
 from lib.conf_movie import movie_sizes, movie_size_none, default_movie_size
+from lib.conf_motion import movie_motions, motion_none, motion_models, default_movie_motion
 from lib.lang import legends
 
 warnings.filterwarnings('ignore', category=SyntaxWarning)
@@ -477,6 +478,9 @@ else the lighter one. {image_model_none}: no pictures, only the storyboard and t
 or your own words in English. By default the LLM picks the one that suits the book.''')
     headless_optional_group.add_argument(cli_options[48], type=str, default=None, choices=[*movie_sizes, movie_size_none], help=f'''(with --story, optional) Size of the movie made with the audiobook, beside it: the pictures of the shots,
 the audio, the chapters and the subtitles (default: {default_movie_size}). {movie_size_none}: only the audiobook.''')
+    headless_optional_group.add_argument(cli_options[49], type=str, default=None, choices=movie_motions, help=f'''(with --story, optional) Shots a video model sets in motion, on a GPU of {motion_models['speaks']['memory_gb']} GB or more: speech, the characters
+seen speaking, their lips on their voice ({motion_models['speaks']['size_gb']} GB to download), or all, the other shots too ({motion_models['moves']['size_gb']} GB more).
+Default is {default_movie_motion}: a slow zoom or pan on each picture. "motion" in the project file: how one shot moves.''')
     headless_optional_group.add_argument(cli_options[33], action='version', version=f'ebook2videobook version {prog_version}', help='Show the version of the script and exit')
 
     internal_group = parser.add_argument_group(argparse.SUPPRESS)
@@ -659,6 +663,8 @@ the audio, the chapters and the subtitles (default: {default_movie_size}). {movi
                 error = legends['error_image_option'].format(steps='|'.join(story_image_steps))
             elif args.get('movie_size') and (not args['story_enabled'] or (args.get('image_model') == image_model_none and args['movie_size'] != movie_size_none)):
                 error = legends['error_movie_option']
+            elif (args.get('movie_motion') or motion_none) != motion_none and (not args['story_enabled'] or args.get('image_model') == image_model_none or args.get('movie_size') == movie_size_none):
+                error = legends['error_motion_option']
             elif args.get('llm_model') and llm_external() is None and args['llm_model'] not in [llm_model_auto, *llm_models] and not (args['llm_model'].lower().endswith('.gguf') and os.path.isfile(args['llm_model'])):
                 error = legends['error_llm_model'].format(model=args['llm_model'], models=', '.join([llm_model_auto] + list(llm_models)))
             elif isinstance(args.get('story'), str) and args.get('ebooks_dir') is not None and not os.path.isdir(args['story']):

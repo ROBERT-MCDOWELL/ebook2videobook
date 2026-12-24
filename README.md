@@ -1,9 +1,9 @@
 <a id="ebook2videobook"></a>
 # 📚 ebook2videobook (E2V)
 > [!NOTE]
-**Early development: ebook2videobook will turn an ebook into a movie, this part is not written yet.**<br>
+**Early development: ebook2videobook turns an ebook into a movie, see [Storyboard of the movie](#storyboard).**<br>
 It starts from [ebook2audiobook](https://github.com/DrewThomasson/ebook2audiobook) v26.12.24, by Drew Thomasson and its contributors (Apache 2.0),<br>
-and does for now what ebook2audiobook does: ebook to audiobook. Everything below describes that.<br>
+and still does all that ebook2audiobook does: ebook to audiobook. Most of what is below describes that.<br>
 Not on PyPI nor Docker Hub yet: install it from this repo and build the Docker image locally.
 
 CPU/GPU Converter from E-Book to audiobook with chapters and metadata<br/>
@@ -132,7 +132,7 @@ https://github.com/user-attachments/assets/81c4baad-117e-4db5-ac86-efc2b7fea921
 - 💻 **Low-resource friendly** — runs on **2 GB RAM / 1 GB VRAM (minimum)**
 - 🎵 **Audiobook output formats**: mono or stereo `aac`, `flac`, `mp3`, `m4b`, `m4a`, `mp4`, `mov`, `ogg`, `wav`, `webm`
 - 🎭 **Storyboard of the ebook** made by an LLM, on this machine or on your own server: characters, scenes and shots, then one voice per character and one picture per shot, to correct and lock before the movie ([see below](#storyboard))
-- 🎬 **Movie of the ebook** (`mp4`), made with the audiobook: the pictures of the shots in slow motion, the voices, the chapters and the subtitles ([see below](#storyboard))
+- 🎬 **Movie of the ebook** (`mp4`), made with the audiobook: the pictures of the shots in slow motion, or set in motion by a video model with the lips on the voice (GPU), the voices, the chapters and the subtitles ([see below](#storyboard))
 - 🧠 **SML tags supported** — fine-grained control of breaks, pauses, voice switching and more ([see below](#sml-tags-available))
 - 🧩 **Optional custom model** using your own trained model (XTTSv2, VITS, FAIRSEQ, PIPER, others on request)
 - 🎛️ **Fine-tuned preset models** trained by the E2A Team<br/>
@@ -335,6 +335,9 @@ and a room stay the same from one shot to the next, seen from as near as the fra
 At last **the movie** is made with the audiobook, `<audiobook name>.movie.mp4` beside it: the picture of each shot while its words are read, with a
 slow zoom or pan, the audio, the chapters and the subtitles, which are also in `<audiobook name>.movie.vtt`. It needs no GPU.
 
+With a GPU of 12 GB or more, a video model can **set the shots in motion**, each one from its picture: the character seen speaking says its words, its
+lips on its voice, still while the narrator goes on (`said Alice`), and the other shots move as the LLM wrote it: a gesture, leaves, light.
+
 How to use it:
    - **Web interface**: tick **Storyboard** and convert. The characters are shown before any speech, then the scenes and the voices. Correct what you want,
      🡆 goes on, 🡄 goes back. What you corrected is **locked**: reading the ebook again (⇄) keeps it and replaces only the rest.
@@ -346,6 +349,10 @@ How to use it:
      missing ones, then makes the audiobook and its movie. The lists under **Storyboard** pick the image model, or no pictures at all, and the size of
      the movie, or no movie. It is played above the audiobook, ↧ gives both. To correct a sentence, stop the movie on it, ✎ then ⇄: the audiobook and
      the movie are made again, only the picture of this sentence is animated again.
+     The last list, once there is a movie, is its **motion**: slow zoom, who speaks, or every shot. The page of the pictures then has the motion of
+     each shot: **automatic** (a speech of somebody seen from near enough speaks, the rest moves or not as the list says), speaks, moves or slow zoom only,
+     and what moves, in English. Once the movie is made, ✎ has both for the shot of the sentence: ✔ keeps them, ⇄ makes this shot again.
+     ✔ without a change is another take.
    - **Headless mode**: the same sheets are in a project file, `<ebook name>.story.json`
      1. Write the characters and stop there:
      ```bash
@@ -382,6 +389,12 @@ How to use it:
      ```bash
      ./ebook2videobook.command --headless --ebook '/path/to/file' --language eng --story --movie_size 1080p
      ```
+     10. `--movie_motion speech` sets in motion the shots where a character is seen speaking, `all` the other ones too. Each shot has its `"motion"`:
+         `"mode"` is `auto`, `speaks`, `moves` or `still`, `"text"` what moves, in English (empty: the LLM writes it), `"seed"` another number for another
+         take. Give it to `--story_step images` too, to read and correct these texts before the movie. Only what changed is made again:
+     ```bash
+     ./ebook2videobook.command --headless --ebook '/path/to/file' --language eng --story --movie_motion speech
+     ```
      The interface takes the same file (🡅 and ↧ on the characters page), or a zip of it with its pictures (↧ on the pages of the pictures).
    - **LLM**: downloaded on first use (2.7 GB for the smallest one) and run by llama.cpp on your GPU, or slowly on the CPU. `--llm_model` picks another
      one, also any `.gguf` file.
@@ -397,6 +410,12 @@ How to use it:
    - **Movie**: `--movie_size`, 720p by default. On a 4-core CPU it is made about 6 times faster than it lasts, `1080p` half as fast. An hour is
      about 0.5 GB, and as much in the folder of the conversion, to correct a sentence without making it all again.
      The pictures are about 1024 pixels wide: `1080p` is a smoother movie, not a sharper one. Shots of a scene shorter than 2 seconds share a picture.
+   - **Motion**: `--movie_motion`, none by default. [Kandinsky S2V Lite](https://huggingface.co/kandinskylab/Kandinsky-S2V-1.0-Lite-distill-Diffusers) (24 GB to download) for
+     the characters who speak, [Kandinsky 6 Lite](https://huggingface.co/kandinskylab/Kandinsky-6.0-Lite-distill-5s-Diffusers) (25 GB) for the other shots, on a GPU of 12 GB or more,
+     and 32 GB of RAM: they read the voices and the texts with a model of 18 GB, which goes to the disk when the memory is short. On a CPU it works but takes about an hour per second of movie.
+     Their clips are 864x480, made larger for `720p` and `1080p`, and stay in `<ebook name>.story_pictures/`: a conversion that was stopped goes on from there. The zip of the interface leaves them out.
+     A speech lasts at least 4.7 seconds for the model, even a single word. A shot that cannot be made keeps its slow zoom, the movie never stops for it.
+     It speaks best with one person in the picture: with two, the other one may move its lips too, choose `still` or `moves` for this shot.
 
 ### For Detailed Guide with list of all Parameters to use
    - **Linux/MacOS**
@@ -427,7 +446,8 @@ usage: app.py [-h] [--session SESSION] [--share] [--headless] [--ebook EBOOK] [-
               [--speed SPEED] [--enable_text_splitting] [--text_temp TEXT_TEMP] [--waveform_temp WAVEFORM_TEMP]
               [--output_dir OUTPUT_DIR] [--story [FILE]] [--story_step {characters,scenes,voices,looks,images}]
               [--llm_model LLM_MODEL] [--llm_url LLM_URL] [--image_model {auto,flux2-klein,dreamshaper-lcm,none}]
-              [--image_style STYLE] [--movie_size {480p,720p,1080p,none}] [--version]
+              [--image_style STYLE] [--movie_size {480p,720p,1080p,none}]
+              [--movie_motion {none,speech,all}] [--version]
 
 Convert eBooks to Audiobooks using a Text-to-Speech model. You can either launch the Gradio interface or run the script in headless mode for direct conversion.
 
@@ -537,6 +557,10 @@ optional parameters:
   --movie_size {480p,720p,1080p,none}
                         (with --story, optional) Size of the movie made with the audiobook, beside it: the pictures of the shots,
                         the audio, the chapters and the subtitles (default: 720p). none: only the audiobook.
+  --movie_motion {none,speech,all}
+                        (with --story, optional) Shots a video model sets in motion, on a GPU of 12 GB or more: speech, the characters
+                        seen speaking, their lips on their voice (24 GB to download), or all, the other shots too (25 GB more).
+                        Default is none: a slow zoom or pan on each picture. "motion" in the project file: how one shot moves.
   --version             Show the version of the script and exit
 
 Example usage:
@@ -647,7 +671,7 @@ Standalone tools, run with e2v's own Python (`python_env`, created by the first 
 <a id="preload-models"></a>
 ### Preload models for offline installs: `tools/preload_models.py`
 Downloads every model e2v uses (TTS engines and their fine-tunes, voice conversion, stanza, pyannote, demucs,
-voice isolator, music interludes, the LLM and the image model of the storyboard, argos-translate packages, tesseract data, jieba, and the voices) into one folder laid out
+voice isolator, music interludes, the LLM, the image model and the video models of the storyboard, argos-translate packages, tesseract data, jieba, and the voices) into one folder laid out
 exactly like `./models`, i.e. a USB key. On the offline machine, copy that folder into e2v's `./models`
 and the `voices` folder written beside it into e2v's `./voices`.
 Every finished job is recorded in `<models_dir>/.e2a_downloads.json`: a rerun skips what is done and starts
@@ -665,7 +689,8 @@ again what was cut (ctrl-c, crash, unplugged key) after removing its partial fil
 ```bash
 usage: preload_models.py [-h] [--only ONLY] [--skip SKIP] [--languages LANGUAGES]
                          [--audiocpp_packages AUDIOCPP_PACKAGES] [--llm_models LLM_MODELS]
-                         [--image_models IMAGE_MODELS] [--refresh] [--dry_run]
+                         [--image_models IMAGE_MODELS] [--motion_models MOTION_MODELS] [--refresh]
+                         [--dry_run]
                          models_dir
 
 Download every model e2v uses into one folder laid out exactly like ./models (i.e. a USB key for offline
@@ -679,7 +704,7 @@ options:
   --only ONLY           Comma list of categories: common,xtts,bark,tortoise,vits,fairseq,glowtts,tacotron,yo
                         urtts,piper,zonos2,zonos3,audiocpp,audiocpp_server,gptsovits,f5tts,zipvoice,omnivoic
                         e,orpheus,sparktts,chattts,csm,kitten_tts,openvoice,melotts,phonon,stanza,pyannote,d
-                        emucs,voice_isolator,interlude,story,images,argos,tessdata,jieba,voices
+                        emucs,voice_isolator,interlude,story,images,motion,argos,tessdata,jieba,voices
   --skip SKIP           Comma list of categories to leave out
   --languages LANGUAGES
                         Comma list of e2v ISO-639-3 codes (eng,fra,ita...): single-language models and fine-
@@ -696,6 +721,10 @@ options:
                         images category (the pictures of the storyboard): comma list of image_models keys
                         from lib/conf_image.py, or all. Default is the lightest one; select the same one in
                         e2v
+  --motion_models MOTION_MODELS
+                        motion category (the shots of the movie a video model sets in motion): comma list of
+                        motion_models keys from lib/conf_motion.py, or all. Default is speaks (24 GB), what
+                        --movie_motion speech needs
   --refresh             Run every job again, even those already marked done (files already there are still
                         not downloaded twice)
   --dry_run             List every download job with its state (done, interrupted, todo) and exit

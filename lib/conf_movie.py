@@ -6,7 +6,8 @@
 movie_sizes = {"480p": (854, 480), "720p": (1280, 720), "1080p": (1920, 1080)}
 movie_size_none = 'none'
 default_movie_size = '720p'
-movie_fps = 24
+# the rate of the video models too (lib/conf_motion.py): no frame of theirs is left out or shown twice
+movie_fps = 25
 # "<audiobook><suffix>", beside the audiobook, and its subtitles with .vtt
 movie_suffix = '.movie.mp4'
 # shortest time a picture stays, in seconds: shorter shots of a scene share one

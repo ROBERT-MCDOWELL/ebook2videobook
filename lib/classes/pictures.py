@@ -10,6 +10,7 @@ from lib.conf_image import (
     image_models, image_model_auto, image_batch, image_styles, image_style_hints, default_image_style, image_framings, image_place_crops, image_characters_max, image_llm_batch,
     image_system_prompt, image_style_prompt, image_characters_prompt, image_places_prompt, image_lights_prompt, image_shots_prompt, image_texts_schema, image_style_schema
 )
+from lib.conf_motion import motion_none, motion_prompt, motion_speech_framings
 from lib.lang import legends
 
 class Pictures:
@@ -21,13 +22,15 @@ class Pictures:
     # the name of a drawn one, any other name is a file of the user
     drawn = re.compile(r'(?:character|place|shot)_[0-9a-f]{16}\.jpg')
 
-    def __init__(self, story:Story, chapters:list, model:str=image_model_auto, is_gui_process:bool=False)->None:
-        # chapters: the ones in the movie. model: the one of ImageEngine, or image_model_auto when nothing is drawn. In the
-        # interface no other file than the ones of the folder is read: an uploaded story file could name any file of the server
+    def __init__(self, story:Story, chapters:list, model:str=image_model_auto, is_gui_process:bool=False, motion:str=motion_none)->None:
+        # chapters: the ones in the movie. model: the one of ImageEngine, or image_model_auto when nothing is drawn. motion: which
+        # shots move, one of movie_motions. In the interface no other file than the ones of the folder is read: an uploaded story
+        # file could name any file of the server
         self.story = story
         self.is_auto = model == image_model_auto
         self.model = model
         self.is_gui_process = is_gui_process
+        self.motion = motion
         self.folder = f'{os.path.splitext(os.path.abspath(story.path))[0]}_pictures'
         self.scenes = [scene for scene in story.data['scenes'] if scene['chapter'] in chapters]
         self.scene_of = {shot['id']: scene for scene in self.scenes for shot in scene['shots']}
@@ -174,8 +177,7 @@ class Pictures:
 
     def correct(self, kind:str, item:dict, text:str)->None:
         # the text of the user: of the sheet as it is now, the LLM writes it again when the sheet changes, or when it is empty
-        field = item.setdefault('light', {"text": '', "source": ''}) if kind == 'light' else Pictures.picture(item)
-        field.update({"text": text, "source": Pictures._digest(self.source(kind, item)) if text else ''})
+        Pictures._field(kind, item).update({"text": text, "source": Pictures._digest(self.source(kind, item)) if text else ''})
 
     @staticmethod
     def id_of(kind:str, item:dict)->str:
@@ -185,6 +187,13 @@ class Pictures:
     def picture(item:dict)->dict:
         return item.setdefault('picture', Story.picture({}))
 
+    @staticmethod
+    def _field(kind:str, item:dict)->dict:
+        # where its text is
+        if kind == 'light':
+            return item.setdefault('light', {"text": '', "source": ''})
+        return item.setdefault('motion', Story.motion({})) if kind == 'motion' else Pictures.picture(item)
+
     def source(self, kind:str, item:dict)->str:
         # what the LLM writes the text from, in the language of the ebook
         if kind == 'character':
@@ -193,11 +202,14 @@ class Pictures:
             return f"{item['name']}. {item['look']}".strip()
         if kind == 'light':
             return ', '.join(value for value in (item['time'], item['mood']) if value)
+        if kind == 'motion':
+            # it starts from what the picture shows
+            return self.text('shot', item)
         return item['action'] or ' '.join(item['sentences'])[:200]
 
     def text(self, kind:str, item:dict)->str:
         # what is written already, else what the storyboard says in its own language
-        field = item.get('light' if kind == 'light' else 'picture')
+        field = item.get(kind if kind in ('light', 'motion') else 'picture')
         return (field['text'] if field and field['text'] else self.source(kind, item)).strip(' .')
 
     @staticmethod
@@ -225,10 +237,8 @@ class Pictures:
         # all the image model reads. The looks are put in here, the same words in each picture: left to the LLM, they change
         # every time. They take the place of the names: the model does not know who Thomas is, and paints his name as a signature
         style = self.story.data['image_style'] or image_styles[default_image_style]
-        # "a girl of ten" too, when the user writes it
-        look_of = lambda character: re.sub(r'(?i)^(?:an?|the)\s+', '', self.text('character', character))
         if kind == 'character':
-            return f"{style}. Portrait of the {look_of(item)}, waist up, facing the viewer, mouth closed, plain neutral background"
+            return f"{style}. Portrait of the {self._look(item)}, waist up, facing the viewer, mouth closed, plain neutral background"
         if kind == 'place':
             return f"{style}. Wide shot of an empty place, nobody there: {self.text(kind, item)}"
         scene = self.scene_of[item['id']]
@@ -239,12 +249,25 @@ class Pictures:
                 (?:speak|talk|say|tell|ask|shout|whisper|call)(?:s|ing)?\b [^,.;]*
                 | ,\s* (?:speaking|talking|saying|telling|asking|shouting|whispering|calling)\b [^,.;]*""", '', action).strip(' ,')
         shown = self._shown(item)
+        action, rest = self._describe(action, shown, item['framing'])
+        place = self.text('place', self.places[scene['place']]) if scene['place'] in self.places else ''
+        parts = [style, image_framings[item['framing']], action, *rest, place, self.text('light', scene), 'mouth closed' if item['kind'] != 'narration' and shown else '']
+        words = '. '.join(part for part in parts if part).split()
+        limit = image_models[model]['prompt_words']
+        return ' '.join(words[:limit] if limit else words)
+
+    def _look(self, character:dict)->str:
+        # "a girl of ten" too, when the user writes it
+        return re.sub(r'(?i)^(?:an?|the)\s+', '', self.text('character', character))
+
+    def _describe(self, action:str, shown:list, framing:str)->tuple:
+        # (action with the looks of the characters in the place of their names, ["In the picture: ..."] for the other ones shown)
         rest = []
         for character, called, pattern in self.names:
             is_shown = character['name'] in shown
             if not is_shown and not any(word in action for word in called):
                 continue
-            look = look_of(character)
+            look = self._look(character)
             who = f"the {look.split(',')[0].strip()}"
             described = f"{who} ({look.split(',', 1)[1].strip()})" if is_shown and ',' in look else who
             # said twice, once in the action and once after it, a character is drawn twice
@@ -252,13 +275,39 @@ class Pictures:
             if count:
                 head, tail = action.split(described, 1)
                 action = head + described + pattern.sub(lambda m: who, tail)
-            elif is_shown and item['framing'] != 'detail':
+            elif is_shown and framing != 'detail':
                 rest.append(f'In the picture: {described}')
-        place = self.text('place', self.places[scene['place']]) if scene['place'] in self.places else ''
-        parts = [style, image_framings[item['framing']], action, *rest, place, self.text('light', scene), 'mouth closed' if item['kind'] != 'narration' and shown else '']
-        words = '. '.join(part for part in parts if part).split()
-        limit = image_models[model]['prompt_words']
-        return ' '.join(words[:limit] if limit else words)
+        return action, rest
+
+    def movement(self, shot:dict)->str:
+        # how a shot moves: "speaks", "moves" or "still"
+        mode = shot.get('motion', {}).get('mode', 'auto')
+        if self.motion == motion_none:
+            return 'still'
+        if mode == 'speaks' and not shot['speaker']:
+            return 'moves'
+        if mode != 'auto':
+            return mode
+        if shot['kind'] == 'speech' and shot['speaker'] in self._shown(shot) and shot['framing'] in motion_speech_framings:
+            return 'speaks'
+        return 'moves' if self.motion == 'all' else 'still'
+
+    def motion_prompt(self, shot:dict)->str:
+        # all the video model reads: what the picture shows, then what happens. No name either
+        shown = self._shown(shot)
+        text = shot.get('motion', {}).get('text', '').strip(' .') or 'Small natural movements'
+        action, rest = self._describe(f"{self.text('shot', shot)}. {text}", shown, shot['framing'])
+        is_speaking = self.movement(shot) == 'speaks'
+        if is_speaking:
+            # "the old man", the same words as in the action
+            speaker = f"The {self._look(self.characters[shot['speaker']]).split(',')[0].strip()}" if shot['speaker'] in shown else 'The person'
+            voice = f'{speaker} talks, the lips open and close with each word, the teeth are seen now and then, the jaw and the head follow the voice. In the silences the mouth is closed'
+            if len(shown) > 1:
+                voice += '. Nobody else talks: the others listen, mouth closed'
+        else:
+            voice = 'Nobody talks, mouths closed' if shown else ''
+        parts = [self.story.data['image_style'] or image_styles[default_image_style], image_framings[shot['framing']], action, *rest, self.text('light', self.scene_of[shot['id']]), voice, 'The camera does not move' if is_speaking else 'Slow and natural motion, the camera barely moves']
+        return '. '.join(part for part in parts if part)
 
     def references(self, kind:str, item:dict, model:str)->list:
         # [{"file", "crop"}], the pictures given with the prompt of a shot: who is seen, then where, from as near as its framing
@@ -323,18 +372,30 @@ class Pictures:
             lights = {self.scene_of[item['id']]['id']: self.scene_of[item['id']] for kind, item in items if kind == 'shot'}
             items = [('light', scene) for scene in lights.values()] + items
         for kind, item in items:
-            source = self.source(kind, item)
-            field = item.setdefault('light', {"text": '', "source": ''}) if kind == 'light' else Pictures.picture(item)
-            digest = Pictures._digest(source)
-            if field['text'] and field['source'] is None:
-                # written by hand in the file, from what the sheet says now
-                field['source'] = digest
-            if source and field['source'] != digest and not (field.get('locked') and (field['text'] or field['file'])):
+            if self._is_unwritten(kind, item):
                 found.append((kind, item))
         return found
 
+    def _is_unwritten(self, kind:str, item:dict)->bool:
+        source, field = self.source(kind, item), Pictures._field(kind, item)
+        digest = Pictures._digest(source)
+        if field['text'] and field['source'] is None:
+            if kind == 'motion' and self._is_unwritten('shot', item):
+                # its picture is described first
+                return False
+            # written by hand in the file, from what the sheet says now
+            field['source'] = digest
+        return bool(source) and field['source'] != digest and not (field.get('locked') and (field['text'] or field['file']))
+
+    def unmoved(self, scope:str='', kinds:Optional[list]=None)->list:
+        # [('motion', shot)] that will move, not told how yet. After the texts of the pictures, it is written from them
+        if kinds is not None and 'shot' not in kinds:
+            return []
+        shots = [shot for _, shot in self.items(scope, ['shot']) if self.movement(shot) != 'still']
+        return [('motion', shot) for shot in shots if self._is_unwritten('motion', shot)]
+
     def is_written(self, scope:str='', kinds:Optional[list]=None)->bool:
-        return bool(self.story.data['image_style']) and not self.unwritten(scope, kinds)
+        return bool(self.story.data['image_style']) and not self.unwritten(scope, kinds) and not self.unmoved(scope, kinds)
 
     def write(self, llm:LLMEngine, title:str, on_step:Callable[[float, str], None], warn:Callable[[str], None], scope:str='', kinds:Optional[list]=None)->None:
         # each text from what the storyboard says, a few per request. Saved after each answer: cancelled, it goes on from there
@@ -350,14 +411,20 @@ class Pictures:
         todo = self.unwritten(scope, kinds)
         failed = 0
         done = 0
-        for kind, fields in (('character', {"kind": 40, "look": 200}), ('place', {"kind": 40, "look": 200}), ('light', {"text": 90}), ('shot', {"text": 260})):
+        # their motions are asked again with the texts they come from
+        texts = {item['id'] for kind, item in todo if kind == 'shot'}
+        moved = [] if kinds is not None and 'shot' not in kinds else [item for _, item in self.items(scope, ['shot']) if self.movement(item) != 'still']
+        total = len(todo) + sum(1 for item in moved if item['id'] in texts or self._is_unwritten('motion', item))
+        for kind, fields in (('character', {"kind": 40, "look": 200}), ('place', {"kind": 40, "look": 200}), ('light', {"text": 90}), ('shot', {"text": 260}), ('motion', {"seen": 90, "text": 320})):
+            if kind == 'motion':
+                todo += self.unmoved(scope, kinds)
             # what is told twice is asked once
             sources = {}
             for item in (item for item_kind, item in todo if item_kind == kind):
                 sources.setdefault(self.source(kind, item), []).append(item)
             for start in range(0, len(sources), image_llm_batch):
                 keys = list(sources)[start:start + image_llm_batch]
-                on_step(done / len(todo), legends['msg_image_texts'].format(idx=done + 1, total=len(todo)))
+                on_step(done / total, legends['msg_image_texts'].format(idx=done + 1, total=total))
                 if kind == 'character':
                     prompt = lambda items: image_characters_prompt.format(title=title, moments=moments, items=items)
                 elif kind == 'place':
@@ -368,18 +435,30 @@ class Pictures:
                     text = ' '.join(keys)
                     names = dict.fromkeys(name for key in keys for item in sources[key] for name in item['characters'])
                     names.update(dict.fromkeys(character['name'] for character, called, _ in self.names if any(word in text for word in called)))
-                    prompt = lambda items, names=', '.join(names) or '(nobody)': image_shots_prompt.format(names=names, items=items)
-                answers = Pictures._ask(llm, prompt, fields, keys, kind == 'shot')
+                    asked = motion_prompt if kind == 'motion' else image_shots_prompt
+                    prompt = lambda items, names=', '.join(names) or '(nobody)', asked=asked: asked.format(names=names, items=items)
+
+                def is_usable(key:str, answer:dict, kind:str=kind, sources:dict=sources)->bool:
+                    # a small model copies the moments instead of telling what is seen, or tells the motion of another line
+                    if kind not in ('shot', 'motion'):
+                        return True
+                    if answer['text'].strip(' .') in ('', key.strip(' .')):
+                        return False
+                    there = {name for item in sources[key] for name in self._shown(item)} if kind == 'motion' else set()
+                    return kind == 'shot' or all(character['name'] in there or any(word in key for word in called) for character, called, _ in self.names if any(word in answer['text'] for word in called))
+
+                answers = Pictures._ask(llm, prompt, fields, keys, is_usable)
                 for key in keys:
                     answer = answers.get(key)
                     if answer is None:
                         # what the storyboard says, in its own language: worse than English, better than nothing
                         failed += len(sources[key])
-                        text = key.split('. ', 1)[-1] if kind in ('character', 'place') else key
+                        # what the picture shows is told to the video model anyway
+                        text = '' if kind == 'motion' else key.split('. ', 1)[-1] if kind in ('character', 'place') else key
                     else:
-                        text = ', '.join(value for value in (answer[field].strip(' .,') for field in fields) if value)
+                        text = ', '.join(value for value in (answer[field].strip(' .,') for field in fields if field != 'seen') if value)
                     for item in sources[key]:
-                        field = item['light'] if kind == 'light' else item['picture']
+                        field = Pictures._field(kind, item)
                         field.update({"text": text, "source": Pictures._digest(key)})
                         if kind != 'light' and not field['seed']:
                             # its own one, the same at each run
@@ -387,7 +466,7 @@ class Pictures:
                     done += len(sources[key])
                 self.story.save()
         if failed:
-            warn(legends['msg_image_texts_failed'].format(count=failed, total=len(todo)))
+            warn(legends['msg_image_texts_failed'].format(count=failed, total=total))
 
     def _moments(self)->str:
         # what happens, some moments from the first to the last one
@@ -396,9 +475,8 @@ class Pictures:
         return ' '.join(actions[::step][:15])[:1500]
 
     @staticmethod
-    def _ask(llm:LLMEngine, prompt:Callable[[str], str], fields:dict, keys:list, is_no_copy:bool)->dict:
-        # {key: {field: English}}. What is missing, all of an unusable answer or the moments a small model copied instead of
-        # telling what is seen, is asked again in two halves, down to a single one, then left out
+    def _ask(llm:LLMEngine, prompt:Callable[[str], str], fields:dict, keys:list, is_usable:Callable[[str, dict], bool])->dict:
+        # {key: {field: English}}. What is missing or not usable is asked again in two halves, down to a single one, then left out
         found = {}
         try:
             answer = llm.ask(image_system_prompt, prompt('\n'.join(f'[{i + 1}] {key}' for i, key in enumerate(keys))), image_texts_schema(len(keys), fields))
@@ -407,7 +485,7 @@ class Pictures:
                 if not isinstance(item, dict):
                     continue
                 item = {field: ' '.join(str(item.get(field) or '').split()) for field in fields}
-                if any(item.values()) and not (is_no_copy and item['text'].strip(' .') == key.strip(' .')):
+                if any(item.values()) and is_usable(key, item):
                     found[key] = item
         except (ValueError, LLMTruncated) as e:
             print(f'Pictures._ask(): {type(e).__name__} {e}')
@@ -416,7 +494,7 @@ class Pictures:
             half = (len(missing) + 1) // 2
             for part in (missing[:half], missing[half:]):
                 if part:
-                    found.update(Pictures._ask(llm, prompt, fields, part, is_no_copy))
+                    found.update(Pictures._ask(llm, prompt, fields, part, is_usable))
         return found
 
     # ---------------------------------------------------------------------

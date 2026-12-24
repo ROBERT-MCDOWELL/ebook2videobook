@@ -56,6 +56,8 @@ from lib.classes.scenes import Scenes
 from lib.classes.voices import Voices
 from lib.classes.pictures import Pictures
 from lib.classes.movie import Movie, MovieCancelled
+from lib.classes.motion import Motion
+from lib.classes.motion_engine import MotionEngine
 from lib.classes.image_engine import ImageEngine, ImageCancelled
 from lib.classes.tts_engines.common.audio import get_audiolist_duration, get_audio_duration
 from lib.classes.tts_engines.common.utils import build_vtt_file, format_timestamp, gpu_fault, gpu_fault_alert, out_of_memory, XttsVoiceConverter
@@ -297,6 +299,8 @@ class SessionContext:
             "image_style": "",
             # the movie made with the audiobook, a name of movie_sizes or movie_size_none
             "movie_size": default_movie_size,
+            # its shots set in motion by a video model, one of movie_motions
+            "movie_motion": default_movie_motion,
             # the project file of the movie (lib/classes/story.py), its step whose page is shown, the step to do next (none:
             # the audiobook), what to read again: a scene id, or True for all of the step, and which
             # pictures are drawn (none: all of them): the ones of a scene id, or a Pictures.id_of()
@@ -5695,6 +5699,7 @@ def convert_ebook(args:dict)->tuple:
             session['image_model'] = args.get('image_model') if args.get('image_model') in [image_model_auto, image_model_none, *image_models] else default_image_model
             session['image_style'] = str(args.get('image_style') or '')
             session['movie_size'] = args.get('movie_size') if args.get('movie_size') in [movie_size_none, *movie_sizes] else default_movie_size
+            session['movie_motion'] = args.get('movie_motion') if args.get('movie_motion') in movie_motions else default_movie_motion
             session['story_page'] = ''
             session['story_step'] = story_steps[0] if session['story_enabled'] else ''
             session['story_again'] = False
@@ -6335,12 +6340,20 @@ def make_movies(session_id:str, audiobooks:list, size:str, is_edited:bool=False)
                 json.dump(list(owners.values()), f, ensure_ascii=False)
         language = session['translate'] if session['translate_enabled'] and session['translate'] else session['language']
         cover = session['cover'] if isinstance(session['cover'], str) else None
-        movie = Movie(story_pictures(session_id, story), folder, size, lambda: bool(session['cancellation_requested']))
+        pictures = story_pictures(session_id, story)
+        movie = Movie(pictures, folder, size, lambda: bool(session['cancellation_requested']))
+        warn = lambda msg: show_alert(session_id, {'type': 'warning', 'msg': msg})
+        motion = Motion(pictures, folder, lambda model: motion_engine(session_id, model, warn), movie.is_cancelled, warn)
+        blocks = session['blocks_current']['blocks']
         for audiobook in audiobooks:
             cues = Movie.cues(f'{os.path.splitext(audiobook)[0]}.vtt')
-            shots = []
+            shots, sentences = [], []
             for cue in cues:
                 owner = owners.get((cue['block'], cue['sentence']))
+                sentences.append({
+                    "start": cue['start'], "file": os.path.join(session['sentences_dir'], get_sanitized(str(blocks[cue['block']]['id'])), f"{cue['sentence']}.{default_audio_proc_format}"),
+                    "text": str(blocks[cue['block']]['sentences'][cue['sentence']]), "shot": owner['shot']['id'] if owner is not None else '', "spoken": owner.get('spoken', []) if owner is not None else []
+                })
                 if owner is not None and not (shots and shots[-1]['shot']['id'] == owner['shot']['id'] and shots[-1]['scene']['id'] == owner['scene']['id']):
                     shots.append({"shot": owner['shot'], "scene": owner['scene'], "start": cue['start'], "end": cue['end']})
                 elif shots:
@@ -6349,9 +6362,14 @@ def make_movies(session_id:str, audiobooks:list, size:str, is_edited:bool=False)
             part = Path(audiobook).stem.removeprefix(Path(session['final_name']).stem)
             metadata = os.path.join(session['process_dir'], f'metadata{part}.txt')
             file = Movie.file(audiobook)
-            clips = story_bar(session_id, lambda on_step: movie.make(audiobook, shots, cues, file, on_step, metadata, cover, language))
+            animate = lambda clips, files, on_step: motion.clips(clips, files, sentences, on_step)
+            clips = story_bar(session_id, lambda on_step: movie.make(audiobook, shots, cues, file, on_step, metadata, cover, language, animate=animate))
             show_alert(session_id, {'type': 'info', 'msg': legends['msg_movie_made'].format(name=os.path.basename(file), count=clips)})
             print(file)
+        if motion.made:
+            show_alert(session_id, {'type': 'info', 'msg': legends['msg_motion_made'].format(count=motion.made)})
+        if motion.failed:
+            warn(legends['msg_motion_failed'].format(count=motion.failed))
         movie.clean()
         return None
     except MovieCancelled:
@@ -6366,26 +6384,87 @@ def make_movies(session_id:str, audiobooks:list, size:str, is_edited:bool=False)
         print(traceback.format_exc())
         return error
 
+def motion_engine(session_id:str, model:str, warn:Callable[[str], None])->MotionEngine:
+    # the video model of the shots that speak, or of the ones that move, not started yet
+    session = context.get_session(session_id)
+    # the memory of the TTS engine, or of the LLM
+    cleanup_models_cache(session_id)
+    cfg = motion_models[model]
+    memory_gb = MotionEngine.memory_gb(session['device'], session['script_mode'])
+    if session['device'] == devices['CPU']['proc']:
+        warn(legends['msg_motion_on_cpu'].format(model=cfg['label']))
+    elif memory_gb < cfg['memory_gb'] * 0.95:
+        warn(legends['msg_motion_memory'].format(model=cfg['label'], needed=cfg['memory_gb'], found=round(memory_gb)))
+    progress_bar = getattr(sys.modules.get('lib.gradio'), 'progress_bar', None)
+    return MotionEngine(session['device'], model, progress_bar if session['is_gui_process'] else None, lambda: bool(session['cancellation_requested']))
+
+def movie_shot(session_id:str, block:int, sentence:int)->tuple:
+    # (story, shot, option) of a sentence of the audiobook whose editor is open: how its shot moves can be changed. option: the one
+    # its movie was made with. (None, None, '') without a movie, or when nothing moves in it
+    session = context.get_session(session_id)
+    shots_json = os.path.join(session['process_dir'], 'movie', 'shots.json')
+    story = Story(os.path.join(session['process_dir'], f"{file_prefixes['story']}{session['filename_noext']}.json"), '')
+    if os.path.isfile(shots_json) and story.load():
+        with open(shots_json, 'r', encoding='utf-8') as f:
+            owner = next((owner for owner in json.load(f) if (owner['block'], owner['sentence']) == (block, sentence)), None)
+        option = (owner['shot'].get('motion') or {}).get('option', motion_none) if owner is not None else motion_none
+        shot = next((shot for scene in story.data['scenes'] for shot in scene['shots'] if shot['id'] == owner['shot']['id']), None) if option != motion_none else None
+        if shot is not None:
+            return story, shot, option
+    return None, None, ''
+
+def change_motion(session_id:str, block:int, sentence:int, mode:str, text:str)->bool:
+    # how the shot of this sentence moves from now on, in the storyboard and in what ⇄ makes the movie from. The same again:
+    # another take. False when it does not move
+    session = context.get_session(session_id)
+    story, shot, option = movie_shot(session_id, block, sentence)
+    if shot is None:
+        return False
+    pictures = Pictures(story, story_kept_chapters(session_id), session['image_model'], session['is_gui_process'], option)
+    motion = shot.setdefault('motion', Story.motion({}))
+    if (mode, text) == (motion['mode'], motion['text']):
+        motion['seed'] += 1
+    motion['mode'] = mode
+    pictures.correct('motion', shot, text)
+    story.save()
+    shots_json = os.path.join(session['process_dir'], 'movie', 'shots.json')
+    with open(shots_json, 'r', encoding='utf-8') as f:
+        owners = json.load(f)
+    for owner in owners:
+        if owner['shot']['id'] == shot['id']:
+            owner['shot']['motion'] = shot_motion(pictures, shot)
+    with open(shots_json, 'w', encoding='utf-8') as f:
+        json.dump(owners, f, ensure_ascii=False)
+    return True
+
+def shot_motion(pictures:Pictures, shot:dict)->dict:
+    # what Motion needs of a shot
+    mode = pictures.movement(shot)
+    return {"option": pictures.motion, "mode": mode, "prompt": pictures.motion_prompt(shot) if mode != 'still' else '', "seed": shot.get('motion', {}).get('seed', 0)}
+
 def story_owners(session_id:str, story:Story)->dict:
     # the shot of each sentence of the audiobook, (block, sentence) as its subtitles number them, with what a movie needs of it
     session = context.get_session(session_id)
     language = session['translate'] if session['translate_enabled'] and session['translate'] else session['language']
     scenes = Scenes(story, story_chapters(session_id), longest=story_lengths(language)[1])
     blocks = [(x, block) for x, block in enumerate(session['blocks_current']['blocks']) if block['text'].strip()]
+    pictures = story_pictures(session_id, story)
     owners = {}
     for c, (x, block) in enumerate(blocks):
+        spoken = scenes.spoken(c, block['sentences']) if block['keep'] else []
         for i, owner in enumerate(scenes.owners(c, block['sentences']) if block['keep'] else []):
             if owner is not None:
                 scene, shot = owner
                 owners[(x, i)] = {
-                    "block": x, "sentence": i, "scene": {key: scene[key] for key in ('id', 'chapter', 'place')},
-                    "shot": {"id": shot['id'], "framing": shot['framing'], "picture": {"file": shot['picture']['file']} if shot.get('picture') else None}
+                    "block": x, "sentence": i, "spoken": spoken[i], "scene": {key: scene[key] for key in ('id', 'chapter', 'place')},
+                    "shot": {"id": shot['id'], "speaker": shot['speaker'], "framing": shot['framing'], "picture": {"file": shot['picture']['file']} if shot.get('picture') else None, "motion": shot_motion(pictures, shot)}
                 }
     return owners
 
 def story_pictures(session_id:str, story:Story)->Pictures:
     session = context.get_session(session_id)
-    return Pictures(story, story_kept_chapters(session_id), session['image_model'], session['is_gui_process'])
+    motion = session['movie_motion'] if session['movie_size'] != movie_size_none else motion_none
+    return Pictures(story, story_kept_chapters(session_id), session['image_model'], session['is_gui_process'], motion)
 
 def story_chapters(session_id:str)->list:
     # the chapters of the ebook for Scenes, with the sentences of their audio when they have some, else the ones they will be

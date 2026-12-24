@@ -10,6 +10,7 @@ from lib.conf_llm import (
     story_system_prompt, story_passage_prompt, story_same_prompt, story_sheets_prompt, story_passage_schema, story_same_schema, story_sheets_schema
 )
 from lib.conf_models import SML_TAG_PATTERN
+from lib.conf_motion import motion_modes
 from lib.lang import legends
 
 # text fields of a character sheet, written by the LLM in the language of the ebook
@@ -60,7 +61,8 @@ class Story:
     # spoken: the words of the speaker in the text of a shot, without "said Alice", all the text when empty.
     # voices: who reads with which file (lib/classes/voices.py). narrate_speeches false: only the words of the speaker are read.
     # Once drawn, a character, a place and a shot also have their "picture": {"text", "source", "seed", "model", "file", "locked"},
-    # and a scene its "light": {"text", "source"} (lib/classes/pictures.py).
+    # and a scene its "light": {"text", "source"} (lib/classes/pictures.py). "motion": {"mode", "text", "source", "seed"} is how a
+    # shot moves in the movie, and what the video model reads of it (lib/classes/motion.py).
     # The scenes name the characters. No numbers to keep in order: a shot is the pieces of text of its "sentences", moving one
     # to the next shot is moving its line (lib/classes/scenes.py finds them back in the ebook).
     # The LLM never writes the text of the ebook, only what is said about it
@@ -195,6 +197,21 @@ class Story:
         return {"picture": Story.picture(item['picture'])} if item.get('picture') else {}
 
     @staticmethod
+    def motion(item:Any)->dict:
+        # how a shot moves with every field, or only its mode, or only its text
+        if isinstance(item, str):
+            item = {"mode": item} if item.strip().lower() in motion_modes else {"text": item}
+        if not isinstance(item, dict):
+            error = legends['error_story_motion'].format(modes=', '.join(motion_modes))
+            raise ValueError(error)
+        mode = str(item.get('mode') or motion_modes[0]).strip().lower()
+        if mode not in motion_modes:
+            error = legends['error_story_value'].format(field='mode', value=item['mode'], values=', '.join(motion_modes))
+            raise ValueError(error)
+        field = Story.picture({key: item.get(key) for key in ('text', 'source', 'seed')})
+        return {"mode": mode, "text": field['text'], "source": field['source'], "seed": field['seed']}
+
+    @staticmethod
     def voice(item:Any, characters:list)->dict:
         # the voice of a character, of story_somebody, or of the off voice: the one without a name. sheet: what it was picked
         # for, None in a file written by hand
@@ -262,7 +279,7 @@ class Story:
         shot['action'] = ' '.join(str(item.get('action') or '').split())
         shot['sentences'] = sentences
         # in this order in the file
-        return {**{field: shot[field] for field in ('id', 'kind', 'speaker', 'spoken', 'characters', 'framing', 'action', 'sentences')}, **Story._picture_of(item)}
+        return {**{field: shot[field] for field in ('id', 'kind', 'speaker', 'spoken', 'characters', 'framing', 'action', 'sentences')}, **Story._picture_of(item), **({"motion": Story.motion(item['motion'])} if item.get('motion') else {})}
 
     @staticmethod
     def _flag(item:dict, field:str, default:bool)->bool:

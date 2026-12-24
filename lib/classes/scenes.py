@@ -283,6 +283,17 @@ class Scenes:
             position += len(Scenes.letters(Scenes.plain(sentence)))
         return owners
 
+    def spoken(self, c:int, sentences:list)->list:
+        # the parts of each of these sentences somebody says, the rest is the narrator's: [(from, to)] in shares of its letters
+        spans = [(speech['start'], speech['end']) for speech in self.speeches(c) if speech['spoken']]
+        found, position = [], 0
+        for sentence in sentences:
+            count = len(Scenes.letters(Scenes.plain(sentence)))
+            parts = [(max(start, position), min(end, position + count)) for start, end in spans]
+            found.append([(round((start - position) / count, 4), round((end - position) / count, 4)) for start, end in parts if start < end])
+            position += count
+        return found
+
     # ---------------------------------------------------------------------
     # reading
     # ---------------------------------------------------------------------
@@ -539,6 +550,7 @@ class Scenes:
         new = {**shot, "id": uuid.uuid4().hex[:8], "characters": list(shot['characters']), "sentences": shot['sentences'][at:]}
         # it is drawn on its own
         new.pop('picture', None)
+        new.pop('motion', None)
         shot['sentences'] = shot['sentences'][:at]
         for part in (shot, new):
             part['spoken'] = Story.find_spoken(part['spoken'], part['sentences'], 0.0) or ''

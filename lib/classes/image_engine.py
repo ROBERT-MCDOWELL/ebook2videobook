@@ -20,6 +20,9 @@ class ImageEngine:
     # The model that draws the pictures of the storyboard, one of lib/conf_image.py image_models, in its own worker
     # (tts_engines/workers/image_worker.py): its memory goes back to the TTS engine with unload(), and a cancelled picture
     # does not have to be finished
+    worker_script = 'image_worker.py'
+    error_legend = 'error_image_draw'
+
     def __init__(self, device:str, model:str, script_mode:str, progress_bar:Optional[Callable]=None, is_cancelled:Optional[Callable[[], bool]]=None)->None:
         self.device = device
         self.is_auto = model == image_model_auto
@@ -28,6 +31,10 @@ class ImageEngine:
         self.progress_bar = progress_bar
         self.is_cancelled = is_cancelled if is_cancelled is not None else lambda: False
         self.worker = None
+
+    @property
+    def cfg(self)->dict:
+        return image_models[self.model]
 
     @staticmethod
     def auto_model(device:str, script_mode:str)->str:
@@ -45,7 +52,7 @@ class ImageEngine:
         return image_auto_order[idx + 1] if idx + 1 < len(image_auto_order) else None
 
     def start(self)->None:
-        cfg = image_models[self.model]
+        cfg = self.cfg
         packages_dir = ImageEngine.install(self.progress_bar)
         path = ''
         msg = legends['msg_image_downloading'].format(model=cfg['label'], size=cfg['size_gb'])
@@ -56,8 +63,9 @@ class ImageEngine:
             path = os.path.dirname(path)
         # conf.py's OMP_NUM_THREADS=1 is for e2v's own torch: this one takes every physical core
         worker_env = {k: v for k, v in os.environ.items() if k not in ('OMP_NUM_THREADS', 'PYTHONHOME', 'PYTHONSTARTUP')}
-        worker_env.update(PYTHONPATH=packages_dir, PYTHONUNBUFFERED='1', PYTHONUTF8='1')
-        worker_script = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'tts_engines', 'workers', 'image_worker.py')
+        # the bars of diffusers would cut the one of the terminal
+        worker_env.update(PYTHONPATH=packages_dir, PYTHONUNBUFFERED='1', PYTHONUTF8='1', TQDM_DISABLE='1')
+        worker_script = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'tts_engines', 'workers', self.worker_script)
         msg = legends['msg_worker_starting'].format(engine='diffusers', model=cfg['label'], device=self.device)
         print(msg)
         cmd = [sys.executable, '-u', worker_script, '--model', json.dumps({k: v for k, v in cfg.items() if k != 'files'}), '--path', path, '--device', self.device]
@@ -138,7 +146,7 @@ class ImageEngine:
             raise ImageCancelled()
         if reply.get('ok'):
             return reply
-        error = legends['error_image_draw'].format(model=image_models[self.model]['label'], error=reply.get('error'))
+        error = legends[self.error_legend].format(model=self.cfg['label'], error=reply.get('error'))
         if reply.get('oom') or process.poll() == -9:
             # -9: Linux ends the process that takes too much memory
             raise ImageMemory(error)

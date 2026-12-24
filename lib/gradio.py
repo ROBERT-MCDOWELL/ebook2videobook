@@ -28,6 +28,12 @@ def image_model_options()->list:
 def movie_size_options()->list:
     return [(legends['gr_movie_size'].format(size=size), size) for size in movie_sizes] + [(legends['gr_movie_size_none'], movie_size_none)]
 
+def movie_motion_options()->list:
+    return [(legends[f'gr_movie_motion_{motion}'], motion) for motion in movie_motions]
+
+def motion_mode_options()->list:
+    return [(legends[f'motion_{mode}'], mode) for mode in motion_modes]
+
 def image_style_options()->list:
     return [(legends[f'image_style_{name}'], style) for name, style in image_styles.items()]
 
@@ -223,6 +229,7 @@ def build_interface(args:dict)->gr.Blocks:
                                             gr_llm_model = gr.Dropdown(show_label=False, elem_id='gr_llm_model', choices=llm_model_options(), type='value', value=default_llm_model, interactive=llm_external() is None, scale=1, min_width=130)
                                             gr_image_model = gr.Dropdown(show_label=False, elem_id='gr_image_model', choices=image_model_options(), type='value', value=default_image_model, interactive=True, scale=1, min_width=130)
                                             gr_movie_size = gr.Dropdown(show_label=False, elem_id='gr_movie_size', choices=movie_size_options(), type='value', value=default_movie_size, interactive=True, scale=1, min_width=130)
+                                            gr_movie_motion = gr.Dropdown(show_label=False, elem_id='gr_movie_motion', choices=movie_motion_options(), type='value', value=default_movie_motion, interactive=True, scale=1, min_width=130)
                                 with gr.Group(elem_id='gr_group_language', elem_classes=['gr-group']):
                                     gr_language_markdown = gr.Markdown(elem_id='gr_language_markdown', elem_classes=['gr-markdown'], value=legends['gr_language_markdown'])
                                     with gr.Row(elem_id='gr_row_language') as gr_row_language:
@@ -293,6 +300,11 @@ def build_interface(args:dict)->gr.Blocks:
                                 gr_audiobook_edit_player = gr.Audio(**gr_audio_edit_kwargs)
                                 gr_audiobook_edit_save_btn = gr.Button(elem_id='gr_audiobook_edit_save_btn', value='✔', elem_classes=['small-btn-green'], variant='secondary', interactive=False, scale=0, min_width=60)
                                 gr_audiobook_edit_cancel_btn = gr.Button(elem_id='gr_audiobook_edit_cancel_btn', value='✖', elem_classes=['small-btn-red'], variant='secondary', interactive=True, scale=0, min_width=60)
+                                # how the shot of the sentence moves in the movie, when a video model made it
+                                with gr.Row(elem_id='gr_row_movie_edit', visible=False) as gr_row_movie_edit:
+                                    gr_movie_edit_mode = gr.Dropdown(label=legends['gr_images_motion'], elem_id='gr_movie_edit_mode', choices=motion_mode_options(), type='value', value=motion_modes[0], interactive=True, scale=1, min_width=160)
+                                    gr_movie_edit_text = gr.Textbox(label=legends['gr_images_motion_text'], info=legends['gr_movie_edit_text_info'], elem_id='gr_movie_edit_text', lines=2, max_lines=4, interactive=True, scale=3, min_width=200)
+                                    gr_movie_edit_save_btn = gr.Button(elem_id='gr_movie_edit_save_btn', value='✔', elem_classes=['small-btn-green'], variant='secondary', interactive=True, scale=0, min_width=60)
                             gr_audio_kwargs = {"elem_id": "gr_audiobook_player", "label": "", "type": "filepath", "autoplay": False, "interactive": False, "buttons": None, "waveform_options": gr.WaveformOptions(show_recording_waveform=False), "container": True, "visible": True}
                             gr_audiobook_player = gr.Audio(**gr_audio_kwargs)
                             with gr.Row(elem_id='gr_row_audiobook_list', visible=True) as gr_row_audiobook_list:
@@ -925,11 +937,13 @@ def build_interface(args:dict)->gr.Blocks:
                             gr_images_text = gr.Textbox(label=legends['gr_images_text'], info=legends['gr_images_text_info'], elem_id='gr_images_text', lines=3, interactive=True)
                             gr_image_again_btn = gr.Button('⇄', elem_id='gr_image_again_btn', elem_classes=['small-btn-purple'], variant='secondary', scale=0, min_width=60)
                         gr_images_light = gr.Textbox(label=legends['gr_images_light'], elem_id='gr_images_light', max_lines=1, interactive=True)
+                        gr_images_motion = gr.Dropdown(label=legends['gr_images_motion'], elem_id='gr_images_motion', choices=motion_mode_options(), type='value', value=motion_modes[0], interactive=True)
+                        gr_images_motion_text = gr.Textbox(label=legends['gr_images_motion_text'], info=legends['gr_images_motion_text_info'], elem_id='gr_images_motion_text', lines=2, interactive=True)
                         gr_images_locked = gr.Checkbox(label=legends['gr_story_locked'], info=legends['gr_images_locked_info'], elem_id='gr_images_locked', interactive=True)
                 with gr.Row(elem_id='gr_row_images_buttons'):
                     gr_images_cancel_btn = gr.Button('🡄', elem_id='gr_images_cancel_btn', elem_classes=['gr-blocks-buttons'], variant='stop', scale=0, size='md')
                     gr_images_confirm_btn = gr.Button('🡆', elem_id='gr_images_confirm_btn', elem_classes=['gr-blocks-buttons'], variant='primary', scale=0, size='md')
-            images_sheet = [gr_images_style, gr_images_text, gr_images_light, gr_images_locked]
+            images_sheet = [gr_images_style, gr_images_text, gr_images_light, gr_images_motion, gr_images_motion_text, gr_images_locked]
 
             blocks_components_flat = [comp for components in block_components for comp in components]
             blocks_keeps = [c[1] for c in block_components]
@@ -1061,6 +1075,7 @@ def build_interface(args:dict)->gr.Blocks:
                             outputs[outputs_enable_components.index(gr_llm_model)] = _update_gr_llm_model(session_id)
                             outputs[outputs_enable_components.index(gr_image_model)] = _update_gr_image_model(session_id)
                             outputs[outputs_enable_components.index(gr_movie_size)] = _update_gr_movie_size(session_id)
+                            outputs[outputs_enable_components.index(gr_movie_motion)] = _update_gr_movie_motion(session_id)
                             # the conversion first spoke an eng voice in the XTTS language (core.py translate_session_voice()):
                             # the voice list offers it now, selected, the player plays it in that language
                             voice_list_update = _update_gr_voice_list(session_id)
@@ -1366,6 +1381,7 @@ def build_interface(args:dict)->gr.Blocks:
                             _update_gr_llm_model(session_id),
                             _update_gr_image_model(session_id),
                             _update_gr_movie_size(session_id),
+                            _update_gr_movie_motion(session_id),
                             device_update,
                             gr.update(value=session['language']),
                             gr.update(value=translate_enabled_state),
@@ -1446,6 +1462,7 @@ def build_interface(args:dict)->gr.Blocks:
                             _update_gr_llm_model(session_id),
                             _update_gr_image_model(session_id),
                             _update_gr_movie_size(session_id),
+                            _update_gr_movie_motion(session_id),
                             gr.update(label=legends['gr_story_list']),
                             gr.update(label=legends['gr_story_name']),
                             gr.update(label=legends['gr_story_aliases']),
@@ -1489,6 +1506,8 @@ def build_interface(args:dict)->gr.Blocks:
                             gr.update(label=legends['gr_images_style'], info=legends['gr_images_style_info'], choices=image_style_options()),
                             gr.update(label=legends['gr_images_text'], info=legends['gr_images_text_info']),
                             gr.update(label=legends['gr_images_light']),
+                            gr.update(label=legends['gr_images_motion'], choices=motion_mode_options()),
+                            gr.update(label=legends['gr_images_motion_text'], info=legends['gr_images_motion_text_info']),
                             gr.update(label=legends['gr_story_locked'], info=legends['gr_images_locked_info']),
                             gr.update(value=legends['gr_language_markdown']),
                             gr.update(label=legends['gr_translate_enabled']),
@@ -2322,6 +2341,46 @@ def build_interface(args:dict)->gr.Blocks:
                     error = f'_click_gr_audiobook_edit_btn(): {e}'
                     exception_alert(session_id, error)
                 return tuple(gr.update() for _ in range(12))
+
+            def _movie_sentence(session_id:str)->tuple:
+                # (block, sentence) of the editor as the movie numbers them, (None, None) when it is closed or on an interlude
+                session = context.get_session(session_id)
+                if session and session.get('id', False) and session.get('audiobook_edit_block_id') is not None and session.get('audiobook_edit_sentence_idx') is not None:
+                    blocks = (session.get('blocks_saved') or {}).get('blocks', [])
+                    return next((x for x, block in enumerate(blocks) if get_sanitized(str(block['id'])) == session['audiobook_edit_block_id']), None), session['audiobook_edit_sentence_idx']
+                return None, None
+
+            def _update_gr_row_movie_edit(session_id:str)->tuple:
+                try:
+                    block, sentence = _movie_sentence(session_id)
+                    shot = movie_shot(session_id, block, sentence)[1] if block is not None else None
+                    if shot is not None:
+                        motion = shot.get('motion') or Story.motion({})
+                        return (
+                            gr.update(visible=True), gr.update(value=motion['mode'], label=legends['gr_images_motion'], choices=motion_mode_options()),
+                            gr.update(value=motion['text'], label=legends['gr_images_motion_text'], info=legends['gr_movie_edit_text_info'])
+                        )
+                except Exception as e:
+                    error = f'_update_gr_row_movie_edit(): {e}'
+                    exception_alert(session_id, error)
+                return gr.update(visible=False), gr.update(), gr.update()
+
+            def _click_gr_movie_edit_save_btn(session_id:str, mode:str, text:str|None)->None:
+                # the editor stays open, its sentence may be corrected too
+                try:
+                    session = context.get_session(session_id)
+                    block, sentence = _movie_sentence(session_id)
+                    if session and session['status'] not in [status_tags['READY'], status_tags['END']]:
+                        show_alert(session_id, {"type": "warning", "msg": _lock_error(session_id)})
+                    elif block is None or mode not in motion_modes or not change_motion(session_id, block, sentence, mode, ' '.join((text or '').split())):
+                        show_alert(session_id, {"type": "warning", "msg": legends['error_edit_context_lost']})
+                    else:
+                        Path(os.path.join(session['process_dir'], f"__edit_pending_{session['final_name']}")).touch()
+                        session['audiobook_edit_pending'] = True
+                        show_alert(session_id, {"type": "success", "msg": legends['msg_motion_saved']})
+                except Exception as e:
+                    error = f'_click_gr_movie_edit_save_btn(): {e}'
+                    exception_alert(session_id, error)
 
             def _click_gr_audiobook_edit_sentence_btn(session_id:str, text:str|None)->tuple:
                 try:
@@ -3199,9 +3258,22 @@ def build_interface(args:dict)->gr.Blocks:
                     return gr.update(choices=movie_size_options(), value=session['movie_size'], interactive=True, visible=session['image_model'] != image_model_none)
                 return gr.update()
 
-            def _change_gr_image_model(session_id:str, model:str)->dict:
+            def _update_gr_movie_motion(session_id:str)->dict:
+                session = context.get_session(session_id)
+                if session and session.get('id', False):
+                    if session.get('movie_motion') not in movie_motions:
+                        session['movie_motion'] = default_movie_motion
+                    # nothing moves without a movie
+                    return gr.update(choices=movie_motion_options(), value=session['movie_motion'], interactive=True, visible=image_model_none != session['image_model'] and session['movie_size'] != movie_size_none)
+                return gr.update()
+
+            def _change_gr_image_model(session_id:str, model:str)->tuple:
                 _change_param('image_model', session_id, model if model in [image_model_none, *image_models] else default_image_model)
-                return gr.update(visible=model != image_model_none)
+                return gr.update(visible=model != image_model_none), _update_gr_movie_motion(session_id)
+
+            def _change_gr_movie_size(session_id:str, size:str)->dict:
+                _change_param('movie_size', session_id, size if size in [movie_size_none, *movie_sizes] else default_movie_size)
+                return _update_gr_movie_motion(session_id)
 
             def _update_gr_interlude_model(session_id:str)->dict:
                 try:
@@ -3604,7 +3676,7 @@ def build_interface(args:dict)->gr.Blocks:
                 return
 
             def _start_conversion(
-                    session_id:str, device:str, ebook_mode:str, ebook_src:str|list|None, ebook_textarea:str|None, blocks_preview:bool, interlude_enabled:bool, interlude_model:str, story_enabled:bool, llm_model:str, image_model:str, movie_size:str, tts_engine:str, language:str, voice:str, custom_model:str, output_format:str, output_channel:str, xtts_temperature:float, 
+                    session_id:str, device:str, ebook_mode:str, ebook_src:str|list|None, ebook_textarea:str|None, blocks_preview:bool, interlude_enabled:bool, interlude_model:str, story_enabled:bool, llm_model:str, image_model:str, movie_size:str, movie_motion:str, tts_engine:str, language:str, voice:str, custom_model:str, output_format:str, output_channel:str, xtts_temperature:float, 
                     xtts_length_penalty:int, xtts_num_beams:int, xtts_repetition_penalty:float, xtts_top_k:int, xtts_top_p:float, xtts_speed:float, xtts_enable_text_splitting:bool, bark_text_temp:float, bark_waveform_temp:float,
                     output_split:bool, output_split_hours:str,
                     translate_enabled:bool, translate_target:str|None
@@ -3631,6 +3703,7 @@ def build_interface(args:dict)->gr.Blocks:
                                 "llm_model": llm_model,
                                 "image_model": image_model,
                                 "movie_size": movie_size,
+                                "movie_motion": movie_motion,
                                 "device": device,
                                 # the Dropdown sends None when gradio cleared it (its value left out of new choices)
                                 "tts_engine": tts_engine if tts_engine in default_engine_settings else session['tts_engine'],
@@ -4639,7 +4712,7 @@ def build_interface(args:dict)->gr.Blocks:
                     gallery.append((pictures.thumbnail(item), caption))
                 style = gr.update(value=pictures.story.data['image_style'], visible=is_looks)
                 if not items:
-                    return group, '', gr.update(choices=groups, value=group or None), gr.update(value=[]), gr.update(value=None), gr.update(value=''), style, gr.update(value=''), gr.update(visible=False), gr.update(value=False)
+                    return group, '', gr.update(choices=groups, value=group or None), gr.update(value=[]), gr.update(value=None), gr.update(value=''), style, gr.update(value=''), gr.update(visible=False), gr.update(visible=False), gr.update(visible=False), gr.update(value=False)
                 kind, item = items[idx]
                 picture = item.get('picture') or Story.picture({})
                 if kind == 'shot':
@@ -4647,13 +4720,16 @@ def build_interface(args:dict)->gr.Blocks:
                 else:
                     about = pictures.source(kind, item)
                 light = pictures.scene_of[item['id']].get('light', {}).get('text', '') if kind == 'shot' else ''
+                motion = item.get('motion') or Story.motion({})
+                is_moving = kind == 'shot' and pictures.motion != motion_none
                 return (
                     group, Pictures.id_of(kind, item), gr.update(choices=groups, value=group), gr.update(value=gallery, selected_index=idx),
                     gr.update(value=pictures.path(picture['file']) if picture['file'] else None), gr.update(value=about),
-                    style, gr.update(value=picture['text']), gr.update(value=light, visible=not is_looks), gr.update(value=picture['locked'])
+                    style, gr.update(value=picture['text']), gr.update(value=light, visible=not is_looks),
+                    gr.update(value=motion['mode'], visible=is_moving), gr.update(value=motion['text'], visible=is_moving and pictures.movement(item) != 'still'), gr.update(value=picture['locked'])
                 )
 
-            def _collect_image(session_id:str, action:str, item_id:str, style:str|None, text:str, light:str, locked:bool)->Pictures|None:
+            def _collect_image(session_id:str, action:str, item_id:str, style:str|None, text:str, light:str, motion:str, motion_text:str, locked:bool)->Pictures|None:
                 # the page into the story file, None when it is not shown. A corrected text is of the sheet as it is now: the LLM
                 # writes it again only when the sheet changes, or when it is emptied
                 pictures = _load_pictures(session_id)
@@ -4661,7 +4737,7 @@ def build_interface(args:dict)->gr.Blocks:
                     return None
                 data = pictures.story.data
                 old = json.dumps(data)
-                style, text, light = (' '.join((value or '').split()) for value in (style, text, light))
+                style, text, light, motion_text = (' '.join((value or '').split()) for value in (style, text, light, motion_text))
                 if style and context.get_session(session_id)['story_page'] == 'looks':
                     data['image_style'] = style
                 kind, item = pictures.find(item_id)
@@ -4675,6 +4751,12 @@ def build_interface(args:dict)->gr.Blocks:
                         scene = pictures.scene_of[item['id']]
                         if light != scene.get('light', {}).get('text', ''):
                             pictures.correct('light', scene, light)
+                        field = item.get('motion') or Story.motion({})
+                        if pictures.motion != motion_none and (motion, motion_text) != (field['mode'], field['text']) and motion in motion_modes:
+                            is_told = motion_text != field['text']
+                            item['motion'] = {**field, "mode": motion}
+                            if is_told:
+                                pictures.correct('motion', item, motion_text)
                 if json.dumps(data) != old:
                     pictures.story.save()
                 return pictures
@@ -4996,14 +5078,14 @@ def build_interface(args:dict)->gr.Blocks:
             ######## grouped tuples
 
             inputs_start_conversion = [
-                gr_session, gr_device, gr_ebook_mode, gr_ebook_src, gr_ebook_textarea, gr_blocks_preview, gr_interlude_enabled, gr_interlude_model, gr_story_enabled, gr_llm_model, gr_image_model, gr_movie_size, gr_tts_engine_list, gr_language, gr_voice_list,
+                gr_session, gr_device, gr_ebook_mode, gr_ebook_src, gr_ebook_textarea, gr_blocks_preview, gr_interlude_enabled, gr_interlude_model, gr_story_enabled, gr_llm_model, gr_image_model, gr_movie_size, gr_movie_motion, gr_tts_engine_list, gr_language, gr_voice_list,
                 gr_custom_model_list, gr_output_format_list, gr_output_channel_list,
                 gr_xtts_temperature, gr_xtts_length_penalty, gr_xtts_num_beams, gr_xtts_repetition_penalty, gr_xtts_top_k, gr_xtts_top_p, gr_xtts_speed, gr_xtts_enable_text_splitting,
                 gr_bark_text_temp, gr_bark_waveform_temp, gr_output_split, gr_output_split_hours,
                 gr_translate_enabled, gr_translate
             ]
             outputs_disable_components = [
-                gr_ebook_textarea, gr_ebook_mode, gr_blocks_preview, gr_interlude_enabled, gr_interlude_model, gr_story_enabled, gr_llm_model, gr_image_model, gr_movie_size, gr_language, gr_voice_file, gr_voice_list,
+                gr_ebook_textarea, gr_ebook_mode, gr_blocks_preview, gr_interlude_enabled, gr_interlude_model, gr_story_enabled, gr_llm_model, gr_image_model, gr_movie_size, gr_movie_motion, gr_language, gr_voice_file, gr_voice_list,
                 gr_device, gr_tts_engine_list, gr_custom_model_file,
                 gr_custom_model_list, gr_output_format_list, gr_output_channel_list, gr_output_split, gr_output_split_hours,
                 gr_translate_enabled, gr_translate,
@@ -5020,7 +5102,7 @@ def build_interface(args:dict)->gr.Blocks:
                 gr_voice_play, gr_voice_del_btn, gr_session_switch_btn, gr_blocks_cancel_btn, gr_blocks_confirm_btn, gr_custom_model_del_btn, gr_modal, gr_convert_btn,
                 gr_abs_upload_btn,
                 gr_audiobook_edit_btn, gr_audiobook_export_btn, gr_audiobook_del_btn,
-                gr_interlude_enabled, gr_interlude_model, gr_story_enabled, gr_llm_model, gr_image_model, gr_movie_size
+                gr_interlude_enabled, gr_interlude_model, gr_story_enabled, gr_llm_model, gr_image_model, gr_movie_size, gr_movie_motion
             ]
             outputs_edit_blocks = [
                 gr_blocks_markdown, gr_group_main, gr_group_blocks,
@@ -5042,7 +5124,7 @@ def build_interface(args:dict)->gr.Blocks:
             outputs_leave_images = [gr_group_main, gr_group_images, gr_images_cancel_btn, gr_images_confirm_btn, gr_audiobook_list, gr_story_event]
             outputs_leave_voices = [gr_group_main, gr_group_voices, gr_voices_cancel_btn, gr_voices_confirm_btn, gr_voices_player, gr_audiobook_list, gr_story_event]
             outputs_restore_interface = [
-                gr_tab_xtts_params, gr_tab_bark_params, gr_tab_zonos_params, gr_tab_gptsovits_params, gr_tab_orpheus_params, gr_tab_sparktts_params, gr_tab_chattts_params, gr_tab_csm_params, gr_ebook_src, gr_ebook_textarea, gr_ebook_mode, gr_blocks_preview, gr_interlude_enabled, gr_interlude_model, gr_story_enabled, gr_llm_model, gr_image_model, gr_movie_size, gr_device, gr_language,
+                gr_tab_xtts_params, gr_tab_bark_params, gr_tab_zonos_params, gr_tab_gptsovits_params, gr_tab_orpheus_params, gr_tab_sparktts_params, gr_tab_chattts_params, gr_tab_csm_params, gr_ebook_src, gr_ebook_textarea, gr_ebook_mode, gr_blocks_preview, gr_interlude_enabled, gr_interlude_model, gr_story_enabled, gr_llm_model, gr_image_model, gr_movie_size, gr_movie_motion, gr_device, gr_language,
                 gr_translate_enabled, gr_translate, gr_voice_list, gr_tts_engine_list, gr_tts_rating,
                 gr_custom_model_list, gr_output_format_list, gr_output_channel_list,
                 gr_output_split, gr_output_split_hours, gr_row_output_split_hours, gr_audiobook_list, gr_group_custom_model, gr_convert_btn,
@@ -5052,7 +5134,7 @@ def build_interface(args:dict)->gr.Blocks:
             ]
             outputs_ui_language = [
                 gr_tab_main, gr_tab_xtts_params, gr_tab_bark_params, gr_tab_zonos_params, gr_tab_gptsovits_params, gr_tab_orpheus_params, gr_tab_sparktts_params, gr_tab_chattts_params, gr_tab_csm_params, gr_tab_abs_params, gr_import_markdown, gr_ebook_textarea,
-                gr_ebook_mode, gr_blocks_preview, gr_interlude_enabled, gr_story_enabled, gr_llm_model, gr_image_model, gr_movie_size, gr_story_list, *story_sheet, gr_scene_list, *scene_sheet, gr_shot_list, gr_shot_sentences, *shot_sheet, gr_voices_list, gr_voices_about, *voices_sheet, gr_voices_player, gr_voices_lines, gr_images_group, gr_images_gallery, gr_images_picture, gr_images_about, *images_sheet, gr_language_markdown, gr_translate_enabled, gr_voice_markdown,
+                gr_ebook_mode, gr_blocks_preview, gr_interlude_enabled, gr_story_enabled, gr_llm_model, gr_image_model, gr_movie_size, gr_movie_motion, gr_story_list, *story_sheet, gr_scene_list, *scene_sheet, gr_shot_list, gr_shot_sentences, *shot_sheet, gr_voices_list, gr_voices_about, *voices_sheet, gr_voices_player, gr_voices_lines, gr_images_group, gr_images_gallery, gr_images_picture, gr_images_about, *images_sheet, gr_language_markdown, gr_translate_enabled, gr_voice_markdown,
                 gr_voice_file, gr_voice_list, gr_device_markdown, gr_tts_rating, gr_models_markdown,
                 gr_custom_model_file, gr_output_markdown, gr_output_format_list, gr_output_channel_list, gr_output_split,
                 gr_output_split_hours_markdown, gr_session_markdown, gr_progress_markdown, gr_audiobook_markdown, gr_audiobook_sentence,
@@ -5070,7 +5152,7 @@ def build_interface(args:dict)->gr.Blocks:
             ]
             tooltips_buttons = [
                 'gr_voice_play', 'gr_voice_del_btn', 'gr_custom_model_del_btn', 'gr_session_switch_btn',
-                'gr_audiobook_edit_preview_btn', 'gr_audiobook_edit_save_btn', 'gr_audiobook_edit_cancel_btn',
+                'gr_audiobook_edit_preview_btn', 'gr_audiobook_edit_save_btn', 'gr_audiobook_edit_cancel_btn', 'gr_movie_edit_save_btn',
                 'gr_audiobook_download_btn', 'gr_audiobook_edit_btn', 'gr_audiobook_export_btn', 'gr_audiobook_del_btn',
                 'gr_convert_btn', 'gr_abs_search_btn', 'gr_abs_upload_btn', 'gr_blocks_back_btn', 'gr_blocks_next_btn',
                 'gr_blocks_cancel_btn', 'gr_blocks_confirm_btn',
@@ -5353,11 +5435,16 @@ def build_interface(args:dict)->gr.Blocks:
             gr_image_model.change(
                 fn=_change_gr_image_model,
                 inputs=[gr_session, gr_image_model],
-                outputs=[gr_movie_size]
+                outputs=[gr_movie_size, gr_movie_motion]
             )
             gr_movie_size.change(
-                fn=lambda session_id, val: _change_param('movie_size', session_id, val if val in [movie_size_none, *movie_sizes] else default_movie_size),
+                fn=_change_gr_movie_size,
                 inputs=[gr_session, gr_movie_size],
+                outputs=[gr_movie_motion]
+            )
+            gr_movie_motion.change(
+                fn=lambda session_id, val: _change_param('movie_motion', session_id, val if val in movie_motions else default_movie_motion),
+                inputs=[gr_session, gr_movie_motion],
                 outputs=None
             )
             gr_voice_file.upload(
@@ -5646,10 +5733,20 @@ def build_interface(args:dict)->gr.Blocks:
                     }
                 '''
             ).then(
+                fn=_update_gr_row_movie_edit,
+                inputs=[gr_session],
+                outputs=[gr_row_movie_edit, gr_movie_edit_mode, gr_movie_edit_text],
+                show_progress='hidden'
+            ).then(
                 fn=_update_audiobook_edit_lock,
                 inputs=[gr_session],
                 outputs=outputs_audiobook_edit_lock,
                 show_progress_on=[gr_audiobook_list]
+            )
+            gr_movie_edit_save_btn.click(
+                fn=_click_gr_movie_edit_save_btn,
+                inputs=[gr_session, gr_movie_edit_mode, gr_movie_edit_text],
+                outputs=None
             )
             gr_audiobook_edit_preview_btn.click(
                 fn=lambda: (gr.update(interactive=False), gr.update(interactive=False), gr.update(interactive=False), gr.update(interactive=False)),
@@ -6342,7 +6439,7 @@ def build_interface(args:dict)->gr.Blocks:
                 )
             ########### Pictures page
             for action, event, value in (
-                ('group', gr_images_group.input, gr_images_group), ('save', gr_images_style.input, gr_images_style), ('lock', gr_images_locked.input, gr_images_locked),
+                ('group', gr_images_group.input, gr_images_group), ('save', gr_images_style.input, gr_images_style), ('lock', gr_images_locked.input, gr_images_locked), ('save', gr_images_motion.input, gr_images_motion),
                 ('own', gr_images_picture.upload, gr_images_picture), ('clear', gr_images_picture.clear, gr_images_picture)
             ):
                 event(

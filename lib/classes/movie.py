@@ -16,7 +16,8 @@ class MovieCancelled(Exception):
 
 class Movie:
     # The pictures of the shots, each one from its first word to the first word of the next one, put together with the audio, the
-    # chapters and the subtitles of an audiobook. A clip per picture stays in the folder of the conversion: a corrected sentence
+    # chapters and the subtitles of an audiobook. A picture moves slowly, or a video model set it in motion (lib/classes/motion.py)
+    # and its clip is taken. A clip per picture stays in the folder of the conversion: a corrected sentence
     # or picture only makes its own clip again
 
     # RGB of a picture -> Y, Cb and Cr of an HD video (BT.709, limited range)
@@ -230,7 +231,7 @@ class Movie:
         if not Movie.encoder:
             errors = []
             for name, options in movie_encoders.items():
-                cmd = Movie._ffmpeg('-f', 'lavfi', '-i', 'color=s=1280x720:r=24:d=0.2', '-pix_fmt', 'yuv420p', '-c:v', name, *options, '-f', 'null', '-')
+                cmd = Movie._ffmpeg('-f', 'lavfi', '-i', 'color=s=1280x720:r=25:d=0.2', '-pix_fmt', 'yuv420p', '-c:v', name, *options, '-f', 'null', '-')
                 try:
                     result = subprocess.run(cmd, stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding='utf-8', errors='replace')
                 except OSError as e:
@@ -270,9 +271,14 @@ class Movie:
         # nearer, a third of the time away. Always nearer to a face or an object
         return (near, far) if framing not in ('close-up', 'detail') and seed % 3 == 0 else (far, near)
 
-    def _clip(self, clip:dict, file:str)->tuple:
-        # (name, frames, motion, fades) of a clip
+    def _clip(self, clip:dict, file:str, video:Optional[dict])->tuple:
+        # (name, frames, motion, fades) of a clip. video: the one of a video model, {"file", "frames"}, or None
         from PIL import Image, ImageOps
+        if video is not None:
+            seconds = clip['end'] - clip['start']
+            frames = max(1, round(seconds * movie_fps))
+            fades = [min(clip[side], seconds / 3) for side in ('fade_in', 'fade_out')]
+            return self._name([os.path.basename(video['file']), frames, None, fades]), frames, video, fades
         with Image.open(file) as image:
             width, height = ImageOps.exif_transpose(image).size
         seconds = clip['end'] - clip['start']
@@ -283,8 +289,38 @@ class Movie:
         seed = int(hashlib.sha256(json.dumps(key).encode('utf-8')).hexdigest()[:8], 16)
         motion = self._motion(width, height, clip['shot']['framing'] if clip['shot'] is not None else '', frames / movie_fps, seed)
         fades = [min(clip[side], seconds / 3) for side in ('fade_in', 'fade_out')]
-        parts = [key, frames, motion, fades, self.width, self.height, movie_fps, Movie.find_encoder(), movie_encoders[Movie.find_encoder()]]
-        return f"{hashlib.sha256(json.dumps(parts).encode('utf-8')).hexdigest()[:20]}.mp4", frames, motion, fades
+        return self._name([key, frames, motion, fades]), frames, motion, fades
+
+    def _name(self, parts:list)->str:
+        parts = [*parts, self.width, self.height, movie_fps, Movie.find_encoder(), movie_encoders[Movie.find_encoder()]]
+        return f"{hashlib.sha256(json.dumps(parts).encode('utf-8')).hexdigest()[:20]}.mp4"
+
+    @staticmethod
+    def _output(frames:int, filters:list, fades:list)->list:
+        # what ffmpeg is told of every clip after its input: they are joined as they are
+        if fades[0]:
+            filters = [*filters, f'fade=t=in:st=0:d={fades[0]:.3f}']
+        if fades[1]:
+            filters = [*filters, f'fade=t=out:st={frames / movie_fps - fades[1]:.3f}:d={fades[1]:.3f}']
+        encoder = Movie.find_encoder()
+        return [
+            *(['-vf', ','.join(filters)] if filters else []), '-c:v', encoder, *movie_encoders[encoder], '-pix_fmt', 'yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709',
+            '-color_trc', 'bt709', '-color_range', 'tv', '-video_track_timescale', str(movie_fps * 1000), '-f', 'mp4'
+        ]
+
+    def _fit(self, path:str, video:dict, frames:int, fades:list)->None:
+        # a clip of a video model in the size and with the length of its words: its last frame stays when it is shorter
+        filters = [f'scale={self.width}:{self.height}:force_original_aspect_ratio=increase:flags=lanczos', f'crop={self.width}:{self.height}', 'setsar=1', f'tpad=stop_mode=clone:stop={max(0, frames - video["frames"]) + 2}']
+        cmd = Movie._ffmpeg('-i', video['file'], '-frames:v', str(frames), '-an', *Movie._output(frames, filters, fades), f'{path}.tmp')
+        try:
+            error = self._run(subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stderr=subprocess.PIPE))
+            if error:
+                error = legends['error_movie'].format(error=error)
+                raise RuntimeError(error)
+            os.replace(f'{path}.tmp', path)
+        finally:
+            if os.path.isfile(f'{path}.tmp'):
+                os.remove(f'{path}.tmp')
 
     def _draw(self, path:str, file:str, frames:int, motion:tuple, fades:list, on_frame:Callable[[int], None])->None:
         # Pillow moves the picture by parts of a pixel: the zoompan filter of ffmpeg moves it by whole ones, a slow motion shakes
@@ -300,15 +336,7 @@ class Movie:
             box = (left, top, min(left + w, planes[0].width), min(top + h, planes[0].height))
             return b''.join(plane.resize(size, Image.Resampling.BICUBIC, box=box).tobytes() for plane, size in zip(planes, sizes))
 
-        filters = [f'fade=t=in:st=0:d={fades[0]:.3f}'] if fades[0] else []
-        if fades[1]:
-            filters.append(f'fade=t=out:st={frames / movie_fps - fades[1]:.3f}:d={fades[1]:.3f}')
-        encoder = Movie.find_encoder()
-        cmd = Movie._ffmpeg(
-            '-f', 'rawvideo', '-pix_fmt', 'yuv420p', '-s', f'{self.width}x{self.height}', '-r', str(movie_fps), '-i', '-', *(['-vf', ','.join(filters)] if filters else []),
-            '-c:v', encoder, *movie_encoders[encoder], '-pix_fmt', 'yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv',
-            '-video_track_timescale', str(movie_fps * 1000), '-f', 'mp4', f'{path}.tmp'
-        )
+        cmd = Movie._ffmpeg('-f', 'rawvideo', '-pix_fmt', 'yuv420p', '-s', f'{self.width}x{self.height}', '-r', str(movie_fps), '-i', '-', *Movie._output(frames, [], fades), f'{path}.tmp')
         process = subprocess.Popen(cmd, stdin=subprocess.PIPE, stderr=subprocess.PIPE)
         workers = min(8, os.cpu_count() or 1)
         try:
@@ -403,9 +431,10 @@ class Movie:
     # ---------------------------------------------------------------------
     # movie
     # ---------------------------------------------------------------------
-    def make(self, audio:str, shots:list, cues:list, file:str, on_step:Callable[[float, str], None], metadata:Optional[str]=None, cover:Optional[str]=None, language:str='und', shortest:float=movie_shot_min)->int:
-        # shots: the ones of choose(), cues: the ones of cues(), metadata: the title and the chapters in ffmpeg's format. Writes
-        # file and its subtitles, returns the number of clips made, the others were there. Raises ValueError without any picture
+    def make(self, audio:str, shots:list, cues:list, file:str, on_step:Callable[[float, str], None], metadata:Optional[str]=None, cover:Optional[str]=None, language:str='und', shortest:float=movie_shot_min, animate:Optional[Callable[[list, list, Callable], list]]=None)->int:
+        # shots: the ones of choose(), cues: the ones of cues(), metadata: the title and the chapters in ffmpeg's format. animate:
+        # Motion.clips(clips, files, on_step), nothing by default. Writes file and its subtitles, returns the number of clips
+        # made, the others were there. Raises ValueError without any picture
         total = Movie.seconds(audio)
         if not shots or total <= 0:
             error = legends['error_movie_no_shot']
@@ -413,9 +442,17 @@ class Movie:
         clips = self.choose(shots, max(total, shots[-1]['end']), shortest)
         files = self.files(clips, cover)
         os.makedirs(self.folder, exist_ok=True)
+        # nearly all the time of the movie is there, when there are some to make
+        share_of = {"animate": 0.0}
+
+        def on_animate(share:float, desc:str)->None:
+            share_of['animate'] = 0.95
+            on_step(share * share_of['animate'], desc)
+
+        videos = animate(clips, files, on_animate) if animate is not None else [None] * len(clips)
         todo, listed = [], []
-        for clip, picture in zip(clips, files):
-            name, *how = self._clip(clip, picture)
+        for clip, picture, video in zip(clips, files, videos):
+            name, *how = self._clip(clip, picture, video)
             path = os.path.join(self.folder, name)
             listed.append((name, clip['end'] - clip['start']))
             if name not in self.clips and not os.path.isfile(path):
@@ -430,9 +467,13 @@ class Movie:
                 share = (done + i) / frames
                 seconds = time.monotonic() - begin
                 left = f" ({Pictures.duration(seconds / share - seconds)})" if seconds > 20 else ''
-                on_step(share * 0.97, legends['msg_movie_clip'].format(idx=number, total=len(todo)) + left)
+                on_step(share_of['animate'] + share * (0.97 - share_of['animate']), legends['msg_movie_clip'].format(idx=number, total=len(todo)) + left)
 
-            self._draw(path, picture, count, motion, fades, on_frame)
+            if isinstance(motion, dict):
+                self._fit(path, motion, count, fades)
+                on_frame(count)
+            else:
+                self._draw(path, picture, count, motion, fades, on_frame)
             done += count
         on_step(0.97, legends['msg_movie_joining'])
         self._join(audio, listed, Movie.lines(cues), file, metadata, cover, language)

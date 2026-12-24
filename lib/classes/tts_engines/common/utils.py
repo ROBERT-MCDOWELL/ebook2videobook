@@ -1,4 +1,4 @@
-import os, sys, time, errno, shutil, threading, gc, ctypes, tempfile, trainer.io, regex as re
+import os, sys, json, time, errno, shutil, threading, gc, ctypes, tempfile, trainer.io, regex as re
 
 from typing import Any, Iterator, TYPE_CHECKING
 from contextlib import contextmanager
@@ -254,6 +254,9 @@ class TTSUtils:
     vc_alerted = False
     # voice file -> the one _check_xtts_builtin_speakers() gave for it, per engine instance (set by _set_voice())
     converted_voices = None
+    # samples of the sentence before each of its voice tags: audio_save() writes them in its file, the movie needs to know when
+    # a character stops speaking and the narrator goes on (lib/classes/motion.py)
+    voice_marks = ()
     # _cudnn_usable()'s verdict, once per process: None until probed
     cudnn_usable = None
 
@@ -1317,6 +1320,7 @@ class TTSUtils:
     def _split_sentence_on_sml(self, sentence:str)->list[str]:
         parts:list[str] = []
         last = 0
+        self.voice_marks = []
         if SML_MUTED_PATTERN.search(sentence):
             sentence = SML_MUTED_PATTERN.sub(' ', sentence)
             if not any(c.isalnum() for c in SML_TAG_PATTERN.sub('', sentence)):
@@ -1358,6 +1362,7 @@ class TTSUtils:
             self.audio_segments.append(torch.zeros(1, int(self.params['samplerate'] * silence_time)).clone())
             return True, None
         elif tag == 'voice':
+            self.voice_marks.append(sum(int(segment.shape[-1]) for segment in self.audio_segments))
             if close:
                 voice_orig, error = self._set_voice(self.params['block_voice'])
                 if voice_orig is None and error is not None:
@@ -1434,7 +1439,12 @@ class TTSUtils:
         tmp_path = f'{path}.tmp{os.getpid()}{os.path.splitext(path)[1]}'
         try:
             try:
-                sf.write(tmp_path, audio_np, samplerate, subtype=formats[fmt])
+                if self.voice_marks and fmt == 'flac':
+                    with sf.SoundFile(tmp_path, 'w', samplerate, 1 if audio_np.ndim == 1 else audio_np.shape[1], subtype=formats[fmt]) as f:
+                        f.comment = json.dumps({"voice_marks": list(self.voice_marks)})
+                        f.write(audio_np)
+                else:
+                    sf.write(tmp_path, audio_np, samplerate, subtype=formats[fmt])
             except Exception as e:
                 # remove any partial file from a failed write
                 if os.path.exists(tmp_path):

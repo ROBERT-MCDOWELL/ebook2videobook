@@ -66,6 +66,8 @@ from .conf_image import image_models, image_model_auto, image_model_none, defaul
 
 from .conf_movie import movie_sizes, movie_size_none, default_movie_size
 
+from .conf_motion import motion_none, movie_motions, default_movie_motion, motion_modes, motion_models
+
 __all__ = [
 
     # from conf
@@ -114,5 +116,8 @@ __all__ = [
     "image_models", "image_model_auto", "image_model_none", "default_image_model", "image_styles",
 
     # from conf_movie
-    "movie_sizes", "movie_size_none", "default_movie_size"
+    "movie_sizes", "movie_size_none", "default_movie_size",
+
+    # from conf_motion
+    "motion_none", "movie_motions", "default_movie_motion", "motion_modes", "motion_models"
 ]
