@@ -38,6 +38,7 @@ class LLMEngine:
         self.label = ''
         # request fields the external server refused, not sent again
         self.refused = set()
+        self.is_ollama = False
         self.http = requests.Session()
 
     def start(self)->None:
@@ -72,8 +73,18 @@ class LLMEngine:
                 raise RuntimeError(error)
         self.external['model'] = model
         self.label = model
+        self.is_ollama = self._find_ollama()
         msg = legends['msg_llm_external'].format(model=model, host=self._host())
         print(msg)
+
+    def _find_ollama(self)->bool:
+        # Ollama has an API of its own beside the OpenAI one, the other servers know nothing of this address
+        try:
+            r = self.http.get(f"{self.base_url.removesuffix('/v1')}/api/version", timeout=10, auth=self._auth, allow_redirects=False)
+            data = r.json() if r.ok else None
+        except (requests.RequestException, ValueError):
+            return False
+        return isinstance(data, dict) and 'version' in data
 
     def _host(self)->str:
         # the server without what its url may hold (user, password, query)
@@ -312,6 +323,10 @@ class LLMEngine:
             }
             if self.external is not None:
                 body['model'] = self.external['model']
+                if self.is_ollama:
+                    # as llama-server's --reasoning off: a thinking model (qwen3.5...) spent llm_max_tokens before its answer.
+                    # Not for the other servers: some refuse it, and a cloud model is chosen for its reasoning
+                    body['reasoning_effort'] = 'none'
                 for field in self.refused:
                     value = body.pop(field, None)
                     if field == 'max_tokens':
@@ -328,10 +343,11 @@ class LLMEngine:
                 error = legends['error_worker_failed'].format(engine='llama.cpp', error=text if reply.get('ok') else reply.get('error'))
                 raise RuntimeError(error)
             if status in (400, 422):
-                # an option this server or model does not take: without it. Named in the message, else the schema one
+                # an option this server or model does not take: without it. Named in the message, else the reasoning one (an
+                # older Ollama says "invalid reasoning value"), then the schema one
                 field = next((f for f in ('max_tokens', 'temperature', 'response_format') if f in text and f not in self.refused), None)
-                if field is None and 'response_format' not in self.refused:
-                    field = 'response_format'
+                if field is None:
+                    field = next((f for f in ('reasoning_effort', 'response_format') if f in body), None)
                 if field is not None:
                     self.refused.add(field)
                     continue
