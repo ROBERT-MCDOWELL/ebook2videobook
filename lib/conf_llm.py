@@ -1,7 +1,7 @@
 import os
 
-# The story step: an LLM reads the ebook and writes the movie's project file (lib/classes/llm_engine.py, lib/classes/story.py,
-# core.create_story()). For now its characters, the screenplay and the storyboard come next. Its prompts stay English, the
+# The storyboard: an LLM reads the ebook and writes the movie's project file (lib/classes/llm_engine.py, lib/classes/story.py,
+# lib/classes/scenes.py, core.create_story()): its characters, then its scenes and their shots. Its prompts stay English, the
 # descriptions the LLM writes are in the language of the ebook, the one the user corrects them in.
 
 # ---------------------------------------------------------------------
@@ -38,7 +38,7 @@ llamacpp_packages = {
     "macos-arm64-cpu": {"system": "darwin", "machines": ["arm64"], "urls": [f"{llamacpp_release}/llama-{llamacpp_version}-bin-macos-arm64.tar.gz"], "gpu": False, "backend": "cpu", "macos_min": "13.3"},
 }
 
-# the models to choose from (the list beside Characters, --llm_model), smallest first: option value -> name shown, GGUF files
+# the models to choose from (the list beside Storyboard, --llm_model), smallest first: option value -> name shown, GGUF files
 # (a split one: its parts in order) at a pinned commit, size_gb of the download, memory_gb it needs with its context. With less
 # free GPU memory llama-server keeps the layers that do not fit in RAM: slower, not a failure
 llm_models = {
@@ -77,8 +77,8 @@ story_sheets_batch = 5
 # mentions of a character against the most mentioned one: main from main, secondary from secondary, else minor
 story_role_share = {"main": 0.25, "secondary": 0.04}
 
-# the steps --story_step can stop after
-story_steps = ['characters']
+# the steps in their order, --story_step stops after one of them
+story_steps = ['characters', 'scenes']
 story_roles = ['main', 'secondary', 'minor']
 story_genders = ['female', 'male', 'other', 'unknown']
 # what a model writes in a field it was asked to leave empty
@@ -194,6 +194,147 @@ story_sheets_schema = {
     "required": ["characters"],
     "additionalProperties": False
 }
+
+# ---------------------------------------------------------------------
+# the scenes and their shots
+# ---------------------------------------------------------------------
+# utf-8 bytes of text cut into scenes in one request, then of one scene cut into shots in one request: the answer about the
+# shots is longer than their text
+story_scenes_bytes = 9000
+story_shots_bytes = 3000
+# characters listed with a passage: the ones it names, then the most mentioned ones
+story_cast_max = 40
+# a last shot of so many pieces of text: the LLM stopped before the end, the rest is asked again
+story_shot_pieces = 7
+
+# narration: the narrator tells, off voice. speech: the speaker says it. thought: the voice of the speaker, lips closed
+story_kinds = ['narration', 'speech', 'thought']
+story_framings = ['wide', 'full', 'medium', 'close-up', 'detail']
+# the speaker who is none of the characters: a passer-by, a crowd. In the project file, and as the LLM writes it
+story_somebody = '?'
+story_somebody_name = 'somebody else'
+
+story_scenes_system_prompt = '''You are the assistant director of a movie made from a book. You cut the text of the book into scenes and shots for the film crew. The text is given in pieces, each one after its number like [7].
+Rules:
+- Keep the order of the text. Nothing is skipped: a scene or a shot goes on until the next one starts.
+- Use only what the text says, never invent an event.
+- Answer in JSON only, on one line, without indentation.'''
+
+# {language}, {title}, {cast}, {places}, {before}, {first}, {passage}
+story_scenes_prompt = '''Book: {title}
+
+Characters:
+{cast}
+
+Places already known:
+{places}
+
+The scene just before this passage: {before}
+
+Passage of the book:
+"""
+{passage}
+"""
+
+Cut this passage into scenes. A new scene starts only when the place changes, when time jumps, or when the text leaves for other people elsewhere. One conversation in one place is one scene, however long. When nothing changes in the whole passage, the list has one scene only.
+- "goes_on": true when the passage starts in the middle of the scene just before it, else false.
+- "first": the number of the first piece of the scene. The first scene starts at {first}.
+- "begins": the first three words of that piece, copied from the text.
+- "title": at most 6 words, in {language}.
+- "place": short name of the place, in {language}. A place already known keeps its name.
+- "look": what this place looks like in the text: indoors or outdoors, furniture, light, weather, period. At most 20 words, in {language}, "" when the text says nothing.
+- "time": time of the day or season, at most 5 words, in {language}, "" when the text says nothing.
+- "mood": at most 5 words, in {language}.
+- "characters": the characters who are there, with their names of the list above.
+Write in {language}, never in another language.'''
+
+# {language}, {title}, {cast}, {scene}, {before}, {first}, {somebody}, {passage}. No description in the example: a small model writes its own in the language of the example
+story_shots_prompt = '''Book: {title}
+
+Characters:
+{cast}
+
+Scene: {scene}
+
+The shot just before: {before}
+
+Text of the scene:
+"""
+{passage}
+"""
+
+Cut this text into shots. A new shot starts when somebody starts or stops speaking, when somebody else speaks, and when we look at something else. A shot is one to three pieces of the text, never two speakers.
+- "first": the number of the first piece of the shot. The first shot starts at {first}.
+- "begins": the first three words of that piece, copied from the text.
+- "kind": "speech" when a character says these words, "thought" when a character thinks them, "narration" when the book tells what happens. The quotation marks were removed from the text.
+- "spoken": in a speech or a thought, only the words that come out of the mouth of the character, copied from the text, without "said Tom". "" for a narration.
+- "speaker": who says or thinks these words. Read what comes just after and just before them: in "Good morning! said Tom" the speaker is Tom. "{somebody}" for somebody who is not in the list, "" for a narration.
+- "characters": the characters we see in the shot.
+- "framing": wide (the whole place), full (somebody from head to feet), medium (from the waist up), close-up (a face), detail (a hand, an object).
+- "action": what we see: who does what, gestures, faces, objects. At most 20 words, in {language}. Never the words that are said, never "the camera shows".
+
+Example, "action" left out, for the text: [1] Good morning! said Tom, and he took off his hat. [2] Nobody answered. [3] Where are they, thought Anna.
+{{"shots":[{{"first":1,"begins":"Good morning! said","kind":"speech","spoken":"Good morning!","speaker":"Tom","characters":["Tom"],"framing":"medium","action":...}},{{"first":2,"begins":"Nobody answered.","kind":"narration","spoken":"","speaker":"","characters":[],"framing":"wide","action":...}},{{"first":3,"begins":"Where are they,","kind":"thought","spoken":"Where are they","speaker":"Anna","characters":["Anna"],"framing":"close-up","action":...}}]}}
+
+Write every "action" in {language}, never in another language.'''
+
+def story_scenes_schema(names:list)->dict:
+    # the names of the characters as the only possible values: none is made up
+    return {
+        "type": "object",
+        "properties": {
+            "goes_on": {"type": "boolean"},
+            "scenes": {
+                "type": "array",
+                "maxItems": 20,
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "first": {"type": "integer"},
+                        "begins": {"type": "string", "maxLength": 24},
+                        "title": {"type": "string", "maxLength": 80},
+                        "place": {"type": "string", "maxLength": 80},
+                        "look": {"type": "string", "maxLength": 200},
+                        "time": {"type": "string", "maxLength": 60},
+                        "mood": {"type": "string", "maxLength": 60},
+                        "characters": {"type": "array", "maxItems": 15, "items": {"type": "string", "enum": names} if names else {"type": "string"}}
+                    },
+                    "required": ["first", "begins", "title", "place", "look", "time", "mood", "characters"],
+                    "additionalProperties": False
+                }
+            }
+        },
+        "required": ["goes_on", "scenes"],
+        "additionalProperties": False
+    }
+
+def story_shots_schema(names:list)->dict:
+    return {
+        "type": "object",
+        "properties": {
+            "shots": {
+                "type": "array",
+                "maxItems": 60,
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "first": {"type": "integer"},
+                        "begins": {"type": "string", "maxLength": 24},
+                        "kind": {"type": "string", "enum": story_kinds},
+                        "spoken": {"type": "string", "maxLength": 400},
+                        "speaker": {"type": "string", "enum": ["", *names, story_somebody_name]},
+                        "characters": {"type": "array", "maxItems": 8, "items": {"type": "string", "enum": names} if names else {"type": "string"}},
+                        "framing": {"type": "string", "enum": story_framings},
+                        "action": {"type": "string", "maxLength": 200}
+                    },
+                    "required": ["first", "begins", "kind", "spoken", "speaker", "characters", "framing", "action"],
+                    "additionalProperties": False
+                }
+            }
+        },
+        "required": ["shots"],
+        "additionalProperties": False
+    }
 
 def llm_external()->dict|None:
     # the external server set for this process, read at each use: app.py puts --llm_url and --llm_model there

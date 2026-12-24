@@ -51,7 +51,8 @@ from lib.classes.argos_translator import ArgosTranslator
 from lib.classes.tts_manager import TTSManager
 from lib.classes.models_storage import disk_full, models_retry, models_used, stanza_dir
 from lib.classes.llm_engine import LLMEngine, LLMCancelled
-from lib.classes.story import Story
+from lib.classes.story import Story, AnswerCache
+from lib.classes.scenes import Scenes
 from lib.classes.tts_engines.common.audio import get_audiolist_duration, get_audio_duration
 from lib.classes.tts_engines.common.utils import build_vtt_file, format_timestamp, gpu_fault, gpu_fault_alert, out_of_memory, XttsVoiceConverter
 from lib.classes.tts_engines.common.preset_loader import load_engine_presets
@@ -95,9 +96,10 @@ save_session_keys_except = [
     # the voices a block may play (lib/gradio.py _block_voice_file()): built by the server only, never sent to the browser
     # nor taken back from it, a list restored from the browser would serve any file it names
     'voice_options',
-    # the story file and its page: a path restored from the browser would be written to
+    # the story file and its pages: a path restored from the browser would be written to
     'story_json',
     'story_page',
+    'story_step',
     'story_again'
 ]
 
@@ -285,9 +287,11 @@ class SessionContext:
             "interlude_model": default_interlude_model,
             "story_enabled": False,
             "llm_model": default_llm_model,
-            # the project file of the movie (lib/classes/story.py), its page is shown, a new reading was asked there
+            # the project file of the movie (lib/classes/story.py), its step whose page is shown, the step to do next (none:
+            # the audiobook), what to read again: a scene id, or True for all of the step
             "story_json": None,
-            "story_page": False,
+            "story_page": "",
+            "story_step": "",
             "story_again": False,
             "device": default_device,
             "tts_engine": default_tts_engine,
@@ -5676,7 +5680,8 @@ def convert_ebook(args:dict)->tuple:
             session['story_enabled'] = bool(args.get('story_enabled', False))
             # a .gguf file of the user in headless mode only: the interface would let any browser name a file of this machine
             session['llm_model'] = str(args['llm_model']) if args.get('llm_model') in llm_models or (args.get('llm_model') and not args['is_gui_process']) else default_llm_model
-            session['story_page'] = False
+            session['story_page'] = ''
+            session['story_step'] = story_steps[0] if session['story_enabled'] else ''
             session['story_again'] = False
             session['device'] = str(args['device'])
             session['language'] = str(args['language'])
@@ -6095,11 +6100,12 @@ def convert_ebook(args:dict)->tuple:
                                                 print(msg)
                                                 return '', True
                                             elif session['story_enabled']:
-                                                error = create_story(session_id)
+                                                # one page after each step in the interface, its 🡆 goes on with the next one
+                                                steps = story_steps[:1] if session['is_gui_process'] else story_steps[:story_steps.index(args['story_step']) + 1] if args.get('story_step') else story_steps
+                                                error = create_story(session_id, steps)
                                                 if error is not None:
                                                     return error, False
                                                 if session['is_gui_process']:
-                                                    # the characters page comes next, its 🡆 goes on with the audiobook
                                                     return '', True
                                                 if args.get('story_step'):
                                                     return legends['msg_story_saved'].format(file=session['story_json']), True
@@ -6125,13 +6131,42 @@ def convert_ebook(args:dict)->tuple:
         error = f'convert_ebook() Exception: {e}\n{traceback.format_exc()}'
         return error, False
 
-def create_story(session_id:str)->str|None:
-    # the LLM reads the kept chapters and writes the characters in the story file, the locked ones untouched. The same text
-    # already read: nothing to do, whatever the user corrected in the file since. Returns an error, None when done; in GUI
-    # mode the characters page can be shown then (status EDIT)
+def create_story(session_id:str, steps:list)->str|None:
+    # the LLM reads the kept chapters and writes the story file, one step after the other: the characters, then the scenes and
+    # their shots. What is locked stays, what was read already is not read again, whatever the user corrected in the file
+    # since. Returns an error, None when done; in GUI mode the page of the last step can be shown then (status EDIT)
     progress_bar = getattr(sys.modules.get('lib.gradio'), 'progress_bar', None)
     llm = None
     error = None
+
+    def alert(msg:str, type:str='warning')->None:
+        show_alert(session_id, {'type': type, 'msg': msg})
+
+    def read(reader:Callable[..., None])->None:
+        # reader(llm, title, language, on_step, warn) with the LLM, started for the first one
+        nonlocal llm
+        if llm is None:
+            # the LLM needs the memory a TTS engine of the previous conversion still holds
+            cleanup_models_cache(session_id)
+            llm = LLMEngine(session['device'], session['llm_model'], session['script_mode'], progress_bar if session['is_gui_process'] else None, alert, lambda: bool(session['cancellation_requested']))
+            llm.start()
+        # its own name too: a small model writes in it more readily
+        language_name = f"{language_mapping[language]['name']} ({language_mapping[language]['native_name']})"
+        bar = tqdm(total=100, desc='', unit='%', file=sys.stdout, dynamic_ncols=True, leave=False)
+
+        def on_step(share:float, desc:str)->None:
+            bar.set_description_str(desc, refresh=False)
+            bar.update(max(0, round(share * 100) - bar.n))
+            if session['is_gui_process']:
+                progress_bar(share, desc=desc)
+
+        try:
+            reader(llm, str(session['metadata']['title'] or ''), language_name, on_step, alert)
+        finally:
+            bar.close()
+        story.data['language'] = language
+        story.save()
+
     try:
         session = context.get_session(session_id)
         if not (session and session.get('id', False)):
@@ -6142,46 +6177,42 @@ def create_story(session_id:str)->str|None:
         if not texts:
             error = legends['error_keep_one_block']
             return error
-        story = Story(session['story_json'], os.path.join(session['process_dir'], f"{file_prefixes['story']}{session['filename_noext']}.cache.jsonl"))
+        cache_path = os.path.join(session['process_dir'], f"{file_prefixes['story']}{session['filename_noext']}")
+        story = Story(session['story_json'], f'{cache_path}.cache.jsonl')
         story.load()
-        again = bool(session['story_again'])
+        language = session['translate'] if session['translate_enabled'] and session['translate'] else session['language']
+        again = session['story_again']
         session['story_again'] = False
-        if again:
-            story.forget()
-        if again or story.data['text_hash'] != Story.text_hash(texts):
-            bar = tqdm(total=100, desc='', unit='%', file=sys.stdout, dynamic_ncols=True, leave=False)
-
-            def on_step(share:float, desc:str)->None:
-                bar.set_description_str(desc, refresh=False)
-                bar.update(max(0, round(share * 100) - bar.n))
-                if session['is_gui_process']:
-                    progress_bar(share, desc=desc)
-
-            alert = lambda msg: show_alert(session_id, {'type': 'warning', 'msg': msg})
-            is_cancelled = lambda: bool(session['cancellation_requested'])
-            # the LLM needs the memory a TTS engine of the previous conversion still holds
-            cleanup_models_cache(session_id)
-            llm = LLMEngine(session['device'], session['llm_model'], session['script_mode'], progress_bar if session['is_gui_process'] else None, alert, is_cancelled)
-            llm.start()
-            language = session['translate'] if session['translate_enabled'] and session['translate'] else session['language']
-            # its own name too: a small model writes in it more readily
-            language_name = f"{language_mapping[language]['name']} ({language_mapping[language]['native_name']})"
-            try:
-                story.read_characters(llm, texts, str(session['metadata']['title'] or ''), language_name, on_step, alert)
-            finally:
-                bar.close()
-            story.data['language'] = language
-            story.save()
-            msg = legends['msg_story_created'].format(count=len(story.data['characters']))
-        else:
-            msg = legends['msg_story_loaded'].format(count=len(story.data['characters']))
-        show_alert(session_id, {'type': 'info', 'msg': msg})
-        for character in story.data['characters']:
-            print(f"  {character['name']} ({character['role']}, {character['mentions']})")
+        if 'characters' in steps:
+            if again:
+                story.forget()
+            if again or story.data['text_hash'] != Story.text_hash(texts):
+                read(lambda llm, title, language, on_step, warn: story.read_characters(llm, texts, title, language, on_step, warn))
+                msg = legends['msg_story_created'].format(count=len(story.data['characters']))
+            else:
+                msg = legends['msg_story_loaded'].format(count=len(story.data['characters']))
+            alert(msg, 'info')
+            for character in story.data['characters']:
+                print(f"  {character['name']} ({character['role']}, {character['mentions']})")
+        if 'scenes' in steps:
+            scenes = Scenes(story, story_chapters(session_id), f'{cache_path}.scenes.jsonl', story_lengths(language)[1])
+            if scenes.lost:
+                alert(legends['msg_scenes_lost'].format(count=scenes.lost))
+            if again:
+                scenes.again(None if again is True else again)
+                AnswerCache(scenes.cache_path).forget()
+            reading = scenes.todo()
+            if reading:
+                read(scenes.read)
+            else:
+                scenes.store()
+                story.save()
+            counts = {"scenes": len(story.data['scenes']), "shots": sum(len(scene['shots']) for scene in story.data['scenes'])}
+            alert(legends['msg_scenes_created' if reading else 'msg_scenes_loaded'].format(**counts), 'info')
         print(legends['msg_story_saved'].format(file=session['story_json']))
         if session['is_gui_process'] and session['status'] != status_tags['DISCONNECTED']:
             session['status'] = status_tags['EDIT']
-            session['story_page'] = True
+            session['story_page'] = steps[-1]
         return None
     except LLMCancelled:
         error = legends['msg_conversion_cancelled']
@@ -6197,6 +6228,43 @@ def create_story(session_id:str)->str|None:
     finally:
         if llm is not None:
             llm.unload()
+
+def story_chapters(session_id:str)->list:
+    # the chapters of the ebook for Scenes, with the sentences of their audio when they have some, else the ones they will be
+    # cut in. Raises ValueError when a text cannot be cut
+    session = context.get_session(session_id)
+    chapters = []
+    for block in session['blocks_current']['blocks']:
+        if not block['text'].strip():
+            continue
+        sentences = block.get('sentences') or get_sentences(session_id, block['text'])
+        if sentences is None:
+            error = legends['msg_no_sentences_found']
+            raise ValueError(error)
+        chapters.append({"id": block['id'], "keep": block['keep'], "sentences": sentences})
+    return chapters
+
+def story_lengths(language:str)->tuple:
+    # the characters of a sentence get_sentences() keeps to: the usual limit, and the one a short sentence may be joined up to
+    limit = int(language_mapping[language]['max_chars'] / 2)
+    return limit, min(limit + limit // 2, get_sentence_max_chars(language))
+
+def split_story_sentences(session_id:str)->None:
+    # each shot of the movie gets sentences of its own, so its own audio files: one of them never holds two shots
+    session = context.get_session(session_id)
+    story = Story(session['story_json'], '')
+    if not story.load() or not story.data['scenes']:
+        return
+    language = session['translate'] if session['translate_enabled'] and session['translate'] else session['language']
+    limit, ceiling = story_lengths(language)
+    chapters = story_chapters(session_id)
+    scenes = Scenes(story, chapters, longest=ceiling)
+    sentences = {chapter['id']: scenes.sentences(c, limit, ceiling, chapter['sentences']) for c, chapter in enumerate(chapters) if chapter['keep']}
+    blocks_current = session['blocks_current']
+    for block in blocks_current['blocks']:
+        if block['id'] in sentences:
+            block['sentences'] = sentences[block['id']]
+    session['blocks_current'] = blocks_current
 
 def finalize_audiobook(session_id:str)->tuple:
     progress_bar = getattr(sys.modules.get('lib.gradio'), 'progress_bar', None)
@@ -6224,6 +6292,8 @@ def finalize_audiobook(session_id:str)->tuple:
         print(msg)
         if session['is_gui_process']:
             progress_bar(0, desc=msg)
+        if session['story_enabled']:
+            split_story_sentences(session_id)
         blocks_current = session['blocks_current']
         blocks = blocks_current['blocks']
         for idx, block in enumerate(blocks):
@@ -6386,7 +6456,8 @@ def reset_ebook_session(session_id:str, force:bool, filter_keys:bool)->None:
         "blocks_saved_json": None,
         "blocks_current_db": None,
         "story_json": None,
-        "story_page": False,
+        "story_page": "",
+        "story_step": "",
         "story_again": False,
         "audiobook_overridden": None,
         "audiobook_edit_target": None,

@@ -457,9 +457,9 @@ valence, arousal (-1 to 1).""")
     headless_optional_group.add_argument(cli_options[32], action='store_true', help='Add music before the first chapter, between chapters, and at the end of the audiobook. Settings are in ./lib/conf_interlude.py')
     headless_optional_group.add_argument(cli_options[41], type=str, default=default_interlude_model, choices=list(interlude_music_models.keys()), help=f"""(with --enable_interlude, optional) Music model of the interludes: audiocraft (MusicGen) or magenta (Magenta RealTime 3).
 Default is {default_interlude_model}, the only one used on CPU. When magenta cannot run on this machine, a warning says why and audiocraft takes over.""")
-    headless_optional_group.add_argument(cli_options[42], type=str, nargs='?', const=True, default=None, metavar='FILE', help='''Read the ebook with an LLM and write its characters in the project file of the movie, a json to edit by hand.
+    headless_optional_group.add_argument(cli_options[42], type=str, nargs='?', const=True, default=None, metavar='FILE', help='''Read the ebook with an LLM and write its characters, its scenes and their shots in the project file of the movie, a json to edit by hand.
 FILE is that file, or an existing folder (required with --ebooks_dir) for one <ebook name>.story.json per ebook.
-Alone: <ebook name>.story.json in the output directory. When the file exists, the characters with "locked": true
+Alone: <ebook name>.story.json in the output directory. When the file exists, the characters and scenes with "locked": true
 are never changed, and a text already read is not read again.''')
     headless_optional_group.add_argument(cli_options[43], type=str, default=None, choices=story_steps, help='''(with --story, optional) Stop after this step, before any speech, to edit the project file.
 Then run the same command without this option.''')

@@ -1,4 +1,4 @@
-import os, json, uuid, hashlib
+import os, json, uuid, hashlib, difflib
 import regex as re
 
 from collections import Counter
@@ -6,6 +6,7 @@ from typing import Any, Callable, Optional
 from lib.classes.llm_engine import LLMEngine, LLMTruncated
 from lib.conf_llm import (
     story_passage_bytes, story_known_max, story_sheets_batch, story_role_share, story_roles, story_genders, story_ages, story_empty,
+    story_kinds, story_framings, story_somebody,
     story_system_prompt, story_passage_prompt, story_same_prompt, story_sheets_prompt, story_passage_schema, story_same_schema, story_sheets_schema
 )
 from lib.conf_models import SML_TAG_PATTERN
@@ -14,20 +15,57 @@ from lib.lang import legends
 # text fields of a character sheet, written by the LLM in the language of the ebook
 sheet_fields = ['appearance', 'personality', 'voice']
 
+class AnswerCache:
+    # answers of the LLM already given, one per line: a reading cancelled or crashed goes on from there
+    def __init__(self, path:str)->None:
+        self.path = path
+        self.answers = {}
+        try:
+            with open(path, 'r', encoding='utf-8') as f:
+                for line in f:
+                    try:
+                        item = json.loads(line)
+                        self.answers[item['key']] = item['answer']
+                    except (ValueError, KeyError, TypeError):
+                        # the line being written when e2v was stopped
+                        continue
+        except OSError:
+            pass
+
+    def get(self, key:str)->Optional[dict]:
+        return self.answers.get(key)
+
+    def put(self, key:str, answer:dict)->None:
+        self.answers[key] = answer
+        with open(self.path, 'a', encoding='utf-8') as f:
+            f.write(json.dumps({'key': key, 'answer': answer}, ensure_ascii=False) + '\n')
+
+    def forget(self)->None:
+        # a new reading must not give the same answers again
+        self.answers = {}
+        try:
+            os.unlink(self.path)
+        except FileNotFoundError:
+            pass
+
 class Story:
     # The movie's project file of one ebook, the same one for the interface and the headless mode: a JSON the user may edit.
     # {"version", "title", "language" (ISO 639-3), "model", "text_hash" (the text it was made from), "characters": [{"id", "name", "aliases",
-    # "role", "gender", "age", "appearance", "personality", "voice", "narrator", "keep", "locked", "mentions"}]}
-    # locked: the LLM never changes this character. keep false: not in the movie, and not found again by the next reading.
-    # narrator: the character telling the story, nobody has it when the narrator is an off voice.
-    # The LLM never writes the text of the ebook, only sheets about it
+    # "role", "gender", "age", "appearance", "personality", "voice", "narrator", "keep", "locked", "mentions"}],
+    # "places": [{"name", "look", "locked"}], "scenes": [{"id", "chapter", "title", "place", "time", "mood", "characters", "locked",
+    # "shots": [{"id", "kind", "speaker", "spoken", "characters", "framing", "action", "sentences"}]}]}
+    # locked: the LLM never changes this character, place or scene. keep false: not in the movie, and not found again by the
+    # next reading. narrator: the character telling the story, nobody has it when the narrator is an off voice.
+    # spoken: the words of the speaker in the text of a shot, without "said Alice", all the text when empty.
+    # The scenes name the characters. No numbers to keep in order: a shot is the pieces of text of its "sentences", moving one
+    # to the next shot is moving its line (lib/classes/scenes.py finds them back in the ebook).
+    # The LLM never writes the text of the ebook, only what is said about it
     version = 1
 
     def __init__(self, path:str, cache_path:str)->None:
         self.path = path
-        # answers of the LLM per passage: a reading cancelled or crashed goes on from there
         self.cache_path = cache_path
-        self.data = {"version": Story.version, "title": "", "language": "", "model": "", "text_hash": "", "characters": []}
+        self.data = {"version": Story.version, "title": "", "language": "", "model": "", "text_hash": "", "characters": [], "places": [], "scenes": []}
 
     # ---------------------------------------------------------------------
     # file
@@ -57,9 +95,22 @@ class Story:
         except ValueError as e:
             error = legends['error_story_file'].format(file=self.path, error=e)
             raise ValueError(error) from e
+        scenes, places = [], []
+        for field, items, make in (('places', places, Story.place), ('scenes', scenes, lambda item: Story.scene(item, characters))):
+            values = data.get(field) or []
+            if not isinstance(values, list):
+                error = legends['error_story_file'].format(file=self.path, error=f'{{"{field}": [...]}}')
+                raise ValueError(error)
+            for idx, item in enumerate(values):
+                try:
+                    items.append(make(item))
+                except ValueError as e:
+                    error = legends['error_story_file'].format(file=self.path, error=f'{field}[{idx}]{"." if str(e).startswith("shots[") else ": "}{e}')
+                    raise ValueError(error) from e
         # what a newer version added to the file is kept
-        self.data.update({k: v for k, v in data.items() if k not in ('version', 'characters')})
-        self.data['characters'] = characters
+        self.data.update({k: v for k, v in data.items() if k not in ('version', 'characters', 'places', 'scenes')})
+        self.data.update({"characters": characters, "places": places, "scenes": scenes})
+        self.tidy_scenes()
         return True
 
     def save(self)->None:
@@ -93,16 +144,135 @@ class Story:
         for field in sheet_fields:
             character[field] = ' '.join(str(item.get(field) or '').split())
         for field, default in (('narrator', False), ('keep', True), ('locked', False)):
-            value = item.get(field, default)
-            if not isinstance(value, bool):
-                error = legends['error_story_value'].format(field=field, value=value, values='true, false')
-                raise ValueError(error)
-            character[field] = value
+            character[field] = Story._flag(item, field, default)
         try:
             character['mentions'] = max(0, int(item.get('mentions') or 0))
         except (TypeError, ValueError):
             character['mentions'] = 0
         return character
+
+    @staticmethod
+    def place(item:Any)->dict:
+        if not isinstance(item, dict) or not str(item.get('name') or '').strip():
+            error = legends['error_story_place']
+            raise ValueError(error)
+        return {"name": ' '.join(str(item['name']).split()), "look": ' '.join(str(item.get('look') or '').split()), "locked": Story._flag(item, 'locked', False)}
+
+    @staticmethod
+    def scene(item:Any, characters:list)->dict:
+        # a scene with every field, its characters by their names. Wrong values raise ValueError, like character()
+        if not isinstance(item, dict) or not isinstance(item.get('shots'), list):
+            error = legends['error_story_shots']
+            raise ValueError(error)
+        scene = {"id": str(item.get('id') or uuid.uuid4().hex[:8])}
+        try:
+            scene['chapter'] = max(1, int(item.get('chapter') or 1))
+        except (TypeError, ValueError):
+            scene['chapter'] = 1
+        for field in ('title', 'place', 'time', 'mood'):
+            scene[field] = ' '.join(str(item.get(field) or '').split())
+        scene['characters'] = Story._names(item.get('characters'), characters)
+        scene['locked'] = Story._flag(item, 'locked', False)
+        scene['shots'] = []
+        for idx, shot in enumerate(item['shots']):
+            try:
+                scene['shots'].append(Story.shot(shot, characters))
+            except ValueError as e:
+                error = f'shots[{idx}]: {e}'
+                raise ValueError(error) from e
+        return scene
+
+    @staticmethod
+    def shot(item:Any, characters:list)->dict:
+        sentences = item.get('sentences') if isinstance(item, dict) else None
+        sentences = [sentences] if isinstance(sentences, str) else sentences
+        if not isinstance(sentences, list):
+            error = legends['error_story_sentences']
+            raise ValueError(error)
+        sentences = [text for text in (' '.join(str(s).split()) for s in sentences) if text]
+        speaker = ' '.join(str(item.get('speaker') or '').split())
+        if speaker and speaker != story_somebody:
+            speaker = Story._names([speaker], characters)[0]
+        shot = {"id": str(item.get('id') or uuid.uuid4().hex[:8])}
+        for field, values, default in (('kind', story_kinds, 'speech' if speaker else 'narration'), ('framing', story_framings, 'medium')):
+            shot[field] = str(item.get(field) or default).strip().lower()
+            if shot[field] not in values:
+                error = legends['error_story_value'].format(field=field, value=item[field], values=', '.join(values))
+                raise ValueError(error)
+        # nobody speaks in a narration, somebody does in the others
+        shot['speaker'] = '' if shot['kind'] == 'narration' else speaker or story_somebody
+        spoken = ' '.join(str(item.get('spoken') or '').split()) if shot['speaker'] else ''
+        shot['spoken'] = Story.find_spoken(spoken, sentences)
+        if spoken and shot['spoken'] is None:
+            error = legends['error_story_spoken'].format(words=spoken)
+            raise ValueError(error)
+        shot['characters'] = Story._names(item.get('characters'), characters)
+        shot['action'] = ' '.join(str(item.get('action') or '').split())
+        shot['sentences'] = sentences
+        # in this order in the file
+        return {field: shot[field] for field in ('id', 'kind', 'speaker', 'spoken', 'characters', 'framing', 'action', 'sentences')}
+
+    @staticmethod
+    def _flag(item:dict, field:str, default:bool)->bool:
+        value = item.get(field, default)
+        if not isinstance(value, bool):
+            error = legends['error_story_value'].format(field=field, value=value, values='true, false')
+            raise ValueError(error)
+        return value
+
+    @staticmethod
+    def _names(names:Any, characters:list)->list:
+        # the names of characters as their sheets write them, another name of theirs is one too
+        names = names or []
+        if isinstance(names, str):
+            names = names.split(',')
+        if not isinstance(names, list):
+            error = legends['error_story_value'].format(field='characters', value=names, values='["...", "..."]')
+            raise ValueError(error)
+        found = []
+        for name in names:
+            character = Story._find(str(name), characters)
+            if character is None:
+                error = legends['error_story_who'].format(name=name)
+                raise ValueError(error)
+            found.append(character['name'])
+        return list(dict.fromkeys(found))
+
+    def tidy_scenes(self)->None:
+        # every id once (a shot copied by hand to cut it in two has the one of the first), one sheet per place, no empty scene
+        ids = set()
+        for scene in self.data['scenes']:
+            scene['shots'] = [shot for shot in scene['shots'] if shot['sentences']]
+            for item in (scene, *scene['shots']):
+                if item['id'] in ids:
+                    item['id'] = uuid.uuid4().hex[:8]
+                ids.add(item['id'])
+        self.data['scenes'] = [scene for scene in self.data['scenes'] if scene['shots']]
+        places = {}
+        for place in self.data['places']:
+            places.setdefault(Story.key(place['name']), place)
+        for scene in self.data['scenes']:
+            if Story.key(scene['place']):
+                scene['place'] = places.setdefault(Story.key(scene['place']), {"name": scene['place'], "look": "", "locked": False})['name']
+        self.data['places'] = list(places.values())
+
+    def rename(self, names:dict)->None:
+        # characters renamed, old name -> new one, None for one that is gone: the scenes follow
+        for scene in self.data['scenes']:
+            for item in (scene, *scene['shots']):
+                item['characters'] = [n for n in dict.fromkeys(names.get(name, name) for name in item['characters']) if n]
+            for shot in scene['shots']:
+                if shot['speaker'] in names:
+                    shot['speaker'] = names[shot['speaker']] or story_somebody
+
+    def follow(self, characters:list)->None:
+        # other characters replace the ones of the story: in its scenes, some may have another name now, or be gone
+        names = {}
+        for old in self.data['characters']:
+            new = Story._find(old['name'], characters)
+            if new is None or new['name'] != old['name']:
+                names[old['name']] = new['name'] if new is not None else None
+        self.rename(names)
 
     @staticmethod
     def check(characters:list)->None:
@@ -192,6 +362,30 @@ class Story:
             count = len(re.findall(rf'(?<!\w)(?:{stems})\w{{0,3}}(?!\w)', text))
         return count
 
+    @staticmethod
+    def find_spoken(spoken:str, sentences:list, least:float=0.8)->Optional[str]:
+        # the words of spoken as the text writes them, " … " between two parts the narrator interrupts. Empty when they are all
+        # the text, None when less than their share least is there
+        text = ' '.join(sentences)
+        word = r'[\p{Han}\p{Hiragana}\p{Katakana}\p{Thai}\p{Lao}\p{Khmer}\p{Myanmar}]|[\p{L}\p{M}\p{N}]+'
+        words = [w.casefold() for w in re.findall(word, spoken)]
+        places = [(m.start(), m.end(), m.group().casefold()) for m in re.finditer(word, text)]
+        if not words:
+            return ''
+        blocks = [(b, size) for _, b, size in difflib.SequenceMatcher(None, words, [p[2] for p in places], autojunk=False).get_matching_blocks() if size]
+        if not blocks or sum(size for _, size in blocks) < least * len(words):
+            return None
+        parts = []
+        for start, size in blocks:
+            if parts and parts[-1][1] == start:
+                parts[-1][1] = start + size
+            else:
+                parts.append([start, start + size])
+        if parts == [[0, len(places)]]:
+            return ''
+        # with the punctuation ending each part, a comma aside
+        return ' … '.join(re.match(r'.*?[!?.…。！？」』”»]*', text[places[a][0]:places[b - 1][1]] + re.match(r'[^\w\s]*', text[places[b - 1][1]:]).group(), flags=re.DOTALL | re.POSIX).group().rstrip(',;:') for a, b in parts)
+
     # ---------------------------------------------------------------------
     # characters
     # ---------------------------------------------------------------------
@@ -205,7 +399,7 @@ class Story:
         passages = Story.passages(texts)
         found = [{**c, 'fixed': True, 'notes': [], 'seen': 0} for c in self.fixed()]
         narrators = Counter()
-        cache = self._read_cache()
+        cache = AnswerCache(self.cache_path)
         skipped = 0
         for idx, passage in enumerate(passages):
             desc = legends['msg_story_reading'].format(idx=idx + 1, total=len(passages), count=len(found))
@@ -221,7 +415,7 @@ class Story:
                     skipped += 1
                     print(f'Story.read_characters(): passage {idx + 1}: {e}')
                     continue
-                self._write_cache(key, answer)
+                cache.put(key, answer)
             self._add_passage(answer, passage, found, narrators)
         if skipped == len(passages) and passages:
             error = legends['error_llm_answer'].format(model=llm.label)
@@ -257,6 +451,7 @@ class Story:
                 taken.add(character['id'])
             characters[key] = Story.character(character)
         characters = sorted(characters.values(), key=lambda c: -c['mentions'])
+        self.follow(characters)
         self.data.update({"title": title, "model": llm.label, "text_hash": Story.text_hash(texts), "characters": characters})
 
     def _read_passage(self, llm:LLMEngine, passage:str, title:str, language:str, found:list, on_progress:Callable[[float], None])->dict:
@@ -450,31 +645,5 @@ class Story:
             share = character['mentions'] / top
             character['role'] = 'main' if character['narrator'] or share >= story_role_share['main'] else 'secondary' if share >= story_role_share['secondary'] else 'minor'
 
-    # ---------------------------------------------------------------------
-    # answers already given
-    # ---------------------------------------------------------------------
-    def _read_cache(self)->dict:
-        cache = {}
-        try:
-            with open(self.cache_path, 'r', encoding='utf-8') as f:
-                for line in f:
-                    try:
-                        item = json.loads(line)
-                        cache[item['key']] = item['answer']
-                    except (ValueError, KeyError, TypeError):
-                        # the line being written when e2v was stopped
-                        continue
-        except OSError:
-            pass
-        return cache
-
-    def _write_cache(self, key:str, answer:dict)->None:
-        with open(self.cache_path, 'a', encoding='utf-8') as f:
-            f.write(json.dumps({'key': key, 'answer': answer}, ensure_ascii=False) + '\n')
-
     def forget(self)->None:
-        # a new reading must not give the same answers again
-        try:
-            os.unlink(self.cache_path)
-        except FileNotFoundError:
-            pass
+        AnswerCache(self.cache_path).forget()

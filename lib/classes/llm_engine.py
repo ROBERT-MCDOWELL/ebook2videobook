@@ -283,6 +283,13 @@ class LLMEngine:
         return data if isinstance(data, dict) else None
 
     @staticmethod
+    def unloop(text:str)->Optional[str]:
+        # a small model may write the same item of its list again and again, up to the limit: the answer closed before the
+        # second one, None when the last two items differ
+        loop = re.search(r'(\{[^{}]*\})\s*,\s*\1[^{}]*\{?[^{}]*$', text)
+        return f'{text[:loop.end(1)]}]}}' if loop else None
+
+    @staticmethod
     def plain_schema(schema:Any)->Any:
         # without the size limits, the strict mode of some servers refuses them
         if isinstance(schema, dict):
@@ -393,20 +400,29 @@ class LLMEngine:
         threading.Thread(target=read, daemon=True).start()
         text = []
         finish = None
+
+        def close()->None:
+            # not from here: close() waits for the thread reading the response
+            for r in response:
+                threading.Thread(target=r.close, daemon=True).start()
+
         while True:
             try:
                 event = events.get(timeout=0.5)
             except queue.Empty:
                 event = None
             if self.is_cancelled():
-                # not from here: close() waits for the thread reading the response. llama-server is stopped by unload() anyway
-                for r in response:
-                    threading.Thread(target=r.close, daemon=True).start()
+                # llama-server is stopped by unload() anyway
+                close()
                 raise LLMCancelled()
             if event is None:
                 continue
             if event[0] == 'text':
                 text.append(event[1])
+                whole = LLMEngine.unloop(''.join(text)) if '}' in event[1] else None
+                if whole is not None:
+                    close()
+                    return 200, whole, None
             elif event[0] == 'finish':
                 finish = event[1]
             elif event[0] == 'progress':

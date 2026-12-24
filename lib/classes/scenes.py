@@ -1,0 +1,553 @@
+import uuid, hashlib, difflib
+import regex as re
+
+from typing import Callable, Optional
+from lib.classes.llm_engine import LLMEngine, LLMTruncated
+from lib.classes.story import Story, AnswerCache
+from lib.conf_llm import (
+    story_scenes_bytes, story_shots_bytes, story_cast_max, story_shot_pieces, story_kinds, story_framings, story_somebody, story_somebody_name,
+    story_scenes_system_prompt, story_scenes_prompt, story_shots_prompt, story_scenes_schema, story_shots_schema
+)
+from lib.conf_models import TTS_SML, SML_TAG_PATTERN
+from lib.lang import legends
+
+class Scenes:
+    # The scenes of a Story and their shots, found back in the chapters of the ebook, and read by the LLM where there is none
+    # yet. The sentences given to a TTS engine are as long as it takes, two characters may speak in one of them. A movie needs
+    # one voice at a time: the text is cut in smaller pieces, the LLM puts them together into shots, and sentences() gives
+    # each shot sentences of its own, so its own audio
+    # end of a sentence, of a speech before "she said", of a paragraph. SML tags are one character each there, see pieces()
+    piece_end = re.compile(
+        r'(?:(?:[!?…‽:]["”»’)]*(?=[\s\x01-\x04]|$)|\.["”»’)]*(?=[\s\x01-\x04]|$)(?!\s+\p{Ll})|[。！？।۔؟：]["」』”’)]*)(?:\s*[\x01-\x03])*'
+        r'|(?:\s*[\x01\x03])*\s*\x02(?:\s*[\x01-\x03])*)\s*'
+    )
+    unspaced = re.compile(r'[\p{Han}\p{Hiragana}\p{Katakana}\p{Thai}\p{Lao}\p{Khmer}\p{Myanmar}\u3000-\u303F\uFF00-\uFFEF]')
+
+    def __init__(self, story:Story, chapters:list, cache_path:str='', longest:int=150)->None:
+        # chapters: [{"keep", "sentences"}], all the ones of the ebook in order, also the ones left out: their scenes stay.
+        # longest: characters of a sentence the TTS engine takes
+        self.story = story
+        self.cache_path = cache_path
+        self.keep = [bool(chapter['keep']) for chapter in chapters]
+        self.pieces = [Scenes.cut(chapter['sentences'], longest) for chapter in chapters]
+        self.texts = [[Scenes.plain(piece) for piece in pieces] for pieces in self.pieces]
+        # per chapter [{"scene", "start", "end"}], end excluded, scene None where nothing was read
+        self.parts = []
+        # locked scenes whose text is not in the ebook anymore
+        self.lost = 0
+        self._match()
+
+    # ---------------------------------------------------------------------
+    # text
+    # ---------------------------------------------------------------------
+    @staticmethod
+    def cut(sentences:list, longest:int=150)->list:
+        pieces = []
+
+        def add(piece:str)->None:
+            text = Scenes.plain(piece)
+            before = Scenes.plain(pieces[-1]) if pieces else ''
+            if pieces and not re.search(r'[\p{L}\p{N}]', text):
+                # a tag or a punctuation alone
+                pieces[-1] = f'{pieces[-1]} {piece}'
+            elif re.search(r'[!?…‽]["”»’)]*$', before) and re.match(r'\p{Ll}', text) and '[pause' not in pieces[-1] and len(before) + 1 + len(text) <= longest:
+                # No room! they cried out: who speaks is told with the speech
+                pieces[-1] = f'{pieces[-1]} {piece}'
+            else:
+                pieces.append(piece)
+
+        for sentence in sentences:
+            tags = []
+
+            def mark(match:re.Match)->str:
+                tags.append(match.group())
+                paired = TTS_SML.get(match.group('tag'), {}).get('paired')
+                return ('\x03' if match.group('close') else '\x04') if paired else '\x02' if match.group('tag') == 'pause' else '\x01'
+
+            marked = SML_TAG_PATTERN.sub(mark, sentence)
+            ends = [m.end() for m in Scenes.piece_end.finditer(marked)] + [len(marked)]
+            start, done = 0, 0
+            for end in ends:
+                # never inside a [voice:...] ... [/voice]
+                if end <= start or marked[:end].count('\x04') > marked[:end].count('\x03'):
+                    continue
+                part = marked[start:end]
+                count = sum(part.count(c) for c in '\x01\x02\x03\x04')
+                values = iter(tags[done:done + count])
+                piece = re.sub(r'[\x01-\x04]', lambda m: next(values), part).strip()
+                start, done = end, done + count
+                if piece:
+                    add(piece)
+            if start < len(marked) and marked[start:].strip():
+                # a tag never closed
+                values = iter(tags[done:])
+                add(re.sub(r'[\x01-\x04]', lambda m: next(values), marked[start:]).strip())
+        return pieces
+
+    @staticmethod
+    def plain(piece:str)->str:
+        return ' '.join(re.sub(r'\p{Co}', '', SML_TAG_PATTERN.sub(' ', piece)).split())
+
+    @staticmethod
+    def join(a:str, b:str)->str:
+        # two pieces in one sentence, no space where the script has none
+        last, first = Scenes.plain(a)[-1:], Scenes.plain(b)[:1]
+        return a + ('' if Scenes.unspaced.match(last) or Scenes.unspaced.match(first) else ' ') + b
+
+    @staticmethod
+    def letters(text:str)->str:
+        # what stays the same when the text is cut elsewhere
+        return re.sub(r'[^\p{L}\p{M}\p{N}]', '', text).casefold()
+
+    # ---------------------------------------------------------------------
+    # the scenes of the file in the text
+    # ---------------------------------------------------------------------
+    def _match(self)->None:
+        # which shot each piece of the text is in. The text or its cutting may have changed since the scenes were written
+        # (another language setting, a chapter corrected, a file edited by hand): what is found again stays
+        scenes = self.story.data['scenes']
+        old = [(s, h, Scenes.letters(text)) for s, scene in enumerate(scenes) for h, shot in enumerate(scene['shots']) for text in shot['sentences']]
+        new = [(c, i, Scenes.letters(text)) for c, texts in enumerate(self.texts) for i, text in enumerate(texts)]
+        owners = {}
+        if [o[2] for o in old] == [n[2] for n in new]:
+            owners = {(c, i): (s, h) for (s, h, _), (c, i, _) in zip(old, new)}
+        elif old and new:
+            matcher = difflib.SequenceMatcher(None, [o[2] for o in old], [n[2] for n in new], autojunk=False)
+            for tag, i1, i2, j1, j2 in matcher.get_opcodes():
+                if tag == 'equal':
+                    owners.update({new[j1 + k][:2]: old[i1 + k][:2] for k in range(i2 - i1)})
+                elif tag == 'replace':
+                    self._match_changed(old[i1:i2], new[j1:j2], owners)
+        found = set()
+        self.parts = []
+        for c, texts in enumerate(self.texts):
+            holders = [owners.get((c, i)) for i in range(len(texts))]
+            self._fill_holes(holders)
+            parts, shots = [], []
+            for i, owner in enumerate(holders):
+                before = holders[i - 1] if i else None
+                if not parts or (owner is None) != (before is None) or (owner is not None and owner[0] != before[0]):
+                    scene = None
+                    if owner is not None:
+                        scene = {**scenes[owner[0]], "chapter": c + 1, "shots": []}
+                        if owner[0] in found:
+                            # one scene over two chapters: a scene each
+                            scene['id'] = uuid.uuid4().hex[:8]
+                        found.add(owner[0])
+                    parts.append({"scene": scene, "start": i, "end": i})
+                    before = None
+                parts[-1]['end'] = i + 1
+                if owner is None:
+                    continue
+                shots = parts[-1]['scene']['shots']
+                if before != owner:
+                    shot = scenes[owner[0]]['shots'][owner[1]]
+                    shots.append({**shot, "sentences": []})
+                shots[-1]['sentences'].append(texts[i])
+            for part in parts:
+                for shot in part['scene']['shots'] if part['scene'] is not None else []:
+                    shot['spoken'] = Story.find_spoken(shot['spoken'], shot['sentences'], 0.0) or ''
+            self.parts.append(parts)
+        self.lost = sum(1 for s, scene in enumerate(scenes) if scene['locked'] and s not in found)
+
+    @staticmethod
+    def _match_changed(old:list, new:list, owners:dict)->None:
+        # the same text cut elsewhere, or nearly the same: each new piece to the shot its middle falls in
+        before, after = ''.join(o[2] for o in old), ''.join(n[2] for n in new)
+        if not before or not after:
+            return
+        if before != after:
+            if max(len(before), len(after)) > 2000:
+                # too long to compare letter by letter
+                return
+            if difflib.SequenceMatcher(None, before, after, autojunk=False).ratio() < 0.6:
+                return
+        position = 0
+        for c, i, letters in new:
+            middle = (position + len(letters) / 2) * len(before) / len(after)
+            position += len(letters)
+            end = 0
+            for s, h, text in old:
+                end += len(text)
+                if middle < end:
+                    break
+            owners[(c, i)] = (s, h)
+
+    @staticmethod
+    def _fill_holes(holders:list)->None:
+        # a few words added in the middle of a scene are part of the shot before them
+        i = 0
+        while i < len(holders):
+            if holders[i] is not None:
+                i += 1
+                continue
+            end = next((j for j in range(i, len(holders)) if holders[j] is not None), len(holders))
+            if 0 < i and end < len(holders) and end - i < story_shot_pieces and holders[i - 1][0] == holders[end][0]:
+                holders[i:end] = [holders[i - 1]] * (end - i)
+            i = end
+
+    def todo(self)->bool:
+        return any(part['scene'] is None or not part['scene']['shots'] for c, parts in enumerate(self.parts) if self.keep[c] for part in parts)
+
+    def again(self, scene_id:Optional[str]=None)->None:
+        # read again: the shots of one scene, else every scene that is not locked
+        for c, parts in enumerate(self.parts):
+            if not self.keep[c]:
+                continue
+            merged = []
+            for part in parts:
+                if scene_id is not None:
+                    if part['scene'] is not None and part['scene']['id'] == scene_id:
+                        part['scene']['shots'] = []
+                elif part['scene'] is not None and not part['scene']['locked']:
+                    part = {**part, "scene": None}
+                if merged and part['scene'] is None and merged[-1]['scene'] is None:
+                    merged[-1]['end'] = part['end']
+                else:
+                    merged.append(part)
+            self.parts[c] = merged
+
+    def store(self)->None:
+        # into the story, ready to be saved
+        self.story.data['scenes'] = [part['scene'] for parts in self.parts for part in parts if part['scene'] is not None and part['scene']['shots']]
+        self.story.tidy_scenes()
+
+    def sentences(self, c:int, limit:int, ceiling:int, current:list)->list:
+        # the sentences of chapter c for the TTS engine: of at most limit characters, a short last one goes with the one before
+        # up to ceiling, and none over two shots. current as it is when none of its sentences is: its audio may exist already
+        shots = [len(shot['sentences']) for part in self.parts[c] if part['scene'] is not None for shot in part['scene']['shots']] if all(part['scene'] is not None for part in self.parts[c]) else []
+        if not shots:
+            return current
+        groups, start = [], 0
+        for count in shots:
+            groups.append(self.pieces[c][start:start + count])
+            start += count
+        ends, position = set(), 0
+        for sentence in current:
+            position += len(Scenes.letters(Scenes.plain(sentence)))
+            ends.add(position)
+        cuts, position = set(), 0
+        for group in groups:
+            position += sum(len(Scenes.letters(Scenes.plain(piece))) for piece in group)
+            cuts.add(position)
+        if cuts <= ends:
+            return current
+        sentences = []
+        for group in groups:
+            lines = []
+            for piece in group:
+                if lines and len(Scenes.plain(lines[-1])) + 1 + len(Scenes.plain(piece)) <= limit:
+                    lines[-1] = Scenes.join(lines[-1], piece)
+                else:
+                    lines.append(piece)
+            if len(lines) > 1 and len(Scenes.plain(lines[-1])) <= limit // 2 and len(Scenes.plain(lines[-2])) + 1 + len(Scenes.plain(lines[-1])) <= ceiling:
+                last = lines.pop()
+                lines[-1] = Scenes.join(lines[-1], last)
+            sentences += lines
+        return sentences
+
+    # ---------------------------------------------------------------------
+    # reading
+    # ---------------------------------------------------------------------
+    def read(self, llm:LLMEngine, title:str, language:str, on_step:Callable[[float, str], None], warn:Callable[[str], None])->None:
+        # first the scenes, wherever the text has none, then the shots of each scene that has none
+        cache = AnswerCache(self.cache_path)
+        self.failed = 0
+
+        def ask(prompt:str, schema:dict, on_progress:Callable[[float], None])->Optional[dict]:
+            # None when the LLM has no usable answer for this part of the text
+            key = hashlib.md5(f'{llm.label}\n{prompt}'.encode('utf-8')).hexdigest()
+            answer = cache.get(key)
+            if answer is None:
+                try:
+                    answer = llm.ask(story_scenes_system_prompt, prompt, schema, on_progress)
+                except ValueError as e:
+                    print(f'Scenes.read(): {e}')
+                    return None
+                cache.put(key, answer)
+            return answer
+
+        gaps = [(c, part) for c, parts in enumerate(self.parts) if self.keep[c] for part in parts if part['scene'] is None]
+        requests = [(c, part, start, end) for c, part in gaps for start, end in self._ranges(c, part['start'], part['end'], story_scenes_bytes)]
+        for idx, (c, part, start, end) in enumerate(requests):
+            count = sum(len(p['scenes']) if 'scenes' in p else 1 for parts in self.parts for p in parts if 'scenes' in p or p['scene'] is not None)
+            desc = legends['msg_scenes_reading'].format(idx=idx + 1, total=len(requests), count=count)
+            share = 0.15 / len(requests)
+            on_step(idx * share, desc)
+            self._read_scenes(ask, c, part, start, end, title, language, lambda fraction: on_step((idx + 0.5 * fraction) * share, desc))
+        for c, parts in enumerate(self.parts):
+            self.parts[c] = [p for part in parts for p in part.get('scenes', [part])]
+        todo = [(c, part) for c, parts in enumerate(self.parts) if self.keep[c] for part in parts if not part['scene']['shots']]
+        total = sum(part['end'] - part['start'] for c, part in todo)
+        done = 0
+        for idx, (c, part) in enumerate(todo):
+            desc = legends['msg_shots_reading'].format(idx=idx + 1, total=len(todo), title=part['scene']['title'])
+            for start, end in self._ranges(c, part['start'], part['end'], story_shots_bytes):
+                share, base = 0.85 * (end - start) / total, 0.15 + 0.85 * done / total
+                on_step(base, desc)
+                part['scene']['shots'] += self._read_shots(ask, c, part['scene'], start, end, title, language, lambda fraction: on_step(base + 0.3 * fraction * share, desc))
+                done += end - start
+            self._gather(part['scene'])
+        used = {Story.key(part['scene']['place']) for parts in self.parts for part in parts if part['scene'] is not None}
+        self.story.data['places'] = [place for place in self.story.data['places'] if Story.key(place['name']) in used]
+        if self.failed:
+            warn(legends['msg_scenes_skipped'].format(count=self.failed))
+        self.story.data['model'] = llm.label
+        self.store()
+
+    def _ranges(self, c:int, start:int, end:int, size:int)->list:
+        # start..end in ranges of at most size utf-8 bytes, cut after a paragraph when one ends in their second half
+        ranges = []
+        while start < end:
+            stop, length = start, 0
+            paragraph = None
+            while stop < end:
+                length += len(self.texts[c][stop].encode('utf-8'))
+                if length > size and stop > start:
+                    break
+                stop += 1
+                if length > size // 2 and '[pause' in self.pieces[c][stop - 1]:
+                    paragraph = stop
+            stop = paragraph if paragraph is not None and stop < end else stop
+            ranges.append((start, stop))
+            start = stop
+        return ranges
+
+    def _passage(self, c:int, start:int, end:int)->str:
+        # numbered from 1, one paragraph per line: without the quotation marks they show who answers whom, and a speech must
+        # be read with the "said Alice" after it
+        return ''.join(f'[{i - start + 1}] {self.texts[c][i]}' + ('\n' if '[pause' in self.pieces[c][i] else ' ') for i in range(start, end)).strip()
+
+    def _cast(self, text:str, names:list, only:bool)->tuple:
+        # the characters to choose from as (names, lines of the prompt): names, the ones the text has, who tells the story,
+        # then, unless only, the most mentioned ones
+        characters = [c for c in self.story.data['characters'] if c['keep']]
+        cast = [c for c in characters if c['name'] in names or c['narrator'] or Story.mentions(c, text)]
+        others = [c for c in characters if not any(c is member for member in cast)]
+        if not only or not cast:
+            cast += others[:max(0, story_cast_max - len(cast))]
+        cast = cast[:story_cast_max]
+        lines = []
+        for character in cast:
+            about = [character[field] for field in ('gender', 'age') if character[field] != 'unknown']
+            about += ['tells the story as "I"'] if character['narrator'] else []
+            lines.append(f"- {character['name']}" + (f" (also: {', '.join(character['aliases'][:5])})" if character['aliases'] else '') + (f": {', '.join(about)}" if about else ''))
+        return [c['name'] for c in cast], '\n'.join(lines) or '- (none)'
+
+    @staticmethod
+    def _items(answer:Optional[dict], field:str, texts:list)->list:
+        # the scenes or shots of an answer, their "first" growing from 1 to the last of texts. A small model counts badly: the
+        # words it copied from the text correct the number. What is out of order is left out
+        starts = [Scenes.letters(text) for text in texts]
+        items = []
+        for item in (answer or {}).get(field) or []:
+            try:
+                first = int(item['first'])
+            except (TypeError, KeyError, ValueError):
+                continue
+            if not items:
+                items.append({**item, "first": 1})
+                continue
+            begins = Scenes.letters(str(item.get('begins') or ''))
+            if begins and not (1 <= first <= len(texts) and starts[first - 1].startswith(begins)):
+                same = [i + 1 for i, start in enumerate(starts) if start.startswith(begins) and i + 1 > items[-1]['first']]
+                first = min(same, key=lambda i: abs(i - first)) if same else first
+            if items[-1]['first'] < first <= len(texts):
+                items.append({**item, "first": first})
+        return items
+
+    @staticmethod
+    def _line(value:object)->str:
+        return Story._description(value)
+
+    def _read_scenes(self, ask:Callable, c:int, part:dict, start:int, end:int, title:str, language:str, on_progress:Callable[[float], None])->None:
+        # the scenes of start..end added to part['scenes']
+        found = part.setdefault('scenes', [])
+        parts = self.parts[c]
+        position = next(i for i, p in enumerate(parts) if p is part)
+        before = found[-1]['scene'] if found else parts[position - 1]['scene'] if position else None
+        text = ' '.join(self.texts[c][start:end])
+        names, cast = self._cast(text, before['characters'] if before is not None else [], False)
+        places = self.story.data['places'][-60:]
+        prompt = story_scenes_prompt.format(
+            title=title, language=language, cast=cast, first=1, passage=self._passage(c, start, end),
+            places='\n'.join(f"- {place['name']}" for place in places) or '- (none yet)',
+            before=', '.join(before[field] for field in ('title', 'place', 'time') if before[field]) if before is not None else '(none, a chapter starts here)'
+        )
+        try:
+            answer = ask(prompt, story_scenes_schema(names), on_progress)
+        except LLMTruncated:
+            answer = None
+        items = Scenes._items(answer, 'scenes', self.texts[c][start:end])
+        if not items:
+            # one scene without a sheet: its shots can still be read, the user names it
+            self.failed += 1
+            items = [{"first": 1}]
+        for idx, item in enumerate(items):
+            first = start + item['first'] - 1
+            last = start + items[idx + 1]['first'] - 1 if idx + 1 < len(items) else end
+            present = [name for name in dict.fromkeys(item.get('characters') or []) if name in names]
+            if idx == 0 and found and (answer or {}).get('goes_on') is True:
+                found[-1]['end'] = last
+                found[-1]['scene']['characters'] = list(dict.fromkeys(found[-1]['scene']['characters'] + present))
+                continue
+            place = self._place(Scenes._line(item.get('place')), Scenes._line(item.get('look')))
+            before = found[-1]['scene'] if idx else None
+            if before is not None and place and place == before['place'] and Story.key(item.get('time') or '') == Story.key(before['time']):
+                # the same place at the same time is one scene, whoever comes and goes
+                found[-1]['end'] = last
+                before['characters'] = list(dict.fromkeys(before['characters'] + present))
+                continue
+            scene = {"id": uuid.uuid4().hex[:8], "chapter": c + 1, "title": Scenes._line(item.get('title')), "place": place}
+            scene.update({"time": Scenes._line(item.get('time')), "mood": Scenes._line(item.get('mood')), "characters": present, "locked": False, "shots": []})
+            found.append({"scene": scene, "start": first, "end": last})
+
+    def _place(self, name:str, look:str)->str:
+        # one sheet per place, the longest description of it. The one of the user is never changed
+        if not Story.key(name):
+            return ''
+        place = next((p for p in self.story.data['places'] if Story.key(p['name']) == Story.key(name)), None)
+        if place is None:
+            place = {"name": name, "look": '', "locked": False}
+            self.story.data['places'].append(place)
+        if not place['locked'] and len(look) > len(place['look']):
+            place['look'] = look
+        return place['name']
+
+    def _read_shots(self, ask:Callable, c:int, scene:dict, start:int, end:int, title:str, language:str, on_progress:Callable[[float], None])->list:
+        # the shots of start..end, which follow the ones scene has already
+        shots = []
+        while start < end:
+            count = end - start
+            text = ' '.join(self.texts[c][start:end])
+            names, cast = self._cast(text, scene['characters'], True)
+            last = shots[-1] if shots else scene['shots'][-1] if scene['shots'] else None
+            before = '(none, the scene starts here)' if last is None else ', '.join(value for value in (last['kind'], story_somebody_name if last['speaker'] == story_somebody else last['speaker'], last['action']) if value)
+            prompt = story_shots_prompt.format(
+                title=title, language=language, cast=cast, first=1, somebody=story_somebody_name, before=before, passage=self._passage(c, start, end),
+                scene=', '.join(scene[field] for field in ('title', 'place', 'time', 'mood') if scene[field]) or '-'
+            )
+            try:
+                answer = ask(prompt, story_shots_schema(names), on_progress)
+                items = Scenes._items(answer, 'shots', self.texts[c][start:end])
+                cut = False
+            except LLMTruncated:
+                items, cut = [], True
+            if count > story_shot_pieces and (cut or len(items) == 1):
+                # too much at once, or no work done: its two halves
+                middle = start + count // 2
+                shots += self._read_shots(ask, c, scene, start, middle, title, language, on_progress)
+                start = middle
+                continue
+            if not items:
+                # told by the narrator, two pieces at a time
+                self.failed += 1
+                items = [{"first": first} for first in range(1, count + 1, 2)]
+            stop = end
+            if count - items[-1]['first'] + 1 > story_shot_pieces and len(items) > 1:
+                # it stopped before the end: the rest is asked again
+                stop = start + items.pop()['first'] - 1
+            for idx, item in enumerate(items):
+                first = start + item['first'] - 1
+                following = start + items[idx + 1]['first'] - 1 if idx + 1 < len(items) else stop
+                shots.append(self._shot(item, names, self.texts[c][first:following]))
+            start = stop
+        return shots
+
+    @staticmethod
+    def _shot(item:dict, names:list, sentences:list)->dict:
+        kind = item.get('kind') if item.get('kind') in story_kinds else 'narration'
+        speaker = item.get('speaker') if item.get('speaker') in names else story_somebody
+        spoken = Story.find_spoken(str(item.get('spoken') or ''), sentences) or ''
+        text = ' '.join(sentences)
+        if re.search(r'[\p{L}\p{M}\p{N}]$', spoken) and Scenes.letters(spoken) == Scenes.letters(str(item.get('begins') or '')) and text.startswith(spoken):
+            # a small model may copy the first words again, not all of the speech: up to the next punctuation
+            spoken = Story.find_spoken(spoken + re.match(r'[^,;:.!?…،؛؟、，；：。！？]*', text[len(spoken):]).group(), sentences) or ''
+        if kind == 'narration':
+            speaker, spoken = '', ''
+        present = [name for name in dict.fromkeys(item.get('characters') or []) if name in names]
+        if not present and speaker in names:
+            present = [speaker]
+        framing = item.get('framing') if item.get('framing') in story_framings else 'medium'
+        return {"id": uuid.uuid4().hex[:8], "kind": kind, "speaker": speaker, "spoken": spoken, "characters": present, "framing": framing, "action": Scenes._line(item.get('action')), "sentences": sentences}
+
+    @staticmethod
+    def _gather(scene:dict)->None:
+        # everybody seen or heard in a shot is in the scene
+        names = [name for shot in scene['shots'] for name in (*shot['characters'], shot['speaker']) if name and name != story_somebody]
+        scene['characters'] = list(dict.fromkeys(scene['characters'] + names))
+
+    # ---------------------------------------------------------------------
+    # corrections of the user, on the scenes of the project file
+    # ---------------------------------------------------------------------
+    @staticmethod
+    def find(scenes:list, item_id:str)->tuple:
+        # (index of the scene, index of the shot or None) of a scene or shot id
+        for s, scene in enumerate(scenes):
+            if scene['id'] == item_id:
+                return s, None
+            for h, shot in enumerate(scene['shots']):
+                if shot['id'] == item_id:
+                    return s, h
+        return None, None
+
+    @staticmethod
+    def cut_shot(scenes:list, shot_id:str, at:int)->str:
+        # a new shot from its piece of text number at, with the same sheet. Returns the id of the shot to show
+        s, h = Scenes.find(scenes, shot_id)
+        shot = scenes[s]['shots'][h]
+        if not 0 < at < len(shot['sentences']):
+            error = legends['error_scenes_cut_shot']
+            raise ValueError(error)
+        new = {**shot, "id": uuid.uuid4().hex[:8], "characters": list(shot['characters']), "sentences": shot['sentences'][at:]}
+        shot['sentences'] = shot['sentences'][:at]
+        for part in (shot, new):
+            part['spoken'] = Story.find_spoken(part['spoken'], part['sentences'], 0.0) or ''
+        scenes[s]['shots'].insert(h + 1, new)
+        scenes[s]['locked'] = True
+        return new['id']
+
+    @staticmethod
+    def join_shot(scenes:list, shot_id:str)->str:
+        # a shot into the one before it, whose sheet stays
+        s, h = Scenes.find(scenes, shot_id)
+        if not h:
+            error = legends['error_scenes_join_shot']
+            raise ValueError(error)
+        shot = scenes[s]['shots'].pop(h)
+        before = scenes[s]['shots'][h - 1]
+        if before['speaker'] and (before['spoken'] or shot['spoken']):
+            # what both say, nothing more when the second one is not the same speaker
+            words = [before['spoken'] or ' '.join(before['sentences'])] + ([shot['spoken'] or ' '.join(shot['sentences'])] if shot['speaker'] == before['speaker'] else [])
+            before['spoken'] = Story.find_spoken(' '.join(words), before['sentences'] + shot['sentences']) or ''
+        before['sentences'] += shot['sentences']
+        before['characters'] = list(dict.fromkeys(before['characters'] + shot['characters']))
+        scenes[s]['locked'] = True
+        return before['id']
+
+    @staticmethod
+    def cut_scene(scenes:list, shot_id:str)->str:
+        # a new scene from this shot on, with the same sheet. Returns its id
+        s, h = Scenes.find(scenes, shot_id)
+        if not h:
+            error = legends['error_scenes_cut_scene']
+            raise ValueError(error)
+        scene = scenes[s]
+        new = {**scene, "id": uuid.uuid4().hex[:8], "characters": list(scene['characters']), "shots": scene['shots'][h:], "locked": True}
+        scene.update({"shots": scene['shots'][:h], "locked": True})
+        scenes.insert(s + 1, new)
+        return new['id']
+
+    @staticmethod
+    def join_scene(scenes:list, scene_id:str)->str:
+        # a scene into the one before it, whose sheet stays. A chapter always starts a scene
+        s, _ = Scenes.find(scenes, scene_id)
+        if not s or scenes[s - 1]['chapter'] != scenes[s]['chapter']:
+            error = legends['error_scenes_join_scene']
+            raise ValueError(error)
+        scene = scenes.pop(s)
+        before = scenes[s - 1]
+        before['shots'] += scene['shots']
+        before['characters'] = list(dict.fromkeys(before['characters'] + scene['characters']))
+        before['locked'] = True
+        return before['id']

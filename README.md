@@ -96,7 +96,7 @@ https://github.com/user-attachments/assets/81c4baad-117e-4db5-ac86-efc2b7fea921
     - [Install with pip / pipx](#pip-install)
     - [Basic Headless Usage](#basic-usage)
     - [Headless Custom XTTS Model Usage](#example-of-custom-model-zip-upload)
-    - [Characters of the movie](#story-characters)
+    - [Storyboard of the movie](#storyboard)
     - [Help command output](#help-command-output)
   - [Run Remotely](#run-remotely)
   - [Docker](#docker)
@@ -130,7 +130,7 @@ https://github.com/user-attachments/assets/81c4baad-117e-4db5-ac86-efc2b7fea921
 - 🌐 **Supports 1696 languages** ([supported languages list](https://dl.fbaipublicfiles.com/mms/tts/all-tts-languages.html))
 - 💻 **Low-resource friendly** — runs on **2 GB RAM / 1 GB VRAM (minimum)**
 - 🎵 **Audiobook output formats**: mono or stereo `aac`, `flac`, `mp3`, `m4b`, `m4a`, `mp4`, `mov`, `ogg`, `wav`, `webm`
-- 🎭 **Characters of the ebook** found by an LLM, on this machine or on your own server: names, looks, personality, voice, to correct and lock before the movie ([see below](#story-characters))
+- 🎭 **Storyboard of the ebook** made by an LLM, on this machine or on your own server: characters, scenes and shots, to correct and lock before the movie ([see below](#storyboard))
 - 🧠 **SML tags supported** — fine-grained control of breaks, pauses, voice switching and more ([see below](#sml-tags-available))
 - 🧩 **Optional custom model** using your own trained model (XTTSv2, VITS, FAIRSEQ, PIPER, others on request)
 - 🎛️ **Fine-tuned preset models** trained by the E2A Team<br/>
@@ -315,21 +315,34 @@ Another way to install and launch ebook2videobook, without cloning the repo: pip
       which must contain (according to the tts engine) all the mandatory files<br>
       (see ./lib/models.py).
 
-<a id="story-characters"></a>
-### Characters of the movie
-The first step from an ebook to a movie: an LLM reads the whole ebook and writes one sheet per character (names, role, gender,
-age, appearance, personality, voice, and which one tells the story, if any).
-   - **Web interface**: tick **Characters** and convert. The characters are shown before any speech: correct them, add some,
-     leave some out, then 🡆 goes on with the audiobook. A character you corrected is **locked**: reading the ebook again (⇄) keeps it
-     and replaces only the others.
+<a id="storyboard"></a>
+### Storyboard of the movie
+From an ebook to a movie, the first steps: an LLM reads the whole ebook and writes
+   1. **its characters**, one sheet each: names, role, gender, age, appearance, personality, voice, and which one tells the story, if any.
+   2. **its scenes and their shots**: the place and what it looks like, the time, the mood, who is there. Then for each shot its exact
+      text, who speaks or thinks and which words exactly, or that it is narration (off voice), who is seen, the framing and what
+      happens. Each shot gets its own audio: two characters never speak in the same file.
+
+How to use it:
+   - **Web interface**: tick **Storyboard** and convert. The characters are shown before any speech, then the scenes. Correct what you want,
+     🡆 goes on, 🡄 goes back. What you corrected is **locked**: reading the ebook again (⇄) keeps it and replaces only the rest.
+     On the scenes page ✂ cuts a scene or a shot in two, ⤒ joins it to the one before it, and the ⇄ of a scene makes its shots again.
    - **Headless mode**: the same sheets are in a project file, `<ebook name>.story.json`
-     1. Write it and stop there:
+     1. Write the characters and stop there:
      ```bash
      ./ebook2videobook.command --headless --ebook '/path/to/file' --language eng --story --story_step characters
      ```
      2. Edit the file: `"locked": true` keeps a character as it is, `"keep": false` leaves it out, `"narrator": true` is the one telling
         the story (none: an off voice). Only `"name"` is required, so you can also write the file yourself before the first run.
-     3. Run it again without `--story_step`. A text already read is not read again:
+     3. Write the scenes and stop there. A text already read is not read again:
+     ```bash
+     ./ebook2videobook.command --headless --ebook '/path/to/file' --language eng --story --story_step scenes
+     ```
+     4. Edit the scenes: `"locked": true` keeps one as it is. The text of a shot is in its `"sentences"`, one per line: move a line to
+        the shot before or after to change where it starts, copy a shot and share out its lines to cut it in two. `"kind"` is `narration`,
+        `speech` or `thought`, `"speaker"` a character or `"?"` for somebody else, `"spoken"` only the words this character says,
+        without the `said Alice` of the narrator (empty: all the text).
+     5. Run it again without `--story_step` for the audiobook:
      ```bash
      ./ebook2videobook.command --headless --ebook '/path/to/file' --language eng --story
      ```
@@ -369,7 +382,7 @@ usage: app.py [-h] [--session SESSION] [--share] [--headless] [--ebook EBOOK] [-
               [--output_channel OUTPUT_CHANNEL] [--temperature TEMPERATURE] [--length_penalty LENGTH_PENALTY]
               [--num_beams NUM_BEAMS] [--repetition_penalty REPETITION_PENALTY] [--top_k TOP_K] [--top_p TOP_P]
               [--speed SPEED] [--enable_text_splitting] [--text_temp TEXT_TEMP] [--waveform_temp WAVEFORM_TEMP]
-              [--output_dir OUTPUT_DIR] [--story [FILE]] [--story_step {characters}] [--llm_model LLM_MODEL]
+              [--output_dir OUTPUT_DIR] [--story [FILE]] [--story_step {characters,scenes}] [--llm_model LLM_MODEL]
               [--llm_url LLM_URL] [--version]
 
 Convert eBooks to Audiobooks using a Text-to-Speech model. You can either launch the Gradio interface or run the script in headless mode for direct conversion.
@@ -458,11 +471,11 @@ optional parameters:
   --interlude_model {audiocraft,magenta}
                         (with --enable_interlude, optional) Music model of the interludes: audiocraft (MusicGen) or magenta (Magenta RealTime 3).
                             Default is audiocraft, the only one used on CPU. When magenta cannot run on this machine, a warning says why and audiocraft takes over.
-  --story [FILE]        Read the ebook with an LLM and write its characters in the project file of the movie, a json to edit by hand.
+  --story [FILE]        Read the ebook with an LLM and write its characters, its scenes and their shots in the project file of the movie, a json to edit by hand.
                         FILE is that file, or an existing folder (required with --ebooks_dir) for one <ebook name>.story.json per ebook.
-                        Alone: <ebook name>.story.json in the output directory. When the file exists, the characters with "locked": true
+                        Alone: <ebook name>.story.json in the output directory. When the file exists, the characters and scenes with "locked": true
                         are never changed, and a text already read is not read again.
-  --story_step {characters}
+  --story_step {characters,scenes}
                         (with --story, optional) Stop after this step, before any speech, to edit the project file.
                         Then run the same command without this option.
   --llm_model LLM_MODEL
