@@ -55,6 +55,7 @@ from lib.classes.story import Story, AnswerCache
 from lib.classes.scenes import Scenes
 from lib.classes.voices import Voices
 from lib.classes.pictures import Pictures
+from lib.classes.movie import Movie, MovieCancelled
 from lib.classes.image_engine import ImageEngine, ImageCancelled
 from lib.classes.tts_engines.common.audio import get_audiolist_duration, get_audio_duration
 from lib.classes.tts_engines.common.utils import build_vtt_file, format_timestamp, gpu_fault, gpu_fault_alert, out_of_memory, XttsVoiceConverter
@@ -294,6 +295,8 @@ class SessionContext:
             "image_model": default_image_model,
             # the style of the pictures given in headless mode, a name of image_styles or words of the user
             "image_style": "",
+            # the movie made with the audiobook, a name of movie_sizes or movie_size_none
+            "movie_size": default_movie_size,
             # the project file of the movie (lib/classes/story.py), its step whose page is shown, the step to do next (none:
             # the audiobook), what to read again: a scene id, or True for all of the step, and which
             # pictures are drawn (none: all of them): the ones of a scene id, or a Pictures.id_of()
@@ -5691,6 +5694,7 @@ def convert_ebook(args:dict)->tuple:
             session['llm_model'] = str(args['llm_model']) if args.get('llm_model') in llm_models or (args.get('llm_model') and not args['is_gui_process']) else default_llm_model
             session['image_model'] = args.get('image_model') if args.get('image_model') in [image_model_auto, image_model_none, *image_models] else default_image_model
             session['image_style'] = str(args.get('image_style') or '')
+            session['movie_size'] = args.get('movie_size') if args.get('movie_size') in [movie_size_none, *movie_sizes] else default_movie_size
             session['story_page'] = ''
             session['story_step'] = story_steps[0] if session['story_enabled'] else ''
             session['story_again'] = False
@@ -6158,21 +6162,6 @@ def create_story(session_id:str, steps:list)->str|None:
     def alert(msg:str, type:str='warning')->None:
         show_alert(session_id, {'type': type, 'msg': msg})
 
-    def with_bar(work:Callable[..., Any])->Any:
-        # work(on_step), its steps on the bar of the terminal and of the interface
-        bar = tqdm(total=100, desc='', unit='%', file=sys.stdout, dynamic_ncols=True, leave=False)
-
-        def on_step(share:float, desc:str)->None:
-            bar.set_description_str(desc, refresh=False)
-            bar.update(max(0, round(share * 100) - bar.n))
-            if session['is_gui_process']:
-                progress_bar(share, desc=desc)
-
-        try:
-            return work(on_step)
-        finally:
-            bar.close()
-
     def read(reader:Callable[..., None])->None:
         # reader(llm, title, language, on_step, warn) with the LLM, started for the first one
         nonlocal llm
@@ -6183,7 +6172,7 @@ def create_story(session_id:str, steps:list)->str|None:
             llm.start()
         # its own name too: a small model writes in it more readily
         language_name = f"{language_mapping[language]['name']} ({language_mapping[language]['native_name']})"
-        with_bar(lambda on_step: reader(llm, str(session['metadata']['title'] or ''), language_name, on_step, alert))
+        story_bar(session_id, lambda on_step: reader(llm, str(session['metadata']['title'] or ''), language_name, on_step, alert))
         story.data['language'] = language
         story.save()
 
@@ -6276,7 +6265,7 @@ def create_story(session_id:str, steps:list)->str|None:
                 engine = ImageEngine(session['device'], session['image_model'], session['script_mode'], progress_bar if session['is_gui_process'] else None, lambda: bool(session['cancellation_requested']))
                 if session['device'] == devices['CPU']['proc'] and len(todo) > 1:
                     alert(legends['msg_image_on_cpu'].format(model=image_models[engine.model]['label']))
-                count, seconds, failed = with_bar(lambda on_step: pictures.draw(engine, on_step, alert, scope, kinds))
+                count, seconds, failed = story_bar(session_id, lambda on_step: pictures.draw(engine, on_step, alert, scope, kinds))
             story.save()
             total = len(pictures.items(scope, kinds))
             alert(legends['msg_images_drawn'].format(count=count, total=total), 'info')
@@ -6306,6 +6295,93 @@ def create_story(session_id:str, steps:list)->str|None:
             llm.unload()
         if engine is not None:
             engine.unload()
+
+def story_bar(session_id:str, work:Callable[..., Any])->Any:
+    # work(on_step), its steps on the bar of the terminal and of the interface
+    is_gui_process = context.get_session(session_id)['is_gui_process']
+    progress_bar = getattr(sys.modules.get('lib.gradio'), 'progress_bar', None)
+    bar = tqdm(total=100, desc='', unit='%', file=sys.stdout, dynamic_ncols=True, leave=False)
+
+    def on_step(share:float, desc:str)->None:
+        bar.set_description_str(desc, refresh=False)
+        bar.update(max(0, round(share * 100) - bar.n))
+        if is_gui_process:
+            progress_bar(share, desc=desc)
+
+    try:
+        return work(on_step)
+    finally:
+        bar.close()
+
+def make_movies(session_id:str, audiobooks:list, size:str, is_edited:bool=False)->str|None:
+    # the movie of each file of the audiobook just made, beside it: the pictures of the shots at the times of their sentences in
+    # its subtitles. is_edited: made again after ✎, the shots are the ones each sentence had, whatever it says now. Returns an
+    # error, None when done
+    try:
+        session = context.get_session(session_id)
+        story = Story(session['story_json'], '')
+        if not story.load() or not story.data['scenes']:
+            error = legends['error_movie_no_shot']
+            return error
+        folder = os.path.join(session['process_dir'], 'movie')
+        shots_json = os.path.join(folder, 'shots.json')
+        if is_edited:
+            with open(shots_json, 'r', encoding='utf-8') as f:
+                owners = {(owner['block'], owner['sentence']): owner for owner in json.load(f)}
+        else:
+            owners = story_owners(session_id, story)
+            os.makedirs(folder, exist_ok=True)
+            with open(shots_json, 'w', encoding='utf-8') as f:
+                json.dump(list(owners.values()), f, ensure_ascii=False)
+        language = session['translate'] if session['translate_enabled'] and session['translate'] else session['language']
+        cover = session['cover'] if isinstance(session['cover'], str) else None
+        movie = Movie(story_pictures(session_id, story), folder, size, lambda: bool(session['cancellation_requested']))
+        for audiobook in audiobooks:
+            cues = Movie.cues(f'{os.path.splitext(audiobook)[0]}.vtt')
+            shots = []
+            for cue in cues:
+                owner = owners.get((cue['block'], cue['sentence']))
+                if owner is not None and not (shots and shots[-1]['shot']['id'] == owner['shot']['id'] and shots[-1]['scene']['id'] == owner['scene']['id']):
+                    shots.append({"shot": owner['shot'], "scene": owner['scene'], "start": cue['start'], "end": cue['end']})
+                elif shots:
+                    # a sentence of the same shot, or of none: the picture stays
+                    shots[-1]['end'] = cue['end']
+            part = Path(audiobook).stem.removeprefix(Path(session['final_name']).stem)
+            metadata = os.path.join(session['process_dir'], f'metadata{part}.txt')
+            file = Movie.file(audiobook)
+            clips = story_bar(session_id, lambda on_step: movie.make(audiobook, shots, cues, file, on_step, metadata, cover, language))
+            show_alert(session_id, {'type': 'info', 'msg': legends['msg_movie_made'].format(name=os.path.basename(file), count=clips)})
+            print(file)
+        movie.clean()
+        return None
+    except MovieCancelled:
+        error = legends['msg_conversion_cancelled']
+        return error
+    except (ValueError, RuntimeError) as e:
+        # without any picture, or what ffmpeg says
+        error = str(e)
+        return error
+    except Exception as e:
+        error = legends['error_movie'].format(error=e)
+        print(traceback.format_exc())
+        return error
+
+def story_owners(session_id:str, story:Story)->dict:
+    # the shot of each sentence of the audiobook, (block, sentence) as its subtitles number them, with what a movie needs of it
+    session = context.get_session(session_id)
+    language = session['translate'] if session['translate_enabled'] and session['translate'] else session['language']
+    scenes = Scenes(story, story_chapters(session_id), longest=story_lengths(language)[1])
+    blocks = [(x, block) for x, block in enumerate(session['blocks_current']['blocks']) if block['text'].strip()]
+    owners = {}
+    for c, (x, block) in enumerate(blocks):
+        for i, owner in enumerate(scenes.owners(c, block['sentences']) if block['keep'] else []):
+            if owner is not None:
+                scene, shot = owner
+                owners[(x, i)] = {
+                    "block": x, "sentence": i, "scene": {key: scene[key] for key in ('id', 'chapter', 'place')},
+                    "shot": {"id": shot['id'], "framing": shot['framing'], "picture": {"file": shot['picture']['file']} if shot.get('picture') else None}
+                }
+    return owners
 
 def story_pictures(session_id:str, story:Story)->Pictures:
     session = context.get_session(session_id)
@@ -6534,6 +6610,13 @@ def finalize_audiobook(session_id:str)->tuple:
             except Exception as e:
                 error = legends['error_abs_upload'].format(e=e)
                 print(error)
+        if session['story_enabled'] and session['image_model'] != image_model_none and session['movie_size'] != movie_size_none:
+            error = make_movies(session_id, exported_files, session['movie_size'])
+            if error is not None:
+                # the audiobook is made whatever happens to its movie
+                if session['cancellation_requested'] or not session['is_gui_process']:
+                    return _fail(error)
+                show_alert(session_id, {'type': 'warning', 'msg': error})
         filename = os.path.basename(session['ebook'])
         count_ebook = 0
         if session['ebook_mode'] == ebook_modes['DIRECTORY']:

@@ -64,6 +64,8 @@ from .conf_llm import (
 
 from .conf_image import image_models, image_model_auto, image_model_none, default_image_model, image_styles
 
+from .conf_movie import movie_sizes, movie_size_none, default_movie_size
+
 __all__ = [
 
     # from conf
@@ -109,5 +111,8 @@ __all__ = [
     "story_steps", "story_image_steps", "story_roles", "story_genders", "story_ages", "story_kinds", "story_framings", "story_somebody",
 
     # from conf_image
-    "image_models", "image_model_auto", "image_model_none", "default_image_model", "image_styles"
+    "image_models", "image_model_auto", "image_model_none", "default_image_model", "image_styles",
+
+    # from conf_movie
+    "movie_sizes", "movie_size_none", "default_movie_size"
 ]

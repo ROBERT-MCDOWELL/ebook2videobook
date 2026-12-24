@@ -25,6 +25,9 @@ def llm_model_options()->list:
 def image_model_options()->list:
     return [(legends['gr_image_model_auto'], image_model_auto)] + [(legends['gr_llm_model'].format(model=cfg['label'], size=cfg['size_gb']), model) for model, cfg in image_models.items()] + [(legends['gr_image_model_none'], image_model_none)]
 
+def movie_size_options()->list:
+    return [(legends['gr_movie_size'].format(size=size), size) for size in movie_sizes] + [(legends['gr_movie_size_none'], movie_size_none)]
+
 def image_style_options()->list:
     return [(legends[f'image_style_{name}'], style) for name, style in image_styles.items()]
 
@@ -219,6 +222,7 @@ def build_interface(args:dict)->gr.Blocks:
                                             gr_story_enabled = gr.Checkbox(label=legends['gr_story_enabled'], elem_id='gr_story_enabled', value=False, interactive=True, scale=1)
                                             gr_llm_model = gr.Dropdown(show_label=False, elem_id='gr_llm_model', choices=llm_model_options(), type='value', value=default_llm_model, interactive=llm_external() is None, scale=1, min_width=130)
                                             gr_image_model = gr.Dropdown(show_label=False, elem_id='gr_image_model', choices=image_model_options(), type='value', value=default_image_model, interactive=True, scale=1, min_width=130)
+                                            gr_movie_size = gr.Dropdown(show_label=False, elem_id='gr_movie_size', choices=movie_size_options(), type='value', value=default_movie_size, interactive=True, scale=1, min_width=130)
                                 with gr.Group(elem_id='gr_group_language', elem_classes=['gr-group']):
                                     gr_language_markdown = gr.Markdown(elem_id='gr_language_markdown', elem_classes=['gr-markdown'], value=legends['gr_language_markdown'])
                                     with gr.Row(elem_id='gr_row_language') as gr_row_language:
@@ -277,6 +281,7 @@ def build_interface(args:dict)->gr.Blocks:
 
                         with gr.Group(elem_id='gr_group_audiobook_list', elem_classes=['gr-group-no-col'], visible=True) as gr_group_audiobook_list:
                             gr_audiobook_markdown = gr.Markdown(elem_id='gr_audiobook_markdown', elem_classes=['gr-markdown'], value=legends['gr_audiobook_markdown'])
+                            gr_movie_player = gr.Video(elem_id='gr_movie_player', show_label=False, interactive=False, visible='hidden', autoplay=False, buttons=[])
                             gr_audiobook_vtt = gr.Textbox(elem_id='gr_audiobook_vtt', label='', interactive=False, visible=True)
                             gr_playback_time = gr.Number(elem_id="gr_playback_time", label='', interactive=False, visible=True, value=0.0)
                             # its label stays hidden: header.js reads "block|sentence" there, in the UI language, for the block and
@@ -1055,6 +1060,7 @@ def build_interface(args:dict)->gr.Blocks:
                             outputs[outputs_enable_components.index(gr_interlude_model)] = _update_gr_interlude_model(session_id)
                             outputs[outputs_enable_components.index(gr_llm_model)] = _update_gr_llm_model(session_id)
                             outputs[outputs_enable_components.index(gr_image_model)] = _update_gr_image_model(session_id)
+                            outputs[outputs_enable_components.index(gr_movie_size)] = _update_gr_movie_size(session_id)
                             # the conversion first spoke an eng voice in the XTTS language (core.py translate_session_voice()):
                             # the voice list offers it now, selected, the player plays it in that language
                             voice_list_update = _update_gr_voice_list(session_id)
@@ -1359,6 +1365,7 @@ def build_interface(args:dict)->gr.Blocks:
                             gr.update(value=bool(session.get('story_enabled', False))),
                             _update_gr_llm_model(session_id),
                             _update_gr_image_model(session_id),
+                            _update_gr_movie_size(session_id),
                             device_update,
                             gr.update(value=session['language']),
                             gr.update(value=translate_enabled_state),
@@ -1438,6 +1445,7 @@ def build_interface(args:dict)->gr.Blocks:
                             gr.update(label=legends['gr_story_enabled']),
                             _update_gr_llm_model(session_id),
                             _update_gr_image_model(session_id),
+                            _update_gr_movie_size(session_id),
                             gr.update(label=legends['gr_story_list']),
                             gr.update(label=legends['gr_story_name']),
                             gr.update(label=legends['gr_story_aliases']),
@@ -1729,21 +1737,35 @@ def build_interface(args:dict)->gr.Blocks:
                             if not os.path.exists(session['audiobook']) or not os.path.exists(vtt):
                                 error = legends['error_file_not_found'].format(name=Path(session['audiobook']).name)
                                 show_alert(session_id, {"type": "warning", "msg": error})
-                                return gr.update(value=0.0), gr.update(value=None), gr.update(value=None)
+                                return gr.update(value=0.0), gr.update(value=None), gr.update(value=None), _close_gr_movie_player()
                             audio_info = mediainfo(session['audiobook'])
                             duration = audio_info.get('duration', False)
                             if duration:
                                 session['duration'] = float(audio_info['duration'])
                                 with open(vtt, "r", encoding="utf-8-sig", errors="replace") as f:
                                     vtt_content = f.read()
-                                return gr.update(value=0.0), gr.update(value=session['audiobook']), gr.update(value=vtt_content)
+                                return gr.update(value=0.0), gr.update(value=session['audiobook']), gr.update(value=vtt_content), _update_gr_movie_player(session_id)
                             else:
                                 error = legends['error_audiobook_corrupted'].format(name=Path(session['audiobook']).name)
                                 show_alert(session_id, {"type": "warning", "msg": error})
                 except Exception as e:
                     error = f'_update_gr_audiobook_player(): {e}'
                     exception_alert(session_id, error)
-                return gr.update(value=0.0), gr.update(value=None), gr.update(value=None)
+                return gr.update(value=0.0), gr.update(value=None), gr.update(value=None), _close_gr_movie_player()
+
+            def _close_gr_movie_player()->dict:
+                # not visible=False: a component put in the page with its value does not show it
+                return gr.update(visible='hidden', value=None)
+
+            def _update_gr_movie_player(session_id:str)->dict:
+                session = context.get_session(session_id)
+                movie = Movie.of(session['audiobook']) if session and isinstance(session.get('audiobook'), str) else None
+                if movie is None:
+                    return _close_gr_movie_player()
+                # served from where they are: gradio would read and copy a movie of some GB first. The subtitles are put in the
+                # page by header.js: once given to gr.Video, gradio wants their file at each update, deleted or not
+                gr.set_static_paths([movie, Movie.subtitles(movie)])
+                return gr.update(visible=True, value=movie)
 
             def _update_gr_glassmask(str:str=gr_glassmask_msg, attr:list=['gr-glass-mask'])->dict:
                 return gr.update(value=str, elem_id='gr_glassmask', elem_classes=attr)
@@ -2760,11 +2782,16 @@ def build_interface(args:dict)->gr.Blocks:
                                 _take_lock(session_id)
                                 session['cancellation_requested'] = False
                                 exported_files = None
+                                movie_error = None
                                 try:
                                     msg = legends['msg_rebuilding_audiobook'].format(name=Path(session['final_name']).name)
                                     print(msg)
                                     progress_bar(0.0, desc=msg)
                                     exported_files = combine_audio_chapters(session_id)
+                                    if exported_files and os.path.exists(Movie.file(target)):
+                                        # its movie too, as it was
+                                        session['story_json'] = os.path.join(session['process_dir'], f"{file_prefixes['story']}{session['filename_noext']}.json")
+                                        movie_error = make_movies(session_id, exported_files, Movie.size(Movie.file(target)) or session['movie_size'], is_edited=True)
                                 finally:
                                     session['output_format'], session['output_channel'], session['output_split'], session['interlude_enabled'] = output_backup
                                     _release_lock(session_id)
@@ -2780,6 +2807,7 @@ def build_interface(args:dict)->gr.Blocks:
                                                 part_vtt = Path(part_file).with_suffix('.vtt')
                                                 if part_vtt.exists():
                                                     os.remove(part_vtt)
+                                                Movie.remove(part_file)
                                     session['audiobook'] = target if target in exported_files else exported_files[0]
                                     if os.path.exists(pending_marker):
                                         os.unlink(pending_marker)
@@ -2788,6 +2816,7 @@ def build_interface(args:dict)->gr.Blocks:
                                     msg = legends['msg_audiobook_rebuilt'].format(name=Path(session['audiobook']).name)
                                     print(msg)
                                     show_alert(session_id, {"type": "success", "msg": msg})
+                                    error = movie_error
                         if error is not None:
                             show_alert(session_id, {"type": "warning", "msg": error})
                         if session['status'] in [status_tags['READY'], status_tags['END']]:
@@ -2875,12 +2904,13 @@ def build_interface(args:dict)->gr.Blocks:
                                             pass
                                     # what is left on disk, not audiobook_options: that list is shared by all the sessions
                                     audiobook_dir = os.path.dirname(audiobook)
-                                    remaining_stems = [Path(f).stem for f in os.listdir(audiobook_dir) if not f.lower().endswith('.vtt')] if os.path.isdir(audiobook_dir) else []
+                                    remaining_stems = [Path(f).stem for f in os.listdir(audiobook_dir) if not f.lower().endswith('.vtt') and not Movie.is_movie(f)] if os.path.isdir(audiobook_dir) else []
                                     # the subtitles belong to the stem: each part has its own, the formats of a same part share it
                                     if selected_name not in remaining_stems:
                                         vtt_path = Path(audiobook).with_suffix('.vtt')
                                         if os.path.exists(vtt_path):
                                             os.remove(vtt_path)
+                                        Movie.remove(audiobook)
                                     # the conversion data belongs to the book (part-less name it was created with):
                                     # it goes with the last part/format of it
                                     if not any(re.sub(r'_part\d+$', '', stem) == base_selected_name for stem in remaining_stems):
@@ -3159,6 +3189,19 @@ def build_interface(args:dict)->gr.Blocks:
                         session['image_model'] = default_image_model
                     return gr.update(choices=image_model_options(), value=session['image_model'], interactive=True)
                 return gr.update()
+
+            def _update_gr_movie_size(session_id:str)->dict:
+                session = context.get_session(session_id)
+                if session and session.get('id', False):
+                    if session.get('movie_size') not in [movie_size_none, *movie_sizes]:
+                        session['movie_size'] = default_movie_size
+                    # no movie without pictures
+                    return gr.update(choices=movie_size_options(), value=session['movie_size'], interactive=True, visible=session['image_model'] != image_model_none)
+                return gr.update()
+
+            def _change_gr_image_model(session_id:str, model:str)->dict:
+                _change_param('image_model', session_id, model if model in [image_model_none, *image_models] else default_image_model)
+                return gr.update(visible=model != image_model_none)
 
             def _update_gr_interlude_model(session_id:str)->dict:
                 try:
@@ -3500,6 +3543,10 @@ def build_interface(args:dict)->gr.Blocks:
                     vtt = file.with_suffix('.vtt')
                     if vtt.exists():
                         files.append(str(vtt))
+                    movie = Movie.of(audiobook)
+                    if movie is not None:
+                        gr.set_static_paths([movie, Movie.subtitles(movie)])
+                        files += [movie, Movie.subtitles(movie)]
                     return gr.update(visible=True, value=files), True
                 except Exception as e:
                     error = f'_toggle_audiobook_files(): {e}!'
@@ -3557,7 +3604,7 @@ def build_interface(args:dict)->gr.Blocks:
                 return
 
             def _start_conversion(
-                    session_id:str, device:str, ebook_mode:str, ebook_src:str|list|None, ebook_textarea:str|None, blocks_preview:bool, interlude_enabled:bool, interlude_model:str, story_enabled:bool, llm_model:str, image_model:str, tts_engine:str, language:str, voice:str, custom_model:str, output_format:str, output_channel:str, xtts_temperature:float, 
+                    session_id:str, device:str, ebook_mode:str, ebook_src:str|list|None, ebook_textarea:str|None, blocks_preview:bool, interlude_enabled:bool, interlude_model:str, story_enabled:bool, llm_model:str, image_model:str, movie_size:str, tts_engine:str, language:str, voice:str, custom_model:str, output_format:str, output_channel:str, xtts_temperature:float, 
                     xtts_length_penalty:int, xtts_num_beams:int, xtts_repetition_penalty:float, xtts_top_k:int, xtts_top_p:float, xtts_speed:float, xtts_enable_text_splitting:bool, bark_text_temp:float, bark_waveform_temp:float,
                     output_split:bool, output_split_hours:str,
                     translate_enabled:bool, translate_target:str|None
@@ -3583,6 +3630,7 @@ def build_interface(args:dict)->gr.Blocks:
                                 "story_enabled": story_enabled,
                                 "llm_model": llm_model,
                                 "image_model": image_model,
+                                "movie_size": movie_size,
                                 "device": device,
                                 # the Dropdown sends None when gradio cleared it (its value left out of new choices)
                                 "tts_engine": tts_engine if tts_engine in default_engine_settings else session['tts_engine'],
@@ -3763,7 +3811,7 @@ def build_interface(args:dict)->gr.Blocks:
                         except FileNotFoundError:
                             names = []
                         for f in names:
-                            if not f.lower().endswith('.vtt'):
+                            if not f.lower().endswith('.vtt') and not Movie.is_movie(f):
                                 path = os.path.join(session['audiobooks_dir'], str(f))
                                 try:
                                     entries.append((os.path.getmtime(path), f, path))
@@ -4902,6 +4950,16 @@ def build_interface(args:dict)->gr.Blocks:
                     inputs=[gr_session],
                     outputs=outputs_refresh_interface,
                     show_progress_on=[gr_progress]
+                ).then(
+                    # made again under the same name: the list does not change
+                    fn=_update_gr_movie_player,
+                    inputs=[gr_session],
+                    outputs=[gr_movie_player]
+                ).then(
+                    fn=None,
+                    inputs=None,
+                    outputs=None,
+                    js='()=>{window.refresh_movie?.();}'
                 )
 
             def _chain_enable(event, always=False):
@@ -4938,14 +4996,14 @@ def build_interface(args:dict)->gr.Blocks:
             ######## grouped tuples
 
             inputs_start_conversion = [
-                gr_session, gr_device, gr_ebook_mode, gr_ebook_src, gr_ebook_textarea, gr_blocks_preview, gr_interlude_enabled, gr_interlude_model, gr_story_enabled, gr_llm_model, gr_image_model, gr_tts_engine_list, gr_language, gr_voice_list,
+                gr_session, gr_device, gr_ebook_mode, gr_ebook_src, gr_ebook_textarea, gr_blocks_preview, gr_interlude_enabled, gr_interlude_model, gr_story_enabled, gr_llm_model, gr_image_model, gr_movie_size, gr_tts_engine_list, gr_language, gr_voice_list,
                 gr_custom_model_list, gr_output_format_list, gr_output_channel_list,
                 gr_xtts_temperature, gr_xtts_length_penalty, gr_xtts_num_beams, gr_xtts_repetition_penalty, gr_xtts_top_k, gr_xtts_top_p, gr_xtts_speed, gr_xtts_enable_text_splitting,
                 gr_bark_text_temp, gr_bark_waveform_temp, gr_output_split, gr_output_split_hours,
                 gr_translate_enabled, gr_translate
             ]
             outputs_disable_components = [
-                gr_ebook_textarea, gr_ebook_mode, gr_blocks_preview, gr_interlude_enabled, gr_interlude_model, gr_story_enabled, gr_llm_model, gr_image_model, gr_language, gr_voice_file, gr_voice_list,
+                gr_ebook_textarea, gr_ebook_mode, gr_blocks_preview, gr_interlude_enabled, gr_interlude_model, gr_story_enabled, gr_llm_model, gr_image_model, gr_movie_size, gr_language, gr_voice_file, gr_voice_list,
                 gr_device, gr_tts_engine_list, gr_custom_model_file,
                 gr_custom_model_list, gr_output_format_list, gr_output_channel_list, gr_output_split, gr_output_split_hours,
                 gr_translate_enabled, gr_translate,
@@ -4962,7 +5020,7 @@ def build_interface(args:dict)->gr.Blocks:
                 gr_voice_play, gr_voice_del_btn, gr_session_switch_btn, gr_blocks_cancel_btn, gr_blocks_confirm_btn, gr_custom_model_del_btn, gr_modal, gr_convert_btn,
                 gr_abs_upload_btn,
                 gr_audiobook_edit_btn, gr_audiobook_export_btn, gr_audiobook_del_btn,
-                gr_interlude_enabled, gr_interlude_model, gr_story_enabled, gr_llm_model, gr_image_model
+                gr_interlude_enabled, gr_interlude_model, gr_story_enabled, gr_llm_model, gr_image_model, gr_movie_size
             ]
             outputs_edit_blocks = [
                 gr_blocks_markdown, gr_group_main, gr_group_blocks,
@@ -4984,7 +5042,7 @@ def build_interface(args:dict)->gr.Blocks:
             outputs_leave_images = [gr_group_main, gr_group_images, gr_images_cancel_btn, gr_images_confirm_btn, gr_audiobook_list, gr_story_event]
             outputs_leave_voices = [gr_group_main, gr_group_voices, gr_voices_cancel_btn, gr_voices_confirm_btn, gr_voices_player, gr_audiobook_list, gr_story_event]
             outputs_restore_interface = [
-                gr_tab_xtts_params, gr_tab_bark_params, gr_tab_zonos_params, gr_tab_gptsovits_params, gr_tab_orpheus_params, gr_tab_sparktts_params, gr_tab_chattts_params, gr_tab_csm_params, gr_ebook_src, gr_ebook_textarea, gr_ebook_mode, gr_blocks_preview, gr_interlude_enabled, gr_interlude_model, gr_story_enabled, gr_llm_model, gr_image_model, gr_device, gr_language,
+                gr_tab_xtts_params, gr_tab_bark_params, gr_tab_zonos_params, gr_tab_gptsovits_params, gr_tab_orpheus_params, gr_tab_sparktts_params, gr_tab_chattts_params, gr_tab_csm_params, gr_ebook_src, gr_ebook_textarea, gr_ebook_mode, gr_blocks_preview, gr_interlude_enabled, gr_interlude_model, gr_story_enabled, gr_llm_model, gr_image_model, gr_movie_size, gr_device, gr_language,
                 gr_translate_enabled, gr_translate, gr_voice_list, gr_tts_engine_list, gr_tts_rating,
                 gr_custom_model_list, gr_output_format_list, gr_output_channel_list,
                 gr_output_split, gr_output_split_hours, gr_row_output_split_hours, gr_audiobook_list, gr_group_custom_model, gr_convert_btn,
@@ -4994,7 +5052,7 @@ def build_interface(args:dict)->gr.Blocks:
             ]
             outputs_ui_language = [
                 gr_tab_main, gr_tab_xtts_params, gr_tab_bark_params, gr_tab_zonos_params, gr_tab_gptsovits_params, gr_tab_orpheus_params, gr_tab_sparktts_params, gr_tab_chattts_params, gr_tab_csm_params, gr_tab_abs_params, gr_import_markdown, gr_ebook_textarea,
-                gr_ebook_mode, gr_blocks_preview, gr_interlude_enabled, gr_story_enabled, gr_llm_model, gr_image_model, gr_story_list, *story_sheet, gr_scene_list, *scene_sheet, gr_shot_list, gr_shot_sentences, *shot_sheet, gr_voices_list, gr_voices_about, *voices_sheet, gr_voices_player, gr_voices_lines, gr_images_group, gr_images_gallery, gr_images_picture, gr_images_about, *images_sheet, gr_language_markdown, gr_translate_enabled, gr_voice_markdown,
+                gr_ebook_mode, gr_blocks_preview, gr_interlude_enabled, gr_story_enabled, gr_llm_model, gr_image_model, gr_movie_size, gr_story_list, *story_sheet, gr_scene_list, *scene_sheet, gr_shot_list, gr_shot_sentences, *shot_sheet, gr_voices_list, gr_voices_about, *voices_sheet, gr_voices_player, gr_voices_lines, gr_images_group, gr_images_gallery, gr_images_picture, gr_images_about, *images_sheet, gr_language_markdown, gr_translate_enabled, gr_voice_markdown,
                 gr_voice_file, gr_voice_list, gr_device_markdown, gr_tts_rating, gr_models_markdown,
                 gr_custom_model_file, gr_output_markdown, gr_output_format_list, gr_output_channel_list, gr_output_split,
                 gr_output_split_hours_markdown, gr_session_markdown, gr_progress_markdown, gr_audiobook_markdown, gr_audiobook_sentence,
@@ -5293,8 +5351,13 @@ def build_interface(args:dict)->gr.Blocks:
                 outputs=None
             )
             gr_image_model.change(
-                fn=lambda session_id, val: _change_param('image_model', session_id, val if val in [image_model_none, *image_models] else default_image_model),
+                fn=_change_gr_image_model,
                 inputs=[gr_session, gr_image_model],
+                outputs=[gr_movie_size]
+            )
+            gr_movie_size.change(
+                fn=lambda session_id, val: _change_param('movie_size', session_id, val if val in [movie_size_none, *movie_sizes] else default_movie_size),
+                inputs=[gr_session, gr_movie_size],
                 outputs=None
             )
             gr_voice_file.upload(
@@ -5533,7 +5596,7 @@ def build_interface(args:dict)->gr.Blocks:
             ).then(
                 fn=_update_gr_audiobook_player,
                 inputs=[gr_session],
-                outputs=[gr_playback_time, gr_audiobook_player, gr_audiobook_vtt],
+                outputs=[gr_playback_time, gr_audiobook_player, gr_audiobook_vtt, gr_movie_player],
                 show_progress_on=[gr_audiobook_list]
             ).then(
                 fn=lambda: (gr.update(visible=False, value=None), False),
@@ -5563,6 +5626,7 @@ def build_interface(args:dict)->gr.Blocks:
                         try{
                             const gr_root = (window.gradioApp && window.gradioApp()) || document;
                             const player = gr_root.querySelector("#gr_audiobook_player audio");
+                            window.stop_movie?.();
                             const sentence = gr_root.querySelector("#gr_audiobook_sentence textarea");
                             let time = 0;
                             if(player){
@@ -5637,9 +5701,10 @@ def build_interface(args:dict)->gr.Blocks:
             )
             gr_audiobook_export_btn.click(
                 # the rebuild holds the session lock: the whole UI is locked like the sentence editor does (import, voice, engine, params...)
-                fn=lambda: tuple(gr.update(interactive=False) for _ in range(len(outputs_audiobook_export) + len(outputs_audiobook_edit_lock))),
+                # and the movie closed, to be made again: Windows keeps a file being read
+                fn=lambda: tuple(gr.update(interactive=False) for _ in range(len(outputs_audiobook_export) + len(outputs_audiobook_edit_lock))) + (_close_gr_movie_player(),),
                 inputs=None,
-                outputs=outputs_audiobook_export + outputs_audiobook_edit_lock,
+                outputs=outputs_audiobook_export + outputs_audiobook_edit_lock + [gr_movie_player],
                 queue=False
             ).then(
                 fn=_click_gr_audiobook_export_btn,
@@ -5649,7 +5714,7 @@ def build_interface(args:dict)->gr.Blocks:
             ).then(
                 fn=_update_gr_audiobook_player,
                 inputs=[gr_session],
-                outputs=[gr_playback_time, gr_audiobook_player, gr_audiobook_vtt],
+                outputs=[gr_playback_time, gr_audiobook_player, gr_audiobook_vtt, gr_movie_player],
                 show_progress_on=[gr_audiobook_list]
             ).then(
                 fn=None,

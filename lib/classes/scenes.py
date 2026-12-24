@@ -265,6 +265,24 @@ class Scenes:
                 position += len(Scenes.letters(text))
         return [speech for speech in speeches if speech['start'] < speech['end']]
 
+    def owners(self, c:int, sentences:list)->list:
+        # (scene, shot) of each of these sentences of chapter c, the one where it begins, None where nothing was read. For the
+        # movie: the audio has these sentences
+        ends, position, i = [], 0, 0
+        for part in self.parts[c]:
+            for shot in (part['scene']['shots'] if part['scene'] is not None else []) or [None]:
+                count = len(shot['sentences']) if shot is not None else part['end'] - part['start']
+                position += len(Scenes.letters(' '.join(self.texts[c][i:i + count])))
+                i += count
+                ends.append((position, (part['scene'], shot) if shot is not None else None))
+        owners, position, k = [], 0, 0
+        for sentence in sentences:
+            while k + 1 < len(ends) and ends[k][0] <= position:
+                k += 1
+            owners.append(ends[k][1] if ends else None)
+            position += len(Scenes.letters(Scenes.plain(sentence)))
+        return owners
+
     # ---------------------------------------------------------------------
     # reading
     # ---------------------------------------------------------------------

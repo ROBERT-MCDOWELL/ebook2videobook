@@ -132,6 +132,7 @@ https://github.com/user-attachments/assets/81c4baad-117e-4db5-ac86-efc2b7fea921
 - 💻 **Low-resource friendly** — runs on **2 GB RAM / 1 GB VRAM (minimum)**
 - 🎵 **Audiobook output formats**: mono or stereo `aac`, `flac`, `mp3`, `m4b`, `m4a`, `mp4`, `mov`, `ogg`, `wav`, `webm`
 - 🎭 **Storyboard of the ebook** made by an LLM, on this machine or on your own server: characters, scenes and shots, then one voice per character and one picture per shot, to correct and lock before the movie ([see below](#storyboard))
+- 🎬 **Movie of the ebook** (`mp4`), made with the audiobook: the pictures of the shots in slow motion, the voices, the chapters and the subtitles ([see below](#storyboard))
 - 🧠 **SML tags supported** — fine-grained control of breaks, pauses, voice switching and more ([see below](#sml-tags-available))
 - 🧩 **Optional custom model** using your own trained model (XTTSv2, VITS, FAIRSEQ, PIPER, others on request)
 - 🎛️ **Fine-tuned preset models** trained by the E2A Team<br/>
@@ -318,7 +319,7 @@ Another way to install and launch ebook2videobook, without cloning the repo: pip
 
 <a id="storyboard"></a>
 ### Storyboard of the movie
-From an ebook to a movie, the first steps: an LLM reads the whole ebook and writes
+From an ebook to a movie: an LLM reads the whole ebook and writes
    1. **its characters**, one sheet each: names, role, gender, age, appearance, personality, voice, and which one tells the story, if any.
    2. **its scenes and their shots**: the place and what it looks like, the time, the mood, who is there. Then for each shot its exact
       text, who speaks or thinks and which words exactly, or that it is narration (off voice), who is seen, the framing and what
@@ -331,6 +332,9 @@ gets one of its age and gender when you gave none. All TTS engines work, the one
 Then an image model draws **its pictures**, on this machine: one of each character and place, and from them one of each shot, so a face, clothes
 and a room stay the same from one shot to the next, seen from as near as the framing says. The LLM writes in English what the image model reads.
 
+At last **the movie** is made with the audiobook, `<audiobook name>.movie.mp4` beside it: the picture of each shot while its words are read, with a
+slow zoom or pan, the audio, the chapters and the subtitles, which are also in `<audiobook name>.movie.vtt`. It needs no GPU.
+
 How to use it:
    - **Web interface**: tick **Storyboard** and convert. The characters are shown before any speech, then the scenes and the voices. Correct what you want,
      🡆 goes on, 🡄 goes back. What you corrected is **locked**: reading the ebook again (⇄) keeps it and replaces only the rest.
@@ -339,7 +343,9 @@ How to use it:
      The pictures have two pages. **Looks**: the characters, the places and the style of the whole movie. **Pictures**: the shots, scene by scene;
      only the first scene is drawn when it opens, as a sample. Correct the English text or the light, ⇄ beside the text draws this one again, ⇄ under
      the list what is missing in the scene, or all of it another way. Drop a picture of your own on the one shown to replace it. 🡆 draws all the
-     missing ones, then makes the audiobook. The list beside **Storyboard** picks the image model, or no pictures at all.
+     missing ones, then makes the audiobook and its movie. The lists under **Storyboard** pick the image model, or no pictures at all, and the size of
+     the movie, or no movie. It is played above the audiobook, ↧ gives both. To correct a sentence, stop the movie on it, ✎ then ⇄: the audiobook and
+     the movie are made again, only the picture of this sentence is animated again.
    - **Headless mode**: the same sheets are in a project file, `<ebook name>.story.json`
      1. Write the characters and stop there:
      ```bash
@@ -371,9 +377,10 @@ How to use it:
         `"text"` is what the image model reads of it (the style, the looks, the place and the `"light"` of the scene are added to a shot), `"seed"`
         another number for another picture, `"file"` can be a picture of your own, `"locked": true` keeps the one it has. Only what
         a correction changes is drawn again: a new look of Alice, and the shots where she is seen.
-     9. Run it again without `--story_step` for the audiobook, or for all the steps at once. `--image_model none` leaves the pictures out:
+     9. Run it again without `--story_step` for the audiobook and its movie, or for all the steps at once. `--movie_size` is `480p`, `720p`, `1080p` or
+        `none` for the audiobook alone, `--image_model none` leaves the pictures out, and so the movie:
      ```bash
-     ./ebook2videobook.command --headless --ebook '/path/to/file' --language eng --story
+     ./ebook2videobook.command --headless --ebook '/path/to/file' --language eng --story --movie_size 1080p
      ```
      The interface takes the same file (🡅 and ↧ on the characters page), or a zip of it with its pictures (↧ on the pages of the pictures).
    - **LLM**: downloaded on first use (2.7 GB for the smallest one) and run by llama.cpp on your GPU, or slowly on the CPU. `--llm_model` picks another
@@ -387,6 +394,9 @@ How to use it:
      for a GPU of 12 GB or more keeps the faces, the clothes and the places. `dreamshaper-lcm` ([DreamShaper 8 LCM](https://huggingface.co/Lykon/dreamshaper-8-lcm), 5.5 GB)
      for a smaller GPU or a CPU is plainer and follows only the written looks. On a 4-core CPU a picture takes about 30 seconds with it and 1.5 to
      4 minutes with `flux2-klein`: use a GPU for a whole novel.
+   - **Movie**: `--movie_size`, 720p by default. On a 4-core CPU it is made about 6 times faster than it lasts, `1080p` half as fast. An hour is
+     about 0.5 GB, and as much in the folder of the conversion, to correct a sentence without making it all again.
+     The pictures are about 1024 pixels wide: `1080p` is a smoother movie, not a sharper one. Shots of a scene shorter than 2 seconds share a picture.
 
 ### For Detailed Guide with list of all Parameters to use
    - **Linux/MacOS**
@@ -417,7 +427,7 @@ usage: app.py [-h] [--session SESSION] [--share] [--headless] [--ebook EBOOK] [-
               [--speed SPEED] [--enable_text_splitting] [--text_temp TEXT_TEMP] [--waveform_temp WAVEFORM_TEMP]
               [--output_dir OUTPUT_DIR] [--story [FILE]] [--story_step {characters,scenes,voices,looks,images}]
               [--llm_model LLM_MODEL] [--llm_url LLM_URL] [--image_model {auto,flux2-klein,dreamshaper-lcm,none}]
-              [--image_style STYLE] [--version]
+              [--image_style STYLE] [--movie_size {480p,720p,1080p,none}] [--version]
 
 Convert eBooks to Audiobooks using a Text-to-Speech model. You can either launch the Gradio interface or run the script in headless mode for direct conversion.
 
@@ -505,7 +515,7 @@ optional parameters:
   --interlude_model {audiocraft,magenta}
                         (with --enable_interlude, optional) Music model of the interludes: audiocraft (MusicGen) or magenta (Magenta RealTime 3).
                             Default is audiocraft, the only one used on CPU. When magenta cannot run on this machine, a warning says why and audiocraft takes over.
-  --story [FILE]        Read the ebook with an LLM and write its characters, its scenes and their shots in the project file of the movie, a json to edit by hand. Then pick a voice for each character, and draw a picture of each character, place and shot beside that file.
+  --story [FILE]        Read the ebook with an LLM and write its characters, its scenes and their shots in the project file of the movie, a json to edit by hand. Then pick a voice for each character, draw a picture of each character, place and shot beside that file, and make the movie with the audiobook.
                         FILE is that file, or an existing folder (required with --ebooks_dir) for one <ebook name>.story.json per ebook.
                         Alone: <ebook name>.story.json in the output directory. When the file exists, the characters and scenes with "locked": true
                         are never changed, and a text already read is not read again.
@@ -524,6 +534,9 @@ optional parameters:
                         else the lighter one. none: no pictures, only the storyboard and the audiobook.
   --image_style STYLE   (with --story, optional) Style of all the pictures: cinematic, noir, storybook, watercolor, oil, engraving, comic, manga, 3d, fantasy, scifi,
                         or your own words in English. By default the LLM picks the one that suits the book.
+  --movie_size {480p,720p,1080p,none}
+                        (with --story, optional) Size of the movie made with the audiobook, beside it: the pictures of the shots,
+                        the audio, the chapters and the subtitles (default: 720p). none: only the audiobook.
   --version             Show the version of the script and exit
 
 Example usage:
@@ -854,15 +867,15 @@ examples:
 
 <a id="chapter2video"></a>
 ### Turn a chapter of the storyboard into a video: `tools/chapter2video/chapter2video.py` (prototype)
-Makes an mp4 of one chapter of the [storyboard](#storyboard): one voice per character, one picture per shot with a slow zoom
-or pan, soft subtitles. It reads `<ebook name>.story.json`, corrected or not: who speaks, the shots and what they show come
+Makes the movie of one chapter of the [storyboard](#storyboard) without converting the whole ebook, to try voices and pictures on it: one voice
+per character, one picture per shot with a slow zoom or pan, soft subtitles. It reads `<ebook name>.story.json`, corrected or not: who speaks, the shots and what they show come
 from there. Models and packages are downloaded on first use.
    1. Each character who speaks has the voice picked for it in the storyboard (`--story_step voices` or the voices page), else it gets
       one of `voices/` of its age and gender, for the words it says only: "said Anna" stays in the narrator's voice. e2v speaks the chapter with the engine of `--tts_engine` (tried with XTTS only), the options this
       tool does not know (`--speed`, `--temperature`...) are given to it.
    2. The shots have the pictures of the storyboard (`--story_step images` or the pictures page). The missing ones are drawn the same
       way, beside the storyboard, with the LLM (`--llm_model`, `--llm_url`) and the image model (`--image_model`) of e2v.
-   3. ffmpeg puts it all together, each picture changing when its shot starts.
+   3. It is put together as the movie of a whole ebook is, each picture changing when its shot starts.
 
    - **Linux/MacOS**
      ```bash
@@ -888,7 +901,7 @@ from there. Models and packages are downloaded on first use.
 usage: chapter2video.py [-h] [-c CHAPTER] [--list_chapters] [--prepare] [-l LANGUAGE] [--voice VOICE]
                         [--tts_engine TTS_ENGINE] [--device DEVICE] [--llm_model LLM_MODEL]
                         [--llm_url LLM_URL] [--image_model IMAGE_MODEL] [--style STYLE] [--min_shot MIN_SHOT]
-                        [--video_size VIDEO_SIZE] [-o OUTPUT_DIR]
+                        [--movie_size MOVIE_SIZE] [-o OUTPUT_DIR]
                         story
 
 Prototype: turn one chapter of a storyboard (<ebook name>.story.json, written by e2v with --story) into a video
@@ -928,8 +941,8 @@ options:
                         English (default: the storyboard's, else the LLM picks one)
   --min_shot MIN_SHOT   Shortest time a picture stays, in seconds: shorter shots of a scene share one, 0 draws
                         them all (default: 3)
-  --video_size VIDEO_SIZE
-                        Video size (default: 1280x720)
+  --movie_size MOVIE_SIZE
+                        Size of the video, as e2v's --movie_size: 480p, 720p or 1080p (default: 720p)
   -o OUTPUT_DIR, --output_dir OUTPUT_DIR
                         Work folder, the video is written in it (default:
                         audiobooks/videobooks/<ebook>_chapter<number>)

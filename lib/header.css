@@ -534,25 +534,27 @@ span[data-testid="block-info"] {
 	overflow: visible !important;
 	padding: 20px 0 20px 10px !important;
 }
-#gr_ebook_mode, #gr_interlude_model, #gr_llm_model, #gr_image_model {
+#gr_ebook_mode, #gr_interlude_model, #gr_llm_model, #gr_image_model, #gr_movie_size {
 	display: flex !important;
 	flex-direction: column !important;
 	justify-content: center !important;
 }
-#gr_ebook_mode > .container, #gr_interlude_model > .container, #gr_llm_model > .container, #gr_image_model > .container {
+#gr_ebook_mode > .container, #gr_interlude_model > .container, #gr_llm_model > .container, #gr_image_model > .container, #gr_movie_size > .container {
 	height: auto !important;
 }
-/* the image model under the storyboard and its LLM, once it is ticked: no room for three on one line */
+/* the image model and the size of the movie under the storyboard and its LLM, once it is ticked */
 #gr_row_story, #gr_row_story > .form {
 	flex-wrap: wrap !important;
 }
-#gr_story_enabled, #gr_llm_model {
+#gr_story_enabled, #gr_llm_model, #gr_image_model, #gr_movie_size {
 	flex: 1 1 40% !important;
 }
-#gr_image_model {
-	flex: 1 1 100% !important;
+/* a long name ends before the arrow */
+#gr_image_model input, #gr_llm_model input {
+	padding-right: 20px !important;
+	text-overflow: ellipsis !important;
 }
-#gr_row_story:not(:has(#gr_story_enabled input:checked)) #gr_image_model {
+#gr_row_story:not(:has(#gr_story_enabled input:checked)) :is(#gr_image_model, #gr_movie_size) {
 	display: none !important;
 }
 /* checkbox and label on the right, against the music model */

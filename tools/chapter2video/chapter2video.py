@@ -25,9 +25,6 @@ With an ebook in place of the storyboard, e2v writes the storyboard first: it re
 Correct the storyboard ("picture": what the image model reads of a character, a place or a shot), or voices.json in the work
 folder, start the same command again and only what follows is redone.
 Options this tool does not know (--speed, --temperature...) are given to e2v for the audio.'''
-settings = dict(
-    fps=25, zoom=0.12, supersample=3,
-)
 # the off voice in voices.json, no name of a character
 narrator = '(narrator)'
 # ages of the storyboard -> folders of voices/, the closest first
@@ -46,7 +43,7 @@ parser.add_argument('--llm_url', default='', help="OpenAI compatible server to u
 parser.add_argument('--image_model', default='auto', help="Image model, as e2v's --image_model (default: auto)")
 parser.add_argument('--style', default='', help="Style of every picture, as e2v's --image_style: one of its names or your own words in English (default: the storyboard's, else the LLM picks one)")
 parser.add_argument('--min_shot', type=float, default=3.0, help='Shortest time a picture stays, in seconds: shorter shots of a scene share one, 0 draws them all (default: 3)')
-parser.add_argument('--video_size', default='1280x720', help='Video size (default: 1280x720)')
+parser.add_argument('--movie_size', default='720p', help="Size of the video, as e2v's --movie_size: 480p, 720p or 1080p (default: 720p)")
 parser.add_argument('-o', '--output_dir', default='', help='Work folder, the video is written in it (default: audiobooks/videobooks/<ebook>_chapter<number>)')
 args, e2v_args = parser.parse_known_args()
 start_dir = os.getcwd()
@@ -246,28 +243,10 @@ def make_audio(pages:list[str], voice:str)->dict:
     write_json(done_file, {name: os.path.relpath(file, audio_dir) for name, file in done.items()})
     return done
 
-def parse_time(stamp:str)->float:
-    seconds = 0.0
-    for part in stamp.strip().replace(',', '.').split(':'):
-        seconds = seconds * 60 + float(part)
-    return seconds
-
 def read_cues(path:str)->list[dict]:
-    # e2v's sentences only: its "chapter N" cues mark the start of a block and repeat a text
-    cues = []
-    with open(path, encoding='utf-8-sig') as f:
-        blocks = f.read().replace('\r\n', '\n').split('\n\n')
-    for block in blocks:
-        m = re.search(r'^block (\d+) sentence \d+\n(\S+) --> (\S+)[^\n]*\n(.+)', block.strip(), flags=re.DOTALL | re.MULTILINE)
-        if m:
-            # e2v takes its tags out of the subtitles, and the space with them: "dark.[break][voice:…]Who" -> "dark.Who"
-            text = re.sub(r'(?<=[^\W\d_]{2}[.!?…,])(?=[^\W\d_])', ' ', ' '.join(m.group(4).split()))
-            cues.append(dict(block=int(m.group(1)), start=parse_time(m.group(2)), end=parse_time(m.group(3)), text=text))
-    return cues
-
-def media_duration(path:str)->float:
-    result = subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', path], capture_output=True, text=True)
-    return float(result.stdout.strip() or 0)
+    # e2v takes its tags out of the subtitles, and the space with them: "dark.[break][voice:…]Who" -> "dark.Who"
+    from lib.classes.movie import Movie
+    return [dict(cue, text=re.sub(r'(?<=[^\W\d_]{2}[.!?…,])(?=[^\W\d_])', ' ', cue['text'])) for cue in Movie.cues(path)]
 
 def match_blocks(shots:list[dict], cues:list[dict])->dict[int, int]:
     # block of e2v -> shot. One each, in order, unless e2v left out a document with nothing to say: the numbers after it
@@ -286,36 +265,15 @@ def match_blocks(shots:list[dict], cues:list[dict])->dict[int, int]:
             count[number] = count.get(number, 0) + 1
     return {block: max(count, key=count.get) for block, count in votes.items() if count}
 
-def time_shots(shots:list[dict], cues:list[dict], total:float)->list[dict]:
-    # each shot from its first sentence to the one of the next shot, the first from 0 and the last to the end
+def time_shots(shots:list[dict], cues:list[dict])->list[dict]:
+    # each shot from its first word to its last one, as Movie takes them
     owners = match_blocks(shots, cues)
-    starts = {}
+    timed = {}
     for cue in cues:
         if cue['block'] in owners:
-            starts.setdefault(owners[cue['block']], cue['start'])
-    timed = [dict(shots[number], start=starts[number]) for number in sorted(starts)]
-    timed[0]['start'] = 0.0
-    for shot, following in zip(timed, [*timed[1:], dict(start=total)]):
-        shot['end'] = following['start']
-    return timed
-
-def choose_pictures(shots:list[dict])->list[dict]:
-    # a picture per shot, but a flash of a second is no picture: too short, a shot shares the one of its neighbours in the
-    # scene, the longest of them is drawn
-    groups = []
-    for shot in shots:
-        same_scene = groups and groups[-1][0]['scene'] == shot['scene']
-        if same_scene and shot['start'] - groups[-1][0]['start'] < args.min_shot:
-            groups[-1].append(shot)
-        else:
-            groups.append([shot])
-    pictures = []
-    for group in groups:
-        if pictures and group[-1]['end'] - group[0]['start'] < args.min_shot and pictures[-1][0]['scene'] == group[0]['scene']:
-            pictures[-1] += group
-        else:
-            pictures.append(group)
-    return [dict(max(group, key=lambda shot: shot['end'] - shot['start']), number=number, start=group[0]['start'], end=group[-1]['end']) for number, group in enumerate(pictures)]
+            number = owners[cue['block']]
+            timed.setdefault(number, dict(shot=shots[number]['item'], scene=scenes[shots[number]['scene']], start=cue['start']))['end'] = cue['end']
+    return [timed[number] for number in sorted(timed)]
 
 def device_name()->str:
     if args.device:
@@ -327,9 +285,10 @@ def device_name()->str:
         return 'cpu'
 
 def on_step(share:float, desc:str)->None:
-    # a line per step, the same one is told again while a picture is drawn
-    if desc != on_step.last:
-        on_step.last = desc
+    # a line per step, the same one is told again while a picture is drawn, with the time left
+    step = desc.split(' (')[0]
+    if step != on_step.last:
+        on_step.last = step
         print(f'  {desc}')
 
 on_step.last = ''
@@ -351,11 +310,11 @@ def write_texts(pictures:Any)->None:
         # the TTS and the image model need its memory next
         llm.unload()
 
-def make_pictures(pictures:Any, shots:list[dict])->list[str]:
+def make_pictures(pictures:Any, shots:list[dict])->None:
     # only the shots shown long enough, with the characters and the places they are drawn from
     from lib.classes.image_engine import ImageEngine
     from lib.conf import NATIVE
-    wanted = [pictures.id_of('shot', shot['item']) for shot in shots]
+    wanted = [pictures.id_of('shot', shot) for shot in shots]
     missing = len(pictures.todo(wanted))
     print(f"[pictures] {len(pictures.items(wanted)) - missing} of {len(pictures.items(wanted))} already done")
     if missing:
@@ -366,76 +325,15 @@ def make_pictures(pictures:Any, shots:list[dict])->list[str]:
             print(f'  {e}')
         finally:
             engine.unload()
-    files = [pictures.path(shot['item']['picture']['file']) for shot in shots]
-    done = [file for file in files if file]
-    if not done:
-        stop('no picture was made')
-    # a picture that failed leaves the one before on screen (the first one that exists at the very start)
-    shown = []
-    for shot, file in zip(shots, files):
-        if not file:
-            fallbacks.append(f"picture {shot['number'] + 1}")
-            file = shown[-1] if shown else done[0]
-        shown.append(file)
-    return shown
-
-def write_srt(cues:list[dict], path:str)->None:
-    def _stamp(seconds:float)->str:
-        ms = round(seconds * 1000)
-        return f'{ms // 3600000:02d}:{ms // 60000 % 60:02d}:{ms // 1000 % 60:02d},{ms % 1000:03d}'
-
-    with open(path, 'w', encoding='utf-8') as f:
-        for i, cue in enumerate(cues):
-            f.write(f"{i + 1}\n{_stamp(cue['start'])} --> {_stamp(cue['end'])}\n{cue['text']}\n\n")
-
-def make_video(shots:list[dict], images:list[str], cues:list[dict], audio:str)->str:
-    width, height = map(int, args.video_size.lower().split('x'))
-    fps = settings['fps']
-    clips_dir = os.path.join(work_dir, 'clips')
-    os.makedirs(clips_dir, exist_ok=True)
-    clips = []
-    for shot, image in zip(shots, images):
-        # frames from the shot's place in the chapter, not from its length: rounding never adds up to a delay
-        frames = max(1, round(shot['end'] * fps) - round(shot['start'] * fps))
-        zoom = settings['zoom']
-        progress = f'on/{frames}'
-        center = dict(x='(iw-iw/zoom)/2', y='(ih-ih/zoom)/2')
-        motion = [
-            dict(center, z=f'1+{zoom}*{progress}'),
-            dict(center, z=f'1+{zoom}', x=f'(iw-iw/zoom)*{progress}'),
-            dict(center, z=f'1+{zoom}*(1-{progress})'),
-            dict(center, z=f'1+{zoom}', x=f'(iw-iw/zoom)*(1-{progress})'),
-        ][shot['number'] % 4]
-        clip = os.path.join(clips_dir, f"{shot['number']:04d}_{digest([os.path.basename(image), frames, motion, width, height, fps, settings['supersample']])}.mp4")
-        clips.append(clip)
-        if os.path.isfile(clip):
-            continue
-        # zoompan moves by whole pixels of its input: enlarged first, the slow motion does not shake
-        w, h = width * settings['supersample'], height * settings['supersample']
-        video_filter = f"scale={w}:{h}:force_original_aspect_ratio=increase:flags=lanczos,crop={w}:{h},zoompan=z='{motion['z']}':x='{motion['x']}':y='{motion['y']}':d={frames}:s={width}x{height}:fps={fps},format=yuv420p"
-        command = ['ffmpeg', '-loglevel', 'error', '-nostdin', '-y', '-i', image, '-vf', video_filter, '-frames:v', str(frames), '-c:v', 'libx264', '-preset', 'medium', '-crf', '19', f'{clip}.tmp.mp4']
-        if subprocess.run(command).returncode != 0:
-            stop(f"ffmpeg cannot make the clip of shot {shot['number']}")
-        os.replace(f'{clip}.tmp.mp4', clip)
-        print(f"  clip {shot['number'] + 1}/{len(shots)}")
-    clips_file = os.path.join(clips_dir, 'clips.txt')
-    with open(clips_file, 'w', encoding='utf-8') as f:
-        f.write(''.join(f"file '{os.path.basename(clip)}'\n" for clip in clips))
-    subtitles = os.path.join(work_dir, 'subtitles.srt')
-    write_srt(cues, subtitles)
-    video = os.path.join(work_dir, f'{video_name}.mp4')
-    command = ['ffmpeg', '-loglevel', 'error', '-nostdin', '-y', '-f', 'concat', '-safe', '0', '-i', clips_file, '-i', audio, '-i', subtitles,
-        '-map', '0:v', '-map', '1:a:0', '-map', '2:s', '-map_chapters', '-1', '-c:v', 'copy', '-c:a', 'copy', '-c:s', 'mov_text',
-        '-metadata:s:a:0', f'language={language}', '-metadata:s:s:0', f'language={language}', '-movflags', '+faststart', video]
-    if subprocess.run(command).returncode != 0:
-        stop('ffmpeg cannot put the video together')
-    return video
+    # Movie shows another picture of the scene in place of a missing one
+    fallbacks.extend(f'picture {number}' for number, shot in enumerate(shots, 1) if not pictures.path(shot['picture']['file']))
 
 def main()->None:
+    from lib.classes.movie import Movie
     from lib.classes.pictures import Pictures
     from lib.conf_image import image_styles
     characters = [character for character in story.data['characters'] if character['keep']]
-    shots = read_shots(chapters[args.chapter], characters)
+    shots = read_shots(scenes, characters)
     if not shots:
         stop(f'no text in the shots of chapter {args.chapter}')
     print('[voices] …')
@@ -466,15 +364,21 @@ def main()->None:
     cues = read_cues(sound['vtt'])
     if not cues:
         stop('no sentence in the subtitles of the audiobook')
-    total = max(media_duration(audio), cues[-1]['end'])
-    timed = time_shots(shots, cues, total)
-    shown = choose_pictures(timed)
+    timed = time_shots(shots, cues)
+    movie = Movie(pictures, os.path.join(work_dir, 'clips'), args.movie_size)
+    total = max(Movie.seconds(audio), timed[-1]['end'])
+    shown = [clip['shot'] for clip in movie.choose(timed, total, args.min_shot) if clip['shot'] is not None]
     print(f'  {len(timed)} shots, {len(shown)} pictures, {total:.0f} seconds')
-    images = make_pictures(pictures, shown)
+    make_pictures(pictures, shown)
     print('[video] …')
-    video = make_video(shown, images, cues, audio)
+    video = os.path.join(work_dir, f'{video_name}.mp4')
+    try:
+        movie.make(audio, timed, cues, video, on_step, language=language, shortest=args.min_shot)
+    except (RuntimeError, ValueError, OSError) as e:
+        stop(str(e))
+    movie.clean()
     if fallbacks:
-        print(f"Not drawn, the one before stays: {', '.join(fallbacks)}")
+        print(f"Not drawn, another one is shown: {', '.join(fallbacks)}")
     print(f'Video: {video}')
 
 os.chdir(root_dir)
@@ -482,8 +386,6 @@ sys.path.insert(0, root_dir)
 source = to_abs(args.story)
 if not os.path.isfile(source):
     stop(f'{source} not found')
-if not re.fullmatch(r'\d+x\d+', args.video_size.lower()) or any(int(n) % 2 for n in args.video_size.lower().split('x')):
-    stop('--video_size must be two even numbers, i.e. 1280x720')
 # read there by LLMEngine
 if args.llm_url:
     os.environ['E2V_LLM_URL'] = args.llm_url
@@ -500,6 +402,9 @@ try:
     from lib.conf_image import image_models, image_model_auto
     if args.image_model not in (image_model_auto, *image_models):
         stop(f"--image_model is one of {', '.join((image_model_auto, *image_models))}")
+    from lib.conf_movie import movie_sizes
+    if args.movie_size not in movie_sizes:
+        stop(f"--movie_size is one of {', '.join(movie_sizes)}")
     story = load_story(source)
     language = args.language or story.data['language'] or 'eng'
     chapters:dict[int, list[dict]] = {}
@@ -513,6 +418,7 @@ try:
     args.chapter = args.chapter or min(chapters)
     if args.chapter not in chapters:
         stop(f'chapter {args.chapter} has no scene in the storyboard: see --list_chapters')
+    scenes = chapters[args.chapter]
     video_name = f'{safe_name}_chapter{args.chapter}'
     work_dir = to_abs(args.output_dir) if args.output_dir else os.path.join(videos_dir, video_name)
     os.makedirs(work_dir, exist_ok=True)
