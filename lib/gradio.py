@@ -22,6 +22,12 @@ def llm_model_options()->list:
         return [(external['model'] or urllib.parse.urlsplit(external['url']).hostname, default_llm_model)]
     return [(legends['gr_llm_model_auto'], llm_model_auto)] + [(legends['gr_llm_model'].format(model=cfg['label'], size=cfg['size_gb']), model) for model, cfg in llm_models.items()]
 
+def image_model_options()->list:
+    return [(legends['gr_image_model_auto'], image_model_auto)] + [(legends['gr_llm_model'].format(model=cfg['label'], size=cfg['size_gb']), model) for model, cfg in image_models.items()] + [(legends['gr_image_model_none'], image_model_none)]
+
+def image_style_options()->list:
+    return [(legends[f'image_style_{name}'], style) for name, style in image_styles.items()]
+
 def build_themes_head()->str:
     # launch(head=...) html: the gradio variables of each theme scoped to html[data-e2a-theme="<name>"], lib/themes.css,
     # and the theme switcher. In <head> so the saved theme is set before the first paint of the interface. Not css_paths:
@@ -212,6 +218,7 @@ def build_interface(args:dict)->gr.Blocks:
                                         with gr.Row(elem_id='gr_row_story'):
                                             gr_story_enabled = gr.Checkbox(label=legends['gr_story_enabled'], elem_id='gr_story_enabled', value=False, interactive=True, scale=1)
                                             gr_llm_model = gr.Dropdown(show_label=False, elem_id='gr_llm_model', choices=llm_model_options(), type='value', value=default_llm_model, interactive=llm_external() is None, scale=1, min_width=130)
+                                            gr_image_model = gr.Dropdown(show_label=False, elem_id='gr_image_model', choices=image_model_options(), type='value', value=default_image_model, interactive=True, scale=1, min_width=130)
                                 with gr.Group(elem_id='gr_group_language', elem_classes=['gr-group']):
                                     gr_language_markdown = gr.Markdown(elem_id='gr_language_markdown', elem_classes=['gr-markdown'], value=legends['gr_language_markdown'])
                                     with gr.Row(elem_id='gr_row_language') as gr_row_language:
@@ -791,7 +798,7 @@ def build_interface(args:dict)->gr.Blocks:
                         gr_story_list = gr.Radio(label=legends['gr_story_list'], elem_id='gr_story_list', choices=[], type='value', interactive=True)
                         with gr.Row(elem_id='gr_row_story_tools'):
                             gr_story_add_btn = gr.Button('✚', elem_id='gr_story_add_btn', elem_classes=['small-btn-green'], variant='secondary', scale=0, min_width=60)
-                            gr_story_upload_btn = gr.UploadButton('🡅', elem_id='gr_story_upload_btn', elem_classes=['small-btn-blue'], variant='secondary', file_types=['.json'], scale=0, min_width=60)
+                            gr_story_upload_btn = gr.UploadButton('🡅', elem_id='gr_story_upload_btn', elem_classes=['small-btn-blue'], variant='secondary', file_types=['.json', '.zip'], scale=0, min_width=60)
                             gr_story_download_btn = gr.Button('↧', elem_id='gr_story_download_btn', elem_classes=['small-btn-blue'], variant='secondary', scale=0, min_width=60)
                             gr_story_again_btn = gr.Button('⇄', elem_id='gr_story_again_btn', elem_classes=['small-btn-purple'], variant='secondary', scale=0, min_width=60)
                     with gr.Column(elem_id='gr_column_story_sheet', elem_classes=['gr-col'], scale=2, min_width=300, visible=False) as gr_column_story_sheet:
@@ -892,6 +899,33 @@ def build_interface(args:dict)->gr.Blocks:
                     gr_voices_confirm_btn = gr.Button('🡆', elem_id='gr_voices_confirm_btn', elem_classes=['gr-blocks-buttons'], variant='primary', scale=0, size='md')
             voices_sheet = [gr_voices_file, gr_voices_locked, gr_voices_narrate]
 
+            # the pictures, two steps on one page: the ones of the characters and the places, then the shots scene by scene
+            with gr.Group(visible=False, elem_id='gr_group_images', elem_classes='gr-group-main') as gr_group_images:
+                gr_images_markdown = gr.Markdown(elem_id='gr_images_markdown', elem_classes=['gr-markdown'], value='')
+                # the group and the picture (Pictures.id_of()) the sheet shows
+                gr_images_group_id = gr.Textbox(elem_id='gr_images_group_id', visible=False)
+                gr_images_id = gr.Textbox(elem_id='gr_images_id', visible=False)
+                gr_images_style = gr.Dropdown(label=legends['gr_images_style'], info=legends['gr_images_style_info'], elem_id='gr_images_style', choices=image_style_options(), allow_custom_value=True, type='value', interactive=True)
+                with gr.Row(elem_id='gr_row_images_page'):
+                    with gr.Column(elem_id='gr_column_images_list', elem_classes=['gr-col'], scale=1, min_width=260):
+                        gr_images_group = gr.Radio(label=legends['gr_images_group'], elem_id='gr_images_group', choices=[], type='value', interactive=True)
+                        with gr.Row(elem_id='gr_row_images_tools'):
+                            gr_images_download_btn = gr.Button('↧', elem_id='gr_images_download_btn', elem_classes=['small-btn-blue'], variant='secondary', scale=0, min_width=60)
+                            gr_images_again_btn = gr.Button('⇄', elem_id='gr_images_again_btn', elem_classes=['small-btn-purple'], variant='secondary', scale=0, min_width=60)
+                    with gr.Column(elem_id='gr_column_images_sheet', elem_classes=['gr-col'], scale=2, min_width=300):
+                        gr_images_gallery = gr.Gallery(label=legends['gr_images_gallery'], show_label=False, elem_id='gr_images_gallery', columns=4, height='auto', allow_preview=False, object_fit='cover', buttons=[], interactive=False)
+                        gr_images_picture = gr.Image(label=legends['gr_images_picture'], elem_id='gr_images_picture', type='filepath', sources=['upload'], buttons=['download', 'fullscreen'], interactive=True)
+                        gr_images_about = gr.Textbox(label=legends['gr_images_about'], elem_id='gr_images_about', lines=2, max_lines=6, interactive=False)
+                        with gr.Row(elem_id='gr_row_images_text'):
+                            gr_images_text = gr.Textbox(label=legends['gr_images_text'], info=legends['gr_images_text_info'], elem_id='gr_images_text', lines=3, interactive=True)
+                            gr_image_again_btn = gr.Button('⇄', elem_id='gr_image_again_btn', elem_classes=['small-btn-purple'], variant='secondary', scale=0, min_width=60)
+                        gr_images_light = gr.Textbox(label=legends['gr_images_light'], elem_id='gr_images_light', max_lines=1, interactive=True)
+                        gr_images_locked = gr.Checkbox(label=legends['gr_story_locked'], info=legends['gr_images_locked_info'], elem_id='gr_images_locked', interactive=True)
+                with gr.Row(elem_id='gr_row_images_buttons'):
+                    gr_images_cancel_btn = gr.Button('🡄', elem_id='gr_images_cancel_btn', elem_classes=['gr-blocks-buttons'], variant='stop', scale=0, size='md')
+                    gr_images_confirm_btn = gr.Button('🡆', elem_id='gr_images_confirm_btn', elem_classes=['gr-blocks-buttons'], variant='primary', scale=0, size='md')
+            images_sheet = [gr_images_style, gr_images_text, gr_images_light, gr_images_locked]
+
             blocks_components_flat = [comp for components in block_components for comp in components]
             blocks_keeps = [c[1] for c in block_components]
             blocks_voices = [c[2] for c in block_components]
@@ -934,6 +968,7 @@ def build_interface(args:dict)->gr.Blocks:
             gr_blocks_event = gr.Number(value=0, visible=False, precision=0)
             gr_story_event = gr.Number(value=0, visible=False, precision=0)
             gr_story_file = gr.JSON(elem_id='gr_story_file', visible='hidden')
+            gr_images_zip = gr.File(elem_id='gr_images_zip', visible='hidden')
             gr_end_event = gr.Number(value=0, visible=False, precision=0)
             
             gr_backup_session = gr.State(value=None)
@@ -1019,6 +1054,7 @@ def build_interface(args:dict)->gr.Blocks:
                             outputs[outputs_enable_components.index(gr_convert_btn)] = gr.update(interactive=enabled_convert_btn)
                             outputs[outputs_enable_components.index(gr_interlude_model)] = _update_gr_interlude_model(session_id)
                             outputs[outputs_enable_components.index(gr_llm_model)] = _update_gr_llm_model(session_id)
+                            outputs[outputs_enable_components.index(gr_image_model)] = _update_gr_image_model(session_id)
                             # the conversion first spoke an eng voice in the XTTS language (core.py translate_session_voice()):
                             # the voice list offers it now, selected, the player plays it in that language
                             voice_list_update = _update_gr_voice_list(session_id)
@@ -1322,6 +1358,7 @@ def build_interface(args:dict)->gr.Blocks:
                             _update_gr_interlude_model(session_id),
                             gr.update(value=bool(session.get('story_enabled', False))),
                             _update_gr_llm_model(session_id),
+                            _update_gr_image_model(session_id),
                             device_update,
                             gr.update(value=session['language']),
                             gr.update(value=translate_enabled_state),
@@ -1400,6 +1437,7 @@ def build_interface(args:dict)->gr.Blocks:
                             gr.update(label=legends['gr_interlude_enabled']),
                             gr.update(label=legends['gr_story_enabled']),
                             _update_gr_llm_model(session_id),
+                            _update_gr_image_model(session_id),
                             gr.update(label=legends['gr_story_list']),
                             gr.update(label=legends['gr_story_name']),
                             gr.update(label=legends['gr_story_aliases']),
@@ -1436,6 +1474,14 @@ def build_interface(args:dict)->gr.Blocks:
                             gr.update(label=legends['gr_voices_narrate'], info=legends['gr_voices_narrate_info']),
                             gr.update(label=legends['gr_voices_player']),
                             gr.update(label=legends['gr_voices_lines']),
+                            gr.update(label=legends['gr_images_group']),
+                            gr.update(label=legends['gr_images_gallery']),
+                            gr.update(label=legends['gr_images_picture']),
+                            gr.update(label=legends['gr_images_about']),
+                            gr.update(label=legends['gr_images_style'], info=legends['gr_images_style_info'], choices=image_style_options()),
+                            gr.update(label=legends['gr_images_text'], info=legends['gr_images_text_info']),
+                            gr.update(label=legends['gr_images_light']),
+                            gr.update(label=legends['gr_story_locked'], info=legends['gr_images_locked_info']),
                             gr.update(value=legends['gr_language_markdown']),
                             gr.update(label=legends['gr_translate_enabled']),
                             gr.update(value=legends['gr_voice_markdown']),
@@ -3106,6 +3152,14 @@ def build_interface(args:dict)->gr.Blocks:
                     return gr.update(choices=llm_model_options(), value=session['llm_model'], interactive=llm_external() is None)
                 return gr.update()
 
+            def _update_gr_image_model(session_id:str)->dict:
+                session = context.get_session(session_id)
+                if session and session.get('id', False):
+                    if session.get('image_model') not in [image_model_auto, image_model_none, *image_models]:
+                        session['image_model'] = default_image_model
+                    return gr.update(choices=image_model_options(), value=session['image_model'], interactive=True)
+                return gr.update()
+
             def _update_gr_interlude_model(session_id:str)->dict:
                 try:
                     session = context.get_session(session_id)
@@ -3503,7 +3557,7 @@ def build_interface(args:dict)->gr.Blocks:
                 return
 
             def _start_conversion(
-                    session_id:str, device:str, ebook_mode:str, ebook_src:str|list|None, ebook_textarea:str|None, blocks_preview:bool, interlude_enabled:bool, interlude_model:str, story_enabled:bool, llm_model:str, tts_engine:str, language:str, voice:str, custom_model:str, output_format:str, output_channel:str, xtts_temperature:float, 
+                    session_id:str, device:str, ebook_mode:str, ebook_src:str|list|None, ebook_textarea:str|None, blocks_preview:bool, interlude_enabled:bool, interlude_model:str, story_enabled:bool, llm_model:str, image_model:str, tts_engine:str, language:str, voice:str, custom_model:str, output_format:str, output_channel:str, xtts_temperature:float, 
                     xtts_length_penalty:int, xtts_num_beams:int, xtts_repetition_penalty:float, xtts_top_k:int, xtts_top_p:float, xtts_speed:float, xtts_enable_text_splitting:bool, bark_text_temp:float, bark_waveform_temp:float,
                     output_split:bool, output_split_hours:str,
                     translate_enabled:bool, translate_target:str|None
@@ -3528,6 +3582,7 @@ def build_interface(args:dict)->gr.Blocks:
                                 "interlude_model": interlude_model,
                                 "story_enabled": story_enabled,
                                 "llm_model": llm_model,
+                                "image_model": image_model,
                                 "device": device,
                                 # the Dropdown sends None when gradio cleared it (its value left out of new choices)
                                 "tts_engine": tts_engine if tts_engine in default_engine_settings else session['tts_engine'],
@@ -4102,7 +4157,7 @@ def build_interface(args:dict)->gr.Blocks:
                     context_tracker.end_task(session_id)
 
             def _create_story(session_id:str)->tuple:
-                # the step to do next, then _edit_story(), _edit_scenes() or _edit_voices() shows its page (status EDIT)
+                # the step to do next, then _edit_story(), _edit_scenes(), _edit_voices() or _edit_images() shows its page (status EDIT)
                 session = context.get_session(session_id)
                 error = create_story(session_id, [session['story_step']])
                 if error is None:
@@ -4118,8 +4173,16 @@ def build_interface(args:dict)->gr.Blocks:
                 context_tracker.begin_task(session_id)
                 try:
                     session = context.get_session(session_id)
-                    if session and session.get('id', False) and session['story_step']:
-                        return _create_story(session_id)
+                    if session and session.get('id', False):
+                        if session['story_step']:
+                            return _create_story(session_id)
+                        if session['image_model'] != image_model_none:
+                            # the pictures nobody asked for yet, their page is not shown again
+                            session['story_step'] = 'images'
+                            progress, is_done = _create_story(session_id)
+                            session['story_step'] = session['story_page'] = ''
+                            if not is_done:
+                                return progress, is_done
                     return finalize_audiobook(session_id)
                 finally:
                     context_tracker.end_task(session_id)
@@ -4198,12 +4261,17 @@ def build_interface(args:dict)->gr.Blocks:
                                 story.save()
                             elif action == 'upload' and value:
                                 # the file of a headless run or of another session: its characters, checked like a file edited by hand
-                                uploaded = Story(value, '')
-                                uploaded.load()
+                                if value.lower().endswith('.zip'):
+                                    uploaded = story_pictures(session_id, story).unpack(value)
+                                else:
+                                    uploaded = Story(value, '')
+                                    uploaded.load()
                                 story.follow(uploaded.data['characters'])
                                 story.data['characters'] = uploaded.data['characters']
                                 if uploaded.data['scenes']:
                                     story.data.update({field: uploaded.data[field] for field in ('places', 'scenes')})
+                                if uploaded.data['image_style']:
+                                    story.data['image_style'] = uploaded.data['image_style']
                                 if uploaded.data['voices']:
                                     story.data.update({field: uploaded.data[field] for field in ('narrate_speeches', 'voices')})
                                 story.save()
@@ -4482,17 +4550,173 @@ def build_interface(args:dict)->gr.Blocks:
                 return {'name': f"{session['filename_noext']}.story.json", 'text': json.dumps(story.data, ensure_ascii=False, indent=2)}, *page
 
             def _leave_voices(session_id:str, action:str, event:int, name:str, *sheet)->tuple:
-                # 🡄 back to the scenes, 🡆 the audiobook
+                # 🡄 back to the scenes, 🡆 the pictures, or the audiobook without them
                 try:
                     if _collect_voice(session_id, action, name, *sheet) is not None:
                         session = context.get_session(session_id)
                         session['story_page'] = ''
-                        session['story_step'] = 'scenes' if action == 'cancel' else ''
+                        session['story_step'] = 'scenes' if action == 'cancel' else '' if session['image_model'] == image_model_none else 'looks'
                         return gr.update(visible=True), gr.update(visible=False), gr.update(interactive=False), gr.update(interactive=False), gr.update(value=None), _update_gr_audiobook_list(session_id), event + 1
                 except Exception as e:
                     error = f'_leave_voices(): {e}'
                     exception_alert(session_id, error)
                 return tuple(gr.update() for _ in range(len(outputs_leave_voices)))
+
+            def _load_pictures(session_id:str)->Pictures|None:
+                # the pictures of the page shown, None when it is not (another tab, session gone)
+                session = context.get_session(session_id)
+                if not (session and session.get('id', False) and session['story_page'] in story_image_steps):
+                    return None
+                story = _load_story(session_id, session['story_page'])
+                return story_pictures(session_id, story) if story is not None else None
+
+            def _show_images(session_id:str, pictures:Pictures, group:str|None, item_id:str|None)->tuple:
+                # outputs_images_page: the pictures of group (the characters, the places, or a scene) and the sheet of item_id,
+                # the first ones by default
+                is_looks = context.get_session(session_id)['story_page'] == 'looks'
+                if is_looks:
+                    groups = [(legends['images_characters'].format(count=len(pictures.characters)), 'character:'), (legends['images_places'].format(count=len(pictures.places)), 'place:')]
+                else:
+                    groups = [(f"{i + 1}. {scene['title'] or scene['place']} ({sum(1 for shot in scene['shots'] if (shot.get('picture') or {}).get('file'))}/{len(scene['shots'])})", scene['id']) for i, scene in enumerate(pictures.scenes)]
+                if group not in [value for _, value in groups]:
+                    # a book without any character begins with its places
+                    group = next((value for _, value in groups if pictures.items(value)), groups[0][1]) if groups else ''
+                items = pictures.items(group, None if is_looks else ['shot']) if groups else []
+                idx = next((i for i, (kind, item) in enumerate(items) if Pictures.id_of(kind, item) == item_id), 0)
+                gallery = []
+                for i, (kind, item) in enumerate(items):
+                    picture = item.get('picture')
+                    # ⇄: not drawn yet, or not as it is now
+                    caption = ('🔒 ' if picture and picture['locked'] else '' if pictures.is_done(kind, item) else '⇄ ') + (item['name'] if is_looks else f"{i + 1}. {' '.join(item['sentences'])[:40]}")
+                    gallery.append((pictures.thumbnail(item), caption))
+                style = gr.update(value=pictures.story.data['image_style'], visible=is_looks)
+                if not items:
+                    return group, '', gr.update(choices=groups, value=group or None), gr.update(value=[]), gr.update(value=None), gr.update(value=''), style, gr.update(value=''), gr.update(visible=False), gr.update(value=False)
+                kind, item = items[idx]
+                picture = item.get('picture') or Story.picture({})
+                if kind == 'shot':
+                    about = '\n'.join(text for text in (' '.join(item['sentences']), item['action'] and f"({item['action']})") if text)
+                else:
+                    about = pictures.source(kind, item)
+                light = pictures.scene_of[item['id']].get('light', {}).get('text', '') if kind == 'shot' else ''
+                return (
+                    group, Pictures.id_of(kind, item), gr.update(choices=groups, value=group), gr.update(value=gallery, selected_index=idx),
+                    gr.update(value=pictures.path(picture['file']) if picture['file'] else None), gr.update(value=about),
+                    style, gr.update(value=picture['text']), gr.update(value=light, visible=not is_looks), gr.update(value=picture['locked'])
+                )
+
+            def _collect_image(session_id:str, action:str, item_id:str, style:str|None, text:str, light:str, locked:bool)->Pictures|None:
+                # the page into the story file, None when it is not shown. A corrected text is of the sheet as it is now: the LLM
+                # writes it again only when the sheet changes, or when it is emptied
+                pictures = _load_pictures(session_id)
+                if pictures is None:
+                    return None
+                data = pictures.story.data
+                old = json.dumps(data)
+                style, text, light = (' '.join((value or '').split()) for value in (style, text, light))
+                if style and context.get_session(session_id)['story_page'] == 'looks':
+                    data['image_style'] = style
+                kind, item = pictures.find(item_id)
+                if item is not None:
+                    picture = Pictures.picture(item)
+                    if text != picture['text']:
+                        pictures.correct(kind, item, text)
+                    if action == 'lock':
+                        picture['locked'] = bool(locked and picture['file'])
+                    if kind == 'shot':
+                        scene = pictures.scene_of[item['id']]
+                        if light != scene.get('light', {}).get('text', ''):
+                            pictures.correct('light', scene, light)
+                if json.dumps(data) != old:
+                    pictures.story.save()
+                return pictures
+
+            def _edit_images(session_id:str, group:str, item_id:str)->tuple:
+                try:
+                    session = context.get_session(session_id)
+                    if session and session.get('id', False) and not session['cancellation_requested']:
+                        pictures = _load_pictures(session_id)
+                        if pictures is not None:
+                            title = legends[f"gr_{session['story_page']}_markdown"].format(title=session['metadata']['title'] or Path(session['ebook']).stem)
+                            return gr.update(visible=False), gr.update(visible=True), gr.update(value=title), gr.update(interactive=True), gr.update(interactive=True), *_show_images(session_id, pictures, group, item_id)
+                except Exception as e:
+                    error = f'_edit_images(): {e}'
+                    exception_alert(session_id, error)
+                return tuple(gr.update() for _ in range(len(outputs_edit_images)))
+
+            def _change_images_page(session_id:str, action:str, group:str, item_id:str, value:Any, *sheet)->tuple:
+                # an event of the page: the sheet is saved first, whatever was clicked
+                try:
+                    pictures = _collect_image(session_id, action, item_id, *sheet)
+                    if pictures is not None:
+                        kind, item = pictures.find(item_id)
+                        if action == 'group':
+                            group, item_id = value, None
+                        elif action == 'select':
+                            items = pictures.items(group, None if ':' in group else ['shot'])
+                            if value < len(items):
+                                item_id = Pictures.id_of(*items[value])
+                        elif action == 'own' and item is not None and value:
+                            try:
+                                pictures.own(item, value)
+                                pictures.story.save()
+                            except ValueError as e:
+                                show_alert(session_id, {'type': 'warning', 'msg': str(e)})
+                        elif action == 'clear' and item is not None:
+                            # drawn again with the missing ones. gradio still sends the picture taken off as the value
+                            picture = Pictures.picture(item)
+                            if picture['file'] and not Pictures.is_own(picture):
+                                # another one: with the same seed its file, still in the folder, would come back
+                                picture['seed'] += 1
+                            picture.update({"file": '', "model": '', "locked": False})
+                            pictures.story.save()
+                        return _show_images(session_id, pictures, group, item_id)
+                except Exception as e:
+                    error = f'_change_images_page(): {e}'
+                    exception_alert(session_id, error)
+                return tuple(gr.update() for _ in range(len(outputs_images_page)))
+
+            def _select_gr_images_gallery(evt:gr.SelectData, session_id:str, group:str, item_id:str, *sheet)->tuple:
+                return _change_images_page(session_id, 'select', group, item_id, evt.index, *sheet)
+
+            def _click_gr_images_download_btn(session_id:str, group:str, item_id:str, *sheet)->tuple:
+                # the file and its pictures as they are on the page now, given to the browser by header.js download_file()
+                page = _change_images_page(session_id, 'save', group, item_id, None, *sheet)
+                try:
+                    pictures = _load_pictures(session_id)
+                    if pictures is not None:
+                        session = context.get_session(session_id)
+                        path = os.path.join(session['process_dir'], f"{session['filename_noext']}.story.zip")
+                        pictures.pack(path, session['filename_noext'])
+                        return gr.update(value=path), *page
+                except Exception as e:
+                    error = f'_click_gr_images_download_btn(): {e}'
+                    exception_alert(session_id, error)
+                return gr.update(value=None), *page
+
+            def _leave_images(session_id:str, action:str, event:int, group:str, item_id:str, *sheet)->tuple:
+                # 🡄 back to the voices, or from the shots to the looks. ⇄ these pictures or this one again. 🡆 the shots, of the
+                # first scene as a sample, then all the missing ones and the audiobook
+                try:
+                    pictures = _collect_image(session_id, action, item_id, *sheet)
+                    if pictures is not None:
+                        session = context.get_session(session_id)
+                        step = session['story_page']
+                        session['story_page'] = ''
+                        session['story_again'] = action in ('again', 'again_one')
+                        if session['story_again']:
+                            session['story_step'] = step
+                            session['story_scope'] = group if action == 'again' else item_id
+                        elif action == 'cancel':
+                            session['story_step'] = 'voices' if step == 'looks' else 'looks'
+                        else:
+                            session['story_step'] = 'images' if step == 'looks' else ''
+                            session['story_scope'] = pictures.scenes[0]['id'] if step == 'looks' and pictures.scenes else ''
+                        return gr.update(visible=True), gr.update(visible=False), gr.update(interactive=False), gr.update(interactive=False), _update_gr_audiobook_list(session_id), event + 1
+                except Exception as e:
+                    error = f'_leave_images(): {e}'
+                    exception_alert(session_id, error)
+                return tuple(gr.update() for _ in range(len(outputs_leave_images)))
 
             def _change_gr_restore_session(data:DictProxy|None, state:dict, req:gr.Request)->tuple:
                 try:
@@ -4714,14 +4938,14 @@ def build_interface(args:dict)->gr.Blocks:
             ######## grouped tuples
 
             inputs_start_conversion = [
-                gr_session, gr_device, gr_ebook_mode, gr_ebook_src, gr_ebook_textarea, gr_blocks_preview, gr_interlude_enabled, gr_interlude_model, gr_story_enabled, gr_llm_model, gr_tts_engine_list, gr_language, gr_voice_list,
+                gr_session, gr_device, gr_ebook_mode, gr_ebook_src, gr_ebook_textarea, gr_blocks_preview, gr_interlude_enabled, gr_interlude_model, gr_story_enabled, gr_llm_model, gr_image_model, gr_tts_engine_list, gr_language, gr_voice_list,
                 gr_custom_model_list, gr_output_format_list, gr_output_channel_list,
                 gr_xtts_temperature, gr_xtts_length_penalty, gr_xtts_num_beams, gr_xtts_repetition_penalty, gr_xtts_top_k, gr_xtts_top_p, gr_xtts_speed, gr_xtts_enable_text_splitting,
                 gr_bark_text_temp, gr_bark_waveform_temp, gr_output_split, gr_output_split_hours,
                 gr_translate_enabled, gr_translate
             ]
             outputs_disable_components = [
-                gr_ebook_textarea, gr_ebook_mode, gr_blocks_preview, gr_interlude_enabled, gr_interlude_model, gr_story_enabled, gr_llm_model, gr_language, gr_voice_file, gr_voice_list,
+                gr_ebook_textarea, gr_ebook_mode, gr_blocks_preview, gr_interlude_enabled, gr_interlude_model, gr_story_enabled, gr_llm_model, gr_image_model, gr_language, gr_voice_file, gr_voice_list,
                 gr_device, gr_tts_engine_list, gr_custom_model_file,
                 gr_custom_model_list, gr_output_format_list, gr_output_channel_list, gr_output_split, gr_output_split_hours,
                 gr_translate_enabled, gr_translate,
@@ -4738,7 +4962,7 @@ def build_interface(args:dict)->gr.Blocks:
                 gr_voice_play, gr_voice_del_btn, gr_session_switch_btn, gr_blocks_cancel_btn, gr_blocks_confirm_btn, gr_custom_model_del_btn, gr_modal, gr_convert_btn,
                 gr_abs_upload_btn,
                 gr_audiobook_edit_btn, gr_audiobook_export_btn, gr_audiobook_del_btn,
-                gr_interlude_enabled, gr_interlude_model, gr_story_enabled, gr_llm_model
+                gr_interlude_enabled, gr_interlude_model, gr_story_enabled, gr_llm_model, gr_image_model
             ]
             outputs_edit_blocks = [
                 gr_blocks_markdown, gr_group_main, gr_group_blocks,
@@ -4755,9 +4979,12 @@ def build_interface(args:dict)->gr.Blocks:
             outputs_leave_scenes = [gr_group_main, gr_group_scenes, gr_scenes_cancel_btn, gr_scenes_confirm_btn, gr_audiobook_list, gr_story_event]
             outputs_voices_page = [gr_voices_name, gr_voices_list, gr_voices_about, *voices_sheet, gr_voices_player, gr_voices_lines]
             outputs_edit_voices = [gr_group_main, gr_group_voices, gr_voices_markdown, gr_voices_cancel_btn, gr_voices_confirm_btn, *outputs_voices_page]
+            outputs_images_page = [gr_images_group_id, gr_images_id, gr_images_group, gr_images_gallery, gr_images_picture, gr_images_about, *images_sheet]
+            outputs_edit_images = [gr_group_main, gr_group_images, gr_images_markdown, gr_images_cancel_btn, gr_images_confirm_btn, *outputs_images_page]
+            outputs_leave_images = [gr_group_main, gr_group_images, gr_images_cancel_btn, gr_images_confirm_btn, gr_audiobook_list, gr_story_event]
             outputs_leave_voices = [gr_group_main, gr_group_voices, gr_voices_cancel_btn, gr_voices_confirm_btn, gr_voices_player, gr_audiobook_list, gr_story_event]
             outputs_restore_interface = [
-                gr_tab_xtts_params, gr_tab_bark_params, gr_tab_zonos_params, gr_tab_gptsovits_params, gr_tab_orpheus_params, gr_tab_sparktts_params, gr_tab_chattts_params, gr_tab_csm_params, gr_ebook_src, gr_ebook_textarea, gr_ebook_mode, gr_blocks_preview, gr_interlude_enabled, gr_interlude_model, gr_story_enabled, gr_llm_model, gr_device, gr_language,
+                gr_tab_xtts_params, gr_tab_bark_params, gr_tab_zonos_params, gr_tab_gptsovits_params, gr_tab_orpheus_params, gr_tab_sparktts_params, gr_tab_chattts_params, gr_tab_csm_params, gr_ebook_src, gr_ebook_textarea, gr_ebook_mode, gr_blocks_preview, gr_interlude_enabled, gr_interlude_model, gr_story_enabled, gr_llm_model, gr_image_model, gr_device, gr_language,
                 gr_translate_enabled, gr_translate, gr_voice_list, gr_tts_engine_list, gr_tts_rating,
                 gr_custom_model_list, gr_output_format_list, gr_output_channel_list,
                 gr_output_split, gr_output_split_hours, gr_row_output_split_hours, gr_audiobook_list, gr_group_custom_model, gr_convert_btn,
@@ -4767,7 +4994,7 @@ def build_interface(args:dict)->gr.Blocks:
             ]
             outputs_ui_language = [
                 gr_tab_main, gr_tab_xtts_params, gr_tab_bark_params, gr_tab_zonos_params, gr_tab_gptsovits_params, gr_tab_orpheus_params, gr_tab_sparktts_params, gr_tab_chattts_params, gr_tab_csm_params, gr_tab_abs_params, gr_import_markdown, gr_ebook_textarea,
-                gr_ebook_mode, gr_blocks_preview, gr_interlude_enabled, gr_story_enabled, gr_llm_model, gr_story_list, *story_sheet, gr_scene_list, *scene_sheet, gr_shot_list, gr_shot_sentences, *shot_sheet, gr_voices_list, gr_voices_about, *voices_sheet, gr_voices_player, gr_voices_lines, gr_language_markdown, gr_translate_enabled, gr_voice_markdown,
+                gr_ebook_mode, gr_blocks_preview, gr_interlude_enabled, gr_story_enabled, gr_llm_model, gr_image_model, gr_story_list, *story_sheet, gr_scene_list, *scene_sheet, gr_shot_list, gr_shot_sentences, *shot_sheet, gr_voices_list, gr_voices_about, *voices_sheet, gr_voices_player, gr_voices_lines, gr_images_group, gr_images_gallery, gr_images_picture, gr_images_about, *images_sheet, gr_language_markdown, gr_translate_enabled, gr_voice_markdown,
                 gr_voice_file, gr_voice_list, gr_device_markdown, gr_tts_rating, gr_models_markdown,
                 gr_custom_model_file, gr_output_markdown, gr_output_format_list, gr_output_channel_list, gr_output_split,
                 gr_output_split_hours_markdown, gr_session_markdown, gr_progress_markdown, gr_audiobook_markdown, gr_audiobook_sentence,
@@ -4791,7 +5018,8 @@ def build_interface(args:dict)->gr.Blocks:
                 'gr_blocks_cancel_btn', 'gr_blocks_confirm_btn',
                 'gr_story_add_btn', 'gr_story_upload_btn', 'gr_story_download_btn', 'gr_story_again_btn', 'gr_story_cancel_btn', 'gr_story_confirm_btn',
                 'gr_scenes_download_btn', 'gr_scenes_again_btn', 'gr_scene_cut_btn', 'gr_scene_join_btn', 'gr_scene_again_btn', 'gr_shot_cut_btn', 'gr_shot_join_btn', 'gr_scenes_cancel_btn', 'gr_scenes_confirm_btn',
-                'gr_voices_download_btn', 'gr_voices_again_btn', 'gr_voice_again_btn', 'gr_voices_cancel_btn', 'gr_voices_confirm_btn'
+                'gr_voices_download_btn', 'gr_voices_again_btn', 'gr_voice_again_btn', 'gr_voices_cancel_btn', 'gr_voices_confirm_btn',
+                'gr_images_download_btn', 'gr_images_again_btn', 'gr_image_again_btn', 'gr_images_cancel_btn', 'gr_images_confirm_btn'
             ]
             # the ▶ toggled to ⏸ while its voice plays (header.js): its accessible name and tooltip read the pause legend then
             tooltips_play_buttons = ['gr_voice_play'] + [f'block_voice_play_{i}' for i in range(page_size)]
@@ -5062,6 +5290,11 @@ def build_interface(args:dict)->gr.Blocks:
             gr_llm_model.change(
                 fn=lambda session_id, val: _change_param('llm_model', session_id, val if val in llm_models else default_llm_model),
                 inputs=[gr_session, gr_llm_model],
+                outputs=None
+            )
+            gr_image_model.change(
+                fn=lambda session_id, val: _change_param('image_model', session_id, val if val in [image_model_none, *image_models] else default_image_model),
+                inputs=[gr_session, gr_image_model],
                 outputs=None
             )
             gr_voice_file.upload(
@@ -6042,6 +6275,41 @@ def build_interface(args:dict)->gr.Blocks:
                     outputs=outputs_leave_voices,
                     show_progress_on=[gr_progress]
                 )
+            ########### Pictures page
+            for action, event, value in (
+                ('group', gr_images_group.input, gr_images_group), ('save', gr_images_style.input, gr_images_style), ('lock', gr_images_locked.input, gr_images_locked),
+                ('own', gr_images_picture.upload, gr_images_picture), ('clear', gr_images_picture.clear, gr_images_picture)
+            ):
+                event(
+                    fn=lambda session_id, *values, action=action: _change_images_page(session_id, action, *values),
+                    inputs=[gr_session, gr_images_group_id, gr_images_id, value, *images_sheet],
+                    outputs=outputs_images_page,
+                    show_progress='hidden'
+                )
+            gr_images_gallery.select(
+                fn=_select_gr_images_gallery,
+                inputs=[gr_session, gr_images_group_id, gr_images_id, *images_sheet],
+                outputs=outputs_images_page,
+                show_progress='hidden'
+            )
+            gr_images_download_btn.click(
+                fn=_click_gr_images_download_btn,
+                inputs=[gr_session, gr_images_group_id, gr_images_id, *images_sheet],
+                outputs=[gr_images_zip, *outputs_images_page],
+                show_progress='hidden'
+            ).then(
+                fn=None,
+                inputs=[gr_images_zip],
+                outputs=None,
+                js='(file)=>window.download_file(file)'
+            )
+            for action, button in (('cancel', gr_images_cancel_btn), ('again', gr_images_again_btn), ('again_one', gr_image_again_btn), ('confirm', gr_images_confirm_btn)):
+                button.click(
+                    fn=lambda session_id, *values, action=action: _leave_images(session_id, action, *values),
+                    inputs=[gr_session, gr_story_event, gr_images_group_id, gr_images_id, *images_sheet],
+                    outputs=outputs_leave_images,
+                    show_progress_on=[gr_progress]
+                )
             _chain_enable(
                 _chain_check_override(
                     _chain_refresh(
@@ -6065,6 +6333,11 @@ def build_interface(args:dict)->gr.Blocks:
                             fn=_edit_voices,
                             inputs=[gr_session, gr_voices_name],
                             outputs=outputs_edit_voices,
+                            show_progress_on=[gr_progress]
+                        ).then(
+                            fn=_edit_images,
+                            inputs=[gr_session, gr_images_group_id, gr_images_id],
+                            outputs=outputs_edit_images,
                             show_progress_on=[gr_progress]
                         )
                     )

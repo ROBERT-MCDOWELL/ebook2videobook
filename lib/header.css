@@ -534,13 +534,26 @@ span[data-testid="block-info"] {
 	overflow: visible !important;
 	padding: 20px 0 20px 10px !important;
 }
-#gr_ebook_mode, #gr_interlude_model, #gr_llm_model {
+#gr_ebook_mode, #gr_interlude_model, #gr_llm_model, #gr_image_model {
 	display: flex !important;
 	flex-direction: column !important;
 	justify-content: center !important;
 }
-#gr_ebook_mode > .container, #gr_interlude_model > .container, #gr_llm_model > .container {
+#gr_ebook_mode > .container, #gr_interlude_model > .container, #gr_llm_model > .container, #gr_image_model > .container {
 	height: auto !important;
+}
+/* the image model under the storyboard and its LLM, once it is ticked: no room for three on one line */
+#gr_row_story, #gr_row_story > .form {
+	flex-wrap: wrap !important;
+}
+#gr_story_enabled, #gr_llm_model {
+	flex: 1 1 40% !important;
+}
+#gr_image_model {
+	flex: 1 1 100% !important;
+}
+#gr_row_story:not(:has(#gr_story_enabled input:checked)) #gr_image_model {
+	display: none !important;
 }
 /* checkbox and label on the right, against the music model */
 #gr_interlude_enabled {
@@ -673,23 +686,23 @@ audio:-moz-read-only {
 	display: none !important;
 }
 /* characters page: one character per line, the list scrolls beside the sheet whatever their number */
-#gr_story_list .wrap, #gr_scene_list .wrap, #gr_shot_list .wrap, #gr_shot_sentences .wrap, #gr_voices_list .wrap {
+#gr_story_list .wrap, #gr_scene_list .wrap, #gr_shot_list .wrap, #gr_shot_sentences .wrap, #gr_voices_list .wrap, #gr_images_group .wrap {
 	flex-direction: column !important;
 	flex-wrap: nowrap !important;
 	align-items: stretch !important;
 	max-height: 560px !important;
 	overflow-y: auto !important;
 }
-#gr_story_list label, #gr_scene_list label, #gr_shot_list label, #gr_shot_sentences label, #gr_voices_list label {
+#gr_story_list label, #gr_scene_list label, #gr_shot_list label, #gr_shot_sentences label, #gr_voices_list label, #gr_images_group label {
 	flex: 0 0 auto !important;
 	overflow-wrap: anywhere !important;
 }
-#gr_row_story_tools, #gr_row_scenes_tools, #gr_row_scene_tools, #gr_row_shot_tools, #gr_row_voices_tools {
+#gr_row_story_tools, #gr_row_scenes_tools, #gr_row_scene_tools, #gr_row_shot_tools, #gr_row_voices_tools, #gr_row_images_tools {
 	justify-content: center !important;
 	padding: 10px !important;
 }
 @media (max-width: 700px) {
-	#gr_story_list .wrap, #gr_scene_list .wrap, #gr_shot_list .wrap, #gr_voices_list .wrap {
+	#gr_story_list .wrap, #gr_scene_list .wrap, #gr_shot_list .wrap, #gr_voices_list .wrap, #gr_images_group .wrap {
 		max-height: 260px !important;
 	}
 }
@@ -709,16 +722,35 @@ audio:-moz-read-only {
 #gr_voice_again_btn {
 	align-self: end;
 }
-#gr_row_buttons, #gr_row_story_buttons, #gr_row_scenes_buttons, #gr_row_voices_buttons {
+#gr_row_buttons, #gr_row_story_buttons, #gr_row_scenes_buttons, #gr_row_voices_buttons, #gr_row_images_buttons {
 	justify-content: center !important;
 	gap: 100px !important;
 }
 @media (max-width: 700px) {
-	#gr_row_story_buttons, #gr_row_scenes_buttons, #gr_row_voices_buttons {
+	#gr_row_story_buttons, #gr_row_scenes_buttons, #gr_row_voices_buttons, #gr_row_images_buttons {
 		gap: 20px !important;
 	}
 }
-#gr_blocks_markdown, #gr_story_markdown, #gr_scenes_markdown, #gr_voices_markdown {
+/* the pictures of a scene: as wide as they are drawn, a long scene scrolls */
+#gr_images_gallery .grid-wrap {
+	min-height: 0 !important;
+	max-height: 50vh !important;
+	overflow-y: auto !important;
+}
+#gr_images_gallery .grid-container {
+	grid-auto-rows: auto !important;
+	height: auto !important;
+}
+#gr_images_gallery .thumbnail-item {
+	aspect-ratio: 16 / 9 !important;
+	height: auto !important;
+}
+@media (max-width: 600px) {
+	#gr_images_gallery .grid-container {
+		grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+	}
+}
+#gr_blocks_markdown, #gr_story_markdown, #gr_scenes_markdown, #gr_voices_markdown, #gr_images_markdown {
 	background: var(--body-background-fill) !important;
 	width: 100% !important;
 	text-align: center !important;
@@ -727,7 +759,7 @@ audio:-moz-read-only {
 	align-items: center !important;
 	padding-bottom: 20px !important;
 }
-#gr_blocks_markdown p, #gr_story_markdown p, #gr_scenes_markdown p, #gr_voices_markdown p {
+#gr_blocks_markdown p, #gr_story_markdown p, #gr_scenes_markdown p, #gr_voices_markdown p, #gr_images_markdown p {
 	background: var(--body-background-fill) !important;
 	width: 100% !important;
 	font-size: 18px !important;

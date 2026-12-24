@@ -519,6 +519,8 @@ class Scenes:
             error = legends['error_scenes_cut_shot']
             raise ValueError(error)
         new = {**shot, "id": uuid.uuid4().hex[:8], "characters": list(shot['characters']), "sentences": shot['sentences'][at:]}
+        # it is drawn on its own
+        new.pop('picture', None)
         shot['sentences'] = shot['sentences'][:at]
         for part in (shot, new):
             part['spoken'] = Story.find_spoken(part['spoken'], part['sentences'], 0.0) or ''

@@ -34,7 +34,8 @@ cli_options = [
     '--version', '--workflow', '--docker_device', '--help',
     '--speaking_rate', '--emotion_strength', '--emotion_cfg_scale', '--enable_emotion',
     '--interlude_model',
-    '--story', '--story_step', '--llm_model', '--llm_url'
+    '--story', '--story_step', '--llm_model', '--llm_url',
+    '--image_model', '--image_style'
 ]
 
 workflow_id = 'ba800d22-ee51-11ef-ac34-d4ae52cfd9ce'

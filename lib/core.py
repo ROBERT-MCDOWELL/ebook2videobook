@@ -54,6 +54,8 @@ from lib.classes.llm_engine import LLMEngine, LLMCancelled
 from lib.classes.story import Story, AnswerCache
 from lib.classes.scenes import Scenes
 from lib.classes.voices import Voices
+from lib.classes.pictures import Pictures
+from lib.classes.image_engine import ImageEngine, ImageCancelled
 from lib.classes.tts_engines.common.audio import get_audiolist_duration, get_audio_duration
 from lib.classes.tts_engines.common.utils import build_vtt_file, format_timestamp, gpu_fault, gpu_fault_alert, out_of_memory, XttsVoiceConverter
 from lib.classes.tts_engines.common.preset_loader import load_engine_presets
@@ -101,7 +103,8 @@ save_session_keys_except = [
     'story_json',
     'story_page',
     'story_step',
-    'story_again'
+    'story_again',
+    'story_scope'
 ]
 
 file_prefixes = {
@@ -288,12 +291,17 @@ class SessionContext:
             "interlude_model": default_interlude_model,
             "story_enabled": False,
             "llm_model": default_llm_model,
+            "image_model": default_image_model,
+            # the style of the pictures given in headless mode, a name of image_styles or words of the user
+            "image_style": "",
             # the project file of the movie (lib/classes/story.py), its step whose page is shown, the step to do next (none:
-            # the audiobook), what to read again: a scene id, or True for all of the step
+            # the audiobook), what to read again: a scene id, or True for all of the step, and which
+            # pictures are drawn (none: all of them): the ones of a scene id, or a Pictures.id_of()
             "story_json": None,
             "story_page": "",
             "story_step": "",
             "story_again": False,
+            "story_scope": "",
             "device": default_device,
             "tts_engine": default_tts_engine,
             "fine_tuned": default_fine_tuned,
@@ -5681,9 +5689,12 @@ def convert_ebook(args:dict)->tuple:
             session['story_enabled'] = bool(args.get('story_enabled', False))
             # a .gguf file of the user in headless mode only: the interface would let any browser name a file of this machine
             session['llm_model'] = str(args['llm_model']) if args.get('llm_model') in llm_models or (args.get('llm_model') and not args['is_gui_process']) else default_llm_model
+            session['image_model'] = args.get('image_model') if args.get('image_model') in [image_model_auto, image_model_none, *image_models] else default_image_model
+            session['image_style'] = str(args.get('image_style') or '')
             session['story_page'] = ''
             session['story_step'] = story_steps[0] if session['story_enabled'] else ''
             session['story_again'] = False
+            session['story_scope'] = ''
             session['device'] = str(args['device'])
             session['language'] = str(args['language'])
             session['language_iso1'] = args.get('language_iso1') or ''
@@ -6103,6 +6114,8 @@ def convert_ebook(args:dict)->tuple:
                                             elif session['story_enabled']:
                                                 # one page after each step in the interface, its 🡆 goes on with the next one
                                                 steps = story_steps[:1] if session['is_gui_process'] else story_steps[:story_steps.index(args['story_step']) + 1] if args.get('story_step') else story_steps
+                                                if session['image_model'] == image_model_none:
+                                                    steps = [step for step in steps if step not in story_image_steps]
                                                 error = create_story(session_id, steps)
                                                 if error is not None:
                                                     return error, False
@@ -6134,15 +6147,31 @@ def convert_ebook(args:dict)->tuple:
 
 def create_story(session_id:str, steps:list)->str|None:
     # the LLM reads the kept chapters and writes the story file, one step after the other: the characters, then the scenes and
-    # their shots. The last step, without it, gives each speaker a voice. What is locked stays, what was read already is not
-    # read again, whatever the user corrected in the file since. Returns an error, None when done; in GUI mode the page of the
-    # last step can be shown then (status EDIT)
+    # their shots. Then, without it, each speaker gets a voice. The last steps draw a picture of each character and place, then
+    # of each shot. What is locked stays, what was done already is not done again, whatever the user corrected in the file
+    # since. Returns an error, None when done; in GUI mode the page of the last step can be shown then (status EDIT)
     progress_bar = getattr(sys.modules.get('lib.gradio'), 'progress_bar', None)
     llm = None
+    engine = None
     error = None
 
     def alert(msg:str, type:str='warning')->None:
         show_alert(session_id, {'type': type, 'msg': msg})
+
+    def with_bar(work:Callable[..., Any])->Any:
+        # work(on_step), its steps on the bar of the terminal and of the interface
+        bar = tqdm(total=100, desc='', unit='%', file=sys.stdout, dynamic_ncols=True, leave=False)
+
+        def on_step(share:float, desc:str)->None:
+            bar.set_description_str(desc, refresh=False)
+            bar.update(max(0, round(share * 100) - bar.n))
+            if session['is_gui_process']:
+                progress_bar(share, desc=desc)
+
+        try:
+            return work(on_step)
+        finally:
+            bar.close()
 
     def read(reader:Callable[..., None])->None:
         # reader(llm, title, language, on_step, warn) with the LLM, started for the first one
@@ -6154,18 +6183,7 @@ def create_story(session_id:str, steps:list)->str|None:
             llm.start()
         # its own name too: a small model writes in it more readily
         language_name = f"{language_mapping[language]['name']} ({language_mapping[language]['native_name']})"
-        bar = tqdm(total=100, desc='', unit='%', file=sys.stdout, dynamic_ncols=True, leave=False)
-
-        def on_step(share:float, desc:str)->None:
-            bar.set_description_str(desc, refresh=False)
-            bar.update(max(0, round(share * 100) - bar.n))
-            if session['is_gui_process']:
-                progress_bar(share, desc=desc)
-
-        try:
-            reader(llm, str(session['metadata']['title'] or ''), language_name, on_step, alert)
-        finally:
-            bar.close()
+        with_bar(lambda on_step: reader(llm, str(session['metadata']['title'] or ''), language_name, on_step, alert))
         story.data['language'] = language
         story.save()
 
@@ -6228,12 +6246,51 @@ def create_story(session_id:str, steps:list)->str|None:
                 print(f"  {names.get(name, name)}: {file or legends['story_default_voice' if name == '' else 'story_off_voice']}")
             alert(legends['msg_voices_cast'].format(count=sum(1 for file in files.values() if file), speakers=len(files)), 'info')
             alert_vc_cpu(session_id, session, next((voices.path(file) for file in files.values() if file), None))
+        if any(step in steps for step in story_image_steps):
+            # the characters and the places alone, or the shots too
+            kinds = None if 'images' in steps else ['character', 'place']
+            scope = session['story_scope']
+            session['story_scope'] = ''
+            if session['image_style']:
+                story.data['image_style'] = image_styles.get(session['image_style'], session['image_style'])
+            pictures = story_pictures(session_id, story)
+            for kind, item in pictures.lost():
+                error = legends['error_story_picture_file'].format(name=item.get('name') or Pictures.id_of(kind, item), file=item['picture']['file'])
+                if not session['is_gui_process']:
+                    return error
+                item['picture'].update({"file": '', "locked": False})
+                alert(f"{error} {legends['msg_image_redrawn']}")
+                error = None
+            if again:
+                pictures.again(scope, kinds)
+            if not pictures.is_written(scope, kinds):
+                read(lambda llm, title, language, on_step, warn: pictures.write(llm, title, on_step, warn, scope, kinds))
+            count, seconds, failed = 0, 0.0, 0
+            todo = pictures.todo(scope, kinds)
+            if todo:
+                # the memory of the LLM, or of a TTS engine of the previous conversion
+                if llm is not None:
+                    llm.unload()
+                    llm = None
+                cleanup_models_cache(session_id)
+                engine = ImageEngine(session['device'], session['image_model'], session['script_mode'], progress_bar if session['is_gui_process'] else None, lambda: bool(session['cancellation_requested']))
+                if session['device'] == devices['CPU']['proc'] and len(todo) > 1:
+                    alert(legends['msg_image_on_cpu'].format(model=image_models[engine.model]['label']))
+                count, seconds, failed = with_bar(lambda on_step: pictures.draw(engine, on_step, alert, scope, kinds))
+            story.save()
+            total = len(pictures.items(scope, kinds))
+            alert(legends['msg_images_drawn'].format(count=count, total=total), 'info')
+            if failed:
+                alert(legends['msg_images_failed'].format(count=failed))
+            left = sum(1 for _, item in pictures.items() if not (item.get('picture') or {}).get('file'))
+            if left and count and kinds is None:
+                alert(legends['msg_images_left'].format(count=left, time=Pictures.duration(left * seconds / count)), 'info')
         print(legends['msg_story_saved'].format(file=session['story_json']))
         if session['is_gui_process'] and session['status'] != status_tags['DISCONNECTED']:
             session['status'] = status_tags['EDIT']
             session['story_page'] = steps[-1]
         return None
-    except LLMCancelled:
+    except (LLMCancelled, ImageCancelled):
         error = legends['msg_conversion_cancelled']
         return error
     except ValueError as e:
@@ -6247,6 +6304,12 @@ def create_story(session_id:str, steps:list)->str|None:
     finally:
         if llm is not None:
             llm.unload()
+        if engine is not None:
+            engine.unload()
+
+def story_pictures(session_id:str, story:Story)->Pictures:
+    session = context.get_session(session_id)
+    return Pictures(story, story_kept_chapters(session_id), session['image_model'], session['is_gui_process'])
 
 def story_chapters(session_id:str)->list:
     # the chapters of the ebook for Scenes, with the sentences of their audio when they have some, else the ones they will be
@@ -6570,6 +6633,7 @@ def reset_ebook_session(session_id:str, force:bool, filter_keys:bool)->None:
         "story_page": "",
         "story_step": "",
         "story_again": False,
+        "story_scope": "",
         "audiobook_overridden": None,
         "audiobook_edit_target": None,
         "audiobook_edit_block_id": None,

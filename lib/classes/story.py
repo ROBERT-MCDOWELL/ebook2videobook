@@ -52,13 +52,15 @@ class Story:
     # The movie's project file of one ebook, the same one for the interface and the headless mode: a JSON the user may edit.
     # {"version", "title", "language" (ISO 639-3), "model", "text_hash" (the text it was made from), "characters": [{"id", "name", "aliases",
     # "role", "gender", "age", "appearance", "personality", "voice", "narrator", "keep", "locked", "mentions"}],
-    # "narrate_speeches", "voices": [{"name", "file", "sheet", "locked"}],
+    # "narrate_speeches", "voices": [{"name", "file", "sheet", "locked"}], "image_style",
     # "places": [{"name", "look", "locked"}], "scenes": [{"id", "chapter", "title", "place", "time", "mood", "characters", "locked",
     # "shots": [{"id", "kind", "speaker", "spoken", "characters", "framing", "action", "sentences"}]}]}
     # locked: the LLM never changes this character, place or scene. keep false: not in the movie, and not found again by the
     # next reading. narrator: the character telling the story, nobody has it when the narrator is an off voice.
     # spoken: the words of the speaker in the text of a shot, without "said Alice", all the text when empty.
     # voices: who reads with which file (lib/classes/voices.py). narrate_speeches false: only the words of the speaker are read.
+    # Once drawn, a character, a place and a shot also have their "picture": {"text", "source", "seed", "model", "file", "locked"},
+    # and a scene its "light": {"text", "source"} (lib/classes/pictures.py).
     # The scenes name the characters. No numbers to keep in order: a shot is the pieces of text of its "sentences", moving one
     # to the next shot is moving its line (lib/classes/scenes.py finds them back in the ebook).
     # The LLM never writes the text of the ebook, only what is said about it
@@ -67,7 +69,7 @@ class Story:
     def __init__(self, path:str, cache_path:str)->None:
         self.path = path
         self.cache_path = cache_path
-        self.data = {"version": Story.version, "title": "", "language": "", "model": "", "text_hash": "", "narrate_speeches": True, "characters": [], "voices": [], "places": [], "scenes": []}
+        self.data = {"version": Story.version, "title": "", "language": "", "model": "", "text_hash": "", "narrate_speeches": True, "characters": [], "voices": [], "image_style": "", "places": [], "scenes": []}
 
     # ---------------------------------------------------------------------
     # file
@@ -115,10 +117,10 @@ class Story:
                     error = legends['error_story_file'].format(file=self.path, error=f'{field}[{idx}]{"." if str(e).startswith("shots[") else ": "}{e}')
                     raise ValueError(error) from e
         # what a newer version added to the file is kept
-        self.data.update({k: v for k, v in data.items() if k not in ('version', 'narrate_speeches', 'characters', 'voices', 'places', 'scenes')})
+        self.data.update({k: v for k, v in data.items() if k not in ('version', 'narrate_speeches', 'characters', 'voices', 'image_style', 'places', 'scenes')})
         # one voice each, the first one of the file
         voices = list({voice['name']: voice for voice in reversed(voices)}.values())[::-1]
-        self.data.update({"narrate_speeches": narrate_speeches, "characters": characters, "voices": voices, "places": places, "scenes": scenes})
+        self.data.update({"narrate_speeches": narrate_speeches, "characters": characters, "voices": voices, "image_style": ' '.join(str(data.get('image_style') or '').split()), "places": places, "scenes": scenes})
         self.tidy_scenes()
         return True
 
@@ -158,14 +160,39 @@ class Story:
             character['mentions'] = max(0, int(item.get('mentions') or 0))
         except (TypeError, ValueError):
             character['mentions'] = 0
-        return character
+        return {**character, **Story._picture_of(item)}
 
     @staticmethod
     def place(item:Any)->dict:
         if not isinstance(item, dict) or not str(item.get('name') or '').strip():
             error = legends['error_story_place']
             raise ValueError(error)
-        return {"name": ' '.join(str(item['name']).split()), "look": ' '.join(str(item.get('look') or '').split()), "locked": Story._flag(item, 'locked', False)}
+        return {"name": ' '.join(str(item['name']).split()), "look": ' '.join(str(item.get('look') or '').split()), "locked": Story._flag(item, 'locked', False), **Story._picture_of(item)}
+
+    @staticmethod
+    def picture(item:Any)->dict:
+        # a picture with every field, or only its file. source: the digest of what the text was written from, None in a file
+        # written by hand
+        item = {"file": item} if isinstance(item, str) else item
+        if not isinstance(item, dict):
+            error = legends['error_story_picture']
+            raise ValueError(error)
+        source = item.get('source')
+        text = ' '.join(str(item.get('text') or '').split())
+        try:
+            seed = max(0, int(item.get('seed') or 0))
+        except (TypeError, ValueError) as e:
+            error = legends['error_story_value'].format(field='seed', value=item['seed'], values='1, 2, 3...')
+            raise ValueError(error) from e
+        return {
+            "text": text, "source": source if isinstance(source, str) else None if text else '', "seed": seed, "model": str(item.get('model') or ''),
+            "file": str(item.get('file') or '').strip(), "locked": Story._flag(item, 'locked', False)
+        }
+
+    @staticmethod
+    def _picture_of(item:dict)->dict:
+        # the field of a character, a place or a shot, none before the first picture
+        return {"picture": Story.picture(item['picture'])} if item.get('picture') else {}
 
     @staticmethod
     def voice(item:Any, characters:list)->dict:
@@ -195,6 +222,9 @@ class Story:
             scene[field] = ' '.join(str(item.get(field) or '').split())
         scene['characters'] = Story._names(item.get('characters'), characters)
         scene['locked'] = Story._flag(item, 'locked', False)
+        if isinstance(item.get('light'), dict):
+            light = Story.picture(item['light'])
+            scene['light'] = {"text": light['text'], "source": light['source']}
         scene['shots'] = []
         for idx, shot in enumerate(item['shots']):
             try:
@@ -232,7 +262,7 @@ class Story:
         shot['action'] = ' '.join(str(item.get('action') or '').split())
         shot['sentences'] = sentences
         # in this order in the file
-        return {field: shot[field] for field in ('id', 'kind', 'speaker', 'spoken', 'characters', 'framing', 'action', 'sentences')}
+        return {**{field: shot[field] for field in ('id', 'kind', 'speaker', 'spoken', 'characters', 'framing', 'action', 'sentences')}, **Story._picture_of(item)}
 
     @staticmethod
     def _flag(item:dict, field:str, default:bool)->bool:
@@ -480,6 +510,7 @@ class Story:
         self._set_roles(found)
         # the ids of the previous reading for the names it had already: the next steps refer to them
         ids = {Story.key(c['name']): c['id'] for c in self.data['characters']}
+        pictures = {Story.key(c['name']): c['picture'] for c in self.data['characters'] if c.get('picture')}
         taken = {c['id'] for c in found if c.get('fixed')}
         characters = {}
         for character in sorted(found, key=lambda c: (not c['fixed'], -c['mentions'])):
@@ -490,7 +521,7 @@ class Story:
             if not character['fixed'] and ids.get(key) not in taken:
                 character['id'] = ids.get(key)
                 taken.add(character['id'])
-            characters[key] = Story.character(character)
+            characters[key] = Story.character({"picture": pictures.get(key), **character})
         characters = sorted(characters.values(), key=lambda c: -c['mentions'])
         self.follow(characters)
         self.data.update({"title": title, "model": llm.label, "text_hash": Story.text_hash(texts), "characters": characters})

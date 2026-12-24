@@ -79,7 +79,9 @@ story_sheets_batch = 5
 story_role_share = {"main": 0.25, "secondary": 0.04}
 
 # the steps in their order, --story_step stops after one of them
-story_steps = ['characters', 'scenes', 'voices']
+story_steps = ['characters', 'scenes', 'voices', 'looks', 'images']
+# the ones with pictures (lib/conf_image.py), left out with --image_model none
+story_image_steps = ['looks', 'images']
 story_roles = ['main', 'secondary', 'minor']
 # age of a character -> the folders of voices/<language>/ its voice is picked in, the closest first
 story_voice_ages = {

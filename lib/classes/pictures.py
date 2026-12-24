@@ -1,0 +1,497 @@
+import os, json, time, zipfile, hashlib
+import regex as re
+
+from collections import Counter
+from typing import Any, Callable, Optional
+from lib.classes.image_engine import ImageEngine, ImageMemory
+from lib.classes.llm_engine import LLMEngine, LLMTruncated
+from lib.classes.story import Story
+from lib.conf_image import (
+    image_models, image_model_auto, image_batch, image_styles, image_style_hints, default_image_style, image_framings, image_place_crops, image_characters_max, image_llm_batch,
+    image_system_prompt, image_style_prompt, image_characters_prompt, image_places_prompt, image_lights_prompt, image_shots_prompt, image_texts_schema, image_style_schema
+)
+from lib.lang import legends
+
+class Pictures:
+    # The pictures of a Story: a reference of each character and place seen in the movie, then one of each shot, drawn from
+    # them. Each one is the "picture" of its character, place or shot: "text" what the image model reads of it, in English,
+    # written by the LLM from "source", "seed", "model" and "file". They are drawn in the folder <story file>_pictures and named
+    # after all that made them: what is corrected is drawn again, with everything drawn from it, the rest stays. A locked one
+    # stays as it is, and so does a file of the user
+    # the name of a drawn one, any other name is a file of the user
+    drawn = re.compile(r'(?:character|place|shot)_[0-9a-f]{16}\.jpg')
+
+    def __init__(self, story:Story, chapters:list, model:str=image_model_auto, is_gui_process:bool=False)->None:
+        # chapters: the ones in the movie. model: the one of ImageEngine, or image_model_auto when nothing is drawn. In the
+        # interface no other file than the ones of the folder is read: an uploaded story file could name any file of the server
+        self.story = story
+        self.is_auto = model == image_model_auto
+        self.model = model
+        self.is_gui_process = is_gui_process
+        self.folder = f'{os.path.splitext(os.path.abspath(story.path))[0]}_pictures'
+        self.scenes = [scene for scene in story.data['scenes'] if scene['chapter'] in chapters]
+        self.scene_of = {shot['id']: scene for scene in self.scenes for shot in scene['shots']}
+        kept = {c['name']: c for c in story.data['characters'] if c['keep']}
+        # who and where, the most seen first
+        seen = Counter(name for scene in self.scenes for shot in scene['shots'] for name in shot['characters'] if name in kept)
+        places_seen = Counter()
+        for scene in self.scenes:
+            places_seen[scene['place']] += len(scene['shots'])
+        self.characters = {name: kept[name] for name, _ in seen.most_common()}
+        places = {place['name']: place for place in story.data['places']}
+        self.places = {name: places[name] for name, _ in places_seen.most_common() if name in places}
+        self.names = self._patterns(kept)
+
+    # ---------------------------------------------------------------------
+    # files
+    # ---------------------------------------------------------------------
+    def path(self, file:str)->Optional[str]:
+        # None when it cannot be used: gone, or not a picture of this story in the interface
+        path = os.path.normpath(os.path.join(os.path.dirname(self.folder), file.replace('\\', '/') if not os.path.isfile(file) else file))
+        if self.is_gui_process and os.path.dirname(os.path.realpath(path)) != os.path.realpath(self.folder):
+            return None
+        return path if file and os.path.isfile(path) else None
+
+    def relative(self, name:str)->str:
+        # as the story file has it: both can be moved together
+        return f'{os.path.basename(self.folder)}/{name}'
+
+    @staticmethod
+    def is_own(picture:dict)->bool:
+        # a file of the user, never drawn again unless asked for this one
+        return bool(picture['file']) and not Pictures.drawn.fullmatch(os.path.basename(picture['file'].replace('\\', '/')))
+
+    def lost(self)->list:
+        # [(kind, item)] whose file was chosen by the user and cannot be used
+        return [(kind, item) for kind, item in self.items() if (picture := item.get('picture')) and picture['file'] and (picture['locked'] or Pictures.is_own(picture)) and self.path(picture['file']) is None]
+
+    def own(self, item:dict, path:str)->None:
+        # a picture of the user, from the interface
+        self.picture(item).update({"file": self.relative(self._import(path)), "model": '', "locked": True})
+
+    def _import(self, file:Any, name:str='')->str:
+        # a picture from outside into the folder, written again: nothing else than its pixels comes in. Returns its name.
+        # Raises ValueError when it is not one
+        from PIL import Image, ImageOps
+        try:
+            with Image.open(file) as image:
+                image = ImageOps.exif_transpose(image).convert('RGB')
+        except Exception as e:
+            error = legends['error_image_file'].format(file=name or os.path.basename(str(file)), error=e)
+            raise ValueError(error) from e
+        image.thumbnail((1920, 1920))
+        os.makedirs(self.folder, exist_ok=True)
+        if not Pictures.drawn.fullmatch(name):
+            name = f'own_{hashlib.sha256(image.tobytes()).hexdigest()[:16]}.jpg'
+        image.save(os.path.join(self.folder, name), format='JPEG', quality=95, subsampling=0)
+        return name
+
+    def thumbnail(self, item:dict)->str:
+        # a small copy for the interface, a scene has many pictures. A grey one while there is none
+        from PIL import Image
+        picture = item.get('picture')
+        path = self.path(picture['file']) if picture else None
+        folder = os.path.join(self.folder, 'thumbnails')
+        thumbnail = os.path.join(folder, os.path.basename(path) if path else 'none.jpg')
+        if not os.path.isfile(thumbnail):
+            os.makedirs(folder, exist_ok=True)
+            image = Image.new('RGB', (320, 180), (128, 128, 128))
+            if path is not None:
+                try:
+                    with Image.open(path) as opened:
+                        image = opened.convert('RGB')
+                except Exception as e:
+                    print(f'Pictures.thumbnail(): {path}: {e}')
+                image.thumbnail((320, 320))
+            image.save(thumbnail, format='JPEG', quality=80)
+        return thumbnail
+
+    def pack(self, path:str, name:str)->None:
+        # the story file and its pictures in a zip, as the headless mode has them: <name>.story.json and its folder
+        data = json.loads(json.dumps(self.story.data))
+        folder = f'{name}.story_pictures'
+        with zipfile.ZipFile(path, 'w', zipfile.ZIP_STORED) as z:
+            packed = set()
+            for item in (*data['characters'], *data['places'], *(shot for scene in data['scenes'] for shot in scene['shots'])):
+                picture = item.get('picture')
+                file = self.path(picture['file']) if picture else None
+                if file is None:
+                    continue
+                picture['file'] = f'{folder}/{os.path.basename(file)}'
+                if picture['file'] not in packed:
+                    packed.add(picture['file'])
+                    z.write(file, picture['file'])
+            z.writestr(f'{name}.story.json', json.dumps(data, ensure_ascii=False, indent=2))
+
+    def unpack(self, path:str)->Story:
+        # the story of a zip of pack(), its pictures in the folder of this one: only the ones it names. Raises ValueError
+        story = Story(f'{self.story.path}.upload', '')
+        try:
+            with zipfile.ZipFile(path) as z:
+                files = {info.filename: info for info in z.infolist() if not info.is_dir()}
+                name = next((name for name in files if name.lower().endswith('.json')), None)
+                if name is None or files[name].file_size > 200 * 1024 ** 2:
+                    error = legends['error_story_zip'].format(file=os.path.basename(path))
+                    raise ValueError(error)
+                try:
+                    with open(story.path, 'wb') as f:
+                        f.write(z.read(name))
+                    story.load()
+                finally:
+                    os.unlink(story.path)
+                for item in (*story.data['characters'], *story.data['places'], *(shot for scene in story.data['scenes'] for shot in scene['shots'])):
+                    picture = item.get('picture')
+                    info = files.get(picture['file'].replace('\\', '/')) if picture else None
+                    if info is not None and info.file_size <= 50 * 1024 ** 2:
+                        with z.open(info) as f:
+                            picture['file'] = self.relative(self._import(f, os.path.basename(info.filename)))
+        except (OSError, zipfile.BadZipFile, RuntimeError) as e:
+            error = legends['error_story_zip'].format(file=os.path.basename(path))
+            raise ValueError(error) from e
+        return story
+
+    # ---------------------------------------------------------------------
+    # what is drawn
+    # ---------------------------------------------------------------------
+    def items(self, scope:str|list='', kinds:Optional[list]=None)->list:
+        # [(kind, item)] in the order they are drawn: the shots need the pictures of the others. scope: everything, the shots
+        # of one scene id with who and where they show, or one id_of(), a shot with the same. 'character:' and 'place:': all
+        # of them. A list of scene ids and of id_of() of shots too
+        wanted = scope if isinstance(scope, list) else [scope]
+        if wanted[:1] and wanted[0].startswith(('character:', 'place:')):
+            return [(kind, item) for kind, item in self.items() if scope in (f'{kind}:', Pictures.id_of(kind, item))]
+        shots = [shot for scene in self.scenes for shot in scene['shots'] if not scope or scene['id'] in wanted or f"shot:{shot['id']}" in wanted]
+        names = {name for shot in shots for name in shot['characters']}
+        places = {self.scene_of[shot['id']]['place'] for shot in shots}
+        found = [('character', c) for name, c in self.characters.items() if name in names]
+        found += [('place', p) for name, p in self.places.items() if name in places]
+        found += [('shot', shot) for shot in shots]
+        return [(kind, item) for kind, item in found if kinds is None or kind in kinds]
+
+    def find(self, item_id:str)->tuple:
+        # (kind, item) of an id_of()
+        return next(((kind, item) for kind, item in self.items(item_id) if Pictures.id_of(kind, item) == item_id), (None, None)) if item_id else (None, None)
+
+    def correct(self, kind:str, item:dict, text:str)->None:
+        # the text of the user: of the sheet as it is now, the LLM writes it again when the sheet changes, or when it is empty
+        field = item.setdefault('light', {"text": '', "source": ''}) if kind == 'light' else Pictures.picture(item)
+        field.update({"text": text, "source": Pictures._digest(self.source(kind, item)) if text else ''})
+
+    @staticmethod
+    def id_of(kind:str, item:dict)->str:
+        return f"{kind}:{item['name'] if kind == 'place' else item['id']}"
+
+    @staticmethod
+    def picture(item:dict)->dict:
+        return item.setdefault('picture', Story.picture({}))
+
+    def source(self, kind:str, item:dict)->str:
+        # what the LLM writes the text from, in the language of the ebook
+        if kind == 'character':
+            return f"{item['name']}. {item['gender']}, {item['age']}. {item['appearance']}".strip()
+        if kind == 'place':
+            return f"{item['name']}. {item['look']}".strip()
+        if kind == 'light':
+            return ', '.join(value for value in (item['time'], item['mood']) if value)
+        return item['action'] or ' '.join(item['sentences'])[:200]
+
+    def text(self, kind:str, item:dict)->str:
+        # what is written already, else what the storyboard says in its own language
+        field = item.get('light' if kind == 'light' else 'picture')
+        return (field['text'] if field and field['text'] else self.source(kind, item)).strip(' .')
+
+    @staticmethod
+    def _digest(text:str)->str:
+        return hashlib.sha256(text.encode('utf-8')).hexdigest()[:16]
+
+    def _patterns(self, kept:dict)->list:
+        # [(name, words it may be called by, the pattern of all of them)]: written "Thomas" for Thomas Hale as well, but not
+        # "Bennet" when Mr. and Mrs. Bennet are both in the book
+        words_of = {name: set(re.findall(r'\w{3,}', name)) for name in kept}
+        owners = Counter(word for words in words_of.values() for word in words)
+        found = []
+        for name, character in kept.items():
+            called = {name, *character['aliases'], *(word for word in words_of[name] if owners[word] == 1)}
+            # "monsieur Armand" also starts a sentence
+            called = sorted(called | {word[:1].upper() + word[1:] for word in called}, key=len, reverse=True)
+            found.append((character, called, re.compile(rf"(?<!\w)(?:(?:the|a|an)\s+)?(?:{'|'.join(map(re.escape, called))})(?!\w)")))
+        return found
+
+    def _shown(self, shot:dict)->list:
+        # who is drawn in it, the speaker first: nobody left out of the movie
+        return sorted((name for name in shot['characters'] if name in self.characters), key=lambda name: name != shot['speaker'])[:image_characters_max]
+
+    def prompt(self, kind:str, item:dict, model:str)->str:
+        # all the image model reads. The looks are put in here, the same words in each picture: left to the LLM, they change
+        # every time. They take the place of the names: the model does not know who Thomas is, and paints his name as a signature
+        style = self.story.data['image_style'] or image_styles[default_image_style]
+        # "a girl of ten" too, when the user writes it
+        look_of = lambda character: re.sub(r'(?i)^(?:an?|the)\s+', '', self.text('character', character))
+        if kind == 'character':
+            return f"{style}. Portrait of the {look_of(item)}, waist up, facing the viewer, mouth closed, plain neutral background"
+        if kind == 'place':
+            return f"{style}. Wide shot of an empty place, nobody there: {self.text(kind, item)}"
+        scene = self.scene_of[item['id']]
+        action = self.text(kind, item)
+        if len(item['characters']) < 2:
+            # nobody to speak to: the image model paints a listener, the double of the character
+            action = re.sub(r"""(?ix) (?:^|,?\s+) (?:as|while|when) \s+ (?:(?:(?:mrs?|ms|dr)\.|[\w'’]+)\s+){0,3}?
+                (?:speak|talk|say|tell|ask|shout|whisper|call)(?:s|ing)?\b [^,.;]*
+                | ,\s* (?:speaking|talking|saying|telling|asking|shouting|whispering|calling)\b [^,.;]*""", '', action).strip(' ,')
+        shown = self._shown(item)
+        rest = []
+        for character, called, pattern in self.names:
+            is_shown = character['name'] in shown
+            if not is_shown and not any(word in action for word in called):
+                continue
+            look = look_of(character)
+            who = f"the {look.split(',')[0].strip()}"
+            described = f"{who} ({look.split(',', 1)[1].strip()})" if is_shown and ',' in look else who
+            # said twice, once in the action and once after it, a character is drawn twice
+            action, count = pattern.subn(lambda m: described, action, count=1)
+            if count:
+                head, tail = action.split(described, 1)
+                action = head + described + pattern.sub(lambda m: who, tail)
+            elif is_shown and item['framing'] != 'detail':
+                rest.append(f'In the picture: {described}')
+        place = self.text('place', self.places[scene['place']]) if scene['place'] in self.places else ''
+        parts = [style, image_framings[item['framing']], action, *rest, place, self.text('light', scene), 'mouth closed' if item['kind'] != 'narration' and shown else '']
+        words = '. '.join(part for part in parts if part).split()
+        limit = image_models[model]['prompt_words']
+        return ' '.join(words[:limit] if limit else words)
+
+    def references(self, kind:str, item:dict, model:str)->list:
+        # [{"file", "crop"}], the pictures given with the prompt of a shot: who is seen, then where, from as near as its framing
+        share = image_place_crops[item['framing']] if kind == 'shot' else 0
+        if not share or not image_models[model]['references']:
+            return []
+        found = [(self.characters[name], None) for name in self._shown(item)]
+        place = self.places.get(self.scene_of[item['id']]['place'])
+        if place is not None:
+            # a little on the left or on the right from one shot to the next, and near the ground, where people are
+            left, top = (1 - share) * (0.3, 0.5, 0.7)[item['picture']['seed'] % 3], (1 - share) * 0.75
+            found.append((place, None if share == 1 else [round(value, 3) for value in (left, top, left + share, top + share)]))
+        files = [(self.path(reference['picture']['file']) if reference.get('picture') else None, crop) for reference, crop in found]
+        return [{"file": file, "crop": crop} for file, crop in files if file is not None][-image_models[model]['references_max']:]
+
+    def name(self, kind:str, item:dict, model:str)->str:
+        picture = self.picture(item)
+        parts = [model, self.prompt(kind, item, model), picture['seed']]
+        for reference in self.references(kind, item, model):
+            name = os.path.basename(reference['file'])
+            # a file of the user may change under the same name
+            parts += [name, reference['crop'], None if Pictures.drawn.fullmatch(name) else os.path.getsize(reference['file'])]
+        return f"{kind}_{Pictures._digest(json.dumps(parts))}.jpg"
+
+    def is_done(self, kind:str, item:dict)->bool:
+        # the picture it has is the one to have: with auto, another model may have drawn it, on another machine
+        picture = item.get('picture')
+        if not picture or self.path(picture['file']) is None:
+            return False
+        if picture['locked'] or Pictures.is_own(picture):
+            return True
+        if picture['model'] not in image_models or (not self.is_auto and picture['model'] != self.model):
+            return False
+        return os.path.basename(picture['file']) == self.name(kind, item, picture['model'])
+
+    def again(self, scope:str='', kinds:Optional[list]=None)->None:
+        # other pictures of the same: the one of an id_of(), even when it is locked, else the shots of a scene, or all of these
+        # kinds, but the locked ones and the files of the user. When some are still to draw, or to draw again after a
+        # correction, only these are
+        is_one = ':' in scope and not scope.endswith(':')
+        if not is_one and self.todo(scope, kinds):
+            return
+        for kind, item in self.items(scope, ['shot'] if scope and ':' not in scope else kinds):
+            picture = item.get('picture')
+            if picture is None or (is_one and Pictures.id_of(kind, item) != scope):
+                continue
+            if is_one:
+                picture['locked'] = False
+                if Pictures.is_own(picture):
+                    picture['file'] = ''
+            if self.is_done(kind, item) and not picture['locked'] and not Pictures.is_own(picture):
+                picture['seed'] += 1
+
+    # ---------------------------------------------------------------------
+    # texts, written by the LLM
+    # ---------------------------------------------------------------------
+    def unwritten(self, scope:str='', kinds:Optional[list]=None)->list:
+        # [(kind, item)] whose text is not written yet, or from another sheet than the one it has now
+        found = []
+        items = self.items(scope, kinds)
+        if kinds is None or 'shot' in kinds:
+            lights = {self.scene_of[item['id']]['id']: self.scene_of[item['id']] for kind, item in items if kind == 'shot'}
+            items = [('light', scene) for scene in lights.values()] + items
+        for kind, item in items:
+            source = self.source(kind, item)
+            field = item.setdefault('light', {"text": '', "source": ''}) if kind == 'light' else Pictures.picture(item)
+            digest = Pictures._digest(source)
+            if field['text'] and field['source'] is None:
+                # written by hand in the file, from what the sheet says now
+                field['source'] = digest
+            if source and field['source'] != digest and not (field.get('locked') and (field['text'] or field['file'])):
+                found.append((kind, item))
+        return found
+
+    def is_written(self, scope:str='', kinds:Optional[list]=None)->bool:
+        return bool(self.story.data['image_style']) and not self.unwritten(scope, kinds)
+
+    def write(self, llm:LLMEngine, title:str, on_step:Callable[[float, str], None], warn:Callable[[str], None], scope:str='', kinds:Optional[list]=None)->None:
+        # each text from what the storyboard says, a few per request. Saved after each answer: cancelled, it goes on from there
+        moments = self._moments()
+        if not self.story.data['image_style']:
+            on_step(0.0, legends['msg_image_style'])
+            styles = '\n'.join(f'- {name}: {hint}' for name, hint in image_style_hints.items())
+            try:
+                style = llm.ask(image_system_prompt, image_style_prompt.format(title=title, moments=moments, styles=styles), image_style_schema()).get('style')
+            except (ValueError, LLMTruncated):
+                style = default_image_style
+            self.story.data['image_style'] = image_styles.get(style, image_styles[default_image_style])
+        todo = self.unwritten(scope, kinds)
+        failed = 0
+        done = 0
+        for kind, fields in (('character', {"kind": 40, "look": 200}), ('place', {"kind": 40, "look": 200}), ('light', {"text": 90}), ('shot', {"text": 260})):
+            # what is told twice is asked once
+            sources = {}
+            for item in (item for item_kind, item in todo if item_kind == kind):
+                sources.setdefault(self.source(kind, item), []).append(item)
+            for start in range(0, len(sources), image_llm_batch):
+                keys = list(sources)[start:start + image_llm_batch]
+                on_step(done / len(todo), legends['msg_image_texts'].format(idx=done + 1, total=len(todo)))
+                if kind == 'character':
+                    prompt = lambda items: image_characters_prompt.format(title=title, moments=moments, items=items)
+                elif kind == 'place':
+                    prompt = lambda items: image_places_prompt.format(title=title, items=items)
+                elif kind == 'light':
+                    prompt = lambda items: image_lights_prompt.format(items=items)
+                else:
+                    text = ' '.join(keys)
+                    names = dict.fromkeys(name for key in keys for item in sources[key] for name in item['characters'])
+                    names.update(dict.fromkeys(character['name'] for character, called, _ in self.names if any(word in text for word in called)))
+                    prompt = lambda items, names=', '.join(names) or '(nobody)': image_shots_prompt.format(names=names, items=items)
+                answers = Pictures._ask(llm, prompt, fields, keys, kind == 'shot')
+                for key in keys:
+                    answer = answers.get(key)
+                    if answer is None:
+                        # what the storyboard says, in its own language: worse than English, better than nothing
+                        failed += len(sources[key])
+                        text = key.split('. ', 1)[-1] if kind in ('character', 'place') else key
+                    else:
+                        text = ', '.join(value for value in (answer[field].strip(' .,') for field in fields) if value)
+                    for item in sources[key]:
+                        field = item['light'] if kind == 'light' else item['picture']
+                        field.update({"text": text, "source": Pictures._digest(key)})
+                        if kind != 'light' and not field['seed']:
+                            # its own one, the same at each run
+                            field['seed'] = int(Pictures._digest(f"{key}{item.get('id', '')}")[:7], 16) + 1
+                    done += len(sources[key])
+                self.story.save()
+        if failed:
+            warn(legends['msg_image_texts_failed'].format(count=failed, total=len(todo)))
+
+    def _moments(self)->str:
+        # what happens, some moments from the first to the last one
+        actions = list(dict.fromkeys(shot['action'] for scene in self.scenes for shot in scene['shots'] if shot['action']))
+        step = max(1, len(actions) // 15)
+        return ' '.join(actions[::step][:15])[:1500]
+
+    @staticmethod
+    def _ask(llm:LLMEngine, prompt:Callable[[str], str], fields:dict, keys:list, is_no_copy:bool)->dict:
+        # {key: {field: English}}. What is missing, all of an unusable answer or the moments a small model copied instead of
+        # telling what is seen, is asked again in two halves, down to a single one, then left out
+        found = {}
+        try:
+            answer = llm.ask(image_system_prompt, prompt('\n'.join(f'[{i + 1}] {key}' for i, key in enumerate(keys))), image_texts_schema(len(keys), fields))
+            for i, key in enumerate(keys):
+                item = answer.get(str(i + 1))
+                if not isinstance(item, dict):
+                    continue
+                item = {field: ' '.join(str(item.get(field) or '').split()) for field in fields}
+                if any(item.values()) and not (is_no_copy and item['text'].strip(' .') == key.strip(' .')):
+                    found[key] = item
+        except (ValueError, LLMTruncated) as e:
+            print(f'Pictures._ask(): {type(e).__name__} {e}')
+        missing = [key for key in keys if key not in found]
+        if missing and len(keys) > 1:
+            half = (len(missing) + 1) // 2
+            for part in (missing[:half], missing[half:]):
+                if part:
+                    found.update(Pictures._ask(llm, prompt, fields, part, is_no_copy))
+        return found
+
+    # ---------------------------------------------------------------------
+    # drawing
+    # ---------------------------------------------------------------------
+    def todo(self, scope:str='', kinds:Optional[list]=None)->list:
+        # [(kind, item)] to draw. A shot follows the pictures it is drawn from, so it is also one when they are drawn again
+        items = [(kind, item, self.is_done(kind, item)) for kind, item in self.items(scope, kinds)]
+        changed = {item['name'] for kind, item, is_done in items if kind != 'shot' and not is_done}
+
+        def is_changed(shot:dict)->bool:
+            picture = shot['picture']
+            if picture['locked'] or Pictures.is_own(picture) or not image_models.get(picture['model'], {}).get('references'):
+                return False
+            return bool(changed & {*self._shown(shot), self.scene_of[shot['id']]['place']})
+
+        return [(kind, item) for kind, item, is_done in items if not is_done or (kind == 'shot' and changed and is_changed(item))]
+
+    def draw(self, engine:ImageEngine, on_step:Callable[[float, str], None], warn:Callable[[str], None], scope:str='', kinds:Optional[list]=None)->tuple:
+        # draws what is missing, returns (pictures drawn, their seconds, the ones that could not be)
+        todo = self.todo(scope, kinds)
+        os.makedirs(self.folder, exist_ok=True)
+        drawn, seconds, failed = 0, 0.0, 0
+        saved = time.monotonic()
+        idx = 0
+        encoded = 0
+        try:
+            while idx < len(todo):
+                kind, item = todo[idx]
+                if self.is_done(kind, item):
+                    idx += 1
+                    continue
+                picture = Pictures.picture(item)
+                left = f" ({Pictures.duration(seconds / drawn * (len(todo) - idx))})" if drawn else ''
+                desc = legends['msg_image_drawing'].format(idx=idx + 1, total=len(todo)) + left
+                on_step(idx / len(todo), desc)
+                name = self.name(kind, item, engine.model)
+                path = os.path.join(self.folder, name)
+                try:
+                    if not os.path.isfile(path):
+                        if engine.worker is None:
+                            engine.start()
+                        if idx >= encoded:
+                            batch = todo[idx:idx + image_batch]
+                            engine.encode([self.prompt(k, x, engine.model) for k, x in batch])
+                            encoded = idx + len(batch)
+                        seconds += engine.draw(self.prompt(kind, item, engine.model), path, picture['seed'], self.references(kind, item, engine.model), lambda share: on_step((idx + share) / len(todo), desc))
+                        drawn += 1
+                    picture.update({"file": self.relative(name), "model": engine.model})
+                except ImageMemory as e:
+                    model = engine.next_model()
+                    if model is None:
+                        raise
+                    # this machine has less room than its GPU promised: the lighter one draws the rest
+                    warn(legends['msg_image_lighter'].format(error=e, next=image_models[model]['label']))
+                    engine.unload()
+                    engine.model = model
+                    encoded = idx
+                    continue
+                except ValueError as e:
+                    # another seed at the next run
+                    picture['seed'] += 1
+                    failed += 1
+                    print(f'Pictures.draw(): {Pictures.id_of(kind, item)}: {e}')
+                    if failed > 2 and not drawn:
+                        raise
+                idx += 1
+                if time.monotonic() - saved > 10:
+                    self.story.save()
+                    saved = time.monotonic()
+        finally:
+            self.story.save()
+        return drawn, seconds, failed
+
+    @staticmethod
+    def duration(seconds:float)->str:
+        minutes = max(1, round(seconds / 60))
+        return legends['image_left_hours'].format(hours=minutes // 60, minutes=minutes % 60) if minutes >= 60 else legends['image_left_minutes'].format(minutes=minutes)

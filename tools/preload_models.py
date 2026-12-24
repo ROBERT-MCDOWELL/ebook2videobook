@@ -4,7 +4,7 @@ from typing import Callable
 root_dir = str(Path(__file__).resolve().parents[1])
 os.chdir(root_dir)
 sys.path.insert(0, root_dir)
-categories = ['common', 'xtts', 'bark', 'tortoise', 'vits', 'fairseq', 'glowtts', 'tacotron', 'yourtts', 'piper', 'zonos2', 'zonos3', 'audiocpp', 'audiocpp_server', 'gptsovits', 'f5tts', 'zipvoice', 'omnivoice', 'orpheus', 'sparktts', 'chattts', 'csm', 'kitten_tts', 'openvoice', 'melotts', 'phonon', 'stanza', 'pyannote', 'demucs', 'voice_isolator', 'interlude', 'story', 'argos', 'tessdata', 'jieba', 'voices']
+categories = ['common', 'xtts', 'bark', 'tortoise', 'vits', 'fairseq', 'glowtts', 'tacotron', 'yourtts', 'piper', 'zonos2', 'zonos3', 'audiocpp', 'audiocpp_server', 'gptsovits', 'f5tts', 'zipvoice', 'omnivoice', 'orpheus', 'sparktts', 'chattts', 'csm', 'kitten_tts', 'openvoice', 'melotts', 'phonon', 'stanza', 'pyannote', 'demucs', 'voice_isolator', 'interlude', 'story', 'images', 'argos', 'tessdata', 'jieba', 'voices']
 parser = argparse.ArgumentParser(description='Download every model e2a uses into one folder laid out exactly like ./models (i.e. a USB key for offline installs).')
 parser.add_argument('models_dir', type=str, help='Target folder, i.e. /media/user/KEY/models or E:\\models')
 parser.add_argument('--only', type=str, default='', help=f"Comma list of categories: {','.join(categories)}")
@@ -12,6 +12,7 @@ parser.add_argument('--skip', type=str, default='', help='Comma list of categori
 parser.add_argument('--languages', type=str, default='', help='Comma list of e2a ISO-639-3 codes (eng,fra,ita...): single-language models and fine-tunes for these only, multilingual models only for engines speaking one of them')
 parser.add_argument('--audiocpp_packages', type=str, default='auto', help='audiocpp_server category: auto (the packages this machine runs, GPU and CPU), all (every platform, for a key used elsewhere), or a comma list of audiocpp_packages keys from lib/conf_models.py')
 parser.add_argument('--llm_models', type=str, default='', help='story category (the LLM reading the characters of the ebook, and its server): comma list of llm_models keys from lib/conf_llm.py, or all. Default is the smallest one; select the same one in e2v, its automatic choice follows the free memory')
+parser.add_argument('--image_models', type=str, default='', help='images category (the pictures of the storyboard): comma list of image_models keys from lib/conf_image.py, or all. Default is the lightest one; select the same one in e2v')
 parser.add_argument('--refresh', action='store_true', help='Run every job again, even those already marked done (files already there are still not downloaded twice)')
 parser.add_argument('--dry_run', action='store_true', help='List every download job with its state (done, interrupted, todo) and exit')
 args = parser.parse_args()
@@ -30,6 +31,7 @@ from lib.conf_models import TTS_ENGINES, TTS_VOICE_CONVERSION, default_vc_model_
 from lib.conf_lang import year_to_decades_languages
 from lib.conf_interlude import interlude_classifier_repo, interlude_magenta_model
 from lib.conf_llm import llm_models, llm_auto_order, llamacpp_packages
+from lib.conf_image import image_models, image_auto_order
 languages = {lang.strip().lower() for lang in args.languages.split(',') if lang.strip()}
 skip = {c for c in args.skip.split(',') if c}
 only = [c for c in args.only.split(',') if c] or categories
@@ -599,6 +601,15 @@ if 'story' in selected:
                 add('story', f'llama-server {name}', lambda name=name: llamacpp_package(name), (os.path.join(tts_dir, 'llamacpp', 'packages', name),))
         except RuntimeError as e:
             print(f'story ({device}): {e}', flush=True)
+if 'images' in selected:
+    picked = list(image_models) if args.image_models == 'all' else [name.strip() for name in args.image_models.split(',') if name.strip()] or image_auto_order[-1:]
+    unknown_images = [name for name in picked if name not in image_models]
+    if unknown_images:
+        parser.error(f"unknown image models: {', '.join(unknown_images)} (known: {', '.join(image_models)})")
+    for name in picked:
+        cfg = image_models[name]
+        for file in cfg['files']:
+            add('images', f"{cfg['repo']}/{file}", lambda repo=cfg['repo'], file=file, revision=cfg['revision']: hf_file(repo, file, revision=revision))
 # the other music model of the interludes, where InterludeGenerator reads it
 magenta = interlude_magenta_model
 add('interlude', f"{magenta['repo']}/{magenta['file']}", lambda: hf_file(magenta['repo'], magenta['file'], os.path.join(tts_dir, 'audiocpp', magenta['repo'].replace('/', '--')), magenta['revision']))

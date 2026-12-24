@@ -51,6 +51,12 @@ class LLMEngine:
         if self.worker is not None:
             self.worker.stop()
             self.worker = None
+        if self.is_ollama and urllib.parse.urlsplit(self.base_url).hostname in ('localhost', '127.0.0.1', '::1'):
+            # it keeps the model 5 more minutes in the memory the image model or the TTS engine needs next
+            try:
+                self.http.post(f"{self.base_url.removesuffix('/v1')}/api/generate", json={"model": self.external['model'], "keep_alive": 0}, timeout=10, auth=self._auth, allow_redirects=False)
+            except requests.RequestException:
+                pass
         self.http.close()
 
     # ---------------------------------------------------------------------

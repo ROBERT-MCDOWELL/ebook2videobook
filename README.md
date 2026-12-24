@@ -131,7 +131,7 @@ https://github.com/user-attachments/assets/81c4baad-117e-4db5-ac86-efc2b7fea921
 - 🌐 **Supports 1696 languages** ([supported languages list](https://dl.fbaipublicfiles.com/mms/tts/all-tts-languages.html))
 - 💻 **Low-resource friendly** — runs on **2 GB RAM / 1 GB VRAM (minimum)**
 - 🎵 **Audiobook output formats**: mono or stereo `aac`, `flac`, `mp3`, `m4b`, `m4a`, `mp4`, `mov`, `ogg`, `wav`, `webm`
-- 🎭 **Storyboard of the ebook** made by an LLM, on this machine or on your own server: characters, scenes and shots, then one voice per character, to correct and lock before the movie ([see below](#storyboard))
+- 🎭 **Storyboard of the ebook** made by an LLM, on this machine or on your own server: characters, scenes and shots, then one voice per character and one picture per shot, to correct and lock before the movie ([see below](#storyboard))
 - 🧠 **SML tags supported** — fine-grained control of breaks, pauses, voice switching and more ([see below](#sml-tags-available))
 - 🧩 **Optional custom model** using your own trained model (XTTSv2, VITS, FAIRSEQ, PIPER, others on request)
 - 🎛️ **Fine-tuned preset models** trained by the E2A Team<br/>
@@ -328,11 +328,18 @@ Then, without the LLM, each character who speaks gets **a voice** of `voices/` o
 stays with the off voice, which has the voice of the audiobook. The character telling the story and the off voice are the same person: it
 gets one of its age and gender when you gave none. All TTS engines work, the ones that clone a voice give the best result.
 
+Then an image model draws **its pictures**, on this machine: one of each character and place, and from them one of each shot, so a face, clothes
+and a room stay the same from one shot to the next, seen from as near as the framing says. The LLM writes in English what the image model reads.
+
 How to use it:
    - **Web interface**: tick **Storyboard** and convert. The characters are shown before any speech, then the scenes and the voices. Correct what you want,
      🡆 goes on, 🡄 goes back. What you corrected is **locked**: reading the ebook again (⇄) keeps it and replaces only the rest.
      On the scenes page ✂ cuts a scene or a shot in two, ⤒ joins it to the one before it, and the ⇄ of a scene makes its shots again.
      On the voices page you hear a sample of each voice, ⇄ picks another one, and the list also has the voices you uploaded on the main page.
+     The pictures have two pages. **Looks**: the characters, the places and the style of the whole movie. **Pictures**: the shots, scene by scene;
+     only the first scene is drawn when it opens, as a sample. Correct the English text or the light, ⇄ beside the text draws this one again, ⇄ under
+     the list what is missing in the scene, or all of it another way. Drop a picture of your own on the one shown to replace it. 🡆 draws all the
+     missing ones, then makes the audiobook. The list beside **Storyboard** picks the image model, or no pictures at all.
    - **Headless mode**: the same sheets are in a project file, `<ebook name>.story.json`
      1. Write the characters and stop there:
      ```bash
@@ -356,11 +363,19 @@ How to use it:
         path of any other one, cleaned like the one of `--voice`. Empty: read by the off voice, the entry with the name `""`. `"locked": true`
         keeps it when the age or the gender of the character changes. `"narrate_speeches": false` leaves out what the off voice says inside
         a speech (`said Alice`): only the words of the characters are heard there.
-     7. Run it again without `--story_step` for the audiobook:
+     7. Draw the characters and the places (`--story_step looks`), then the shots (`--story_step images`). `--image_style` picks the style:
+     ```bash
+     ./ebook2videobook.command --headless --ebook '/path/to/file' --language eng --story --story_step looks --image_style watercolor
+     ```
+     8. The pictures are beside the project file, in `<ebook name>.story_pictures/`. Each character, place and shot has its `"picture"`:
+        `"text"` is what the image model reads of it (the style, the looks, the place and the `"light"` of the scene are added to a shot), `"seed"`
+        another number for another picture, `"file"` can be a picture of your own, `"locked": true` keeps the one it has. Only what
+        a correction changes is drawn again: a new look of Alice, and the shots where she is seen.
+     9. Run it again without `--story_step` for the audiobook, or for all the steps at once. `--image_model none` leaves the pictures out:
      ```bash
      ./ebook2videobook.command --headless --ebook '/path/to/file' --language eng --story
      ```
-     The interface takes the same file (🡅 and ↧ on the characters page).
+     The interface takes the same file (🡅 and ↧ on the characters page), or a zip of it with its pictures (↧ on the pages of the pictures).
    - **LLM**: downloaded on first use (2.7 GB for the smallest one) and run by llama.cpp on your GPU, or slowly on the CPU. `--llm_model` picks another
      one, also any `.gguf` file.
    - **Your own LLM server** (Ollama, LM Studio, vLLM, a cloud API...): `--llm_url`, for the web interface too. The text of the ebook is sent to
@@ -368,6 +383,10 @@ How to use it:
      ```bash
      ./ebook2videobook.command --llm_url http://localhost:11434/v1
      ```
+   - **Image model**: `--image_model`, downloaded on first use. `flux2-klein` ([FLUX.2 klein 4B](https://huggingface.co/black-forest-labs/FLUX.2-klein-4B), 16 GB)
+     for a GPU of 12 GB or more keeps the faces, the clothes and the places. `dreamshaper-lcm` ([DreamShaper 8 LCM](https://huggingface.co/Lykon/dreamshaper-8-lcm), 5.5 GB)
+     for a smaller GPU or a CPU is plainer and follows only the written looks. On a 4-core CPU a picture takes about 30 seconds with it and 1.5 to
+     4 minutes with `flux2-klein`: use a GPU for a whole novel.
 
 ### For Detailed Guide with list of all Parameters to use
    - **Linux/MacOS**
@@ -396,8 +415,9 @@ usage: app.py [-h] [--session SESSION] [--share] [--headless] [--ebook EBOOK] [-
               [--output_channel OUTPUT_CHANNEL] [--temperature TEMPERATURE] [--length_penalty LENGTH_PENALTY]
               [--num_beams NUM_BEAMS] [--repetition_penalty REPETITION_PENALTY] [--top_k TOP_K] [--top_p TOP_P]
               [--speed SPEED] [--enable_text_splitting] [--text_temp TEXT_TEMP] [--waveform_temp WAVEFORM_TEMP]
-              [--output_dir OUTPUT_DIR] [--story [FILE]] [--story_step {characters,scenes,voices}] [--llm_model LLM_MODEL]
-              [--llm_url LLM_URL] [--version]
+              [--output_dir OUTPUT_DIR] [--story [FILE]] [--story_step {characters,scenes,voices,looks,images}]
+              [--llm_model LLM_MODEL] [--llm_url LLM_URL] [--image_model {auto,flux2-klein,dreamshaper-lcm,none}]
+              [--image_style STYLE] [--version]
 
 Convert eBooks to Audiobooks using a Text-to-Speech model. You can either launch the Gradio interface or run the script in headless mode for direct conversion.
 
@@ -485,11 +505,11 @@ optional parameters:
   --interlude_model {audiocraft,magenta}
                         (with --enable_interlude, optional) Music model of the interludes: audiocraft (MusicGen) or magenta (Magenta RealTime 3).
                             Default is audiocraft, the only one used on CPU. When magenta cannot run on this machine, a warning says why and audiocraft takes over.
-  --story [FILE]        Read the ebook with an LLM and write its characters, its scenes and their shots in the project file of the movie, a json to edit by hand. Then pick a voice for each character.
+  --story [FILE]        Read the ebook with an LLM and write its characters, its scenes and their shots in the project file of the movie, a json to edit by hand. Then pick a voice for each character, and draw a picture of each character, place and shot beside that file.
                         FILE is that file, or an existing folder (required with --ebooks_dir) for one <ebook name>.story.json per ebook.
                         Alone: <ebook name>.story.json in the output directory. When the file exists, the characters and scenes with "locked": true
                         are never changed, and a text already read is not read again.
-  --story_step {characters,scenes,voices}
+  --story_step {characters,scenes,voices,looks,images}
                         (with --story, optional) Stop after this step, before any speech, to edit the project file.
                         Then run the same command without this option.
   --llm_model LLM_MODEL
@@ -499,6 +519,11 @@ optional parameters:
   --llm_url LLM_URL     Use this OpenAI compatible server (Ollama, LM Studio, vLLM, a cloud API...) instead of the LLM of e2v, GUI mode too.
                         Its url up to /v1, e.g. http://localhost:11434/v1. The text of the ebook is sent to it. Same as E2V_LLM_URL in the
                         environment, its API key only there: E2V_LLM_API_KEY.
+  --image_model {auto,flux2-klein,dreamshaper-lcm,none}
+                        (with --story, optional) Model drawing the pictures. Default is auto: flux2-klein on a GPU of 12 GB or more,
+                        else the lighter one. none: no pictures, only the storyboard and the audiobook.
+  --image_style STYLE   (with --story, optional) Style of all the pictures: cinematic, noir, storybook, watercolor, oil, engraving, comic, manga, 3d, fantasy, scifi,
+                        or your own words in English. By default the LLM picks the one that suits the book.
   --version             Show the version of the script and exit
 
 Example usage:
@@ -609,7 +634,7 @@ Standalone tools, run with e2v's own Python (`python_env`, created by the first 
 <a id="preload-models"></a>
 ### Preload models for offline installs: `tools/preload_models.py`
 Downloads every model e2v uses (TTS engines and their fine-tunes, voice conversion, stanza, pyannote, demucs,
-voice isolator, music interludes, the LLM of the characters, argos-translate packages, tesseract data, jieba, and the voices) into one folder laid out
+voice isolator, music interludes, the LLM and the image model of the storyboard, argos-translate packages, tesseract data, jieba, and the voices) into one folder laid out
 exactly like `./models`, i.e. a USB key. On the offline machine, copy that folder into e2v's `./models`
 and the `voices` folder written beside it into e2v's `./voices`.
 Every finished job is recorded in `<models_dir>/.e2a_downloads.json`: a rerun skips what is done and starts
@@ -626,8 +651,8 @@ again what was cut (ctrl-c, crash, unplugged key) after removing its partial fil
 
 ```bash
 usage: preload_models.py [-h] [--only ONLY] [--skip SKIP] [--languages LANGUAGES]
-                         [--audiocpp_packages AUDIOCPP_PACKAGES] [--llm_models LLM_MODELS] [--refresh]
-                         [--dry_run]
+                         [--audiocpp_packages AUDIOCPP_PACKAGES] [--llm_models LLM_MODELS]
+                         [--image_models IMAGE_MODELS] [--refresh] [--dry_run]
                          models_dir
 
 Download every model e2v uses into one folder laid out exactly like ./models (i.e. a USB key for offline
@@ -641,7 +666,7 @@ options:
   --only ONLY           Comma list of categories: common,xtts,bark,tortoise,vits,fairseq,glowtts,tacotron,yo
                         urtts,piper,zonos2,zonos3,audiocpp,audiocpp_server,gptsovits,f5tts,zipvoice,omnivoic
                         e,orpheus,sparktts,chattts,csm,kitten_tts,openvoice,melotts,phonon,stanza,pyannote,d
-                        emucs,voice_isolator,interlude,story,argos,tessdata,jieba,voices
+                        emucs,voice_isolator,interlude,story,images,argos,tessdata,jieba,voices
   --skip SKIP           Comma list of categories to leave out
   --languages LANGUAGES
                         Comma list of e2v ISO-639-3 codes (eng,fra,ita...): single-language models and fine-
@@ -654,6 +679,10 @@ options:
                         story category (the LLM reading the characters of the ebook, and its server): comma
                         list of llm_models keys from lib/conf_llm.py, or all. Default is the smallest one;
                         select the same one in e2v, its automatic choice follows the free memory
+  --image_models IMAGE_MODELS
+                        images category (the pictures of the storyboard): comma list of image_models keys
+                        from lib/conf_image.py, or all. Default is the lightest one; select the same one in
+                        e2v
   --refresh             Run every job again, even those already marked done (files already there are still
                         not downloaded twice)
   --dry_run             List every download job with its state (done, interrupted, todo) and exit
@@ -831,14 +860,9 @@ from there. Models and packages are downloaded on first use.
    1. Each character who speaks has the voice picked for it in the storyboard (`--story_step voices` or the voices page), else it gets
       one of `voices/` of its age and gender, for the words it says only: "said Anna" stays in the narrator's voice. e2v speaks the chapter with the engine of `--tts_engine` (tried with XTTS only), the options this
       tool does not know (`--speed`, `--temperature`...) are given to it.
-   2. The LLM of the storyboard (`--llm_model`, `--llm_url`, same as e2v's) writes in English what the image model reads: the looks,
-      the places and what can be painted of each shot.
-   3. A local image model draws the shots: `flux2-klein`
-      ([FLUX.2 klein 4B](https://huggingface.co/black-forest-labs/FLUX.2-klein-4B), about 16 GB) draws a portrait of each
-      character first and keeps its face and clothes in every picture, `dreamshaper-lcm`
-      ([DreamShaper 8 LCM](https://huggingface.co/Lykon/dreamshaper-8-lcm), about 5 GB) is for small machines, plainer and
-      without that.
-   4. ffmpeg puts it all together, each picture changing when its shot starts.
+   2. The shots have the pictures of the storyboard (`--story_step images` or the pictures page). The missing ones are drawn the same
+      way, beside the storyboard, with the LLM (`--llm_model`, `--llm_url`) and the image model (`--image_model`) of e2v.
+   3. ffmpeg puts it all together, each picture changing when its shot starts.
 
    - **Linux/MacOS**
      ```bash
@@ -849,8 +873,8 @@ from there. Models and packages are downloaded on first use.
      python_env\Scripts\python.exe tools\chapter2video\chapter2video.py "C:\path\to\book.story.json" --chapter 3
      ```
    - In one go: given an ebook instead of the storyboard, it has e2v write the storyboard first (the whole ebook is read).
-   - To correct a speaker, a shot or a look, edit the storyboard in the web interface or by hand. The voices are in `voices.json`
-     and the English texts in `pictures.json`, in the work folder (`audiobooks/videobooks/<ebook>_chapter<number>/`):
+   - To correct a speaker, a shot or a look, edit the storyboard in the web interface or by hand, also what the image model reads
+     (`"picture"`). The voices are in `voices.json`, in the work folder (`audiobooks/videobooks/<ebook>_chapter<number>/`).
      `--prepare` writes both and stops. Start the same command again and only what follows a correction is redone.
    - A corrected picture is drawn again alone. A corrected voice, speaker or sentence has the whole chapter spoken again.
    - A voice or an English text you corrected stays until the sheet or the shot it comes from changes in the storyboard.
@@ -858,22 +882,22 @@ from there. Models and packages are downloaded on first use.
      narrator.
    - Shots shorter than `--min_shot` seconds share the picture of their neighbours in the scene.
    - **Speed**: on 4 CPU cores, a chapter of 110 words (a video of 1 minute) took 8 minutes for the storyboard, 2 to 3 for the
-     English texts, 5 for the voices (XTTS) and 20 to 30 seconds per picture with `dreamshaper-lcm`; `flux2-klein` needs 1 to 3 minutes for
+     English texts, 5 for the voices (XTTS) and 20 to 30 seconds per picture with `dreamshaper-lcm`; `flux2-klein` needs 1.5 to 4 minutes for
      each. A GPU is the way for a real chapter.
 ```bash
 usage: chapter2video.py [-h] [-c CHAPTER] [--list_chapters] [--prepare] [-l LANGUAGE] [--voice VOICE]
                         [--tts_engine TTS_ENGINE] [--device DEVICE] [--llm_model LLM_MODEL]
-                        [--llm_url LLM_URL] [--image_model {auto,flux2-klein,dreamshaper-lcm}]
-                        [--style STYLE] [--min_shot MIN_SHOT] [--video_size VIDEO_SIZE] [--seed SEED]
-                        [-o OUTPUT_DIR]
+                        [--llm_url LLM_URL] [--image_model IMAGE_MODEL] [--style STYLE] [--min_shot MIN_SHOT]
+                        [--video_size VIDEO_SIZE] [-o OUTPUT_DIR]
                         story
 
 Prototype: turn one chapter of a storyboard (<ebook name>.story.json, written by e2v with --story) into a video
-(mp4, soft subtitles). Each character gets a voice of its age and gender for the words it says, e2v speaks the chapter,
-a local image model draws the shots and ffmpeg puts them together with a slow zoom or pan.
+(mp4, soft subtitles). Each character gets a voice of its age and gender for the words it says, e2v speaks the chapter and
+draws the pictures of its shots, those of the storyboard are taken as they are, and ffmpeg puts them together with a slow
+zoom or pan.
 With an ebook in place of the storyboard, e2v writes the storyboard first: it reads the whole ebook.
-Correct the storyboard, or voices.json and pictures.json in the work folder, start the same command again and only what
-follows is redone.
+Correct the storyboard ("picture": what the image model reads of a character, a place or a shot), or voices.json in the work
+folder, start the same command again and only what follows is redone.
 Options this tool does not know (--speed, --temperature...) are given to e2v for the audio.
 
 positional arguments:
@@ -882,16 +906,15 @@ positional arguments:
 options:
   -h, --help            show this help message and exit
   -c CHAPTER, --chapter CHAPTER
-                        Chapter number, as numbered by --list_chapters (default: the first one with
-                        shots)
+                        Chapter number, as numbered by --list_chapters (default: the first one with shots)
   --list_chapters       Print the chapters of the storyboard and stop
-  --prepare             Write voices.json and pictures.json (looks and actions in English) and stop, to
-                        correct them
+  --prepare             Write voices.json, and in the storyboard what the image model reads of each picture,
+                        in English, and stop, to correct them
   -l LANGUAGE, --language LANGUAGE
                         Language of the ebook, e2v ISO-639-3 code (default: the storyboard's, eng for an
                         ebook)
-  --voice VOICE         Voice file of the narrator (default: the TTS engine's own, or one for the
-                        character telling the story)
+  --voice VOICE         Voice file of the narrator (default: the TTS engine's own, or one for the character
+                        telling the story)
   --tts_engine TTS_ENGINE
                         e2v TTS engine (default: e2v's own)
   --device DEVICE       Device of the models, named as in e2v (default: the one e2v was installed for)
@@ -899,15 +922,14 @@ options:
                         LLM writing the pictures in English, as e2v's --llm_model (default: e2v's own)
   --llm_url LLM_URL     OpenAI compatible server to use instead, as e2v's --llm_url, i.e.
                         http://localhost:11434/v1 for Ollama
-  --image_model {auto,flux2-klein,dreamshaper-lcm}
-                        Image model (default: auto, flux2-klein on a CUDA or ROCm GPU with 12 GB or
-                        more, else dreamshaper-lcm)
-  --style STYLE         Style of every picture, in English
-  --min_shot MIN_SHOT   Shortest time a picture stays, in seconds: shorter shots of a scene share one, 0
-                        draws them all (default: 3)
+  --image_model IMAGE_MODEL
+                        Image model, as e2v's --image_model (default: auto)
+  --style STYLE         Style of every picture, as e2v's --image_style: one of its names or your own words in
+                        English (default: the storyboard's, else the LLM picks one)
+  --min_shot MIN_SHOT   Shortest time a picture stays, in seconds: shorter shots of a scene share one, 0 draws
+                        them all (default: 3)
   --video_size VIDEO_SIZE
                         Video size (default: 1280x720)
-  --seed SEED           Seed of the pictures (default: 1)
   -o OUTPUT_DIR, --output_dir OUTPUT_DIR
                         Work folder, the video is written in it (default:
                         audiobooks/videobooks/<ebook>_chapter<number>)
