@@ -53,6 +53,7 @@ from lib.classes.models_storage import disk_full, models_retry, models_used, sta
 from lib.classes.llm_engine import LLMEngine, LLMCancelled
 from lib.classes.story import Story, AnswerCache
 from lib.classes.scenes import Scenes
+from lib.classes.voices import Voices
 from lib.classes.tts_engines.common.audio import get_audiolist_duration, get_audio_duration
 from lib.classes.tts_engines.common.utils import build_vtt_file, format_timestamp, gpu_fault, gpu_fault_alert, out_of_memory, XttsVoiceConverter
 from lib.classes.tts_engines.common.preset_loader import load_engine_presets
@@ -6133,8 +6134,9 @@ def convert_ebook(args:dict)->tuple:
 
 def create_story(session_id:str, steps:list)->str|None:
     # the LLM reads the kept chapters and writes the story file, one step after the other: the characters, then the scenes and
-    # their shots. What is locked stays, what was read already is not read again, whatever the user corrected in the file
-    # since. Returns an error, None when done; in GUI mode the page of the last step can be shown then (status EDIT)
+    # their shots. The last step, without it, gives each speaker a voice. What is locked stays, what was read already is not
+    # read again, whatever the user corrected in the file since. Returns an error, None when done; in GUI mode the page of the
+    # last step can be shown then (status EDIT)
     progress_bar = getattr(sys.modules.get('lib.gradio'), 'progress_bar', None)
     llm = None
     error = None
@@ -6209,6 +6211,23 @@ def create_story(session_id:str, steps:list)->str|None:
                 story.save()
             counts = {"scenes": len(story.data['scenes']), "shots": sum(len(scene['shots']) for scene in story.data['scenes'])}
             alert(legends['msg_scenes_created' if reading else 'msg_scenes_loaded'].format(**counts), 'info')
+        if 'voices' in steps:
+            voices = story_voices(session_id, story)
+            names = {'': legends['story_off_voice'], story_somebody: legends['story_somebody']}
+            for entry in voices.cast(again):
+                error = legends['error_story_voice_file'].format(name=names.get(entry['name'], entry['name']), file=entry['file'])
+                if not session['is_gui_process'] and (entry['locked'] or entry['sheet'] is None):
+                    # the user's choice, not one to replace by another voice for a whole book
+                    return error
+                alert(f"{error} {legends['msg_voices_replaced']}")
+                error = None
+            story.save()
+            speakers = voices.speakers(story_kept_chapters(session_id))
+            files = {speaker['name']: voices.entry(speaker['name'])['file'] for speaker in speakers}
+            for name, file in files.items():
+                print(f"  {names.get(name, name)}: {file or legends['story_default_voice' if name == '' else 'story_off_voice']}")
+            alert(legends['msg_voices_cast'].format(count=sum(1 for file in files.values() if file), speakers=len(files)), 'info')
+            alert_vc_cpu(session_id, session, next((voices.path(file) for file in files.values() if file), None))
         print(legends['msg_story_saved'].format(file=session['story_json']))
         if session['is_gui_process'] and session['status'] != status_tags['DISCONNECTED']:
             session['status'] = status_tags['EDIT']
@@ -6237,34 +6256,122 @@ def story_chapters(session_id:str)->list:
     for block in session['blocks_current']['blocks']:
         if not block['text'].strip():
             continue
-        sentences = block.get('sentences') or get_sentences(session_id, block['text'])
+        # without the voices a former run gave them
+        sentences = [Voices.untag(sentence, block['text']) for sentence in block.get('sentences') or []] or get_sentences(session_id, block['text'])
         if sentences is None:
             error = legends['msg_no_sentences_found']
             raise ValueError(error)
         chapters.append({"id": block['id'], "keep": block['keep'], "sentences": sentences})
     return chapters
 
+def story_kept_chapters(session_id:str)->list:
+    # the numbers of the chapters in the movie, as the scenes have them: the empty ones are not counted
+    blocks = [block for block in context.get_session(session_id)['blocks_current']['blocks'] if block['text'].strip()]
+    return [idx + 1 for idx, block in enumerate(blocks) if block['keep']]
+
 def story_lengths(language:str)->tuple:
     # the characters of a sentence get_sentences() keeps to: the usual limit, and the one a short sentence may be joined up to
     limit = int(language_mapping[language]['max_chars'] / 2)
     return limit, min(limit + limit // 2, get_sentence_max_chars(language))
 
-def split_story_sentences(session_id:str)->None:
-    # each shot of the movie gets sentences of its own, so its own audio files: one of them never holds two shots
+def story_voices(session_id:str, story:Story)->Voices:
+    # who reads what in the story. The character telling it gets a voice of its own, unless the user gave the one of the
+    # audiobook, or the engine reads with its own speaker: the whole ebook would go through the voice conversion
     session = context.get_session(session_id)
-    story = Story(session['story_json'], '')
-    if not story.load() or not story.data['scenes']:
-        return
     language = session['translate'] if session['translate_enabled'] and session['translate'] else session['language']
-    limit, ceiling = story_lengths(language)
-    chapters = story_chapters(session_id)
-    scenes = Scenes(story, chapters, longest=ceiling)
-    sentences = {chapter['id']: scenes.sentences(c, limit, ceiling, chapter['sentences']) for c, chapter in enumerate(chapters) if chapter['keep']}
+    voice, default = session.get('voice'), engine_default_voice(session_id)
+    is_default = not voice or (bool(default) and Voices.tail(Voices.relative(voice)) == Voices.tail(Voices.relative(default)))
+    is_voice_given = not is_default or bool(session.get('custom_model')) or session['tts_engine'] in tts_engines_with_inner_speaker
+    return Voices(story, language, voice, is_voice_given, session.get('voice_dir'), session['is_gui_process'])
+
+def story_voice_paths(session_id:str, voices:Voices)->tuple:
+    # {name of the speaker: the file its words are read with}: a voice of the library spoken in the XTTS language, one of the
+    # user cleaned like the one of --voice. Returns (paths, error)
+    session = context.get_session(session_id)
+    progress_bar = getattr(sys.modules.get('lib.gradio'), 'progress_bar', None)
+    entries = [entry for entry in (voices.entry(speaker['name']) for speaker in voices.speakers(story_kept_chapters(session_id))) if entry is not None and entry['file']]
+    key = f"{TTS_ENGINES['XTTS']}-internal"
+    was_loaded = key in loaded_tts
+    paths = {}
+    try:
+        for idx, entry in enumerate(entries):
+            if session['cancellation_requested']:
+                return {}, legends['msg_conversion_cancelled']
+            name = entry['name'] or legends['story_off_voice']
+            if session['is_gui_process']:
+                progress_bar(idx / len(entries), desc=legends['msg_voices_preparing'].format(idx=idx + 1, total=len(entries), name=name))
+            path = voices.path(entry['file'])
+            if path is None:
+                return {}, legends['error_story_voice_file'].format(name=name, file=entry['file'])
+            if os.path.isabs(entry['file']):
+                with open(path, 'rb') as f:
+                    # another file under the same name is another voice
+                    voice_name = f"{get_sanitized(Path(path).stem.replace('&', 'And'))}-{hashlib.sha256(f.read()).hexdigest()[:8]}"
+                voice_file = os.path.join(session['voice_dir'], f'{voice_name}.wav')
+                if not os.path.exists(voice_file):
+                    is_extracted, msg = VoiceExtractor(session, path, voice_name).extract_voice()
+                    if not is_extracted:
+                        return {}, f'VoiceExtractor.extract_voice() failed! {msg}'
+                path = voice_file
+            else:
+                path, error = translate_voice(session_id, path, True)
+                if error is not None:
+                    return {}, error
+            paths[entry['name']] = path
+        return paths, None
+    finally:
+        if not was_loaded and loaded_tts.pop(key, None) is not None:
+            cleanup_models_cache()
+
+def split_story_sentences(session_id:str)->str|None:
+    # each shot of the movie gets sentences of its own, so its own audio files: one of them never holds two shots. The words of
+    # each speaker are in the SML tag of its voice. Returns an error, None when done
+    try:
+        session = context.get_session(session_id)
+        story = Story(session['story_json'], '')
+        if not story.load() or not story.data['scenes']:
+            return None
+        language = session['translate'] if session['translate_enabled'] and session['translate'] else session['language']
+        limit, ceiling = story_lengths(language)
+        chapters = story_chapters(session_id)
+        scenes = Scenes(story, chapters, longest=ceiling)
+        voices = story_voices(session_id, story)
+        paths, error = story_voice_paths(session_id, voices)
+        if error is not None:
+            return error
+        off_voice = paths.pop('', None)
+        # from e2v's folder, the ./ telling untag() the tag is not one of the user
+        paths = {name: f"./{os.path.relpath(path).replace(os.sep, '/')}" for name, path in paths.items()}
+        sentences = {chapter['id']: voices.tag(scenes.sentences(c, limit, ceiling, chapter['sentences']), scenes.speeches(c), paths) for c, chapter in enumerate(chapters) if chapter['keep']}
+        blocks_current = session['blocks_current']
+        for block in blocks_current['blocks']:
+            if block['id'] in sentences:
+                block['sentences'] = sentences[block['id']]
+            if off_voice is not None and block.get('voice') == blocks_current.get('voice'):
+                # not the ones with a voice of their own in the chapters editor
+                block['voice'] = off_voice
+        if off_voice is not None:
+            # sync_globals_to_blocks() gives the voice of the main page back at the next conversion
+            blocks_current['voice'] = off_voice
+        session['blocks_current'] = blocks_current
+        return None
+    except ValueError as e:
+        # the story file, told as it is
+        error = str(e)
+        return error
+
+def drop_story_voices(session_id:str)->None:
+    # a conversion without the storyboard after one with it: one voice again
+    session = context.get_session(session_id)
     blocks_current = session['blocks_current']
+    changed = False
     for block in blocks_current['blocks']:
-        if block['id'] in sentences:
-            block['sentences'] = sentences[block['id']]
-    session['blocks_current'] = blocks_current
+        sentences = [Voices.untag(sentence, block['text']) for sentence in block.get('sentences') or []]
+        if sentences and sentences != block['sentences']:
+            block['sentences'] = sentences
+            changed = True
+    if changed:
+        session['blocks_current'] = blocks_current
 
 def finalize_audiobook(session_id:str)->tuple:
     progress_bar = getattr(sys.modules.get('lib.gradio'), 'progress_bar', None)
@@ -6293,7 +6400,11 @@ def finalize_audiobook(session_id:str)->tuple:
         if session['is_gui_process']:
             progress_bar(0, desc=msg)
         if session['story_enabled']:
-            split_story_sentences(session_id)
+            error = split_story_sentences(session_id)
+            if error is not None:
+                return _fail(error)
+        else:
+            drop_story_voices(session_id)
         blocks_current = session['blocks_current']
         blocks = blocks_current['blocks']
         for idx, block in enumerate(blocks):
@@ -6558,11 +6669,12 @@ def unload_tts_manager(tts_manager:Any)->None:
 
 voice_translation_lock = threading.Lock()
 
-def translate_voice(session_id:str, voice:str|None)->tuple:
+def translate_voice(session_id:str, voice:str|None, keep_loaded:bool=False)->tuple:
     # an eng voice (XTTS built-in speakers, library voices) listed for an XTTS language is spoken in it by XTTS, the first
     # thing a conversion does, before the ebook and the TTS engine: voices/<lang> keeps it, the conversion reads with it
     # and the voice list offers it after, so the user can listen to it in that language. Once per voice and language,
-    # then reused. Any other voice is read as it is. Returns (the voice to read with, error)
+    # then reused. Any other voice is read as it is. keep_loaded: more voices follow, the caller frees XTTS after the last one.
+    # Returns (the voice to read with, error)
     session = context.get_session(session_id)
     if not (session and session.get('id', False)) or not isinstance(voice, str) or not os.path.isfile(voice):
         return voice, None
@@ -6594,7 +6706,7 @@ def translate_voice(session_id:str, voice:str|None)->tuple:
             return None, error
         finally:
             # an XTTS loaded here is left on CPU: freed, the TTS engine (XTTS too) loads its own on its device
-            if not was_loaded:
+            if not was_loaded and not keep_loaded:
                 loaded_tts.pop(key, None)
             if converter is not None:
                 converter.cleanup_memory()

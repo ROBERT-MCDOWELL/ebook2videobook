@@ -673,23 +673,23 @@ audio:-moz-read-only {
 	display: none !important;
 }
 /* characters page: one character per line, the list scrolls beside the sheet whatever their number */
-#gr_story_list .wrap, #gr_scene_list .wrap, #gr_shot_list .wrap, #gr_shot_sentences .wrap {
+#gr_story_list .wrap, #gr_scene_list .wrap, #gr_shot_list .wrap, #gr_shot_sentences .wrap, #gr_voices_list .wrap {
 	flex-direction: column !important;
 	flex-wrap: nowrap !important;
 	align-items: stretch !important;
 	max-height: 560px !important;
 	overflow-y: auto !important;
 }
-#gr_story_list label, #gr_scene_list label, #gr_shot_list label, #gr_shot_sentences label {
+#gr_story_list label, #gr_scene_list label, #gr_shot_list label, #gr_shot_sentences label, #gr_voices_list label {
 	flex: 0 0 auto !important;
 	overflow-wrap: anywhere !important;
 }
-#gr_row_story_tools, #gr_row_scenes_tools, #gr_row_scene_tools, #gr_row_shot_tools {
+#gr_row_story_tools, #gr_row_scenes_tools, #gr_row_scene_tools, #gr_row_shot_tools, #gr_row_voices_tools {
 	justify-content: center !important;
 	padding: 10px !important;
 }
 @media (max-width: 700px) {
-	#gr_story_list .wrap, #gr_scene_list .wrap, #gr_shot_list .wrap {
+	#gr_story_list .wrap, #gr_scene_list .wrap, #gr_shot_list .wrap, #gr_voices_list .wrap {
 		max-height: 260px !important;
 	}
 }
@@ -705,16 +705,20 @@ audio:-moz-read-only {
 	font-size: 16px !important;
 	text-align: center !important;
 }
-#gr_row_buttons, #gr_row_story_buttons, #gr_row_scenes_buttons {
+/* on the line of the list, not of its label */
+#gr_voice_again_btn {
+	align-self: end;
+}
+#gr_row_buttons, #gr_row_story_buttons, #gr_row_scenes_buttons, #gr_row_voices_buttons {
 	justify-content: center !important;
 	gap: 100px !important;
 }
 @media (max-width: 700px) {
-	#gr_row_story_buttons, #gr_row_scenes_buttons {
+	#gr_row_story_buttons, #gr_row_scenes_buttons, #gr_row_voices_buttons {
 		gap: 20px !important;
 	}
 }
-#gr_blocks_markdown, #gr_story_markdown, #gr_scenes_markdown {
+#gr_blocks_markdown, #gr_story_markdown, #gr_scenes_markdown, #gr_voices_markdown {
 	background: var(--body-background-fill) !important;
 	width: 100% !important;
 	text-align: center !important;
@@ -723,7 +727,7 @@ audio:-moz-read-only {
 	align-items: center !important;
 	padding-bottom: 20px !important;
 }
-#gr_blocks_markdown p, #gr_story_markdown p, #gr_scenes_markdown p {
+#gr_blocks_markdown p, #gr_story_markdown p, #gr_scenes_markdown p, #gr_voices_markdown p {
 	background: var(--body-background-fill) !important;
 	width: 100% !important;
 	font-size: 18px !important;

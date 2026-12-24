@@ -52,11 +52,13 @@ class Story:
     # The movie's project file of one ebook, the same one for the interface and the headless mode: a JSON the user may edit.
     # {"version", "title", "language" (ISO 639-3), "model", "text_hash" (the text it was made from), "characters": [{"id", "name", "aliases",
     # "role", "gender", "age", "appearance", "personality", "voice", "narrator", "keep", "locked", "mentions"}],
+    # "narrate_speeches", "voices": [{"name", "file", "sheet", "locked"}],
     # "places": [{"name", "look", "locked"}], "scenes": [{"id", "chapter", "title", "place", "time", "mood", "characters", "locked",
     # "shots": [{"id", "kind", "speaker", "spoken", "characters", "framing", "action", "sentences"}]}]}
     # locked: the LLM never changes this character, place or scene. keep false: not in the movie, and not found again by the
     # next reading. narrator: the character telling the story, nobody has it when the narrator is an off voice.
     # spoken: the words of the speaker in the text of a shot, without "said Alice", all the text when empty.
+    # voices: who reads with which file (lib/classes/voices.py). narrate_speeches false: only the words of the speaker are read.
     # The scenes name the characters. No numbers to keep in order: a shot is the pieces of text of its "sentences", moving one
     # to the next shot is moving its line (lib/classes/scenes.py finds them back in the ebook).
     # The LLM never writes the text of the ebook, only what is said about it
@@ -65,7 +67,7 @@ class Story:
     def __init__(self, path:str, cache_path:str)->None:
         self.path = path
         self.cache_path = cache_path
-        self.data = {"version": Story.version, "title": "", "language": "", "model": "", "text_hash": "", "characters": [], "places": [], "scenes": []}
+        self.data = {"version": Story.version, "title": "", "language": "", "model": "", "text_hash": "", "narrate_speeches": True, "characters": [], "voices": [], "places": [], "scenes": []}
 
     # ---------------------------------------------------------------------
     # file
@@ -95,8 +97,13 @@ class Story:
         except ValueError as e:
             error = legends['error_story_file'].format(file=self.path, error=e)
             raise ValueError(error) from e
-        scenes, places = [], []
-        for field, items, make in (('places', places, Story.place), ('scenes', scenes, lambda item: Story.scene(item, characters))):
+        try:
+            narrate_speeches = Story._flag(data, 'narrate_speeches', True)
+        except ValueError as e:
+            error = legends['error_story_file'].format(file=self.path, error=e)
+            raise ValueError(error) from e
+        scenes, places, voices = [], [], []
+        for field, items, make in (('voices', voices, lambda item: Story.voice(item, characters)), ('places', places, Story.place), ('scenes', scenes, lambda item: Story.scene(item, characters))):
             values = data.get(field) or []
             if not isinstance(values, list):
                 error = legends['error_story_file'].format(file=self.path, error=f'{{"{field}": [...]}}')
@@ -108,8 +115,10 @@ class Story:
                     error = legends['error_story_file'].format(file=self.path, error=f'{field}[{idx}]{"." if str(e).startswith("shots[") else ": "}{e}')
                     raise ValueError(error) from e
         # what a newer version added to the file is kept
-        self.data.update({k: v for k, v in data.items() if k not in ('version', 'characters', 'places', 'scenes')})
-        self.data.update({"characters": characters, "places": places, "scenes": scenes})
+        self.data.update({k: v for k, v in data.items() if k not in ('version', 'narrate_speeches', 'characters', 'voices', 'places', 'scenes')})
+        # one voice each, the first one of the file
+        voices = list({voice['name']: voice for voice in reversed(voices)}.values())[::-1]
+        self.data.update({"narrate_speeches": narrate_speeches, "characters": characters, "voices": voices, "places": places, "scenes": scenes})
         self.tidy_scenes()
         return True
 
@@ -157,6 +166,19 @@ class Story:
             error = legends['error_story_place']
             raise ValueError(error)
         return {"name": ' '.join(str(item['name']).split()), "look": ' '.join(str(item.get('look') or '').split()), "locked": Story._flag(item, 'locked', False)}
+
+    @staticmethod
+    def voice(item:Any, characters:list)->dict:
+        # the voice of a character, of story_somebody, or of the off voice: the one without a name. sheet: what it was picked
+        # for, None in a file written by hand
+        if not isinstance(item, dict) or not isinstance(item.get('name'), str):
+            error = legends['error_story_voice']
+            raise ValueError(error)
+        name = ' '.join(item['name'].split())
+        if name and name != story_somebody:
+            name = Story._names([name], characters)[0]
+        sheet = item.get('sheet')
+        return {"name": name, "file": str(item.get('file') or '').strip(), "sheet": sheet if isinstance(sheet, str) else None, "locked": Story._flag(item, 'locked', False)}
 
     @staticmethod
     def scene(item:Any, characters:list)->dict:
@@ -257,13 +279,19 @@ class Story:
         self.data['places'] = list(places.values())
 
     def rename(self, names:dict)->None:
-        # characters renamed, old name -> new one, None for one that is gone: the scenes follow
+        # characters renamed, old name -> new one, None for one that is gone: the scenes and the voices follow
         for scene in self.data['scenes']:
             for item in (scene, *scene['shots']):
                 item['characters'] = [n for n in dict.fromkeys(names.get(name, name) for name in item['characters']) if n]
             for shot in scene['shots']:
                 if shot['speaker'] in names:
                     shot['speaker'] = names[shot['speaker']] or story_somebody
+        voices = {}
+        for voice in self.data['voices']:
+            name = names.get(voice['name'], voice['name'])
+            if name is not None:
+                voices.setdefault(name, {**voice, "name": name})
+        self.data['voices'] = list(voices.values())
 
     def follow(self, characters:list)->None:
         # other characters replace the ones of the story: in its scenes, some may have another name now, or be gone
@@ -363,28 +391,41 @@ class Story:
         return count
 
     @staticmethod
-    def find_spoken(spoken:str, sentences:list, least:float=0.8)->Optional[str]:
-        # the words of spoken as the text writes them, " … " between two parts the narrator interrupts. Empty when they are all
-        # the text, None when less than their share least is there
-        text = ' '.join(sentences)
+    def _spoken_parts(spoken:str, text:str)->tuple:
+        # the words of spoken found in text, as (parts [[first word, last word excluded]], words of text [(start, end)], share
+        # of spoken that was found)
         word = r'[\p{Han}\p{Hiragana}\p{Katakana}\p{Thai}\p{Lao}\p{Khmer}\p{Myanmar}]|[\p{L}\p{M}\p{N}]+'
         words = [w.casefold() for w in re.findall(word, spoken)]
         places = [(m.start(), m.end(), m.group().casefold()) for m in re.finditer(word, text)]
-        if not words:
-            return ''
         blocks = [(b, size) for _, b, size in difflib.SequenceMatcher(None, words, [p[2] for p in places], autojunk=False).get_matching_blocks() if size]
-        if not blocks or sum(size for _, size in blocks) < least * len(words):
-            return None
         parts = []
         for start, size in blocks:
             if parts and parts[-1][1] == start:
                 parts[-1][1] = start + size
             else:
                 parts.append([start, start + size])
+        return parts, [p[:2] for p in places], sum(size for _, size in blocks) / len(words) if words else 1.0
+
+    @staticmethod
+    def find_spoken(spoken:str, sentences:list, least:float=0.8)->Optional[str]:
+        # the words of spoken as the text writes them, " … " between two parts the narrator interrupts. Empty when they are all
+        # the text, None when less than their share least is there
+        text = ' '.join(sentences)
+        parts, places, share = Story._spoken_parts(spoken, text)
+        if not re.search(r'[\p{L}\p{M}\p{N}]', spoken):
+            return ''
+        if not parts or share < least:
+            return None
         if parts == [[0, len(places)]]:
             return ''
         # with the punctuation ending each part, a comma aside
         return ' … '.join(re.match(r'.*?[!?.…。！？」』”»]*', text[places[a][0]:places[b - 1][1]] + re.match(r'[^\w\s]*', text[places[b - 1][1]:]).group(), flags=re.DOTALL | re.POSIX).group().rstrip(',;:') for a, b in parts)
+
+    @staticmethod
+    def spoken_spans(spoken:str, text:str)->list:
+        # the words of the speaker in text, as [(start, end)]: all of it when spoken is empty or is not there
+        parts, places, _ = Story._spoken_parts(spoken, text)
+        return [(places[a][0], places[b - 1][1]) for a, b in parts] or [(0, len(text))]
 
     # ---------------------------------------------------------------------
     # characters

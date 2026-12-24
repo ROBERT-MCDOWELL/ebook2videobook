@@ -163,8 +163,10 @@ def build_vtt_file(session:dict, vtt_path:str=None, block_indices:set=None, offs
                 text = re.sub(
                     r'\s+',
                     ' ',
-                    SML_TAG_PATTERN.sub('', str(sentences_to_use[idx]))
+                    SML_TAG_PATTERN.sub('', SML_MUTED_PATTERN.sub('', str(sentences_to_use[idx])))
                 ).strip()
+                # a sentence nobody reads keeps its cue, the audiobook editor counts them
+                text = text if any(c.isalnum() for c in text) else '…'
                 # WebVTT cue id "block <block index> sentence <sentence index>": where the sentence is in e2a, for
                 # tools/check_audiobook_hallucinations.py. Players and the audiobook editor read it as a plain cue id
                 if block_idx not in chapter_cues:
@@ -1315,6 +1317,11 @@ class TTSUtils:
     def _split_sentence_on_sml(self, sentence:str)->list[str]:
         parts:list[str] = []
         last = 0
+        if SML_MUTED_PATTERN.search(sentence):
+            sentence = SML_MUTED_PATTERN.sub(' ', sentence)
+            if not any(c.isalnum() for c in SML_TAG_PATTERN.sub('', sentence)):
+                # nothing left to read: core.py expects an audio file for this sentence all the same
+                sentence = TTS_SML['break']['static']
         for m in SML_TAG_PATTERN.finditer(sentence):
             start, end = m.span()
             if start > last:

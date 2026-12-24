@@ -123,6 +123,9 @@ def load_story(path:str)->dict:
         stop(str(e))
     if not story.data['scenes']:
         stop(f'no scene in {path}: run e2v with --story --story_step scenes first')
+    # the files of its voices as from voices/, whoever wrote them
+    from lib.classes.voices import Voices
+    Voices(story, args.language or story.data['language'] or 'eng')
     return story.data
 
 def read_shots(scenes:list[dict], characters:list[dict])->list[dict]:
@@ -143,10 +146,11 @@ def read_shots(scenes:list[dict], characters:list[dict])->list[dict]:
                 text=text, kind=shot['kind'], speaker=speaker, spoken=shot['spoken'], characters=seen[:settings['max_characters']], framing=shot['framing'], action=shot['action'] or text[:200]))
     return shots
 
-def pick_voices(characters:list[dict], shots:list[dict])->dict:
+def pick_voices(characters:list[dict], shots:list[dict], cast:list[dict])->dict:
     # the off voice and one of e2v's voices per speaking character, those who speak most first, of their age and gender in the
-    # ebook's language, then English (cloned in the ebook's language by the TTS engine). voices.json keeps each one beside the
-    # sheet it was picked for: only a new character or another sheet gets another voice, corrections of "voice" stay
+    # ebook's language, then English (cloned in the ebook's language by the TTS engine). The ones the storyboard has already
+    # (cast, its Voices step) are taken as they are. voices.json keeps each one beside the sheet it was picked for: only a new
+    # character or another sheet gets another voice, corrections of "voice" stay
     def _sheet(character:dict)->str:
         return ', '.join((character['gender'], character['age'], language))
 
@@ -157,15 +161,18 @@ def pick_voices(characters:list[dict], shots:list[dict])->dict:
     lines = {character['name']: sum(len(shot['spoken'] or shot['text']) for shot in shots if shot['speaker'] == character['name']) for character in characters}
     speaking = sorted((character for character in characters if lines[character['name']] and character is not teller), key=lambda c: -lines[c['name']])
     sources = {narrator: to_abs(args.voice) if args.voice else _sheet(teller) if teller else 'default', **{character['name']: _sheet(character) for character in speaking}}
+    # a character without a file there is read by the off voice, the off voice without one is picked here
+    files = {entry['name'] or narrator: os.path.join('voices', entry['file']) if entry['file'] else '' for entry in cast if entry['name'] or (entry['file'] and not args.voice)}
+    sources.update({name: f"storyboard: {files[name]}" for name in sources if name in files})
     voices = {name: saved[name] for name, source in sources.items() if saved.get(name, {}).get('source') == source}
     # not the engines' default voice either: without --voice the narrator speaks with it
     from lib.conf_models import default_speaker
-    used = {os.path.realpath(default_speaker), *(os.path.realpath(os.path.join(root_dir, item['voice'])) for item in voices.values() if item['voice'])}
+    used = {os.path.realpath(default_speaker), *(os.path.realpath(os.path.join(root_dir, voice)) for voice in (*files.values(), *(item['voice'] for item in voices.values())) if voice)}
     for name, character in ((narrator, teller), *((character['name'], character) for character in speaking)):
         if name in voices:
             continue
-        voice = to_abs(args.voice) if args.voice and name == narrator else ''
-        if not voice and character:
+        voice = to_abs(args.voice) if args.voice and name == narrator else files.get(name, '')
+        if not voice and character and name not in files:
             ages = [*voice_ages[character['age']], *(age for age in ('adult', 'elder', 'teen', 'child') if age not in voice_ages[character['age']])]
             genders = [character['gender']] if character['gender'] in ('female', 'male') else ['female', 'male']
             found = [file for code in dict.fromkeys((language, 'eng')) for age in ages for gender in genders
@@ -607,7 +614,7 @@ def main()->None:
     if not shots:
         stop(f'no text in the shots of chapter {args.chapter}')
     print('[voices] …')
-    voices = pick_voices(characters, shots)
+    voices = pick_voices(characters, shots, story['voices'])
     for name, item in voices.items():
         print(f"  {name}: {item['voice'] or 'default voice'}")
     print('[prompts] …')

@@ -131,7 +131,7 @@ https://github.com/user-attachments/assets/81c4baad-117e-4db5-ac86-efc2b7fea921
 - 🌐 **Supports 1696 languages** ([supported languages list](https://dl.fbaipublicfiles.com/mms/tts/all-tts-languages.html))
 - 💻 **Low-resource friendly** — runs on **2 GB RAM / 1 GB VRAM (minimum)**
 - 🎵 **Audiobook output formats**: mono or stereo `aac`, `flac`, `mp3`, `m4b`, `m4a`, `mp4`, `mov`, `ogg`, `wav`, `webm`
-- 🎭 **Storyboard of the ebook** made by an LLM, on this machine or on your own server: characters, scenes and shots, to correct and lock before the movie ([see below](#storyboard))
+- 🎭 **Storyboard of the ebook** made by an LLM, on this machine or on your own server: characters, scenes and shots, then one voice per character, to correct and lock before the movie ([see below](#storyboard))
 - 🧠 **SML tags supported** — fine-grained control of breaks, pauses, voice switching and more ([see below](#sml-tags-available))
 - 🧩 **Optional custom model** using your own trained model (XTTSv2, VITS, FAIRSEQ, PIPER, others on request)
 - 🎛️ **Fine-tuned preset models** trained by the E2A Team<br/>
@@ -170,7 +170,7 @@ https://github.com/user-attachments/assets/81c4baad-117e-4db5-ac86-efc2b7fea921
 - `[break]` — silence (random range **0.3–0.6 sec.**)
 - `[pause]` — silence (random range **1.0–1.6 sec.**)
 - `[pause:N]` — fixed pause (**N sec.**)
-- `[voice:/path/to/voice/file]...[/voice]` — switch voice from default or selected voice from GUI/CLI
+- `[voice:/path/to/voice/file]...[/voice]` — switch voice from default or selected voice from GUI/CLI. `[voice:none]...[/voice]` is not read
 - `[emotion:sadness]...[/emotion]` — Zonos2 and Zonos3 only: emotion for a passage (happiness, sadness, disgust, fear, surprise, anger, other, neutral; Zonos3 also calm, confused) or a mix like `[emotion:sadness=0.7,neutral=0.3]`; other engines ignore it
 
 **Check our other repo dedicated to add SML automatically in your ebook -> [E2A-SML](https://github.com/DrewThomasson/E2A-SML)**
@@ -324,10 +324,15 @@ From an ebook to a movie, the first steps: an LLM reads the whole ebook and writ
       text, who speaks or thinks and which words exactly, or that it is narration (off voice), who is seen, the framing and what
       happens. Each shot gets its own audio: two characters never speak in the same file.
 
+Then, without the LLM, each character who speaks gets **a voice** of `voices/` of its age and gender, for its own words only: `said Alice`
+stays with the off voice, which has the voice of the audiobook. The character telling the story and the off voice are the same person: it
+gets one of its age and gender when you gave none. All TTS engines work, the ones that clone a voice give the best result.
+
 How to use it:
-   - **Web interface**: tick **Storyboard** and convert. The characters are shown before any speech, then the scenes. Correct what you want,
+   - **Web interface**: tick **Storyboard** and convert. The characters are shown before any speech, then the scenes and the voices. Correct what you want,
      🡆 goes on, 🡄 goes back. What you corrected is **locked**: reading the ebook again (⇄) keeps it and replaces only the rest.
      On the scenes page ✂ cuts a scene or a shot in two, ⤒ joins it to the one before it, and the ⇄ of a scene makes its shots again.
+     On the voices page you hear a sample of each voice, ⇄ picks another one, and the list also has the voices you uploaded on the main page.
    - **Headless mode**: the same sheets are in a project file, `<ebook name>.story.json`
      1. Write the characters and stop there:
      ```bash
@@ -343,7 +348,15 @@ How to use it:
         the shot before or after to change where it starts, copy a shot and share out its lines to cut it in two. `"kind"` is `narration`,
         `speech` or `thought`, `"speaker"` a character or `"?"` for somebody else, `"spoken"` only the words this character says,
         without the `said Alice` of the narrator (empty: all the text).
-     5. Run it again without `--story_step` for the audiobook:
+     5. Pick the voices and stop there:
+     ```bash
+     ./ebook2videobook.command --headless --ebook '/path/to/file' --language eng --story --story_step voices
+     ```
+     6. Edit the `"voices"`: `"file"` is a voice of `voices/` (`eng/child/female/DaisyStudious.wav`), an audio file beside the project file or the
+        path of any other one, cleaned like the one of `--voice`. Empty: read by the off voice, the entry with the name `""`. `"locked": true`
+        keeps it when the age or the gender of the character changes. `"narrate_speeches": false` leaves out what the off voice says inside
+        a speech (`said Alice`): only the words of the characters are heard there.
+     7. Run it again without `--story_step` for the audiobook:
      ```bash
      ./ebook2videobook.command --headless --ebook '/path/to/file' --language eng --story
      ```
@@ -383,7 +396,7 @@ usage: app.py [-h] [--session SESSION] [--share] [--headless] [--ebook EBOOK] [-
               [--output_channel OUTPUT_CHANNEL] [--temperature TEMPERATURE] [--length_penalty LENGTH_PENALTY]
               [--num_beams NUM_BEAMS] [--repetition_penalty REPETITION_PENALTY] [--top_k TOP_K] [--top_p TOP_P]
               [--speed SPEED] [--enable_text_splitting] [--text_temp TEXT_TEMP] [--waveform_temp WAVEFORM_TEMP]
-              [--output_dir OUTPUT_DIR] [--story [FILE]] [--story_step {characters,scenes}] [--llm_model LLM_MODEL]
+              [--output_dir OUTPUT_DIR] [--story [FILE]] [--story_step {characters,scenes,voices}] [--llm_model LLM_MODEL]
               [--llm_url LLM_URL] [--version]
 
 Convert eBooks to Audiobooks using a Text-to-Speech model. You can either launch the Gradio interface or run the script in headless mode for direct conversion.
@@ -472,11 +485,11 @@ optional parameters:
   --interlude_model {audiocraft,magenta}
                         (with --enable_interlude, optional) Music model of the interludes: audiocraft (MusicGen) or magenta (Magenta RealTime 3).
                             Default is audiocraft, the only one used on CPU. When magenta cannot run on this machine, a warning says why and audiocraft takes over.
-  --story [FILE]        Read the ebook with an LLM and write its characters, its scenes and their shots in the project file of the movie, a json to edit by hand.
+  --story [FILE]        Read the ebook with an LLM and write its characters, its scenes and their shots in the project file of the movie, a json to edit by hand. Then pick a voice for each character.
                         FILE is that file, or an existing folder (required with --ebooks_dir) for one <ebook name>.story.json per ebook.
                         Alone: <ebook name>.story.json in the output directory. When the file exists, the characters and scenes with "locked": true
                         are never changed, and a text already read is not read again.
-  --story_step {characters,scenes}
+  --story_step {characters,scenes,voices}
                         (with --story, optional) Stop after this step, before any speech, to edit the project file.
                         Then run the same command without this option.
   --llm_model LLM_MODEL
@@ -517,7 +530,7 @@ SML tags available:
 	[break] — silence (random range **0.3–0.6 sec.**)
 	[pause] — silence (random range **1.0–1.6 sec.**)
 	[pause:N] — fixed pause (**N sec.**)
-	[voice:/path/to/voice/file]...[/voice] — switch voice from default or selected voice from GUI/CLI
+	[voice:/path/to/voice/file]...[/voice] — switch voice from default or selected voice from GUI/CLI. [voice:none]...[/voice] is not read
 	[emotion:sadness]...[/emotion] — Zonos2 and Zonos3 only: emotion for a passage (happiness, sadness, disgust, fear, surprise, anger, other, neutral; Zonos3 also calm, confused) or a mix like [emotion:sadness=0.7,neutral=0.3]; other engines ignore it
 
 ```
@@ -815,8 +828,8 @@ examples:
 Makes an mp4 of one chapter of the [storyboard](#storyboard): one voice per character, one picture per shot with a slow zoom
 or pan, soft subtitles. It reads `<ebook name>.story.json`, corrected or not: who speaks, the shots and what they show come
 from there. Models and packages are downloaded on first use.
-   1. Each character who speaks gets a voice of `voices/` of its age and gender, for the words it says only: "said Anna" stays
-      in the narrator's voice. e2v speaks the chapter with the engine of `--tts_engine` (tried with XTTS only), the options this
+   1. Each character who speaks has the voice picked for it in the storyboard (`--story_step voices` or the voices page), else it gets
+      one of `voices/` of its age and gender, for the words it says only: "said Anna" stays in the narrator's voice. e2v speaks the chapter with the engine of `--tts_engine` (tried with XTTS only), the options this
       tool does not know (`--speed`, `--temperature`...) are given to it.
    2. The LLM of the storyboard (`--llm_model`, `--llm_url`, same as e2v's) writes in English what the image model reads: the looks,
       the places and what can be painted of each shot.

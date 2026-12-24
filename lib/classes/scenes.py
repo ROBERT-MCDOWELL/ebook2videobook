@@ -246,6 +246,25 @@ class Scenes:
             sentences += lines
         return sentences
 
+    def speeches(self, c:int)->list:
+        # where somebody speaks in chapter c: [{"shot", "start", "end", "spoken"}], start and end counted in letters() from the
+        # beginning of the chapter, spoken False for what the narrator says in between
+        speeches, position, i = [], 0, 0
+        for part in self.parts[c]:
+            for shot in (part['scene']['shots'] if part['scene'] is not None else []) or [None]:
+                count = len(shot['sentences']) if shot is not None else part['end'] - part['start']
+                text = ' '.join(self.texts[c][i:i + count])
+                i += count
+                if shot is not None and shot['speaker']:
+                    done = 0
+                    for start, end in Story.spoken_spans(shot['spoken'], text):
+                        speeches.append({"shot": shot, "start": position + done, "end": position + len(Scenes.letters(text[:start])), "spoken": False})
+                        done = len(Scenes.letters(text[:end]))
+                        speeches.append({"shot": shot, "start": speeches[-1]['end'], "end": position + done, "spoken": True})
+                    speeches.append({"shot": shot, "start": position + done, "end": position + len(Scenes.letters(text)), "spoken": False})
+                position += len(Scenes.letters(text))
+        return [speech for speech in speeches if speech['start'] < speech['end']]
+
     # ---------------------------------------------------------------------
     # reading
     # ---------------------------------------------------------------------

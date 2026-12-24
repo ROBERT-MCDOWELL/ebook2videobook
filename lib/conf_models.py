@@ -140,6 +140,10 @@ SML_TAG_PATTERN = re.compile(
     re.VERBOSE | re.DOTALL
 )
 
+# a part of the text nobody reads: [voice:none]said Alice[/voice]. It stays in the sentence, the audio and the subtitles
+# go without it
+SML_MUTED_PATTERN = re.compile(r'\[\s*voice\s*:\s*none\s*\].*?\[\s*/\s*voice\s*\]', re.DOTALL | re.IGNORECASE)
+
 IPA_REMAINING_PATTERN = re.compile(
     r'['
     r'\u0250-\u02AF'  # IPA Extensions

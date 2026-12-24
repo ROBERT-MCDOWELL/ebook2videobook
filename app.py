@@ -377,7 +377,7 @@ SML tags available:
 [break] — silence (random range 0.3–0.6 sec.)
 [pause] — silence (random range 1.0–1.6 sec.)
 [pause:N] — fixed pause (N sec.)
-[voice:/path/to/voice/file]...[/voice] — switch voice from default or selected voice from GUI/CLI
+[voice:/path/to/voice/file]...[/voice] — switch voice from default or selected voice from GUI/CLI. [voice:none]...[/voice] is not read
 [emotion:sad]...[/emotion] — Zonos2 and Zonos3 only: emotion for a passage (happy, sad, angry, surprised, valence, arousal; also fear, disgust, neutral; Zonos3 also calm, confused) or a mix like [emotion:sad=0.7,angry=0.2]; other engines ignore it
 ''',
         formatter_class=argparse.RawTextHelpFormatter
@@ -457,7 +457,7 @@ valence, arousal (-1 to 1).""")
     headless_optional_group.add_argument(cli_options[32], action='store_true', help='Add music before the first chapter, between chapters, and at the end of the audiobook. Settings are in ./lib/conf_interlude.py')
     headless_optional_group.add_argument(cli_options[41], type=str, default=default_interlude_model, choices=list(interlude_music_models.keys()), help=f"""(with --enable_interlude, optional) Music model of the interludes: audiocraft (MusicGen) or magenta (Magenta RealTime 3).
 Default is {default_interlude_model}, the only one used on CPU. When magenta cannot run on this machine, a warning says why and audiocraft takes over.""")
-    headless_optional_group.add_argument(cli_options[42], type=str, nargs='?', const=True, default=None, metavar='FILE', help='''Read the ebook with an LLM and write its characters, its scenes and their shots in the project file of the movie, a json to edit by hand.
+    headless_optional_group.add_argument(cli_options[42], type=str, nargs='?', const=True, default=None, metavar='FILE', help='''Read the ebook with an LLM and write its characters, its scenes and their shots in the project file of the movie, a json to edit by hand. Then pick a voice for each character.
 FILE is that file, or an existing folder (required with --ebooks_dir) for one <ebook name>.story.json per ebook.
 Alone: <ebook name>.story.json in the output directory. When the file exists, the characters and scenes with "locked": true
 are never changed, and a text already read is not read again.''')

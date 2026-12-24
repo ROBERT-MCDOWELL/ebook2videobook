@@ -1,7 +1,8 @@
 import os
 
 # The storyboard: an LLM reads the ebook and writes the movie's project file (lib/classes/llm_engine.py, lib/classes/story.py,
-# lib/classes/scenes.py, core.create_story()): its characters, then its scenes and their shots. Its prompts stay English, the
+# lib/classes/scenes.py, core.create_story()): its characters, then its scenes and their shots. Then every speaker gets a voice,
+# without the LLM (lib/classes/voices.py). Its prompts stay English, the
 # descriptions the LLM writes are in the language of the ebook, the one the user corrects them in.
 
 # ---------------------------------------------------------------------
@@ -78,8 +79,19 @@ story_sheets_batch = 5
 story_role_share = {"main": 0.25, "secondary": 0.04}
 
 # the steps in their order, --story_step stops after one of them
-story_steps = ['characters', 'scenes']
+story_steps = ['characters', 'scenes', 'voices']
 story_roles = ['main', 'secondary', 'minor']
+# age of a character -> the folders of voices/<language>/ its voice is picked in, the closest first
+story_voice_ages = {
+    "child": ['child', 'teen', 'adult', 'elder'],
+    "teenager": ['teen', 'adult', 'child', 'elder'],
+    "young adult": ['adult', 'teen', 'elder', 'child'],
+    "adult": ['adult', 'elder', 'teen', 'child'],
+    "elderly": ['elder', 'adult', 'teen', 'child'],
+    "unknown": ['adult', 'elder', 'teen', 'child']
+}
+# voices of speech corpora, clean recordings: picked before the other ones, after XTTS's own speakers
+story_voice_corpora = ('Vctk', 'Libritts')
 story_genders = ['female', 'male', 'other', 'unknown']
 # what a model writes in a field it was asked to leave empty
 story_empty = ['unknown', 'none', 'n a', 'not mentioned', 'not described', 'not specified', 'not stated', 'empty', 'inconnu', 'inconnue', 'non précisé', 'non mentionné', 'unbekannt', 'nicht erwähnt', 'desconocido', 'desconocida', 'no mencionado', 'sconosciuto', 'sconosciuta', 'desconhecido', 'desconhecida', 'неизвестно', '未知', '不明']
