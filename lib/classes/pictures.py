@@ -293,10 +293,14 @@ class Pictures:
         return 'moves' if self.motion == 'all' else 'still'
 
     def motion_prompt(self, shot:dict)->str:
-        # all the video model reads: what the picture shows, then what happens. No name either
+        # all the video model reads: what happens, not what the picture shows. Told of somebody the image model left out, it
+        # brings them in. No name either
         shown = self._shown(shot)
-        text = shot.get('motion', {}).get('text', '').strip(' .') or 'Small natural movements'
-        action, rest = self._describe(f"{self.text('shot', shot)}. {text}", shown, shot['framing'])
+        action = shot.get('motion', {}).get('text', '').strip(' .') or 'Small natural movements'
+        for character, _, pattern in self.names:
+            who = f"the {self._look(character).split(',')[0].strip()}"
+            action = pattern.sub(lambda m: who, action)
+        action = action[:1].upper() + action[1:]
         is_speaking = self.movement(shot) == 'speaks'
         if is_speaking:
             # "the old man", the same words as in the action
@@ -306,7 +310,10 @@ class Pictures:
                 voice += '. Nobody else talks: the others listen, mouth closed'
         else:
             voice = 'Nobody talks, mouths closed' if shown else ''
-        parts = [self.story.data['image_style'] or image_styles[default_image_style], image_framings[shot['framing']], action, *rest, self.text('light', self.scene_of[shot['id']]), voice, 'The camera does not move' if is_speaking else 'Slow and natural motion, the camera barely moves']
+        parts = [
+            self.story.data['image_style'] or image_styles[default_image_style], image_framings[shot['framing']], action, voice, self.text('light', self.scene_of[shot['id']]),
+            'The same people and things from the beginning to the end, nobody else comes in', 'The camera does not move' if is_speaking else 'Slow and natural motion, the camera barely moves'
+        ]
         # "The March Hare": the look that takes the place of the name has its own article
         return re.sub(r'\b([Tt]he) the\b', r'\1', '. '.join(part for part in parts if part))
 
