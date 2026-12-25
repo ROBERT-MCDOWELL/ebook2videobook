@@ -50,15 +50,6 @@ from lib.classes.non_text_filter import NonTextFilter
 from lib.classes.argos_translator import ArgosTranslator
 from lib.classes.tts_manager import TTSManager
 from lib.classes.models_storage import disk_full, models_retry, models_used, stanza_dir
-from lib.classes.llm_engine import LLMEngine, LLMCancelled
-from lib.classes.story import Story, AnswerCache
-from lib.classes.scenes import Scenes
-from lib.classes.voices import Voices
-from lib.classes.pictures import Pictures
-from lib.classes.movie import Movie, MovieCancelled
-from lib.classes.motion import Motion
-from lib.classes.motion_engine import MotionEngine
-from lib.classes.image_engine import ImageEngine, ImageCancelled
 from lib.classes.tts_engines.common.audio import get_audiolist_duration, get_audio_duration
 from lib.classes.tts_engines.common.utils import build_vtt_file, format_timestamp, gpu_fault, gpu_fault_alert, out_of_memory, XttsVoiceConverter
 from lib.classes.tts_engines.common.preset_loader import load_engine_presets
@@ -66,6 +57,8 @@ from lib.classes.tts_engines.common.preset_loader import load_engine_presets
 from lib import *
 from lib.conf import no_proxy_host, cuda_archs_cover, gpu_unusable_flags
 from lib.lang import legends, legends_langs, legends_iso1, ui_language, system_language
+from lib import core_story
+from lib.conf_story import story_options, story_state
 
 #import logging
 #logging.basicConfig(
@@ -102,19 +95,13 @@ save_session_keys_except = [
     # the voices a block may play (lib/gradio.py _block_voice_file()): built by the server only, never sent to the browser
     # nor taken back from it, a list restored from the browser would serve any file it names
     'voice_options',
-    # the story file and its pages: a path restored from the browser would be written to
-    'story_json',
-    'story_page',
-    'story_step',
-    'story_again',
-    'story_scope'
+    *story_state
 ]
 
 file_prefixes = {
     "clone": "__",
     "saved": "__saved_",
-    'current': "__current_",
-    'story': "__story_"
+    'current': "__current_"
 }
 
 footnote_markup = {
@@ -292,23 +279,8 @@ class SessionContext:
             "blocks_preview": False,
             "interlude_enabled": False,
             "interlude_model": default_interlude_model,
-            "story_enabled": False,
-            "llm_model": default_llm_model,
-            "image_model": default_image_model,
-            # the style of the pictures given in headless mode, a name of image_styles or words of the user
-            "image_style": "",
-            # the movie made with the audiobook, a name of movie_sizes or movie_size_none
-            "movie_size": default_movie_size,
-            # its shots set in motion by a video model, one of movie_motions
-            "movie_motion": default_movie_motion,
-            # the project file of the movie (lib/classes/story.py), its step whose page is shown, the step to do next (none:
-            # the audiobook), what to read again: a scene id, or True for all of the step, and which
-            # pictures are drawn (none: all of them): the ones of a scene id, or a Pictures.id_of()
-            "story_json": None,
-            "story_page": "",
-            "story_step": "",
-            "story_again": False,
-            "story_scope": "",
+            **story_options,
+            **story_state,
             "device": default_device,
             "tts_engine": default_tts_engine,
             "fine_tuned": default_fine_tuned,
@@ -5703,17 +5675,7 @@ def convert_ebook(args:dict)->tuple:
             session['blocks_preview'] = bool(args['blocks_preview']) if args.get('blocks_preview') else False
             session['interlude_enabled'] = bool(args.get('interlude_enabled', False))
             session['interlude_model'] = args.get('interlude_model') if args.get('interlude_model') in interlude_music_models else default_interlude_model
-            session['story_enabled'] = bool(args.get('story_enabled', False))
-            # a .gguf file of the user in headless mode only: the interface would let any browser name a file of this machine
-            session['llm_model'] = str(args['llm_model']) if args.get('llm_model') in llm_models or (args.get('llm_model') and not args['is_gui_process']) else default_llm_model
-            session['image_model'] = args.get('image_model') if args.get('image_model') in [image_model_auto, image_model_none, *image_models] else default_image_model
-            session['image_style'] = str(args.get('image_style') or '')
-            session['movie_size'] = args.get('movie_size') if args.get('movie_size') in [movie_size_none, *movie_sizes] else default_movie_size
-            session['movie_motion'] = args.get('movie_motion') if args.get('movie_motion') in movie_motions else default_movie_motion
-            session['story_page'] = ''
-            session['story_step'] = story_steps[0] if session['story_enabled'] else ''
-            session['story_again'] = False
-            session['story_scope'] = ''
+            core_story.set_story_options(session, args)
             session['device'] = str(args['device'])
             session['language'] = str(args['language'])
             session['language_iso1'] = args.get('language_iso1') or ''
@@ -5959,21 +5921,9 @@ def convert_ebook(args:dict)->tuple:
                         session['blocks_orig_json'] = os.path.join(session['process_dir'], f"{file_prefixes['clone']}{session['filename_noext']}.json")
                         session['blocks_saved_json']   = os.path.join(session['process_dir'], f"{file_prefixes['saved']}{session['filename_noext']}.json")
                         session['blocks_current_db']   = os.path.join(session['process_dir'], f"{file_prefixes['current']}{session['filename_noext']}.db")
-                        if session['is_gui_process']:
-                            session['story_json'] = os.path.join(session['process_dir'], f"{file_prefixes['story']}{session['filename_noext']}.json")
-                        elif session['story_enabled']:
-                            story_name = f'{ebook_name}{lang_prfx}.story.json'
-                            if not isinstance(args.get('story'), str):
-                                # --story alone: beside the audiobook, the user corrects it and the next run finds it there
-                                session['story_json'] = os.path.join(session['audiobooks_dir'], story_name)
-                            else:
-                                session['story_json'] = os.path.join(args['story'], story_name) if os.path.isdir(args['story']) else args['story']
-                            try:
-                                # a mistake in a file edited by hand, told before the ebook is converted
-                                Story(session['story_json'], '').load()
-                            except ValueError as e:
-                                error = str(e)
-                                return error, False
+                        error = core_story.open_story(session, args, f'{ebook_name}{lang_prfx}')
+                        if error is not None:
+                            return error, False
                         ok_checksum, error = compare_checksums(session_id)
                         blocks_orig_old = {}
                         if not ok_checksum or not os.path.exists(session['epub_path']):
@@ -6131,19 +6081,10 @@ def convert_ebook(args:dict)->tuple:
                                                 print(msg)
                                                 return '', True
                                             elif session['story_enabled']:
-                                                # one page after each step in the interface, its 🡆 goes on with the next one
-                                                steps = story_steps[:1] if session['is_gui_process'] else story_steps[:story_steps.index(args['story_step']) + 1] if args.get('story_step') else story_steps
-                                                if session['image_model'] == image_model_none:
-                                                    steps = [step for step in steps if step not in story_image_steps]
-                                                error = create_story(session_id, steps)
-                                                if error is not None:
-                                                    return error, False
-                                                if session['is_gui_process']:
-                                                    return '', True
-                                                if args.get('story_step'):
-                                                    return legends['msg_story_saved'].format(file=session['story_json']), True
-                                            progress_status, passed = finalize_audiobook(session_id)
-                                            return progress_status, passed
+                                                return core_story.convert_story(session_id, args)
+                                            else:
+                                                progress_status, passed = finalize_audiobook(session_id)
+                                                return progress_status, passed
                                         else:
                                             error = f"get_blocks() or save_json_blocks() failed! {session['blocks_orig']}"
                                     else:
@@ -6163,443 +6104,6 @@ def convert_ebook(args:dict)->tuple:
     except Exception as e:
         error = f'convert_ebook() Exception: {e}\n{traceback.format_exc()}'
         return error, False
-
-def create_story(session_id:str, steps:list)->str|None:
-    # the LLM reads the kept chapters and writes the story file, one step after the other: the characters, then the scenes and
-    # their shots. Then, without it, each speaker gets a voice. The last steps draw a picture of each character and place, then
-    # of each shot. What is locked stays, what was done already is not done again, whatever the user corrected in the file
-    # since. Returns an error, None when done; in GUI mode the page of the last step can be shown then (status EDIT)
-    progress_bar = getattr(sys.modules.get('lib.gradio'), 'progress_bar', None)
-    llm = None
-    engine = None
-    error = None
-
-    def alert(msg:str, type:str='warning')->None:
-        show_alert(session_id, {'type': type, 'msg': msg})
-
-    def read(reader:Callable[..., None])->None:
-        # reader(llm, title, language, on_step, warn) with the LLM, started for the first one
-        nonlocal llm
-        if llm is None:
-            # the LLM needs the memory a TTS engine of the previous conversion still holds
-            cleanup_models_cache(session_id)
-            llm = LLMEngine(session['device'], session['llm_model'], session['script_mode'], progress_bar if session['is_gui_process'] else None, alert, lambda: bool(session['cancellation_requested']))
-            llm.start()
-        # its own name too: a small model writes in it more readily
-        language_name = f"{language_mapping[language]['name']} ({language_mapping[language]['native_name']})"
-        story_bar(session_id, lambda on_step: reader(llm, str(session['metadata']['title'] or ''), language_name, on_step, alert))
-        story.data['language'] = language
-        story.save()
-
-    try:
-        session = context.get_session(session_id)
-        if not (session and session.get('id', False)):
-            error = legends['error_session_expired']
-            return error
-        session['status'] = status_tags['CONVERTING']
-        texts = Story.text([block for block in session['blocks_current']['blocks'] if block['keep']])
-        if not texts:
-            error = legends['error_keep_one_block']
-            return error
-        cache_path = os.path.join(session['process_dir'], f"{file_prefixes['story']}{session['filename_noext']}")
-        story = Story(session['story_json'], f'{cache_path}.cache.jsonl')
-        story.load()
-        language = session['translate'] if session['translate_enabled'] and session['translate'] else session['language']
-        again = session['story_again']
-        session['story_again'] = False
-        if 'characters' in steps:
-            if again:
-                story.forget()
-            if again or story.data['text_hash'] != Story.text_hash(texts):
-                read(lambda llm, title, language, on_step, warn: story.read_characters(llm, texts, title, language, on_step, warn))
-                msg = legends['msg_story_created'].format(count=len(story.data['characters']))
-            else:
-                msg = legends['msg_story_loaded'].format(count=len(story.data['characters']))
-            alert(msg, 'info')
-            for character in story.data['characters']:
-                print(f"  {character['name']} ({character['role']}, {character['mentions']})")
-        if 'scenes' in steps:
-            scenes = Scenes(story, story_chapters(session_id), f'{cache_path}.scenes.jsonl', story_lengths(language)[1])
-            if scenes.lost:
-                alert(legends['msg_scenes_lost'].format(count=scenes.lost))
-            if again:
-                scenes.again(None if again is True else again)
-                AnswerCache(scenes.cache_path).forget()
-            reading = scenes.todo()
-            if reading:
-                read(scenes.read)
-            else:
-                scenes.store()
-                story.save()
-            counts = {"scenes": len(story.data['scenes']), "shots": sum(len(scene['shots']) for scene in story.data['scenes'])}
-            alert(legends['msg_scenes_created' if reading else 'msg_scenes_loaded'].format(**counts), 'info')
-        if 'voices' in steps:
-            voices = story_voices(session_id, story)
-            names = {'': legends['story_off_voice'], story_somebody: legends['story_somebody']}
-            for entry in voices.cast(again):
-                error = legends['error_story_voice_file'].format(name=names.get(entry['name'], entry['name']), file=entry['file'])
-                if not session['is_gui_process'] and (entry['locked'] or entry['sheet'] is None):
-                    # the user's choice, not one to replace by another voice for a whole book
-                    return error
-                alert(f"{error} {legends['msg_voices_replaced']}")
-                error = None
-            story.save()
-            speakers = voices.speakers(story_kept_chapters(session_id))
-            files = {speaker['name']: voices.entry(speaker['name'])['file'] for speaker in speakers}
-            for name, file in files.items():
-                print(f"  {names.get(name, name)}: {file or legends['story_default_voice' if name == '' else 'story_off_voice']}")
-            alert(legends['msg_voices_cast'].format(count=sum(1 for file in files.values() if file), speakers=len(files)), 'info')
-            alert_vc_cpu(session_id, session, next((voices.path(file) for file in files.values() if file), None))
-        if any(step in steps for step in story_image_steps):
-            # the characters and the places alone, or the shots too
-            kinds = None if 'images' in steps else ['character', 'place']
-            scope = session['story_scope']
-            session['story_scope'] = ''
-            if session['image_style']:
-                story.data['image_style'] = image_styles.get(session['image_style'], session['image_style'])
-            pictures = story_pictures(session_id, story)
-            for kind, item in pictures.lost():
-                error = legends['error_story_picture_file'].format(name=item.get('name') or Pictures.id_of(kind, item), file=item['picture']['file'])
-                if not session['is_gui_process']:
-                    return error
-                item['picture'].update({"file": '', "locked": False})
-                alert(f"{error} {legends['msg_image_redrawn']}")
-                error = None
-            if again:
-                pictures.again(scope, kinds)
-            if not pictures.is_written(scope, kinds):
-                read(lambda llm, title, language, on_step, warn: pictures.write(llm, title, on_step, warn, scope, kinds))
-            count, seconds, failed = 0, 0.0, 0
-            todo = pictures.todo(scope, kinds)
-            if todo:
-                # the memory of the LLM, or of a TTS engine of the previous conversion
-                if llm is not None:
-                    llm.unload()
-                    llm = None
-                cleanup_models_cache(session_id)
-                engine = ImageEngine(session['device'], session['image_model'], session['script_mode'], progress_bar if session['is_gui_process'] else None, lambda: bool(session['cancellation_requested']))
-                if session['device'] == devices['CPU']['proc'] and len(todo) > 1:
-                    alert(legends['msg_image_on_cpu'].format(model=image_models[engine.model]['label']))
-                count, seconds, failed = story_bar(session_id, lambda on_step: pictures.draw(engine, on_step, alert, scope, kinds))
-            story.save()
-            total = len(pictures.items(scope, kinds))
-            alert(legends['msg_images_drawn'].format(count=count, total=total), 'info')
-            if failed:
-                alert(legends['msg_images_failed'].format(count=failed))
-            left = sum(1 for _, item in pictures.items() if not (item.get('picture') or {}).get('file'))
-            if left and count and kinds is None:
-                alert(legends['msg_images_left'].format(count=left, time=Pictures.duration(left * seconds / count)), 'info')
-        print(legends['msg_story_saved'].format(file=session['story_json']))
-        if session['is_gui_process'] and session['status'] != status_tags['DISCONNECTED']:
-            session['status'] = status_tags['EDIT']
-            session['story_page'] = steps[-1]
-        return None
-    except (LLMCancelled, ImageCancelled):
-        error = legends['msg_conversion_cancelled']
-        return error
-    except ValueError as e:
-        # the story file or an option of the user, told as it is
-        error = str(e)
-        return error
-    except Exception as e:
-        error = legends['error_story'].format(error=e)
-        print(traceback.format_exc())
-        return error
-    finally:
-        if llm is not None:
-            llm.unload()
-        if engine is not None:
-            engine.unload()
-
-def story_bar(session_id:str, work:Callable[..., Any])->Any:
-    # work(on_step), its steps on the bar of the terminal and of the interface
-    is_gui_process = context.get_session(session_id)['is_gui_process']
-    progress_bar = getattr(sys.modules.get('lib.gradio'), 'progress_bar', None)
-    bar = tqdm(total=100, desc='', unit='%', file=sys.stdout, dynamic_ncols=True, leave=False)
-
-    def on_step(share:float, desc:str)->None:
-        bar.set_description_str(desc, refresh=False)
-        bar.update(max(0, round(share * 100) - bar.n))
-        if is_gui_process:
-            progress_bar(share, desc=desc)
-
-    try:
-        return work(on_step)
-    finally:
-        bar.close()
-
-def make_movies(session_id:str, audiobooks:list, size:str, is_edited:bool=False)->str|None:
-    # the movie of each file of the audiobook just made, beside it: the pictures of the shots at the times of their sentences in
-    # its subtitles. is_edited: made again after ✎, the shots are the ones each sentence had, whatever it says now. Returns an
-    # error, None when done
-    try:
-        session = context.get_session(session_id)
-        story = Story(session['story_json'], '')
-        if not story.load() or not story.data['scenes']:
-            error = legends['error_movie_no_shot']
-            return error
-        folder = os.path.join(session['process_dir'], 'movie')
-        shots_json = os.path.join(folder, 'shots.json')
-        if is_edited:
-            with open(shots_json, 'r', encoding='utf-8') as f:
-                owners = {(owner['block'], owner['sentence']): owner for owner in json.load(f)}
-        else:
-            owners = story_owners(session_id, story)
-            os.makedirs(folder, exist_ok=True)
-            with open(shots_json, 'w', encoding='utf-8') as f:
-                json.dump(list(owners.values()), f, ensure_ascii=False)
-        language = session['translate'] if session['translate_enabled'] and session['translate'] else session['language']
-        cover = session['cover'] if isinstance(session['cover'], str) else None
-        pictures = story_pictures(session_id, story)
-        movie = Movie(pictures, folder, size, lambda: bool(session['cancellation_requested']))
-        warn = lambda msg: show_alert(session_id, {'type': 'warning', 'msg': msg})
-        motion = Motion(pictures, folder, lambda model: motion_engine(session_id, model, warn), movie.is_cancelled, warn)
-        blocks = session['blocks_current']['blocks']
-        for audiobook in audiobooks:
-            cues = Movie.cues(f'{os.path.splitext(audiobook)[0]}.vtt')
-            shots, sentences = [], []
-            for cue in cues:
-                owner = owners.get((cue['block'], cue['sentence']))
-                sentences.append({
-                    "start": cue['start'], "file": os.path.join(session['sentences_dir'], get_sanitized(str(blocks[cue['block']]['id'])), f"{cue['sentence']}.{default_audio_proc_format}"),
-                    "text": str(blocks[cue['block']]['sentences'][cue['sentence']]), "shot": owner['shot']['id'] if owner is not None else '', "spoken": owner.get('spoken', []) if owner is not None else []
-                })
-                if owner is not None and not (shots and shots[-1]['shot']['id'] == owner['shot']['id'] and shots[-1]['scene']['id'] == owner['scene']['id']):
-                    shots.append({"shot": owner['shot'], "scene": owner['scene'], "start": cue['start'], "end": cue['end']})
-                elif shots:
-                    # a sentence of the same shot, or of none: the picture stays
-                    shots[-1]['end'] = cue['end']
-            part = Path(audiobook).stem.removeprefix(Path(session['final_name']).stem)
-            metadata = os.path.join(session['process_dir'], f'metadata{part}.txt')
-            file = Movie.file(audiobook)
-            animate = lambda clips, files, on_step: motion.clips(clips, files, sentences, on_step)
-            clips = story_bar(session_id, lambda on_step: movie.make(audiobook, shots, cues, file, on_step, metadata, cover, language, animate=animate))
-            show_alert(session_id, {'type': 'info', 'msg': legends['msg_movie_made'].format(name=os.path.basename(file), count=clips)})
-            print(file)
-        if motion.made:
-            show_alert(session_id, {'type': 'info', 'msg': legends['msg_motion_made'].format(count=motion.made)})
-        if motion.failed:
-            warn(legends['msg_motion_failed'].format(count=motion.failed))
-        movie.clean()
-        return None
-    except MovieCancelled:
-        error = legends['msg_conversion_cancelled']
-        return error
-    except (ValueError, RuntimeError) as e:
-        # without any picture, or what ffmpeg says
-        error = str(e)
-        return error
-    except Exception as e:
-        error = legends['error_movie'].format(error=e)
-        print(traceback.format_exc())
-        return error
-
-def motion_engine(session_id:str, model:str, warn:Callable[[str], None])->MotionEngine:
-    # the video model of the shots that speak, or of the ones that move, not started yet
-    session = context.get_session(session_id)
-    # the memory of the TTS engine, or of the LLM
-    cleanup_models_cache(session_id)
-    cfg = motion_models[model]
-    memory_gb = MotionEngine.memory_gb(session['device'], session['script_mode'])
-    if session['device'] == devices['CPU']['proc']:
-        warn(legends['msg_motion_on_cpu'].format(model=cfg['label']))
-    elif memory_gb < cfg['memory_gb'] * 0.95:
-        warn(legends['msg_motion_memory'].format(model=cfg['label'], needed=cfg['memory_gb'], found=round(memory_gb)))
-    progress_bar = getattr(sys.modules.get('lib.gradio'), 'progress_bar', None)
-    return MotionEngine(session['device'], model, progress_bar if session['is_gui_process'] else None, lambda: bool(session['cancellation_requested']))
-
-def movie_shot(session_id:str, block:int, sentence:int)->tuple:
-    # (story, shot, option) of a sentence of the audiobook whose editor is open: how its shot moves can be changed. option: the one
-    # its movie was made with. (None, None, '') without a movie, or when nothing moves in it
-    session = context.get_session(session_id)
-    shots_json = os.path.join(session['process_dir'], 'movie', 'shots.json')
-    story = Story(os.path.join(session['process_dir'], f"{file_prefixes['story']}{session['filename_noext']}.json"), '')
-    if os.path.isfile(shots_json) and story.load():
-        with open(shots_json, 'r', encoding='utf-8') as f:
-            owner = next((owner for owner in json.load(f) if (owner['block'], owner['sentence']) == (block, sentence)), None)
-        option = (owner['shot'].get('motion') or {}).get('option', motion_none) if owner is not None else motion_none
-        shot = next((shot for scene in story.data['scenes'] for shot in scene['shots'] if shot['id'] == owner['shot']['id']), None) if option != motion_none else None
-        if shot is not None:
-            return story, shot, option
-    return None, None, ''
-
-def change_motion(session_id:str, block:int, sentence:int, mode:str, text:str)->bool:
-    # how the shot of this sentence moves from now on, in the storyboard and in what ⇄ makes the movie from. The same again:
-    # another take. False when it does not move
-    session = context.get_session(session_id)
-    story, shot, option = movie_shot(session_id, block, sentence)
-    if shot is None:
-        return False
-    pictures = Pictures(story, story_kept_chapters(session_id), session['image_model'], session['is_gui_process'], option)
-    motion = shot.setdefault('motion', Story.motion({}))
-    if (mode, text) == (motion['mode'], motion['text']):
-        motion['seed'] += 1
-    motion['mode'] = mode
-    pictures.correct('motion', shot, text)
-    story.save()
-    shots_json = os.path.join(session['process_dir'], 'movie', 'shots.json')
-    with open(shots_json, 'r', encoding='utf-8') as f:
-        owners = json.load(f)
-    for owner in owners:
-        if owner['shot']['id'] == shot['id']:
-            owner['shot']['motion'] = shot_motion(pictures, shot)
-    with open(shots_json, 'w', encoding='utf-8') as f:
-        json.dump(owners, f, ensure_ascii=False)
-    return True
-
-def shot_motion(pictures:Pictures, shot:dict)->dict:
-    # what Motion needs of a shot
-    mode = pictures.movement(shot)
-    return {"option": pictures.motion, "mode": mode, "prompt": pictures.motion_prompt(shot) if mode != 'still' else '', "seed": shot.get('motion', {}).get('seed', 0)}
-
-def story_owners(session_id:str, story:Story)->dict:
-    # the shot of each sentence of the audiobook, (block, sentence) as its subtitles number them, with what a movie needs of it
-    session = context.get_session(session_id)
-    language = session['translate'] if session['translate_enabled'] and session['translate'] else session['language']
-    scenes = Scenes(story, story_chapters(session_id), longest=story_lengths(language)[1])
-    blocks = [(x, block) for x, block in enumerate(session['blocks_current']['blocks']) if block['text'].strip()]
-    pictures = story_pictures(session_id, story)
-    owners = {}
-    for c, (x, block) in enumerate(blocks):
-        spoken = scenes.spoken(c, block['sentences']) if block['keep'] else []
-        for i, owner in enumerate(scenes.owners(c, block['sentences']) if block['keep'] else []):
-            if owner is not None:
-                scene, shot = owner
-                owners[(x, i)] = {
-                    "block": x, "sentence": i, "spoken": spoken[i], "scene": {key: scene[key] for key in ('id', 'chapter', 'place')},
-                    "shot": {"id": shot['id'], "speaker": shot['speaker'], "framing": shot['framing'], "picture": {"file": shot['picture']['file']} if shot.get('picture') else None, "motion": shot_motion(pictures, shot)}
-                }
-    return owners
-
-def story_pictures(session_id:str, story:Story)->Pictures:
-    session = context.get_session(session_id)
-    motion = session['movie_motion'] if session['movie_size'] != movie_size_none else motion_none
-    return Pictures(story, story_kept_chapters(session_id), session['image_model'], session['is_gui_process'], motion)
-
-def story_chapters(session_id:str)->list:
-    # the chapters of the ebook for Scenes, with the sentences of their audio when they have some, else the ones they will be
-    # cut in. Raises ValueError when a text cannot be cut
-    session = context.get_session(session_id)
-    chapters = []
-    for block in session['blocks_current']['blocks']:
-        if not block['text'].strip():
-            continue
-        # without the voices a former run gave them
-        sentences = [Voices.untag(sentence, block['text']) for sentence in block.get('sentences') or []] or get_sentences(session_id, block['text'])
-        if sentences is None:
-            error = legends['msg_no_sentences_found']
-            raise ValueError(error)
-        chapters.append({"id": block['id'], "keep": block['keep'], "sentences": sentences})
-    return chapters
-
-def story_kept_chapters(session_id:str)->list:
-    # the numbers of the chapters in the movie, as the scenes have them: the empty ones are not counted
-    blocks = [block for block in context.get_session(session_id)['blocks_current']['blocks'] if block['text'].strip()]
-    return [idx + 1 for idx, block in enumerate(blocks) if block['keep']]
-
-def story_lengths(language:str)->tuple:
-    # the characters of a sentence get_sentences() keeps to: the usual limit, and the one a short sentence may be joined up to
-    limit = int(language_mapping[language]['max_chars'] / 2)
-    return limit, min(limit + limit // 2, get_sentence_max_chars(language))
-
-def story_voices(session_id:str, story:Story)->Voices:
-    # who reads what in the story. The character telling it gets a voice of its own, unless the user gave the one of the
-    # audiobook, or the engine reads with its own speaker: the whole ebook would go through the voice conversion
-    session = context.get_session(session_id)
-    language = session['translate'] if session['translate_enabled'] and session['translate'] else session['language']
-    voice, default = session.get('voice'), engine_default_voice(session_id)
-    is_default = not voice or (bool(default) and Voices.tail(Voices.relative(voice)) == Voices.tail(Voices.relative(default)))
-    is_voice_given = not is_default or bool(session.get('custom_model')) or session['tts_engine'] in tts_engines_with_inner_speaker
-    return Voices(story, language, voice, is_voice_given, session.get('voice_dir'), session['is_gui_process'])
-
-def story_voice_paths(session_id:str, voices:Voices)->tuple:
-    # {name of the speaker: the file its words are read with}: a voice of the library spoken in the XTTS language, one of the
-    # user cleaned like the one of --voice. Returns (paths, error)
-    session = context.get_session(session_id)
-    progress_bar = getattr(sys.modules.get('lib.gradio'), 'progress_bar', None)
-    entries = [entry for entry in (voices.entry(speaker['name']) for speaker in voices.speakers(story_kept_chapters(session_id))) if entry is not None and entry['file']]
-    key = f"{TTS_ENGINES['XTTS']}-internal"
-    was_loaded = key in loaded_tts
-    paths = {}
-    try:
-        for idx, entry in enumerate(entries):
-            if session['cancellation_requested']:
-                return {}, legends['msg_conversion_cancelled']
-            name = entry['name'] or legends['story_off_voice']
-            if session['is_gui_process']:
-                progress_bar(idx / len(entries), desc=legends['msg_voices_preparing'].format(idx=idx + 1, total=len(entries), name=name))
-            path = voices.path(entry['file'])
-            if path is None:
-                return {}, legends['error_story_voice_file'].format(name=name, file=entry['file'])
-            if os.path.isabs(entry['file']):
-                with open(path, 'rb') as f:
-                    # another file under the same name is another voice
-                    voice_name = f"{get_sanitized(Path(path).stem.replace('&', 'And'))}-{hashlib.sha256(f.read()).hexdigest()[:8]}"
-                voice_file = os.path.join(session['voice_dir'], f'{voice_name}.wav')
-                if not os.path.exists(voice_file):
-                    is_extracted, msg = VoiceExtractor(session, path, voice_name).extract_voice()
-                    if not is_extracted:
-                        return {}, f'VoiceExtractor.extract_voice() failed! {msg}'
-                path = voice_file
-            else:
-                path, error = translate_voice(session_id, path, True)
-                if error is not None:
-                    return {}, error
-            paths[entry['name']] = path
-        return paths, None
-    finally:
-        if not was_loaded and loaded_tts.pop(key, None) is not None:
-            cleanup_models_cache()
-
-def split_story_sentences(session_id:str)->str|None:
-    # each shot of the movie gets sentences of its own, so its own audio files: one of them never holds two shots. The words of
-    # each speaker are in the SML tag of its voice. Returns an error, None when done
-    try:
-        session = context.get_session(session_id)
-        story = Story(session['story_json'], '')
-        if not story.load() or not story.data['scenes']:
-            return None
-        language = session['translate'] if session['translate_enabled'] and session['translate'] else session['language']
-        limit, ceiling = story_lengths(language)
-        chapters = story_chapters(session_id)
-        scenes = Scenes(story, chapters, longest=ceiling)
-        voices = story_voices(session_id, story)
-        paths, error = story_voice_paths(session_id, voices)
-        if error is not None:
-            return error
-        off_voice = paths.pop('', None)
-        # from e2v's folder, the ./ telling untag() the tag is not one of the user
-        paths = {name: f"./{os.path.relpath(path).replace(os.sep, '/')}" for name, path in paths.items()}
-        sentences = {chapter['id']: voices.tag(scenes.sentences(c, limit, ceiling, chapter['sentences']), scenes.speeches(c), paths) for c, chapter in enumerate(chapters) if chapter['keep']}
-        blocks_current = session['blocks_current']
-        for block in blocks_current['blocks']:
-            if block['id'] in sentences:
-                block['sentences'] = sentences[block['id']]
-            if off_voice is not None and block.get('voice') == blocks_current.get('voice'):
-                # not the ones with a voice of their own in the chapters editor
-                block['voice'] = off_voice
-        if off_voice is not None:
-            # sync_globals_to_blocks() gives the voice of the main page back at the next conversion
-            blocks_current['voice'] = off_voice
-        session['blocks_current'] = blocks_current
-        return None
-    except ValueError as e:
-        # the story file, told as it is
-        error = str(e)
-        return error
-
-def drop_story_voices(session_id:str)->None:
-    # a conversion without the storyboard after one with it: one voice again
-    session = context.get_session(session_id)
-    blocks_current = session['blocks_current']
-    changed = False
-    for block in blocks_current['blocks']:
-        sentences = [Voices.untag(sentence, block['text']) for sentence in block.get('sentences') or []]
-        if sentences and sentences != block['sentences']:
-            block['sentences'] = sentences
-            changed = True
-    if changed:
-        session['blocks_current'] = blocks_current
 
 def finalize_audiobook(session_id:str)->tuple:
     progress_bar = getattr(sys.modules.get('lib.gradio'), 'progress_bar', None)
@@ -6627,12 +6131,9 @@ def finalize_audiobook(session_id:str)->tuple:
         print(msg)
         if session['is_gui_process']:
             progress_bar(0, desc=msg)
-        if session['story_enabled']:
-            error = split_story_sentences(session_id)
-            if error is not None:
-                return _fail(error)
-        else:
-            drop_story_voices(session_id)
+        error = core_story.prepare_sentences(session_id)
+        if error is not None:
+            return _fail(error)
         blocks_current = session['blocks_current']
         blocks = blocks_current['blocks']
         for idx, block in enumerate(blocks):
@@ -6699,13 +6200,9 @@ def finalize_audiobook(session_id:str)->tuple:
             except Exception as e:
                 error = legends['error_abs_upload'].format(e=e)
                 print(error)
-        if session['story_enabled'] and session['image_model'] != image_model_none and session['movie_size'] != movie_size_none:
-            error = make_movies(session_id, exported_files, session['movie_size'])
-            if error is not None:
-                # the audiobook is made whatever happens to its movie
-                if session['cancellation_requested'] or not session['is_gui_process']:
-                    return _fail(error)
-                show_alert(session_id, {'type': 'warning', 'msg': error})
+        error = core_story.finalize_movies(session_id, exported_files)
+        if error is not None:
+            return _fail(error)
         filename = os.path.basename(session['ebook'])
         count_ebook = 0
         if session['ebook_mode'] == ebook_modes['DIRECTORY']:
@@ -6801,11 +6298,7 @@ def reset_ebook_session(session_id:str, force:bool, filter_keys:bool)->None:
         "blocks_orig_json": None,
         "blocks_saved_json": None,
         "blocks_current_db": None,
-        "story_json": None,
-        "story_page": "",
-        "story_step": "",
-        "story_again": False,
-        "story_scope": "",
+        **story_state,
         "audiobook_overridden": None,
         "audiobook_edit_target": None,
         "audiobook_edit_block_id": None,

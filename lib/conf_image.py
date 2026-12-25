@@ -1,4 +1,4 @@
-# The pictures of the storyboard (lib/classes/pictures.py, lib/classes/image_engine.py, core.create_story()): a reference picture
+# The pictures of the storyboard (lib/classes/pictures.py, lib/classes/image_engine.py, core_story.create_story()): a reference picture
 # of each character and place, then one per shot. The LLM writes in English what the image model reads: these models follow
 # English best, and are not told who speaks of what. Its prompts stay English like the ones of lib/conf_llm.py
 

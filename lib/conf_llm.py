@@ -1,7 +1,7 @@
 import os
 
 # The storyboard: an LLM reads the ebook and writes the movie's project file (lib/classes/llm_engine.py, lib/classes/story.py,
-# lib/classes/scenes.py, core.create_story()): its characters, then its scenes and their shots. Then every speaker gets a voice,
+# lib/classes/scenes.py, core_story.create_story()): its characters, then its scenes and their shots. Then every speaker gets a voice,
 # without the LLM (lib/classes/voices.py). Its prompts stay English, the
 # descriptions the LLM writes are in the language of the ebook, the one the user corrects them in.
 

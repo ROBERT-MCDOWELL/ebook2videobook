@@ -1,4 +1,4 @@
-# The shots of the movie set in motion by a video model (lib/classes/motion.py, lib/classes/motion_engine.py, core.make_movies()):
+# The shots of the movie set in motion by a video model (lib/classes/motion.py, lib/classes/motion_engine.py, core_story.make_movies()):
 # each one starts on its picture. Without it, or where it cannot run, the picture moves slowly (lib/conf_movie.py)
 
 # option value (the list beside the size of the movie, --movie_motion): none, the pictures stay pictures. speech: a character

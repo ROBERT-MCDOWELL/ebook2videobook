@@ -1,4 +1,4 @@
-# The movie of the storyboard (lib/classes/movie.py, core.make_movies()): the picture of each shot, moving slowly while its words
+# The movie of the storyboard (lib/classes/movie.py, core_story.make_movies()): the picture of each shot, moving slowly while its words
 # are read, with the audio, the chapters and the subtitles of the audiobook
 
 # option value (the list beside the image model, --movie_size) -> width and height. The pictures are drawn about 1024 pixels wide:
