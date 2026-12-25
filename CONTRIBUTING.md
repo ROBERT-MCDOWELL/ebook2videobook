@@ -295,6 +295,9 @@ python_env/bin/python tests/run.py
 (`python_env\python.exe tests\run.py` on Windows). `tests/run.py movie motion` runs only these ones. Add a check to `tests/test_<name>.py`
 with each change of these files.
 
+The LLM server is compiled on a Mac with an Intel CPU, where llama.cpp has no package. [Mac Intel](.github/workflows/Mac-Intel.yml) does it
+when its files change: `tests/build_llm.py`.
+
 Everything else is validated by real conversions.
 
 - Test with the headless samples in `tools/workflow-testing/`, i.e.:

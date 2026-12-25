@@ -1,12 +1,16 @@
-import os, sys, re, json, time, queue, shutil, secrets, platform, tarfile, zipfile, threading, urllib.parse, urllib.request
-import requests
+import os, sys, re, json, time, queue, shutil, signal, hashlib, secrets, platform, tarfile, zipfile, threading, subprocess, urllib.parse, urllib.request
+import psutil, requests
 
+from tqdm import tqdm
 from typing import Any, Callable, Optional
 from lib.classes.subprocess_pipe import SubprocessPipe
 from lib.classes.bug_reporter import bug_reporter
 from lib.classes.tts_engines.common.hf_download import hf_download
 from lib.conf import devices, systems, tts_dir, has_vulkan_gpu, get_cuda_compute_caps
-from lib.conf_llm import llamacpp_packages, llamacpp_version, llm_models, llm_model_auto, llm_auto_order, llm_context, llm_temperature, llm_max_tokens, llm_timeout, llm_external
+from lib.conf_llm import (
+    llamacpp_packages, llamacpp_version, llamacpp_build_options, llamacpp_build_skipped, llamacpp_build_job_gb,
+    llm_models, llm_model_auto, llm_auto_order, llm_context, llm_temperature, llm_max_tokens, llm_timeout, llm_external
+)
 from lib.lang import legends
 
 class LLMCancelled(Exception):
@@ -22,6 +26,10 @@ class LLMEngine:
     # external OpenAI compatible server of lib/conf_llm.py llm_external(). Both speak the same HTTP API, ask() is for both.
     # GPU packages first on a GPU device (CUDA then Vulkan, Metal), then the CPU one with an alert: an LLM on CPU is slow,
     # it does not fail. unload() gives the memory back, the TTS engine needs it next
+
+    # one installation at a time: two tabs of the interface would unpack, or compile for minutes, into the same folder
+    install_lock = threading.Lock()
+
     def __init__(self, device:str, model:str, script_mode:str, progress_bar:Optional[Callable]=None, alert:Optional[Callable[[str], None]]=None, is_cancelled:Optional[Callable[[], bool]]=None)->None:
         self.device = device
         self.model = model
@@ -115,7 +123,7 @@ class LLMEngine:
         for attempt, package_name in enumerate(attempts):
             backend = llamacpp_packages[package_name]['backend']
             try:
-                server_bin = LLMEngine.install(package_name, self.progress_bar)
+                server_bin = LLMEngine.install(package_name, self.progress_bar, self.is_cancelled)
                 model_path = self._model_path(backend)
                 if backend == 'cpu':
                     self.alert(legends['msg_llm_on_cpu'].format(model=self.label))
@@ -131,6 +139,8 @@ class LLMEngine:
                 # never through a proxy, HTTP_PROXY would catch 127.0.0.1
                 self.http.trust_env = False
                 return
+            except LLMCancelled:
+                raise
             except Exception as e:
                 if attempt + 1 >= len(attempts):
                     raise
@@ -209,9 +219,15 @@ class LLMEngine:
         return attempts
 
     @staticmethod
-    def install(package_name:str, progress_bar:Optional[Callable]=None)->str:
+    def install(package_name:str, progress_bar:Optional[Callable]=None, is_cancelled:Optional[Callable[[], bool]]=None)->str:
         # the package under lib/classes/tts_engines/venvs/llamacpp/<package> (the volume the docker images keep), downloaded
-        # once, or unpacked from models/tts/llamacpp/packages/<package>/ on an offline machine. Returns the llama-server path
+        # once, or unpacked from models/tts/llamacpp/packages/<package>/ on an offline machine, then compiled when it is a source.
+        # Returns the llama-server path
+        with LLMEngine.install_lock:
+            return LLMEngine._install(package_name, progress_bar, is_cancelled if is_cancelled is not None else lambda: False)
+
+    @staticmethod
+    def _install(package_name:str, progress_bar:Optional[Callable], is_cancelled:Callable[[], bool])->str:
         package = llamacpp_packages[package_name]
         package_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'tts_engines', 'venvs', 'llamacpp', package_name)
         marker_file = os.path.join(package_dir, '.e2v_installed.json')
@@ -224,11 +240,15 @@ class LLMEngine:
         except (OSError, ValueError):
             pass
         offline_dir = os.path.join(tts_dir, 'llamacpp', 'packages', package_name)
-        msg = legends['msg_llm_installing'].format(version=llamacpp_version, package=package_name)
+        version = package.get('version', llamacpp_version)
+        msg = legends['msg_llm_installing'].format(version=version, package=package_name)
         print(msg)
         shutil.rmtree(package_dir, ignore_errors=True)
         unpack_dir = os.path.join(package_dir, 'unpack')
         try:
+            if package.get('source'):
+                # before the download
+                LLMEngine._find_compiler()
             for url in package['urls']:
                 os.makedirs(unpack_dir)
                 archive = os.path.join(package_dir, os.path.basename(url))
@@ -245,6 +265,11 @@ class LLMEngine:
                             done += len(chunk)
                             if progress_bar is not None and total:
                                 progress_bar(done / total, desc=msg)
+                if package.get('source'):
+                    LLMEngine._build(package, archive, unpack_dir, server_bin, progress_bar, is_cancelled)
+                    os.unlink(archive)
+                    shutil.rmtree(unpack_dir)
+                    continue
                 if archive.endswith('.zip'):
                     with zipfile.ZipFile(archive) as z:
                         z.extractall(unpack_dir)
@@ -264,12 +289,107 @@ class LLMEngine:
             if sys.platform != systems['WINDOWS']:
                 os.chmod(server_bin, os.stat(server_bin).st_mode | 0o755)
             with open(marker_file, 'w', encoding='utf-8') as f:
-                json.dump({'urls': package['urls'], 'version': llamacpp_version}, f, indent=2)
+                json.dump({'urls': package['urls'], 'version': version}, f, indent=2)
+        except LLMCancelled:
+            shutil.rmtree(package_dir, ignore_errors=True)
+            raise
         except Exception as e:
             shutil.rmtree(package_dir, ignore_errors=True)
             error = legends['error_llm_install'].format(package=package_name, error=e)
             raise RuntimeError(error) from e
         return server_bin
+
+    @staticmethod
+    def _find_compiler()->None:
+        # raises RuntimeError with what to install. macOS has a cc without the tools too: it opens a window that proposes them
+        if shutil.which('cmake') is None:
+            error = legends['error_llm_cmake']
+            raise RuntimeError(error)
+        if sys.platform == systems['MACOS'] and subprocess.run(['xcode-select', '-p'], stdin=subprocess.DEVNULL, capture_output=True).returncode != 0:
+            error = legends['error_llm_compiler']
+            raise RuntimeError(error)
+
+    @staticmethod
+    def _build(package:dict, archive:str, work_dir:str, server_bin:str, progress_bar:Optional[Callable], is_cancelled:Callable[[], bool])->None:
+        # compiles llama-server from the source in the archive, for the CPU of this machine. Raises RuntimeError with what the
+        # compiler says, LLMCancelled
+        with open(archive, 'rb') as f:
+            digest = hashlib.sha256()
+            while chunk := f.read(1 << 20):
+                digest.update(chunk)
+        if digest.hexdigest() != package['sha256']:
+            error = f'{os.path.basename(archive)}: sha256 {digest.hexdigest()}'
+            raise RuntimeError(error)
+        source = f"{package['source']}/"
+        skipped = tuple(f'{source}{name}/' for name in llamacpp_build_skipped)
+        with tarfile.open(archive, 'r:gz') as t:
+            members = (member for member in t if member.name.startswith(source) and not member.name.startswith(skipped))
+            t.extractall(work_dir, members=members, **({'filter': 'data'} if hasattr(tarfile, 'data_filter') else {}))
+        build_dir = os.path.join(work_dir, 'build')
+        # the compiler of the system: llvm@15 of Homebrew comes first in the PATH of e2v.sh, without the headers of macOS
+        compiler = ['-DCMAKE_C_COMPILER=/usr/bin/cc', '-DCMAKE_CXX_COMPILER=/usr/bin/c++'] if sys.platform == systems['MACOS'] else []
+        env = {k: v for k, v in os.environ.items() if k not in ('CC', 'CXX', 'CFLAGS', 'CXXFLAGS', 'CPPFLAGS', 'LDFLAGS', 'CPATH', 'LIBRARY_PATH', 'DESTDIR') and not k.startswith('CMAKE_')}
+        # a compiler that is stopped leaves its temporary files: in the folder that goes away, not in the one of e2v
+        env['TMPDIR'] = work_dir
+        jobs = max(1, min(os.cpu_count() or 1, int(psutil.virtual_memory().total / 1024 ** 3 / llamacpp_build_job_gb)))
+        msg = legends['msg_llm_compiling']
+        print(msg)
+        bar = tqdm(total=100, desc='llama.cpp', unit='%', file=sys.stdout, dynamic_ncols=True, leave=False)
+
+        def on_line(line:str)->None:
+            # [ 42%] Building CXX object...
+            found = re.match(r'\[\s*(\d+)%\]', line)
+            if found:
+                share = int(found.group(1))
+                bar.update(max(0, share - bar.n))
+                if progress_bar is not None:
+                    progress_bar(share / 100, desc=msg)
+
+        try:
+            LLMEngine._run(['cmake', '-S', os.path.join(work_dir, *package['source'].split('/')), '-B', build_dir, *llamacpp_build_options, *compiler], env, on_line, is_cancelled)
+            LLMEngine._run(['cmake', '--build', build_dir, '--config', 'Release', '--target', 'llama-server', '--parallel', str(jobs)], env, on_line, is_cancelled)
+        finally:
+            bar.close()
+        os.replace(os.path.join(build_dir, 'bin', os.path.basename(server_bin)), server_bin)
+
+    @staticmethod
+    def _run(cmd:list, env:dict, on_line:Callable[[str], None], is_cancelled:Callable[[], bool])->None:
+        # a command of its own group: make and the compilers it starts end with it when the user cancels
+        process = subprocess.Popen(cmd, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding='utf-8', errors='replace', start_new_session=True)
+        done = threading.Event()
+
+        def stop()->None:
+            try:
+                os.killpg(process.pid, signal.SIGKILL)
+            except (ProcessLookupError, PermissionError):
+                pass
+
+        def watch()->None:
+            while not done.wait(0.5):
+                if is_cancelled():
+                    stop()
+                    return
+
+        threading.Thread(target=watch, daemon=True).start()
+        tail = []
+        try:
+            for line in process.stdout:
+                if line.strip():
+                    tail = (tail + [line.strip()])[-200:]
+                on_line(line)
+            process.wait()
+        except BaseException:
+            stop()
+            raise
+        finally:
+            done.set()
+        if is_cancelled():
+            raise LLMCancelled()
+        if process.returncode != 0:
+            # from the first error on, not the end of what the other files said meanwhile
+            first = next((i for i, line in enumerate(tail) if re.search(r'\berror\b', line, re.IGNORECASE) and not line.startswith('[')), -6)
+            error = f"{cmd[0]} ({process.returncode}): {' | '.join(tail[first:][:6])[:1200]}"
+            raise RuntimeError(error)
 
     # ---------------------------------------------------------------------
     # requests

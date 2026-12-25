@@ -1,0 +1,53 @@
+# .github/workflows/Mac-Intel.yml
+# Compiles the LLM server of the storyboard on a Mac with an Intel CPU, as e2v does at the first storyboard there (llama.cpp has no
+# package for them), and asks it one question: tests/build_llm.py. Only when its files change, or by hand.
+# The code of a pull request runs here, so no secret is given to it.
+# No marketplace actions used here.
+
+name: Mac Intel
+
+on:
+  pull_request:
+    paths:
+      - lib/conf_llm.py
+      - lib/classes/llm_engine.py
+      - lib/classes/tts_engines/workers/llamacpp_worker.py
+      - tests/build_llm.py
+      - .github/workflows/Mac-Intel.yml
+  push:
+    branches: [main]
+    paths:
+      - lib/conf_llm.py
+      - lib/classes/llm_engine.py
+      - lib/classes/tts_engines/workers/llamacpp_worker.py
+      - tests/build_llm.py
+      - .github/workflows/Mac-Intel.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mac-intel-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  llm:
+    runs-on: macos-15-intel
+    timeout-minutes: 90
+    steps:
+      - name: Checkout (manual, no actions)
+        run: |
+          git init --quiet .
+          git fetch --quiet --depth=1 "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}.git" "$GITHUB_REF"
+          git checkout --quiet --force FETCH_HEAD
+
+      - name: Install cmake, ffmpeg and the packages of the tests
+        run: |
+          command -v cmake || brew install --quiet cmake
+          command -v ffmpeg || brew install --quiet ffmpeg
+          python3 -m venv "$RUNNER_TEMP/tests_env"
+          "$RUNNER_TEMP/tests_env/bin/pip" install --quiet --requirement tests/requirements.txt
+
+      - name: Compile the server and ask it something
+        run: '"$RUNNER_TEMP/tests_env/bin/python" tests/build_llm.py'

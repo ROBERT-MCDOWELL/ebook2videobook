@@ -408,6 +408,8 @@ How to use it:
      The interface takes the same file (🡅 and ↧ on the characters page), or a zip of it with its pictures and sounds (↧ on their pages).
    - **LLM**: downloaded on first use (2.7 GB for the smallest one) and run by llama.cpp on your GPU, or slowly on the CPU. `--llm_model` picks another
      one, also any `.gguf` file.
+     On a Mac with an Intel CPU llama.cpp has no package: it is compiled the first time, 5 to 30 minutes, with the `cmake` that e2v installs and the
+     compiler of macOS (`xcode-select --install`). An LLM is slow on these machines, with 8 GB of RAM above all: another computer can be its server, see below.
    - **Your own LLM server** (Ollama, LM Studio, vLLM, a cloud API...): `--llm_url`, for the web interface too. The text of the ebook is sent to
      that server. Its first model is used, `--llm_model` picks another one. An API key goes in the environment only, never on the command line nor in the interface: `E2V_LLM_API_KEY`
      ```bash

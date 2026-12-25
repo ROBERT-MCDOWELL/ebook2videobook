@@ -17,7 +17,8 @@ llm_api_key_env = 'E2V_LLM_API_KEY'
 llm_model_env = 'E2V_LLM_MODEL'
 
 # llama.cpp (ggml-org/llama.cpp), pinned: a release comes out several times a day. Its archives hold every CPU variant, no
-# cpu_flags needed here. No package for macOS x86_64 nor for the glibc of a Jetson before JetPack 7: an external server there
+# cpu_flags needed here. None for macOS x86_64: e2v compiles it there, once, for its own CPU. The only package of others (conda-forge)
+# has neither AVX nor AVX2, several times slower. None for the glibc of a Jetson before JetPack 7: an external server there
 llamacpp_version = 'b13679'
 llamacpp_release = f'https://github.com/ggml-org/llama.cpp/releases/download/{llamacpp_version}'
 # same keys as audiocpp_packages (lib/conf_models.py): gpu, backend, sm_min (oldest NVIDIA GPU the CUDA build has kernels for),
@@ -37,7 +38,20 @@ llamacpp_packages = {
     "windows-arm64-cpu": {"system": "win32", "machines": ["arm64", "aarch64"], "urls": [f"{llamacpp_release}/llama-{llamacpp_version}-bin-win-cpu-arm64.zip"], "gpu": False, "backend": "cpu"},
     "macos-arm64": {"system": "darwin", "machines": ["arm64"], "urls": [f"{llamacpp_release}/llama-{llamacpp_version}-bin-macos-arm64.tar.gz"], "gpu": True, "backend": "metal", "macos_min": "13.3"},
     "macos-arm64-cpu": {"system": "darwin", "machines": ["arm64"], "urls": [f"{llamacpp_release}/llama-{llamacpp_version}-bin-macos-arm64.tar.gz"], "gpu": False, "backend": "cpu", "macos_min": "13.3"},
+    # source: the folder of llama.cpp in the archive of llama-cpp-python on PyPI, which has all of it (LLMEngine._build())
+    "macos-x64-source": {"system": "darwin", "machines": ["x86_64"], "urls": ["https://files.pythonhosted.org/packages/6c/50/e3eba8a25c3927659da15d80bdc3f5ce8692f4f7cda16eeabde5185e1164/llama_cpp_python-0.3.38.tar.gz"], "sha256": '0570c9736b5e2a239b651da18687238eeba7fc2369dcdfd8cbb009dc1321e23f', "source": 'llama_cpp_python-0.3.38/vendor/llama.cpp', "version": '0.3.38', "gpu": False, "backend": "cpu"},
 }
+
+# how it is compiled: the server alone, without its chat page, HTTPS nor the GPU of an Intel Mac, which its Metal code does not suit.
+# OpenMP: Apple's compiler has none, llama.cpp has threads of its own
+llamacpp_build_options = [
+    '-DCMAKE_BUILD_TYPE=Release', '-DBUILD_SHARED_LIBS=OFF', '-DGGML_NATIVE=ON', '-DGGML_METAL=OFF', '-DGGML_OPENMP=OFF', '-DGGML_CCACHE=OFF', '-DLLAMA_OPENSSL=OFF',
+    '-DLLAMA_BUILD_TESTS=OFF', '-DLLAMA_BUILD_EXAMPLES=OFF', '-DLLAMA_BUILD_APP=OFF', '-DLLAMA_BUILD_UI=OFF', '-DLLAMA_USE_PREBUILT_UI=OFF'
+]
+# folders of the source it does without, more than half of it
+llamacpp_build_skipped = ['docs', 'media', 'models']
+# GB of RAM for each file compiled at the same time
+llamacpp_build_job_gb = 2
 
 # the models to choose from (the list beside Storyboard, --llm_model), smallest first: option value -> name shown, GGUF files
 # (a split one: its parts in order) at a pinned commit, size_gb of the download, memory_gb it needs with its context. With less
