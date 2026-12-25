@@ -1,0 +1,146 @@
+# .github/workflows/Sync-E2A.yml
+# Every day, or by hand: merges the new commits of ebook2audiobook with tools/sync_e2a.py and opens a pull request here.
+# Nothing is merged into main without you. The tests run on the pull request (Tests.yml).
+#   - a pull request of a former day still open: the new commits are added to it
+#   - conflicts left: the pull request is a draft with the conflict markers in it, and this run fails so that GitHub tells you.
+#     Settle them on its branch, nothing is added to it meanwhile
+#   - a pull request closed without merging it: not proposed again before ebook2audiobook has a new commit
+# Merge these pull requests with "Create a merge commit". A squash or a rebase forgets where the commits come from, and the
+# next sync would bring all of them again.
+# Secret SYNC_TOKEN: fine-grained token on this repository alone, with "Contents", "Pull requests" and "Workflows" read and
+# write. The token of a workflow is not enough: it can neither push the changes ebook2audiobook makes to its workflows, nor
+# start Tests.yml on the pull request it opens. Without the secret nothing is done.
+# No marketplace actions used here.
+
+name: Sync ebook2audiobook
+
+on:
+  schedule:
+    - cron: '23 4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sync-e2a
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  sync:
+    if: github.repository == 'ROBERT-MCDOWELL/ebook2videobook'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ secrets.SYNC_TOKEN }}
+      REPO_URL: ${{ github.server_url }}/${{ github.repository }}.git
+    steps:
+      - name: Look for the secret
+        id: secret
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::warning::No secret SYNC_TOKEN, nothing is synced. Which token it needs: top of .github/workflows/Sync-E2A.yml"
+            exit 0
+          fi
+          echo "found=true" >> "$GITHUB_OUTPUT"
+
+      # the whole history: git needs the last commit both projects have
+      - name: Clone main (manual, no actions)
+        if: steps.secret.outputs.found
+        run: |
+          git clone --quiet --branch main "$REPO_URL" .
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+
+      - name: Merge what is new
+        id: merge
+        if: steps.secret.outputs.found
+        run: |
+          python3 tools/sync_e2a.py --dry_run
+          E2A="$(git rev-parse FETCH_HEAD)"
+          if git merge-base --is-ancestor "$E2A" HEAD; then
+            exit 0
+          fi
+          OPEN="$(gh api "repos/${GITHUB_REPOSITORY}/pulls?state=open&per_page=100" --jq '[.[] | select((.head.ref | startswith("sync-e2a/")) and .head.repo.full_name == .base.repo.full_name) | "\(.number) \(.head.ref)"][0] // ""')"
+          read -r NUMBER BRANCH <<< "$OPEN"
+          if [ -n "$NUMBER" ]; then
+            git checkout --quiet "$BRANCH"
+            if git merge-base --is-ancestor "$E2A" HEAD; then
+              echo "::notice::All of it is already in the pull request #${NUMBER}"
+              exit 0
+            fi
+            if git grep --quiet -E '^(<{7}|>{7}) '; then
+              echo "::warning::The pull request #${NUMBER} has conflicts to settle first, nothing added"
+              exit 0
+            fi
+          elif [ -n "$(git branch --remotes --list 'origin/sync-e2a/*' --contains "$E2A")" ]; then
+            echo "::notice::Already proposed, and closed without merging it"
+            exit 0
+          else
+            BRANCH="sync-e2a/${E2A:0:9}"
+            git checkout --quiet -b "$BRANCH"
+          fi
+          CONFLICTS=
+          if ! python3 tools/sync_e2a.py --branch "$E2A" | tee "$RUNNER_TEMP/sync.txt"; then
+            if ! grep --quiet '^To settle by hand' "$RUNNER_TEMP/sync.txt"; then
+              echo "::error::The merge did not work, see the log"
+              exit 1
+            fi
+            if [ -n "$NUMBER" ]; then
+              echo "::warning::The newest commits conflict with ours. Merge the pull request #${NUMBER} first, they come in the next one"
+              exit 0
+            fi
+            CONFLICTS="$(sed -n '/^To settle by hand/,$p' "$RUNNER_TEMP/sync.txt" | tail -n +2)"
+            git add --all
+            git commit --quiet --no-edit
+          fi
+          {
+            echo "e2a=$E2A"
+            echo "number=$NUMBER"
+            echo "branch=$BRANCH"
+            echo "conflicts<<END_OF_CONFLICTS"
+            echo "$CONFLICTS"
+            echo "END_OF_CONFLICTS"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Push it and open the pull request
+        if: steps.merge.outputs.branch
+        env:
+          E2A: ${{ steps.merge.outputs.e2a }}
+          NUMBER: ${{ steps.merge.outputs.number }}
+          BRANCH: ${{ steps.merge.outputs.branch }}
+          CONFLICTS: ${{ steps.merge.outputs.conflicts }}
+        run: |
+          git push --quiet "${REPO_URL/:\/\//://x-access-token:${GH_TOKEN}@}" "HEAD:refs/heads/${BRANCH}"
+          COUNT="$(git rev-list --count --no-merges "origin/main..${E2A}")"
+          TITLE="Merge ebook2audiobook ${E2A:0:9}, new commits: ${COUNT}"
+          {
+            if [ -n "$CONFLICTS" ]; then
+              echo '**Conflicts to settle.** Both projects changed the same lines. The files, and how many conflicts in each:'
+              printf '````text\n%s\n````\n' "$CONFLICTS"
+              echo "Settle them on the branch \`${BRANCH}\` and push it, then mark this pull request as ready."
+              echo
+            fi
+            echo 'Merge it with **Create a merge commit**. After a squash or a rebase, the next sync would bring these commits again.'
+            echo
+            echo 'New in ebook2audiobook:'
+            # in a code block: a name or a number in the title of a commit calls nobody and closes no issue
+            echo '````text'
+            git log --no-merges --max-count=200 --format='%h %an: %s' "origin/main..${E2A}"
+            echo '````'
+          } > "$RUNNER_TEMP/body.md"
+          if [ -n "$NUMBER" ]; then
+            URL="$(gh api -X PATCH "repos/${GITHUB_REPOSITORY}/pulls/${NUMBER}" -f "title=${TITLE}" -F "body=@${RUNNER_TEMP}/body.md" --jq .html_url)"
+          else
+            URL="$(gh api -X POST "repos/${GITHUB_REPOSITORY}/pulls" -f "title=${TITLE}" -F "body=@${RUNNER_TEMP}/body.md" -f "head=${BRANCH}" -f base=main -F "draft=$([ -n "$CONFLICTS" ] && echo true || echo false)" --jq .html_url)"
+          fi
+          echo "$URL" >> "$GITHUB_STEP_SUMMARY"
+          if [ -n "$CONFLICTS" ]; then
+            echo "::error::Conflicts to settle in ${URL}"
+            exit 1
+          fi
+          echo "::notice::${URL}"

@@ -15,6 +15,7 @@ Never attach copyrighted eBooks or audio to an issue or a pull request.
 - [Requesting Features](#requesting-features)
 - [Development Setup](#development-setup)
 - [Project Layout](#project-layout)
+- [Shared Code with ebook2audiobook](#shared-code-with-ebook2audiobook)
 - [Branches and Pull Requests](#branches-and-pull-requests)
 - [Python Code Normalization](#python-code-normalization)
 - [Launch Scripts](#launch-scripts)
@@ -110,15 +111,42 @@ Never commit them, nor any generated audio.**
 | `lib/conf_lang.py` | Languages and language-specific text rules |
 | `lib/core.py` | Conversion pipeline (extraction, sentence splitting, TTS, assembly) |
 | `lib/gradio.py`, `lib/header.css`, `lib/header.js` | Web GUI |
+| `lib/core_story.py`, `lib/gradio_story.py`, `lib/conf_story.py` | The storyboard and the movie: their part of the pipeline, of the GUI and of the session |
+| `lib/conf_llm.py`, `lib/conf_image.py`, `lib/conf_movie.py`, `lib/conf_motion.py` | Settings of the LLM, of the pictures, of the movie and of the clips |
 | `lib/lang/` | GUI/CLI strings (`legends_<iso3>.py`) |
 | `lib/classes/` | Shared classes (TTS manager, device detection, translation, voice extraction, etc.) |
 | `lib/classes/tts_engines/` | One module per TTS engine, plus `common/`, `presets/` and `workers/` |
 | `components/` | GPU detection and runtime fixes |
 | `voices/` | Built-in voices downloaded on first run from the E2A-Voices dataset, `voices/<iso3>/<age>/<gender>/` |
-| `tools/` | Standalone tools, i18n sync scripts and CI test files |
+| `tools/` | Standalone tools, i18n sync scripts, ebook2audiobook sync script and CI test files |
+| `tests/` | Tests of the storyboard and of the movie, without GPU, model or TTS engine |
 | `readme/` | Translated READMEs (generated) |
 | `Notebooks/` | Colab and Kaggle notebooks |
 | `.github/workflows/` | CI workflows |
+
+<a id="shared-code-with-ebook2audiobook"></a>
+## Shared Code with ebook2audiobook
+E2V is [ebook2audiobook](https://github.com/DrewThomasson/ebook2audiobook) (E2A) with a storyboard and a movie on top.
+Both share the same git history, so everything E2A gets comes here with a merge. Two rules keep these merges easy:
+
+1. **A bug of the shared code is fixed in E2A first**, then it comes here with the next sync. Shared is everything that
+   makes an audiobook: ebook extraction, sentences, languages, TTS engines, voices, installers, session, audio export.
+   Fixed here only, it stays broken in E2A and conflicts the day E2A fixes it another way.
+2. **The movie stays in its own files**: `lib/*_story.py`, `lib/conf_{llm,image,movie,motion}.py`,
+   `lib/classes/{story,scenes,voices,pictures,movie,motion}.py` and `lib/classes/*_engine.py`. In a file of E2A, above all
+   `lib/core.py` and `lib/gradio.py`, add only a line that calls them. Don't change a line of E2A when a new one can do it.
+
+**The sync.** The [Sync ebook2audiobook](.github/workflows/Sync-E2A.yml) workflow looks for new commits of E2A every day and
+opens a pull request with them. By hand:
+```bash
+python tools/sync_e2a.py
+```
+It merges, puts the name of this project in the new lines and settles the conflicts that come from the name alone. When
+others are left it lists them: settle them, then `git commit`.
+
+> [!IMPORTANT]
+**Merge a sync pull request with `Create a merge commit`, never with a squash or a rebase**: git would no longer know
+that these commits are here, and the next sync would bring them all again.
 
 <a id="branches-and-pull-requests"></a>
 ## Branches and Pull Requests
@@ -244,7 +272,7 @@ An engine is made of:
    behind a persistent worker. See `gptsovits.py` and `workers/gptsovits_worker.py` as reference.
 5. **Legends** for the new GUI tab, parameters and messages in `lib/lang/legends_eng.py`.
 6. **README**: the engine in the ROADMAP `TTS engines` list.
-7. **CI**: a headless test step in `.github/workflows/E2V-Test.yml` when the engine can run on the test runner.
+7. **CI**: a headless test step in `.github/workflows/E2A-Test.yml` when the engine can run on the test runner.
 
 Pin upstream sources to a commit or a release (never a moving branch), and state the engine's license and the
 license of its model weights in the PR: they must allow redistribution and use by E2V users.
@@ -259,7 +287,15 @@ license of its model weights in the PR: they must allow redistribution and use b
 
 <a id="testing"></a>
 ## Testing
-There is no unit test suite. Changes are validated by real conversions.
+The storyboard and the movie have tests, which need neither a GPU, a model nor a TTS engine. The [Tests](.github/workflows/Tests.yml)
+workflow runs them on each pull request, and they take about one minute here:
+```bash
+python_env/bin/python tests/run.py
+```
+(`python_env\python.exe tests\run.py` on Windows). `tests/run.py movie motion` runs only these ones. Add a check to `tests/test_<name>.py`
+with each change of these files.
+
+Everything else is validated by real conversions.
 
 - Test with the headless samples in `tools/workflow-testing/`, i.e.:
 	```bash
@@ -269,11 +305,11 @@ There is no unit test suite. Changes are validated by real conversions.
 - Test on every OS and device you have access to, and say in the PR which ones you tested and which ones you couldn't.
 - A change to text processing (splitting, numbers, SML tags) must be tested with at least one non-English language,
   ideally one with a non-Latin script.
-- The [E2V Test](.github/workflows/E2V-Test.yml) workflow runs headless conversions with several engines on a
+- The [E2A Test](.github/workflows/E2A-Test.yml) workflow runs headless conversions with several engines on a
   self-hosted runner, after each pull request merged into `main`, on releases and on demand. Your manual tests are
   what gets your PR reviewed.
 - A pull request merged into `main` starts the [PR Merged](.github/workflows/PR-Merged.yml) workflow: Copilot code
-  review, legends and README translations, E2V Test, PyPI Publish, Docker Build and Hugging Face Space, one after the
+  review, legends and README translations, E2A Test, PyPI Publish, Docker Build and Hugging Face Space, one after the
   other. The first one that fails stops the chain. A new version in `VERSION.txt` runs the entire chain, the same
   version starts it again at the workflow that failed.
 
