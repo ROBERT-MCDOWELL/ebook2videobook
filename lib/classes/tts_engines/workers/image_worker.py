@@ -17,6 +17,7 @@
 import os, gc, sys, json, time, argparse, faulthandler
 from typing import Any
 from worker_helpers import exit_on_sigint, stdout_to_stderr
+from picture_helpers import trim_border
 
 class Painter:
     def __init__(self, model:dict, path:str, device:str)->None:
@@ -101,6 +102,8 @@ class Painter:
             images.append(image)
         if images:
             options['image'] = images
+        if self.model['negative']:
+            options['negative_prompt'] = self.model['negative']
 
         def on_step(pipe:Any, step:int, timestep:Any, values:dict)->dict:
             on_progress((step + 1) / self.model['steps'])
@@ -118,7 +121,7 @@ class Painter:
         else:
             raise ValueError('blacked out by the safety checker of the model')
         # never half a picture under its name
-        result.images[0].save(f'{file}.tmp', format='JPEG', quality=95, subsampling=0)
+        trim_border(result.images[0]).save(f'{file}.tmp', format='JPEG', quality=95, subsampling=0)
         os.replace(f'{file}.tmp', file)
 
 def pick_device(wanted:str)->str:

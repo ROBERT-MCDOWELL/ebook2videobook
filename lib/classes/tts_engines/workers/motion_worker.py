@@ -18,6 +18,7 @@
 import os, gc, sys, json, time, argparse, tempfile, faulthandler
 from typing import Any, Callable
 from worker_helpers import exit_on_sigint, stdout_to_stderr
+from picture_helpers import trim_border
 
 class Animator:
     # what both models have in common
@@ -132,9 +133,10 @@ class Animator:
         return {"frames": count, "width": self.model['width'], "height": self.model['height']}
 
     def _fit(self, image:Any)->Any:
-        # the picture in the shape of the movie. In a tall one of the user, the faces are above the middle
+        # the picture in the shape of the movie, without the border of one drawn before they were cut off, or of the user. In a
+        # tall one the faces are above the middle
         from PIL import Image, ImageOps
-        return ImageOps.fit(image, (self.model['width'], self.model['height']), Image.Resampling.LANCZOS, centering=(0.5, 0.3))
+        return ImageOps.fit(trim_border(image), (self.model['width'], self.model['height']), Image.Resampling.LANCZOS, centering=(0.5, 0.3))
 
     @staticmethod
     def _bytes(frames:Any)->Any:

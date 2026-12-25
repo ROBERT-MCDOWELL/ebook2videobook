@@ -409,7 +409,7 @@ How to use it:
      4 minutes with `flux2-klein`: use a GPU for a whole novel.
    - **Movie**: `--movie_size`, 720p by default. On a 4-core CPU it is made about 6 times faster than it lasts, `1080p` half as fast. An hour is
      about 0.5 GB, and as much in the folder of the conversion, to correct a sentence without making it all again.
-     The pictures are about 1024 pixels wide: `1080p` is a smoother movie, not a sharper one. Shots of a scene shorter than 2 seconds share a picture.
+     A plain border left around a painting is cut off. The pictures are about 1024 pixels wide: `1080p` is a smoother movie, not a sharper one. Shots of a scene shorter than 2 seconds share a picture.
    - **Motion**: `--movie_motion`, none by default. [Kandinsky S2V Lite](https://huggingface.co/kandinskylab/Kandinsky-S2V-1.0-Lite-distill-Diffusers) (24 GB to download) for
      the characters who speak, [Kandinsky 6 Lite](https://huggingface.co/kandinskylab/Kandinsky-6.0-Lite-distill-5s-Diffusers) (25 GB) for the other shots, on a GPU of 12 GB or more,
      and 32 GB of RAM: they read the voices and the texts with a model of 18 GB, which goes to the disk when the memory is short. On a CPU it works but takes about an hour per second of movie.

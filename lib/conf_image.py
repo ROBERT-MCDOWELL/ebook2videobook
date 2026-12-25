@@ -8,12 +8,14 @@
 # references: the pictures of the characters and of the place are given with each prompt, a face and a room stay the same.
 # Without it only their written look does. reference_width: they are made that small for it, the time of a picture grows
 # with them. references_max: characters and place together. together_gb: free GPU memory for its text encoder and the model
-# that draws at once, they take turns with less. prompt_words: what follows is not read by the model, 0 for no limit
+# that draws at once, they take turns with less. prompt_words: what follows is not read by the model, 0 for no limit.
+# negative: what it must not paint, only read with a guidance above 1. Few words: "white margins, paper edges" darken the whole
+# picture. A border that comes all the same is cut off (workers/picture_helpers.py)
 image_models = {
     "flux2-klein": {
         "label": "FLUX.2 klein 4B", "repo": "black-forest-labs/FLUX.2-klein-4B", "revision": "e7b7dc27f91deacad38e78976d1f2b499d76a294", "size_gb": 16, "memory_gb": 12,
         "pipeline": "Flux2KleinPipeline", "scheduler": "", "steps": 4, "guidance": 1.0, "width": 1024, "height": 576,
-        "references": True, "references_max": 4, "reference_width": 768, "together_gb": 22, "prompt_words": 0,
+        "references": True, "references_max": 4, "reference_width": 768, "together_gb": 22, "prompt_words": 0, "negative": "",
         "files": [
             "model_index.json", "scheduler/scheduler_config.json", "text_encoder/config.json", "text_encoder/generation_config.json", "text_encoder/model-00001-of-00002.safetensors",
             "text_encoder/model-00002-of-00002.safetensors", "text_encoder/model.safetensors.index.json", "tokenizer/added_tokens.json", "tokenizer/chat_template.jinja", "tokenizer/merges.txt",
@@ -25,6 +27,7 @@ image_models = {
         "label": "DreamShaper 8 LCM", "repo": "Lykon/dreamshaper-8-lcm", "revision": "4645d8bc6a8e6b106d21606d63e8460cdad4f1a6", "size_gb": 5.5, "memory_gb": 4,
         "pipeline": "StableDiffusionPipeline", "scheduler": "LCMScheduler", "steps": 8, "guidance": 2.0, "width": 768, "height": 432,
         "references": False, "references_max": 0, "reference_width": 0, "together_gb": 0, "prompt_words": 50,
+        "negative": "frame, border, ornaments",
         "files": [
             "model_index.json", "feature_extractor/preprocessor_config.json", "safety_checker/config.json", "safety_checker/model.safetensors", "scheduler/scheduler_config.json",
             "text_encoder/config.json", "text_encoder/model.safetensors", "tokenizer/merges.txt", "tokenizer/special_tokens_map.json", "tokenizer/tokenizer_config.json",
