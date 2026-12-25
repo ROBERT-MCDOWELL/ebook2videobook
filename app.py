@@ -5,10 +5,11 @@ from lib.conf import *
 from lib.conf_lang import default_language_code, language_mapping, install_info
 from lib.conf_models import TTS_ENGINES, default_fine_tuned, default_engine_settings
 from lib.conf_interlude import interlude_music_models, default_interlude_model
-from lib.conf_llm import llm_models, llm_model_auto, llm_url_env, llm_model_env, llm_api_key_env, llm_external, story_steps, story_image_steps
+from lib.conf_llm import llm_models, llm_model_auto, llm_url_env, llm_model_env, llm_api_key_env, llm_external, story_steps, story_image_steps, story_sound_step
 from lib.conf_image import image_models, image_model_auto, image_model_none, default_image_model, image_styles
 from lib.conf_movie import movie_sizes, movie_size_none, default_movie_size
 from lib.conf_motion import movie_motions, motion_none, motion_models, default_movie_motion
+from lib.conf_sound import movie_sounds, sound_none, sound_models, music_styles, sound_volume_max, default_movie_sound, default_sound_model
 from lib.lang import legends
 
 warnings.filterwarnings('ignore', category=SyntaxWarning)
@@ -481,6 +482,13 @@ the audio, the chapters and the subtitles (default: {default_movie_size}). {movi
     headless_optional_group.add_argument(cli_options[49], type=str, default=None, choices=movie_motions, help=f'''(with --story, optional) Shots a video model sets in motion, on a GPU of {motion_models['speaks']['memory_gb']} GB or more: speech, the characters
 seen speaking, their lips on their voice ({motion_models['speaks']['size_gb']} GB to download), or all, the other shots too ({motion_models['moves']['size_gb']} GB more).
 Default is {default_movie_motion}: a slow zoom or pan on each picture. "motion" in the project file: how one shot moves.''')
+    headless_optional_group.add_argument(cli_options[50], type=str, default=None, choices=list(movie_sounds), help=f'''(with --story, optional) What is heard under the voices of the movie: music, made from the mood of each scene by the model of --interlude_model,
+ambience, the sounds of its place ({sound_models[default_sound_model]['size_gb']} GB to download), or all. Both are lower while somebody speaks, the audiobook has none of them.
+Default is {default_movie_sound}. "music" and "ambience" of a scene in the project file: their text, a file of your own, or false for none.''')
+    headless_optional_group.add_argument(cli_options[51], type=str, default=None, metavar='STYLE', help=f'''(with --movie_sound, optional) Style of all the music: {', '.join(music_styles)},
+or your own instruments in English. By default the LLM picks the one that suits the book.''')
+    headless_optional_group.add_argument(cli_options[52], type=int, default=None, metavar=f'0-{sound_volume_max}', help='''(with --movie_sound, optional) Volume of the music in percent, 100 by default, 0: none.''')
+    headless_optional_group.add_argument(cli_options[53], type=int, default=None, metavar=f'0-{sound_volume_max}', help='''(with --movie_sound, optional) Volume of the ambience in percent, 100 by default, 0: none.''')
     headless_optional_group.add_argument(cli_options[33], action='version', version=f'ebook2videobook version {prog_version}', help='Show the version of the script and exit')
 
     internal_group = parser.add_argument_group(argparse.SUPPRESS)
@@ -665,6 +673,12 @@ Default is {default_movie_motion}: a slow zoom or pan on each picture. "motion" 
                 error = legends['error_movie_option']
             elif (args.get('movie_motion') or motion_none) != motion_none and (not args['story_enabled'] or args.get('image_model') == image_model_none or args.get('movie_size') == movie_size_none):
                 error = legends['error_motion_option']
+            elif (args.get('movie_sound') or sound_none) != sound_none and (not args['story_enabled'] or args.get('image_model') == image_model_none or args.get('movie_size') == movie_size_none):
+                error = legends['error_sound_option']
+            elif (args.get('movie_sound') or sound_none) == sound_none and (args.get('story_step') == story_sound_step or any(args.get(option) is not None for option in ('music_style', 'music_volume', 'ambience_volume'))):
+                error = legends['error_sound_option']
+            elif any(args.get(option) is not None and not 0 <= args[option] <= sound_volume_max for option in ('music_volume', 'ambience_volume')):
+                error = legends['error_sound_volume'].format(max=sound_volume_max)
             elif args.get('llm_model') and llm_external() is None and args['llm_model'] not in [llm_model_auto, *llm_models] and not (args['llm_model'].lower().endswith('.gguf') and os.path.isfile(args['llm_model'])):
                 error = legends['error_llm_model'].format(model=args['llm_model'], models=', '.join([llm_model_auto] + list(llm_models)))
             elif isinstance(args.get('story'), str) and args.get('ebooks_dir') is not None and not os.path.isdir(args['story']):

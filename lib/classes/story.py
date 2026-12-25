@@ -9,12 +9,16 @@ from lib.conf_llm import (
     story_kinds, story_framings, story_somebody,
     story_system_prompt, story_passage_prompt, story_same_prompt, story_sheets_prompt, story_passage_schema, story_same_schema, story_sheets_schema
 )
+from lib.conf_image import image_texts_schema
 from lib.conf_models import SML_TAG_PATTERN
 from lib.conf_motion import motion_modes
+from lib.conf_sound import sound_extensions, sound_volume_max, default_sound_volume
 from lib.lang import legends
 
 # text fields of a character sheet, written by the LLM in the language of the ebook
 sheet_fields = ['appearance', 'personality', 'voice']
+# what is heard under the voices of a scene
+sound_fields = ['music', 'ambience']
 
 class AnswerCache:
     # answers of the LLM already given, one per line: a reading cancelled or crashed goes on from there
@@ -49,6 +53,60 @@ class AnswerCache:
         except FileNotFoundError:
             pass
 
+class StoryFiles:
+    # A folder of a story beside its file, the one of its pictures or of its sounds. In the interface no other file than the
+    # ones of the folder is read: an uploaded story file could name any file of the server
+    def __init__(self, story:'Story', name:str, chapters:list, is_gui_process:bool)->None:
+        # chapters: the ones in the movie
+        self.story = story
+        self.is_gui_process = is_gui_process
+        self.folder = f'{os.path.splitext(os.path.abspath(story.path))[0]}_{name}'
+        self.scenes = [scene for scene in story.data['scenes'] if scene['chapter'] in chapters]
+
+    def path(self, file:str)->Optional[str]:
+        # None when it cannot be used: gone, or not in the folder in the interface
+        path = os.path.normpath(os.path.join(os.path.dirname(self.folder), file.replace('\\', '/') if not os.path.isfile(file) else file))
+        if self.is_gui_process and os.path.dirname(os.path.realpath(path)) != os.path.realpath(self.folder):
+            return None
+        return path if file and os.path.isfile(path) else None
+
+    def relative(self, name:str)->str:
+        # as the story file has it: both can be moved together
+        return f'{os.path.basename(self.folder)}/{name}'
+
+    @staticmethod
+    def _digest(text:str)->str:
+        return hashlib.sha256(text.encode('utf-8')).hexdigest()[:16]
+
+    def _moments(self)->str:
+        # what happens, some moments from the first to the last one
+        actions = list(dict.fromkeys(shot['action'] for scene in self.scenes for shot in scene['shots'] if shot['action']))
+        step = max(1, len(actions) // 15)
+        return ' '.join(actions[::step][:15])[:1500]
+
+    @staticmethod
+    def _ask(llm:LLMEngine, system:str, prompt:Callable[[str], str], fields:dict, keys:list, is_usable:Callable[[str, dict], bool])->dict:
+        # {key: {field: English}}. What is missing or not usable is asked again in two halves, down to a single one, then left out
+        found = {}
+        try:
+            answer = llm.ask(system, prompt('\n'.join(f'[{i + 1}] {key}' for i, key in enumerate(keys))), image_texts_schema(len(keys), fields))
+            for i, key in enumerate(keys):
+                item = answer.get(str(i + 1))
+                if not isinstance(item, dict):
+                    continue
+                item = {field: ' '.join(str(item.get(field) or '').split()) for field in fields}
+                if any(item.values()) and is_usable(key, item):
+                    found[key] = item
+        except (ValueError, LLMTruncated) as e:
+            print(f'StoryFiles._ask(): {type(e).__name__} {e}')
+        missing = [key for key in keys if key not in found]
+        if missing and len(keys) > 1:
+            half = (len(missing) + 1) // 2
+            for part in (missing[:half], missing[half:]):
+                if part:
+                    found.update(StoryFiles._ask(llm, system, prompt, fields, part, is_usable))
+        return found
+
 class Story:
     # The movie's project file of one ebook, the same one for the interface and the headless mode: a JSON the user may edit.
     # {"version", "title", "language" (ISO 639-3), "model", "text_hash" (the text it was made from), "characters": [{"id", "name", "aliases",
@@ -62,7 +120,9 @@ class Story:
     # voices: who reads with which file (lib/classes/voices.py). narrate_speeches false: only the words of the speaker are read.
     # Once drawn, a character, a place and a shot also have their "picture": {"text", "source", "seed", "model", "file", "locked"},
     # and a scene its "light": {"text", "source"} (lib/classes/pictures.py). "motion": {"mode", "text", "source", "seed"} is how a
-    # shot moves in the movie, and what the video model reads of it (lib/classes/motion.py).
+    # shot moves in the movie, and what the video model reads of it (lib/classes/motion.py). "music" and "ambience" are what is heard
+    # under the voices of a scene, like a picture, "on" false: nothing. "music_style", "music_volume" and "ambience_volume" (percent)
+    # are for the whole movie (lib/classes/sounds.py).
     # The scenes name the characters. No numbers to keep in order: a shot is the pieces of text of its "sentences", moving one
     # to the next shot is moving its line (lib/classes/scenes.py finds them back in the ebook).
     # The LLM never writes the text of the ebook, only what is said about it
@@ -71,7 +131,7 @@ class Story:
     def __init__(self, path:str, cache_path:str)->None:
         self.path = path
         self.cache_path = cache_path
-        self.data = {"version": Story.version, "title": "", "language": "", "model": "", "text_hash": "", "narrate_speeches": True, "characters": [], "voices": [], "image_style": "", "places": [], "scenes": []}
+        self.data = {"version": Story.version, "title": "", "language": "", "model": "", "text_hash": "", "narrate_speeches": True, "characters": [], "voices": [], "image_style": "", "music_style": "", "music_volume": default_sound_volume, "ambience_volume": default_sound_volume, "places": [], "scenes": []}
 
     # ---------------------------------------------------------------------
     # file
@@ -103,6 +163,7 @@ class Story:
             raise ValueError(error) from e
         try:
             narrate_speeches = Story._flag(data, 'narrate_speeches', True)
+            volumes = {f'{field}_volume': Story._volume(data, f'{field}_volume') for field in sound_fields}
         except ValueError as e:
             error = legends['error_story_file'].format(file=self.path, error=e)
             raise ValueError(error) from e
@@ -119,10 +180,11 @@ class Story:
                     error = legends['error_story_file'].format(file=self.path, error=f'{field}[{idx}]{"." if str(e).startswith("shots[") else ": "}{e}')
                     raise ValueError(error) from e
         # what a newer version added to the file is kept
-        self.data.update({k: v for k, v in data.items() if k not in ('version', 'narrate_speeches', 'characters', 'voices', 'image_style', 'places', 'scenes')})
+        self.data.update({k: v for k, v in data.items() if k not in ('version', 'narrate_speeches', 'characters', 'voices', 'image_style', 'music_style', 'places', 'scenes', *volumes)})
         # one voice each, the first one of the file
         voices = list({voice['name']: voice for voice in reversed(voices)}.values())[::-1]
-        self.data.update({"narrate_speeches": narrate_speeches, "characters": characters, "voices": voices, "image_style": ' '.join(str(data.get('image_style') or '').split()), "places": places, "scenes": scenes})
+        styles = {field: ' '.join(str(data.get(field) or '').split()) for field in ('image_style', 'music_style')}
+        self.data.update({"narrate_speeches": narrate_speeches, "characters": characters, "voices": voices, **styles, **volumes, "places": places, "scenes": scenes})
         self.tidy_scenes()
         return True
 
@@ -212,6 +274,30 @@ class Story:
         return {"mode": mode, "text": field['text'], "source": field['source'], "seed": field['seed']}
 
     @staticmethod
+    def sound(item:Any)->dict:
+        # what is heard under a scene with every field, or only its file, its text, or false for none
+        if isinstance(item, bool):
+            item = {"on": item}
+        elif isinstance(item, str) and not item.strip().lower().endswith(sound_extensions):
+            item = {"text": item}
+        if not isinstance(item, (dict, str)):
+            error = legends['error_story_sound']
+            raise ValueError(error)
+        return {**Story.picture(item), "on": Story._flag(item, 'on', True) if isinstance(item, dict) else True}
+
+    @staticmethod
+    def _volume(item:dict, field:str)->int:
+        value = item.get(field)
+        try:
+            volume = default_sound_volume if value is None else round(float(value))
+        except (TypeError, ValueError, OverflowError):
+            volume = -1
+        if isinstance(value, bool) or not 0 <= volume <= sound_volume_max:
+            error = legends['error_story_value'].format(field=field, value=value, values=f'0-{sound_volume_max}')
+            raise ValueError(error)
+        return volume
+
+    @staticmethod
     def voice(item:Any, characters:list)->dict:
         # the voice of a character, of story_somebody, or of the off voice: the one without a name. sheet: what it was picked
         # for, None in a file written by hand
@@ -242,6 +328,13 @@ class Story:
         if isinstance(item.get('light'), dict):
             light = Story.picture(item['light'])
             scene['light'] = {"text": light['text'], "source": light['source']}
+        for field in sound_fields:
+            if item.get(field) not in (None, '', {}):
+                try:
+                    scene[field] = Story.sound(item[field])
+                except ValueError as e:
+                    error = f'{field}: {e}'
+                    raise ValueError(error) from e
         scene['shots'] = []
         for idx, shot in enumerate(item['shots']):
             try:

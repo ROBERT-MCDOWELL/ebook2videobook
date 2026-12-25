@@ -1,4 +1,5 @@
-# What lib/core_story.py does of a session: the voices of the shots, their sentences and subtitles, without a TTS engine
+# What lib/core_story.py does of a session: the voices of the shots, their sentences and subtitles, the sounds of the scenes, without any
+# model
 import os, json
 
 from typing import Any
@@ -223,4 +224,77 @@ ok('marks in the file', Motion._marks(f'{work_dir}/a.flac') == [0, 0.5], r, Moti
 r = save(f'{work_dir}/b.flac', tone(1), [])
 ok('no marks', Motion._marks(f'{work_dir}/b.flac') == [], r)
 ok('same sound', np.array_equal(sf.read(f'{work_dir}/a.flac')[0], sf.read(f'{work_dir}/b.flac')[0]))
+
+# the sounds of the movie: from the storyboard to what the movie is made of
+class Maker:
+    # in the place of both engines
+    model = 'audiocraft'
+    fail = None
+
+    def is_dead(self)->bool:
+        return self.fail is not None
+
+    def make(self, prompt:str, file:str, seed:int, seconds:float, desc:str, on_progress:Any)->None:
+        if self.fail is not None:
+            raise self.fail
+        made.append((self.model, prompt))
+        sf.write(file, np.sin(np.arange(R * 2) / 8) * 0.1, R)
+
+    def unload(self)->None:
+        made.append('unloaded')
+
+class Writer:
+    def __init__(self, *_)->None:
+        pass
+
+    def start(self)->None:
+        pass
+
+    def ask(self, system:str, prompt:str, schema:dict)->dict:
+        return {"style": 'horror'} if 'style' in schema['properties'] else {number: {"text": f'text {number}'} for number in schema['required']}
+
+    def unload(self)->None:
+        made.append('LLM unloaded')
+
+def engine(session_id:str, kind:str)->Maker:
+    maker = Maker()
+    maker.model = 'audiocraft' if kind == 'music' else 'audioldm2'
+    maker.fail = failing.get(kind)
+    return maker
+
+core_story.LLMEngine, core_story.sound_engine = Writer, engine
+core.cleanup_models_cache = lambda *_: None
+made, failing = [], {}
+options = {"image_model": 'auto', "movie_size": '480p', "movie_motion": 'none', "movie_sound": 'all', "image_style": '', "music_style": '', "music_volume": None, "ambience_volume": None, "story_scope": '', "llm_model": 'auto', "script_mode": 'native', "interlude_model": 'audiocraft'}
+s = session(**options)
+ok('steps of the options', core_story.story_steps_of(s)[-1] == 'sounds' and core_story.story_steps_of({**s, "movie_sound": 'none'})[-1] == 'images' and core_story.story_steps_of({**s, "movie_size": 'none'})[-1] == 'images' and core_story.story_steps_of({**s, "image_model": 'none'})[-1] == 'voices')
+alerts.clear()
+e = core_story.create_story('x', ['sounds'])
+scenes = data()['scenes']
+ok('sounds step', e is None and all(scene[kind]['file'] for scene in scenes for kind in ('music', 'ambience')) and data()['music_style'] == core.music_styles['horror'], (e, scenes, alerts))
+ok('the LLM leaves the memory before the first sound', made[0] == 'LLM unloaded' and made.count('unloaded') == 2, made)
+story = core_story.Story(s['story_json'], '')
+story.load()
+owners = core_story.story_owners('x', story)
+ok('what the movie takes of them', owners[(0, 0)]['scene']['sounds'] == {kind: {"file": scenes[0][kind]['file'], "volume": 100} for kind in ('music', 'ambience')}, owners)
+s.update(movie_sound='music', music_volume=40, music_style='western')
+e = core_story.create_story('x', ['sounds'])
+story.load()
+ok('volume and style of the command line', e is None and data()['music_volume'] == 40 and data()['music_style'] == core.music_styles['western'] and core_story.story_owners('x', story)[(0, 0)]['scene']['sounds'] == {"music": {"file": data()['scenes'][0]['music']['file'], "volume": 40}}, e)
+s.update(movie_sound='all', music_style='romance')
+failing['music'] = RuntimeError('no network')
+alerts.clear()
+e = core_story.create_story('x', ['sounds'])
+ok('a model that cannot run: told, the rest goes on', e is None and any('no network' in alert for alert in alerts), (e, alerts))
+failing.clear()
+d = data()
+d['scenes'][0]['ambience'] = 'nowhere/rain.mp3'
+json.dump(d, open(f'{work_dir}/b.story.json', 'w'))
+e = core_story.create_story('x', ['sounds'])
+ok('headless: a file that is gone stops', e and 'nowhere/rain.mp3' in e, e)
+s['is_gui_process'] = True
+alerts.clear()
+core_story.story_bar = lambda session_id, work: work(lambda share, desc: None)
+e = core_story.create_story('x', ['sounds'])
+ok('interface: made again, and its page', e is None and data()['scenes'][0]['ambience']['file'] != 'nowhere/rain.mp3' and s['story_page'] == 'sounds' and any('rain.mp3' in alert for alert in alerts), (e, alerts))
 finish()

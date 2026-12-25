@@ -131,7 +131,7 @@ https://github.com/user-attachments/assets/81c4baad-117e-4db5-ac86-efc2b7fea921
 - 🌐 **Supports 1696 languages** ([supported languages list](https://dl.fbaipublicfiles.com/mms/tts/all-tts-languages.html))
 - 💻 **Low-resource friendly** — runs on **2 GB RAM / 1 GB VRAM (minimum)**
 - 🎵 **Audiobook output formats**: mono or stereo `aac`, `flac`, `mp3`, `m4b`, `m4a`, `mp4`, `mov`, `ogg`, `wav`, `webm`
-- 🎭 **Storyboard of the ebook** made by an LLM, on this machine or on your own server: characters, scenes and shots, then one voice per character and one picture per shot, to correct and lock before the movie ([see below](#storyboard))
+- 🎭 **Storyboard of the ebook** made by an LLM, on this machine or on your own server: characters, scenes and shots, then one voice per character, one picture per shot and the music and the ambience of each scene, to correct and lock before the movie ([see below](#storyboard))
 - 🎬 **Movie of the ebook** (`mp4`), made with the audiobook: the pictures of the shots in slow motion, or set in motion by a video model with the lips on the voice (GPU), the voices, the chapters and the subtitles ([see below](#storyboard))
 - 🧠 **SML tags supported** — fine-grained control of breaks, pauses, voice switching and more ([see below](#sml-tags-available))
 - 🧩 **Optional custom model** using your own trained model (XTTSv2, VITS, FAIRSEQ, PIPER, others on request)
@@ -349,10 +349,13 @@ How to use it:
      missing ones, then makes the audiobook and its movie. The lists under **Storyboard** pick the image model, or no pictures at all, and the size of
      the movie, or no movie. It is played above the audiobook, ↧ gives both. To correct a sentence, stop the movie on it, ✎ then ⇄: the audiobook and
      the movie are made again, only the picture of this sentence is animated again.
-     The last list, once there is a movie, is its **motion**: slow zoom, who speaks, or every shot. The page of the pictures then has the motion of
+     The next list, once there is a movie, is its **motion**: slow zoom, who speaks, or every shot. The page of the pictures then has the motion of
      each shot: **automatic** (a speech of somebody seen from near enough speaks, the rest moves or not as the list says), speaks, moves or slow zoom only,
      and what moves, in English. Once the movie is made, ✎ has both for the shot of the sentence: ✔ keeps them, ⇄ makes this shot again.
      ✔ without a change is another take.
+     The list beside it is its **sound**: voices only, music, ambience, or both. The page after the pictures then has, scene by scene, the text of each
+     one and a player: untick it for a scene without it, correct the text then ⇄, or drop a file of your own on it. The volumes and the style of the music are for
+     the whole movie. ⇄ under the list makes what is missing in all the scenes, to hear them before 🡆 does.
    - **Headless mode**: the same sheets are in a project file, `<ebook name>.story.json`
      1. Write the characters and stop there:
      ```bash
@@ -395,7 +398,14 @@ How to use it:
      ```bash
      ./ebook2videobook.command --headless --ebook '/path/to/file' --language eng --story --movie_motion speech
      ```
-     The interface takes the same file (🡅 and ↧ on the characters page), or a zip of it with its pictures (↧ on the pages of the pictures).
+     11. `--movie_sound music` puts music under the voices, `ambience` the sounds of the place, `all` both. Give it to `--story_step sounds` to write and make them,
+         then stop there. Each scene has its `"music"` and its `"ambience"`: `"text"` is what the sound model reads, in English, `"seed"` another number for another
+         one, `"file"` can be a file of your own, `"on": false`, or just `"music": false`, leaves it out. `"music_style"`, `"music_volume"` and `"ambience_volume"`
+         (percent) are for the whole movie, as `--music_style`, `--music_volume` and `--ambience_volume`:
+     ```bash
+     ./ebook2videobook.command --headless --ebook '/path/to/file' --language eng --story --movie_sound all --music_volume 80
+     ```
+     The interface takes the same file (🡅 and ↧ on the characters page), or a zip of it with its pictures and sounds (↧ on their pages).
    - **LLM**: downloaded on first use (2.7 GB for the smallest one) and run by llama.cpp on your GPU, or slowly on the CPU. `--llm_model` picks another
      one, also any `.gguf` file.
    - **Your own LLM server** (Ollama, LM Studio, vLLM, a cloud API...): `--llm_url`, for the web interface too. The text of the ebook is sent to
@@ -416,6 +426,10 @@ How to use it:
      Their clips are 864x480, made larger for `720p` and `1080p`, and stay in `<ebook name>.story_pictures/`: a conversion that was stopped goes on from there. The zip of the interface leaves them out.
      A speech lasts at least 4.7 seconds for the model, even a single word. A shot that cannot be made keeps its slow zoom, the movie never stops for it.
      It speaks best with one person in the picture: with two, the other one may move its lips too, choose `still` or `moves` for this shot.
+   - **Sound**: `--movie_sound`, none by default. The music comes from the model of the interludes (`--interlude_model`), from the mood of the scene: the scenes of a chapter with the same mood share one.
+     The ambience comes from [AudioLDM 2](https://huggingface.co/cvssp/audioldm2) (4.5 GB to download), from its place and its time. Both go down before somebody speaks and come back after,
+     and leave the place to an interlude. In a long scene the music rests now and then. On a 4-core CPU count about 2 minutes for each of them, the same one is made once.
+     Only the movie has them, the audiobook stays as it is. They are in `<ebook name>.story_sounds/`. A sound that cannot be made is left out, the movie never stops for it.
 
 ### For Detailed Guide with list of all Parameters to use
    - **Linux/MacOS**
@@ -444,10 +458,11 @@ usage: app.py [-h] [--session SESSION] [--share] [--headless] [--ebook EBOOK] [-
               [--output_channel OUTPUT_CHANNEL] [--temperature TEMPERATURE] [--length_penalty LENGTH_PENALTY]
               [--num_beams NUM_BEAMS] [--repetition_penalty REPETITION_PENALTY] [--top_k TOP_K] [--top_p TOP_P]
               [--speed SPEED] [--enable_text_splitting] [--text_temp TEXT_TEMP] [--waveform_temp WAVEFORM_TEMP]
-              [--output_dir OUTPUT_DIR] [--story [FILE]] [--story_step {characters,scenes,voices,looks,images}]
+              [--output_dir OUTPUT_DIR] [--story [FILE]] [--story_step {characters,scenes,voices,looks,images,sounds}]
               [--llm_model LLM_MODEL] [--llm_url LLM_URL] [--image_model {auto,flux2-klein,dreamshaper-lcm,none}]
               [--image_style STYLE] [--movie_size {480p,720p,1080p,none}]
-              [--movie_motion {none,speech,all}] [--version]
+              [--movie_motion {none,speech,all}] [--movie_sound {none,music,ambience,all}]
+              [--music_style STYLE] [--music_volume 0-200] [--ambience_volume 0-200] [--version]
 
 Convert eBooks to Audiobooks using a Text-to-Speech model. You can either launch the Gradio interface or run the script in headless mode for direct conversion.
 
@@ -539,7 +554,7 @@ optional parameters:
                         FILE is that file, or an existing folder (required with --ebooks_dir) for one <ebook name>.story.json per ebook.
                         Alone: <ebook name>.story.json in the output directory. When the file exists, the characters and scenes with "locked": true
                         are never changed, and a text already read is not read again.
-  --story_step {characters,scenes,voices,looks,images}
+  --story_step {characters,scenes,voices,looks,images,sounds}
                         (with --story, optional) Stop after this step, before any speech, to edit the project file.
                         Then run the same command without this option.
   --llm_model LLM_MODEL
@@ -561,6 +576,15 @@ optional parameters:
                         (with --story, optional) Shots a video model sets in motion, on a GPU of 12 GB or more: speech, the characters
                         seen speaking, their lips on their voice (24 GB to download), or all, the other shots too (25 GB more).
                         Default is none: a slow zoom or pan on each picture. "motion" in the project file: how one shot moves.
+  --movie_sound {none,music,ambience,all}
+                        (with --story, optional) What is heard under the voices of the movie: music, made from the mood of each scene by the model of --interlude_model,
+                        ambience, the sounds of its place (4.5 GB to download), or all. Both are lower while somebody speaks, the audiobook has none of them.
+                        Default is none. "music" and "ambience" of a scene in the project file: their text, a file of your own, or false for none.
+  --music_style STYLE   (with --movie_sound, optional) Style of all the music: fantasy, science_fiction, cyberpunk_and_dystopian, horror, gothic, thriller, mystery_and_detective, crime_and_noir, romance, historical_fiction, war, western, adventure, mythology_and_fairy_tales, childrens, young_adult, literary_fiction, comedy_and_humor, drama, biography_and_memoir, history, religion_and_spirituality, philosophy, science_and_nature, self_help_and_business, poetry,
+                        or your own instruments in English. By default the LLM picks the one that suits the book.
+  --music_volume 0-200  (with --movie_sound, optional) Volume of the music in percent, 100 by default, 0: none.
+  --ambience_volume 0-200
+                        (with --movie_sound, optional) Volume of the ambience in percent, 100 by default, 0: none.
   --version             Show the version of the script and exit
 
 Example usage:
@@ -704,7 +728,7 @@ options:
   --only ONLY           Comma list of categories: common,xtts,bark,tortoise,vits,fairseq,glowtts,tacotron,yo
                         urtts,piper,zonos2,zonos3,audiocpp,audiocpp_server,gptsovits,f5tts,zipvoice,omnivoic
                         e,orpheus,sparktts,chattts,csm,kitten_tts,openvoice,melotts,phonon,stanza,pyannote,d
-                        emucs,voice_isolator,interlude,story,images,motion,argos,tessdata,jieba,voices
+                        emucs,voice_isolator,interlude,story,images,motion,sound,argos,tessdata,jieba,voices
   --skip SKIP           Comma list of categories to leave out
   --languages LANGUAGES
                         Comma list of e2v ISO-639-3 codes (eng,fra,ita...): single-language models and fine-

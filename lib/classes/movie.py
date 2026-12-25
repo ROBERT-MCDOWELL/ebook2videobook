@@ -431,10 +431,11 @@ class Movie:
     # ---------------------------------------------------------------------
     # movie
     # ---------------------------------------------------------------------
-    def make(self, audio:str, shots:list, cues:list, file:str, on_step:Callable[[float, str], None], metadata:Optional[str]=None, cover:Optional[str]=None, language:str='und', shortest:float=movie_shot_min, animate:Optional[Callable[[list, list, Callable], list]]=None)->int:
+    def make(self, audio:str, shots:list, cues:list, file:str, on_step:Callable[[float, str], None], metadata:Optional[str]=None, cover:Optional[str]=None, language:str='und', shortest:float=movie_shot_min, animate:Optional[Callable[[list, list, Callable], list]]=None, sound:Optional[Callable[[list, Callable], Optional[str]]]=None)->int:
         # shots: the ones of choose(), cues: the ones of cues(), metadata: the title and the chapters in ffmpeg's format. animate:
-        # Motion.clips(clips, files, on_step), nothing by default. Writes file and its subtitles, returns the number of clips
-        # made, the others were there. Raises ValueError without any picture
+        # Motion.clips(clips, files, on_step), nothing by default. sound: Soundtrack.make(audio, clips, cues, on_step), the audio alone
+        # by default. Writes file and its subtitles, returns the number of clips made, the others were there. Raises ValueError
+        # without any picture
         total = Movie.seconds(audio)
         if not shots or total <= 0:
             error = legends['error_movie_no_shot']
@@ -444,9 +445,11 @@ class Movie:
         os.makedirs(self.folder, exist_ok=True)
         # nearly all the time of the movie is there, when there are some to make
         share_of = {"animate": 0.0}
+        # where the clips end
+        top = 0.97 if sound is None else 0.85
 
         def on_animate(share:float, desc:str)->None:
-            share_of['animate'] = 0.95
+            share_of['animate'] = top - 0.02
             on_step(share * share_of['animate'], desc)
 
         videos = animate(clips, files, on_animate) if animate is not None else [None] * len(clips)
@@ -467,7 +470,7 @@ class Movie:
                 share = (done + i) / frames
                 seconds = time.monotonic() - begin
                 left = f" ({Pictures.duration(seconds / share - seconds)})" if seconds > 20 else ''
-                on_step(share_of['animate'] + share * (0.97 - share_of['animate']), legends['msg_movie_clip'].format(idx=number, total=len(todo)) + left)
+                on_step(share_of['animate'] + share * (top - share_of['animate']), legends['msg_movie_clip'].format(idx=number, total=len(todo)) + left)
 
             if isinstance(motion, dict):
                 self._fit(path, motion, count, fades)
@@ -475,8 +478,13 @@ class Movie:
             else:
                 self._draw(path, picture, count, motion, fades, on_frame)
             done += count
+        mixed = sound(clips, lambda share: on_step(top + share * (0.97 - top), legends['msg_movie_sound'])) if sound is not None else None
         on_step(0.97, legends['msg_movie_joining'])
-        self._join(audio, listed, Movie.lines(cues), file, metadata, cover, language)
+        try:
+            self._join(mixed or audio, listed, Movie.lines(cues), file, metadata, cover, language)
+        finally:
+            if mixed:
+                os.remove(mixed)
         return len(todo)
 
     def _join(self, audio:str, clips:list, lines:list, file:str, metadata:Optional[str], cover:Optional[str], language:str)->None:

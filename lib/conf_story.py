@@ -2,6 +2,7 @@ from lib.conf_llm import default_llm_model
 from lib.conf_image import default_image_model
 from lib.conf_movie import default_movie_size
 from lib.conf_motion import default_movie_motion
+from lib.conf_sound import default_movie_sound
 
 # what a session knows of the storyboard and of its movie, beside what an audiobook needs (lib/core_story.py)
 
@@ -15,7 +16,13 @@ story_options = {
     # the movie made with the audiobook, a name of movie_sizes or movie_size_none
     "movie_size": default_movie_size,
     # its shots set in motion by a video model, one of movie_motions
-    "movie_motion": default_movie_motion
+    "movie_motion": default_movie_motion,
+    # what is heard under the voices of the movie, one of movie_sounds
+    "movie_sound": default_movie_sound,
+    # given in headless mode: a name of music_styles or words of the user, and the volumes in percent, None: the ones of the storyboard
+    "music_style": "",
+    "music_volume": None,
+    "ambience_volume": None
 }
 
 # where its storyboard is, emptied for another ebook. Never sent to the browser nor taken back from it: a path restored from the
@@ -29,7 +36,7 @@ story_state = {
     "story_step": "",
     # what to read again: a scene id, or True for all of the step
     "story_again": False,
-    # which pictures are drawn, none: all of them. The ones of a scene id, or a Pictures.id_of()
+    # which pictures are drawn or sounds made, none: all of them. The ones of a scene id, or a Pictures.id_of() or Sounds.id_of()
     "story_scope": ""
 }
 

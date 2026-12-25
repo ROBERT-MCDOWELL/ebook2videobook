@@ -112,7 +112,7 @@ Never commit them, nor any generated audio.**
 | `lib/core.py` | Conversion pipeline (extraction, sentence splitting, TTS, assembly) |
 | `lib/gradio.py`, `lib/header.css`, `lib/header.js` | Web GUI |
 | `lib/core_story.py`, `lib/gradio_story.py`, `lib/conf_story.py` | The storyboard and the movie: their part of the pipeline, of the GUI and of the session |
-| `lib/conf_llm.py`, `lib/conf_image.py`, `lib/conf_movie.py`, `lib/conf_motion.py` | Settings of the LLM, of the pictures, of the movie and of the clips |
+| `lib/conf_llm.py`, `lib/conf_image.py`, `lib/conf_movie.py`, `lib/conf_motion.py`, `lib/conf_sound.py` | Settings of the LLM, of the pictures, of the movie, of its clips and of its sounds |
 | `lib/lang/` | GUI/CLI strings (`legends_<iso3>.py`) |
 | `lib/classes/` | Shared classes (TTS manager, device detection, translation, voice extraction, etc.) |
 | `lib/classes/tts_engines/` | One module per TTS engine, plus `common/`, `presets/` and `workers/` |
@@ -132,8 +132,8 @@ Both share the same git history, so everything E2A gets comes here with a merge.
 1. **A bug of the shared code is fixed in E2A first**, then it comes here with the next sync. Shared is everything that
    makes an audiobook: ebook extraction, sentences, languages, TTS engines, voices, installers, session, audio export.
    Fixed here only, it stays broken in E2A and conflicts the day E2A fixes it another way.
-2. **The movie stays in its own files**: `lib/*_story.py`, `lib/conf_{llm,image,movie,motion}.py`,
-   `lib/classes/{story,scenes,voices,pictures,movie,motion}.py` and `lib/classes/*_engine.py`. In a file of E2A, above all
+2. **The movie stays in its own files**: `lib/*_story.py`, `lib/conf_{llm,image,movie,motion,sound}.py`,
+   `lib/classes/{story,scenes,voices,pictures,movie,motion,sounds,soundtrack}.py` and `lib/classes/*_engine.py`. In a file of E2A, above all
    `lib/core.py` and `lib/gradio.py`, add only a line that calls them. Don't change a line of E2A when a new one can do it.
 
 **The sync.** The [Sync ebook2audiobook](.github/workflows/Sync-E2A.yml) workflow looks for new commits of E2A every day and

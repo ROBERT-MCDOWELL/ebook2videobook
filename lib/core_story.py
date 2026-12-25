@@ -23,7 +23,10 @@ from lib.classes.pictures import Pictures
 from lib.classes.movie import Movie, MovieCancelled
 from lib.classes.motion import Motion
 from lib.classes.motion_engine import MotionEngine
-from lib.classes.image_engine import ImageEngine, ImageCancelled
+from lib.classes.image_engine import ImageEngine, ImageCancelled, ImageMemory
+from lib.classes.sounds import Sounds
+from lib.classes.sound_engine import SoundEngine, MusicEngine
+from lib.classes.soundtrack import Soundtrack
 
 ######## called by core.py
 
@@ -36,6 +39,10 @@ def set_story_options(session:DictProxy, args:dict)->None:
     session['image_style'] = str(args.get('image_style') or '')
     session['movie_size'] = args.get('movie_size') if args.get('movie_size') in [movie_size_none, *movie_sizes] else default_movie_size
     session['movie_motion'] = args.get('movie_motion') if args.get('movie_motion') in movie_motions else default_movie_motion
+    session['movie_sound'] = args.get('movie_sound') if args.get('movie_sound') in movie_sounds else default_movie_sound
+    session['music_style'] = str(args.get('music_style') or '')
+    session['music_volume'] = args.get('music_volume')
+    session['ambience_volume'] = args.get('ambience_volume')
     session['story_page'] = ''
     session['story_step'] = story_steps[0] if session['story_enabled'] else ''
     session['story_again'] = False
@@ -65,9 +72,7 @@ def convert_story(session_id:str, args:dict)->tuple:
     # In headless mode all of them, then the audiobook and its movie. Returns what convert_ebook() does
     session = core.context.get_session(session_id)
     steps = story_steps[:1] if session['is_gui_process'] else story_steps[:story_steps.index(args['story_step']) + 1] if args.get('story_step') else story_steps
-    if session['image_model'] == image_model_none:
-        steps = [step for step in steps if step not in story_image_steps]
-    error = create_story(session_id, steps)
+    error = create_story(session_id, [step for step in steps if step in story_steps_of(session)])
     if error is not None:
         return error, False
     if session['is_gui_process']:
@@ -86,7 +91,7 @@ def prepare_sentences(session_id:str)->str|None:
 def finalize_movies(session_id:str, audiobooks:list)->str|None:
     # once the audiobook is made: its movie. Returns an error that ends the conversion, None when done
     session = core.context.get_session(session_id)
-    if session['story_enabled'] and session['image_model'] != image_model_none and session['movie_size'] != movie_size_none:
+    if session['story_enabled'] and has_movie(session):
         error = make_movies(session_id, audiobooks, session['movie_size'])
         if error is not None:
             # the audiobook is made whatever happens to its movie
@@ -97,15 +102,24 @@ def finalize_movies(session_id:str, audiobooks:list)->str|None:
 
 ######## the storyboard and the movie
 
+def has_movie(session:DictProxy)->bool:
+    return session['image_model'] != image_model_none and session['movie_size'] != movie_size_none
+
+def story_steps_of(session:DictProxy)->list:
+    # the steps with these options
+    left_out = [] if session['image_model'] != image_model_none else story_image_steps
+    return [step for step in story_steps if step not in left_out and (step != story_sound_step or (has_movie(session) and session['movie_sound'] != sound_none))]
+
 def story_file(session:DictProxy)->str:
     # the project file of the movie of a session of the interface
     return os.path.join(session['process_dir'], f"{story_prefix}{session['filename_noext']}.json")
 
 def create_story(session_id:str, steps:list)->str|None:
     # the LLM reads the kept chapters and writes the story file, one step after the other: the characters, then the scenes and
-    # their shots. Then, without it, each speaker gets a voice. The last steps draw a picture of each character and place, then
-    # of each shot. What is locked stays, what was done already is not done again, whatever the user corrected in the file
-    # since. Returns an error, None when done; in GUI mode the page of the last step can be shown then (status EDIT)
+    # their shots. Then, without it, each speaker gets a voice. The next steps draw a picture of each character and place, then
+    # of each shot, the last one makes the music and the ambience of each scene. What is locked stays, what was done already is not
+    # done again, whatever the user corrected in the file since. Returns an error, None when done; in GUI mode the page of the last
+    # step can be shown then (status EDIT)
     progress_bar = getattr(sys.modules.get('lib.gradio'), 'progress_bar', None)
     llm = None
     engine = None
@@ -226,6 +240,52 @@ def create_story(session_id:str, steps:list)->str|None:
             left = sum(1 for _, item in pictures.items() if not (item.get('picture') or {}).get('file'))
             if left and count and kinds is None:
                 alert(legends['msg_images_left'].format(count=left, time=Pictures.duration(left * seconds / count)), 'info')
+        if story_sound_step in steps:
+            scope = session['story_scope']
+            session['story_scope'] = ''
+            if session['music_style']:
+                story.data['music_style'] = music_styles.get(session['music_style'], session['music_style'])
+            for field in ('music_volume', 'ambience_volume'):
+                if session[field] is not None:
+                    story.data[field] = session[field]
+            sounds = story_sounds(session_id, story)
+            for kind, scene in sounds.lost():
+                error = legends['error_story_sound_file'].format(kind=legends[f'gr_sounds_{kind}'], name=scene['title'] or scene['place'], file=scene[kind]['file'])
+                if not session['is_gui_process']:
+                    return error
+                scene[kind].update({"file": '', "locked": False})
+                alert(f"{error} {legends['msg_sound_remade']}")
+                error = None
+            if again:
+                sounds.again(scope)
+            if not sounds.is_written():
+                read(lambda llm, title, language, on_step, warn: sounds.write(llm, title, on_step, warn))
+            for kind in sounds.kinds:
+                todo = sounds.todo(scope, [kind])
+                if not todo:
+                    continue
+                # the memory of the LLM, of the pictures, or of a TTS engine of the previous conversion
+                for model in (llm, engine):
+                    if model is not None:
+                        model.unload()
+                llm = engine = None
+                core.cleanup_models_cache(session_id)
+                if session['device'] == devices['CPU']['proc'] and len(todo) > 1:
+                    alert(legends['msg_music_on_cpu' if kind == 'music' else 'msg_sound_on_cpu'].format(model=sound_models[default_sound_model]['label']))
+                try:
+                    engine = sound_engine(session_id, kind)
+                    if kind == 'music':
+                        # with bars of its own
+                        count, failed = sounds.make(kind, engine, lambda share, desc: None, scope)
+                    else:
+                        count, failed = story_bar(session_id, lambda on_step: sounds.make(kind, engine, on_step, scope))
+                    alert(legends['msg_sounds_made'].format(kind=legends[f'gr_sounds_{kind}'], count=count, total=len(sounds.items(scope, [kind]))), 'info')
+                    if failed:
+                        alert(legends['msg_sounds_failed'].format(kind=legends[f'gr_sounds_{kind}'], count=failed))
+                except (ImageMemory, RuntimeError, OSError) as e:
+                    # no memory for it, no network to download it...: the movie is made all the same
+                    alert(legends['msg_sounds_lost'].format(kind=legends[f'gr_sounds_{kind}'], error=e))
+            story.save()
         print(legends['msg_story_saved'].format(file=session['story_json']))
         if session['is_gui_process'] and session['status'] != core.status_tags['DISCONNECTED']:
             session['status'] = core.status_tags['EDIT']
@@ -291,6 +351,16 @@ def make_movies(session_id:str, audiobooks:list, size:str, is_edited:bool=False)
         movie = Movie(pictures, folder, size, lambda: bool(session['cancellation_requested']))
         warn = lambda msg: core.show_alert(session_id, {'type': 'warning', 'msg': msg})
         motion = Motion(pictures, folder, lambda model: motion_engine(session_id, model, warn), movie.is_cancelled, warn)
+        soundtrack = Soundtrack(story_sounds(session_id, story).path, folder, movie.is_cancelled) if any(owner['scene'].get('sounds') for owner in owners.values()) else None
+
+        def sound(audiobook:str, clips:list, cues:list, on_step:Callable[[float], None])->str|None:
+            try:
+                return soundtrack.make(audiobook, clips, cues, on_step)
+            except (RuntimeError, OSError) as e:
+                # the movie is made all the same
+                warn(legends['msg_movie_silent'].format(error=e))
+                return None
+
         blocks = session['blocks_current']['blocks']
         for audiobook in audiobooks:
             cues = Movie.cues(f'{os.path.splitext(audiobook)[0]}.vtt')
@@ -310,7 +380,8 @@ def make_movies(session_id:str, audiobooks:list, size:str, is_edited:bool=False)
             metadata = os.path.join(session['process_dir'], f'metadata{part}.txt')
             file = Movie.file(audiobook)
             animate = lambda clips, files, on_step: motion.clips(clips, files, sentences, on_step)
-            clips = story_bar(session_id, lambda on_step: movie.make(audiobook, shots, cues, file, on_step, metadata, cover, language, animate=animate))
+            mix = (lambda clips, on_step: sound(audiobook, clips, cues, on_step)) if soundtrack is not None else None
+            clips = story_bar(session_id, lambda on_step: movie.make(audiobook, shots, cues, file, on_step, metadata, cover, language, animate=animate, sound=mix))
             core.show_alert(session_id, {'type': 'info', 'msg': legends['msg_movie_made'].format(name=os.path.basename(file), count=clips)})
             print(file)
         if motion.made:
@@ -353,6 +424,15 @@ def motion_engine(session_id:str, model:str, warn:Callable[[str], None])->Motion
         warn(legends['msg_motion_memory'].format(model=cfg['label'], needed=cfg['memory_gb'], found=round(memory_gb)))
     progress_bar = getattr(sys.modules.get('lib.gradio'), 'progress_bar', None)
     return MotionEngine(session['device'], model, progress_bar if session['is_gui_process'] else None, lambda: bool(session['cancellation_requested']))
+
+def sound_engine(session_id:str, kind:str)->SoundEngine|MusicEngine:
+    # what makes the music or the ambience of the scenes
+    session = core.context.get_session(session_id)
+    progress_bar = getattr(sys.modules.get('lib.gradio'), 'progress_bar', None) if session['is_gui_process'] else None
+    is_cancelled = lambda: bool(session['cancellation_requested'])
+    if kind == 'music':
+        return MusicEngine(session['device'], session['interlude_model'], session['script_mode'], session_id, progress_bar, is_cancelled)
+    return SoundEngine(session['device'], progress_bar, is_cancelled)
 
 def movie_shot(session_id:str, block:int, sentence:int)->tuple:
     # (story, shot, option) of a sentence of the audiobook whose editor is open: how its shot moves can be changed. option: the one
@@ -404,7 +484,7 @@ def story_owners(session_id:str, story:Story)->dict:
     language = session['translate'] if session['translate_enabled'] and session['translate'] else session['language']
     scenes = Scenes(story, story_chapters(session_id), longest=story_lengths(language)[1])
     blocks = [(x, block) for x, block in enumerate(session['blocks_current']['blocks']) if block['text'].strip()]
-    pictures = story_pictures(session_id, story)
+    pictures, sounds = story_pictures(session_id, story), story_sounds(session_id, story)
     owners = {}
     for c, (x, block) in enumerate(blocks):
         spoken = scenes.spoken(c, block['sentences']) if block['keep'] else []
@@ -412,7 +492,7 @@ def story_owners(session_id:str, story:Story)->dict:
             if owner is not None:
                 scene, shot = owner
                 owners[(x, i)] = {
-                    "block": x, "sentence": i, "spoken": spoken[i], "scene": {key: scene[key] for key in ('id', 'chapter', 'place')},
+                    "block": x, "sentence": i, "spoken": spoken[i], "scene": {**{key: scene[key] for key in ('id', 'chapter', 'place')}, "sounds": sounds.used(scene)},
                     "shot": {"id": shot['id'], "speaker": shot['speaker'], "framing": shot['framing'], "picture": {"file": shot['picture']['file']} if shot.get('picture') else None, "motion": shot_motion(pictures, shot)}
                 }
     return owners
@@ -421,6 +501,10 @@ def story_pictures(session_id:str, story:Story)->Pictures:
     session = core.context.get_session(session_id)
     motion = session['movie_motion'] if session['movie_size'] != movie_size_none else motion_none
     return Pictures(story, story_kept_chapters(session_id), session['image_model'], session['is_gui_process'], motion)
+
+def story_sounds(session_id:str, story:Story)->Sounds:
+    session = core.context.get_session(session_id)
+    return Sounds(story, story_kept_chapters(session_id), session['movie_sound'] if has_movie(session) else sound_none, session['is_gui_process'])
 
 def story_chapters(session_id:str)->list:
     # the chapters of the ebook for Scenes, with the sentences of their audio when they have some, else the ones they will be

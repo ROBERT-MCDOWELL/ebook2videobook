@@ -5,15 +5,15 @@ from collections import Counter
 from typing import Any, Callable, Optional
 from lib.classes.image_engine import ImageEngine, ImageMemory
 from lib.classes.llm_engine import LLMEngine, LLMTruncated
-from lib.classes.story import Story
+from lib.classes.story import Story, StoryFiles, sound_fields
 from lib.conf_image import (
     image_models, image_model_auto, image_batch, image_styles, image_style_hints, default_image_style, image_framings, image_place_crops, image_characters_max, image_llm_batch,
-    image_system_prompt, image_style_prompt, image_characters_prompt, image_places_prompt, image_lights_prompt, image_shots_prompt, image_texts_schema, image_style_schema
+    image_system_prompt, image_style_prompt, image_characters_prompt, image_places_prompt, image_lights_prompt, image_shots_prompt, image_style_schema
 )
 from lib.conf_motion import motion_none, motion_prompt, motion_speech_framings
 from lib.lang import legends
 
-class Pictures:
+class Pictures(StoryFiles):
     # The pictures of a Story: a reference of each character and place seen in the movie, then one of each shot, drawn from
     # them. Each one is the "picture" of its character, place or shot: "text" what the image model reads of it, in English,
     # written by the LLM from "source", "seed", "model" and "file". They are drawn in the folder <story file>_pictures and named
@@ -23,16 +23,11 @@ class Pictures:
     drawn = re.compile(r'(?:character|place|shot)_[0-9a-f]{16}\.jpg')
 
     def __init__(self, story:Story, chapters:list, model:str=image_model_auto, is_gui_process:bool=False, motion:str=motion_none)->None:
-        # chapters: the ones in the movie. model: the one of ImageEngine, or image_model_auto when nothing is drawn. motion: which
-        # shots move, one of movie_motions. In the interface no other file than the ones of the folder is read: an uploaded story
-        # file could name any file of the server
-        self.story = story
+        # model: the one of ImageEngine, or image_model_auto when nothing is drawn. motion: which shots move, one of movie_motions
+        super().__init__(story, 'pictures', chapters, is_gui_process)
         self.is_auto = model == image_model_auto
         self.model = model
-        self.is_gui_process = is_gui_process
         self.motion = motion
-        self.folder = f'{os.path.splitext(os.path.abspath(story.path))[0]}_pictures'
-        self.scenes = [scene for scene in story.data['scenes'] if scene['chapter'] in chapters]
         self.scene_of = {shot['id']: scene for scene in self.scenes for shot in scene['shots']}
         kept = {c['name']: c for c in story.data['characters'] if c['keep']}
         # who and where, the most seen first
@@ -48,17 +43,6 @@ class Pictures:
     # ---------------------------------------------------------------------
     # files
     # ---------------------------------------------------------------------
-    def path(self, file:str)->Optional[str]:
-        # None when it cannot be used: gone, or not a picture of this story in the interface
-        path = os.path.normpath(os.path.join(os.path.dirname(self.folder), file.replace('\\', '/') if not os.path.isfile(file) else file))
-        if self.is_gui_process and os.path.dirname(os.path.realpath(path)) != os.path.realpath(self.folder):
-            return None
-        return path if file and os.path.isfile(path) else None
-
-    def relative(self, name:str)->str:
-        # as the story file has it: both can be moved together
-        return f'{os.path.basename(self.folder)}/{name}'
-
     @staticmethod
     def is_own(picture:dict)->bool:
         # a file of the user, never drawn again unless asked for this one
@@ -70,9 +54,9 @@ class Pictures:
 
     def own(self, item:dict, path:str)->None:
         # a picture of the user, from the interface
-        self.picture(item).update({"file": self.relative(self._import(path)), "model": '', "locked": True})
+        self.picture(item).update({"file": self.relative(self.imported(path)), "model": '', "locked": True})
 
-    def _import(self, file:Any, name:str='')->str:
+    def imported(self, file:Any, name:str='')->str:
         # a picture from outside into the folder, written again: nothing else than its pixels comes in. Returns its name.
         # Raises ValueError when it is not one
         from PIL import Image, ImageOps
@@ -109,25 +93,33 @@ class Pictures:
             image.save(thumbnail, format='JPEG', quality=80)
         return thumbnail
 
-    def pack(self, path:str, name:str)->None:
-        # the story file and its pictures in a zip, as the headless mode has them: <name>.story.json and its folder
+    def pack(self, path:str, name:str, sounds:StoryFiles)->None:
+        # the story file, its pictures and its sounds in a zip, as the headless mode has them: <name>.story.json and its folders
         data = json.loads(json.dumps(self.story.data))
-        folder = f'{name}.story_pictures'
         with zipfile.ZipFile(path, 'w', zipfile.ZIP_STORED) as z:
             packed = set()
-            for item in (*data['characters'], *data['places'], *(shot for scene in data['scenes'] for shot in scene['shots'])):
-                picture = item.get('picture')
-                file = self.path(picture['file']) if picture else None
-                if file is None:
-                    continue
-                picture['file'] = f'{folder}/{os.path.basename(file)}'
-                if picture['file'] not in packed:
-                    packed.add(picture['file'])
-                    z.write(file, picture['file'])
+            for files, folder, items in ((self, 'pictures', self._pictures_of(data)), (sounds, 'sounds', self._sounds_of(data))):
+                for item in items:
+                    file = files.path(item['file'])
+                    if file is None:
+                        continue
+                    item['file'] = f'{name}.story_{folder}/{os.path.basename(file)}'
+                    if item['file'] not in packed:
+                        packed.add(item['file'])
+                        z.write(file, item['file'])
             z.writestr(f'{name}.story.json', json.dumps(data, ensure_ascii=False, indent=2))
 
-    def unpack(self, path:str)->Story:
-        # the story of a zip of pack(), its pictures in the folder of this one: only the ones it names. Raises ValueError
+    @staticmethod
+    def _pictures_of(data:dict)->list:
+        return [item['picture'] for item in (*data['characters'], *data['places'], *(shot for scene in data['scenes'] for shot in scene['shots'])) if item.get('picture')]
+
+    @staticmethod
+    def _sounds_of(data:dict)->list:
+        return [scene[field] for scene in data['scenes'] for field in sound_fields if scene.get(field)]
+
+    def unpack(self, path:str, sounds:StoryFiles)->Story:
+        # the story of a zip of pack(), its pictures and its sounds in the folders of this one: only the ones it names. Raises
+        # ValueError
         story = Story(f'{self.story.path}.upload', '')
         try:
             with zipfile.ZipFile(path) as z:
@@ -142,12 +134,12 @@ class Pictures:
                     story.load()
                 finally:
                     os.unlink(story.path)
-                for item in (*story.data['characters'], *story.data['places'], *(shot for scene in story.data['scenes'] for shot in scene['shots'])):
-                    picture = item.get('picture')
-                    info = files.get(picture['file'].replace('\\', '/')) if picture else None
-                    if info is not None and info.file_size <= 50 * 1024 ** 2:
-                        with z.open(info) as f:
-                            picture['file'] = self.relative(self._import(f, os.path.basename(info.filename)))
+                for folder, items in ((self, self._pictures_of(story.data)), (sounds, self._sounds_of(story.data))):
+                    for item in items:
+                        info = files.get(item['file'].replace('\\', '/'))
+                        if info is not None and info.file_size <= 50 * 1024 ** 2:
+                            with z.open(info) as f:
+                                item['file'] = folder.relative(folder.imported(f, os.path.basename(info.filename)))
         except (OSError, zipfile.BadZipFile, RuntimeError) as e:
             error = legends['error_story_zip'].format(file=os.path.basename(path))
             raise ValueError(error) from e
@@ -211,10 +203,6 @@ class Pictures:
         # what is written already, else what the storyboard says in its own language
         field = item.get(kind if kind in ('light', 'motion') else 'picture')
         return (field['text'] if field and field['text'] else self.source(kind, item)).strip(' .')
-
-    @staticmethod
-    def _digest(text:str)->str:
-        return hashlib.sha256(text.encode('utf-8')).hexdigest()[:16]
 
     def _patterns(self, kept:dict)->list:
         # [(name, words it may be called by, the pattern of all of them)]: written "Thomas" for Thomas Hale as well, but not
@@ -455,7 +443,7 @@ class Pictures:
                     there = {name for item in sources[key] for name in self._shown(item)} if kind == 'motion' else set()
                     return kind == 'shot' or all(character['name'] in there or any(word in key for word in called) for character, called, _ in self.names if any(word in answer['text'] for word in called))
 
-                answers = Pictures._ask(llm, prompt, fields, keys, is_usable)
+                answers = self._ask(llm, image_system_prompt, prompt, fields, keys, is_usable)
                 for key in keys:
                     answer = answers.get(key)
                     if answer is None:
@@ -475,35 +463,6 @@ class Pictures:
                 self.story.save()
         if failed:
             warn(legends['msg_image_texts_failed'].format(count=failed, total=total))
-
-    def _moments(self)->str:
-        # what happens, some moments from the first to the last one
-        actions = list(dict.fromkeys(shot['action'] for scene in self.scenes for shot in scene['shots'] if shot['action']))
-        step = max(1, len(actions) // 15)
-        return ' '.join(actions[::step][:15])[:1500]
-
-    @staticmethod
-    def _ask(llm:LLMEngine, prompt:Callable[[str], str], fields:dict, keys:list, is_usable:Callable[[str, dict], bool])->dict:
-        # {key: {field: English}}. What is missing or not usable is asked again in two halves, down to a single one, then left out
-        found = {}
-        try:
-            answer = llm.ask(image_system_prompt, prompt('\n'.join(f'[{i + 1}] {key}' for i, key in enumerate(keys))), image_texts_schema(len(keys), fields))
-            for i, key in enumerate(keys):
-                item = answer.get(str(i + 1))
-                if not isinstance(item, dict):
-                    continue
-                item = {field: ' '.join(str(item.get(field) or '').split()) for field in fields}
-                if any(item.values()) and is_usable(key, item):
-                    found[key] = item
-        except (ValueError, LLMTruncated) as e:
-            print(f'Pictures._ask(): {type(e).__name__} {e}')
-        missing = [key for key in keys if key not in found]
-        if missing and len(keys) > 1:
-            half = (len(missing) + 1) // 2
-            for part in (missing[:half], missing[half:]):
-                if part:
-                    found.update(Pictures._ask(llm, prompt, fields, part, is_usable))
-        return found
 
     # ---------------------------------------------------------------------
     # drawing

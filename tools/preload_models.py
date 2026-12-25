@@ -4,7 +4,7 @@ from typing import Callable
 root_dir = str(Path(__file__).resolve().parents[1])
 os.chdir(root_dir)
 sys.path.insert(0, root_dir)
-categories = ['common', 'xtts', 'bark', 'tortoise', 'vits', 'fairseq', 'glowtts', 'tacotron', 'yourtts', 'piper', 'zonos2', 'zonos3', 'audiocpp', 'audiocpp_server', 'gptsovits', 'f5tts', 'zipvoice', 'omnivoice', 'orpheus', 'sparktts', 'chattts', 'csm', 'kitten_tts', 'openvoice', 'melotts', 'phonon', 'stanza', 'pyannote', 'demucs', 'voice_isolator', 'interlude', 'story', 'images', 'motion', 'argos', 'tessdata', 'jieba', 'voices']
+categories = ['common', 'xtts', 'bark', 'tortoise', 'vits', 'fairseq', 'glowtts', 'tacotron', 'yourtts', 'piper', 'zonos2', 'zonos3', 'audiocpp', 'audiocpp_server', 'gptsovits', 'f5tts', 'zipvoice', 'omnivoice', 'orpheus', 'sparktts', 'chattts', 'csm', 'kitten_tts', 'openvoice', 'melotts', 'phonon', 'stanza', 'pyannote', 'demucs', 'voice_isolator', 'interlude', 'story', 'images', 'motion', 'sound', 'argos', 'tessdata', 'jieba', 'voices']
 parser = argparse.ArgumentParser(description='Download every model e2a uses into one folder laid out exactly like ./models (i.e. a USB key for offline installs).')
 parser.add_argument('models_dir', type=str, help='Target folder, i.e. /media/user/KEY/models or E:\\models')
 parser.add_argument('--only', type=str, default='', help=f"Comma list of categories: {','.join(categories)}")
@@ -34,6 +34,7 @@ from lib.conf_interlude import interlude_classifier_repo, interlude_magenta_mode
 from lib.conf_llm import llm_models, llm_auto_order, llamacpp_packages
 from lib.conf_image import image_models, image_auto_order
 from lib.conf_motion import motion_models
+from lib.conf_sound import sound_models
 languages = {lang.strip().lower() for lang in args.languages.split(',') if lang.strip()}
 skip = {c for c in args.skip.split(',') if c}
 only = [c for c in args.only.split(',') if c] or categories
@@ -621,6 +622,11 @@ if 'motion' in selected:
         cfg = motion_models[name]
         for file in cfg['files']:
             add('motion', f"{cfg['repo']}/{file}", lambda repo=cfg['repo'], file=file, revision=cfg['revision']: hf_file(repo, file, revision=revision))
+if 'sound' in selected:
+    # the ambiences of the movie, its music comes from the models of the interludes
+    for cfg in sound_models.values():
+        for file in cfg['files']:
+            add('sound', f"{cfg['repo']}/{file}", lambda repo=cfg['repo'], file=file, revision=cfg['revision']: hf_file(repo, file, revision=revision))
 # the other music model of the interludes, where InterludeGenerator reads it
 magenta = interlude_magenta_model
 add('interlude', f"{magenta['repo']}/{magenta['file']}", lambda: hf_file(magenta['repo'], magenta['file'], os.path.join(tts_dir, 'audiocpp', magenta['repo'].replace('/', '--')), magenta['revision']))

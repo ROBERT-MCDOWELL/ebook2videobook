@@ -10,6 +10,7 @@ from PIL import Image
 from lib.classes.story import Story
 from lib.classes.scenes import Scenes
 from lib.classes.pictures import Pictures
+from lib.classes.sounds import Sounds
 from lib.classes.image_engine import ImageMemory, ImageCancelled, ImageEngine
 from lib.classes.llm_engine import LLMTruncated
 from lib.conf_image import image_styles, image_models, image_style_hints
@@ -377,7 +378,7 @@ write(q, LLM(junk))
 ok('junk', q.is_written())
 # zip
 z = f'{work_dir}/out.zip'
-p.pack(z, 'mon livre')
+p.pack(z, 'mon livre', Sounds(p.story, [1, 2]))
 names = zipfile.ZipFile(z).namelist()
 ok('zip', names[-1] == 'mon livre.story.json' and len(names) == 12 and all(x.startswith('mon livre.story_pictures/') for x in names[:-1]), names[:1])
 H = f'{work_dir}/headless'
@@ -388,7 +389,8 @@ h.load()
 ok('headless has them all', Pictures(h, [1, 2]).todo() == [] and Pictures(h, [1, 2]).lost() == [])
 n0 = story()
 g = Pictures(n0, [1, 2], is_gui_process=True)
-u = g.unpack(z)
+sounds = Sounds(n0, [1, 2], is_gui_process=True)
+u = g.unpack(z, sounds)
 n0.data.update(u.data)
 g = Pictures(n0, [1, 2], is_gui_process=True)
 ok('back in the interface', g.todo() == [] and g.lost() == [] and (not os.path.exists(n0.path + '.upload')), len(g.todo()))
@@ -400,16 +402,16 @@ def mk(files:Any)->Any:
             zz.writestr(k, v)
     return path
 
-ok('zip without json', 'is not a zip of a project' in error_of(lambda: g.unpack(mk({"a.txt": 'x'}))))
-ok('not a zip', 'is not a zip of a project' in error_of(lambda: g.unpack(f)))
+ok('zip without json', 'is not a zip of a project' in error_of(lambda: g.unpack(mk({"a.txt": 'x'}), sounds)))
+ok('not a zip', 'is not a zip of a project' in error_of(lambda: g.unpack(f, sounds)))
 evil = json.dumps({"characters": [{"name": 'Anna', "picture": {"file": '../../evil.jpg', "locked": True}}]})
-u = g.unpack(mk({"a.json": evil, "../../evil.jpg": open(p.path(p.characters['Anna']['picture']['file']), 'rb').read()}))
+u = g.unpack(mk({"a.json": evil, "../../evil.jpg": open(p.path(p.characters['Anna']['picture']['file']), 'rb').read()}), sounds)
 ok(
     'a path of the zip is only a name',
     u.data['characters'][0]['picture']['file'].startswith(os.path.basename(g.folder) + '/own_') and (not os.path.exists(os.path.normpath(f'{work_dir}/../../evil.jpg'))),
     u.data['characters'][0]['picture']['file']
 )
-ok('not a picture in it', 'is not a picture' in error_of(lambda: g.unpack(mk({"a.json": evil, "../../evil.jpg": b'xx'}))))
+ok('not a picture in it', 'is not a picture' in error_of(lambda: g.unpack(mk({"a.json": evil, "../../evil.jpg": b'xx'}), sounds)))
 # thumbnails
 t = p.thumbnail(p.characters['Anna'])
 ok('thumbnail', max(Image.open(t).size) <= 320 and p.thumbnail(p.characters['Anna']) == t)
