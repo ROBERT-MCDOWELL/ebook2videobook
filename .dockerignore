@@ -9,6 +9,7 @@ dockerfiles
 Notebooks
 assets
 legacy
+tests
 audiobooks/cli/*
 audiobooks/gui/gradio/*
 audiobooks/gui/host/*

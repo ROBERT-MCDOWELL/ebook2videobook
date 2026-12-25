@@ -1,0 +1,176 @@
+# The project file of the movie and its characters (lib/classes/story.py), without an LLM
+import os, json
+
+from typing import Any
+from check import finish, ok, work_dir, without_tts
+
+without_tts()
+
+from lib.classes.story import Story
+from lib.classes.scenes import Scenes
+
+t = 'He said "Stop!" Then he left. ' * 1200
+p = Story.passages([t, 'Short one. Second.', 'Third chapter.'])
+ok('passage size', all(len(x.encode()) <= 12000 for x in p) and len(p) > 2)
+ok('nothing lost', ''.join(''.join(p).split()) == ''.join((t + 'Short one. Second.' + 'Third chapter.').split()))
+ok('cut after sentence', all(x.rstrip()[-1] in '.!"' for x in p))
+j = '吾輩は猫である。名前はまだ無い。「何だ。」と言った。' * 700
+p = Story.passages([j])
+ok('japanese', all(len(x.encode()) <= 12000 for x in p) and ''.join(p) == j and all(x[-1] in '。」' for x in p))
+n = 'x' * 30000 + ' ' + 'no punctuation here ' * 2000
+p = Story.passages([n])
+ok('no sentence end', all(len(x.encode()) <= 12000 for x in p) and ''.join(''.join(p).split()) == ''.join(n.split()))
+n = '漢' * 30000
+p = Story.passages([n])
+ok('one long cjk run', all(len(x.encode()) <= 12000 for x in p) and ''.join(p) == n)
+ok('sml removed', Story.text([{"text": 'Hello [pause] world [break]. [voice:/a/b.wav]Yes[/voice]'}]) == ['Hello world . Yes'])
+ok('is_in declined', Story.is_in('Anna', 'Он увидел Анну') is False and Story.is_in('Анна Каренина', 'Он видел Анну Каренину'))
+ok('is_in no', not Story.is_in('Gandalf', 'Frodo walked'))
+ok('mentions', Story.mentions({"name": 'Anna Karenina', "aliases": ['Anna']}, 'Anna Karenina met Anna. Annabelle left.') == 2)
+ok('mentions article', Story.mentions({"name": 'the Hatter', "aliases": []}, 'The Hatter sat. Then the Hatter ran.') == 2)
+ok('mentions cjk', Story.mentions({"name": '太郎', "aliases": []}, '太郎は太郎だ') == 2)
+f = f'{work_dir}/s.json'
+
+def load(data:Any)->Any:
+    open(f, 'w', encoding='utf-8').write(data if isinstance(data, str) else json.dumps(data))
+    s = Story(f, f + '.c')
+    try:
+        s.load()
+        return s.data['characters']
+    except ValueError as e:
+        return str(e)
+
+refused = [
+    '{bad',
+    [],
+    {"characters": [{"name": 'A'}, {}]},
+    {"characters": [{"name": 'A', "gender": 'girl'}]},
+    {"characters": [{"name": 'A'}, {"name": 'a.'}]},
+    {"characters": [{"name": 'A', "narrator": True}, {"name": 'b', "narrator": True}]},
+    {"characters": [{"name": 'A', "locked": 'yes'}]}
+]
+for data in refused:
+    ok(f'refused: {data}', isinstance(load(data), str), load(data))
+r = load({"characters": [{"name": 'Ann', "gender": 'Female', "aliases": 'Annie, Nan', "locked": True}], "extra": 1})
+ok('hand written', isinstance(r, list) and r[0]['aliases'] == ['Annie', 'Nan'] and r[0]['locked'])
+
+# the merge of what each passage gives
+# merge rules without any LLM: python t_text.py
+
+class Fake:
+    label = 'fake'
+
+    def __init__(self, passages:Any, groups:Any)->None:
+        self.p, self.g, self.calls = passages, groups, 0
+
+    def ask(self, system:str, prompt:str, schema:dict, on_progress:Any=None)->Any:
+        if 'Passage of the book' in prompt:
+            self.calls += 1
+            self.prompt = prompt
+            return self.p[min(self.calls, len(self.p)) - 1]
+        if 'groups' in schema['properties']:
+            return {"groups": self.g}
+        return {"characters": []}
+
+def c(name:str, gender:str='unknown', aliases:tuple|list=(), **k)->Any:
+    return {"name": name, "aliases": list(aliases), "gender": gender, "age": 'unknown', "appearance": '', "personality": '', "voice": '', **k}
+
+def run(texts:Any, passages:Any, groups:tuple|list=(), fixed:tuple|list=(), name:str='x')->Any:
+    for f in (f'{work_dir}/{name}.json', f'{work_dir}/{name}.c'):
+        if os.path.exists(f):
+            os.unlink(f)
+    st = Story(f'{work_dir}/{name}.json', f'{work_dir}/{name}.c')
+    st.data['characters'] = [Story.character(x) for x in fixed]
+    llm = Fake(passages, list(groups))
+    st.read_characters(llm, texts, 't', 'English', lambda s, d: None, print)
+    return st, llm
+
+names = lambda st: [(x['name'], x['aliases'], x['gender'], x['mentions'], x['role'], x['narrator']) for x in st.data['characters']]
+t = 'Elizabeth Bennet met Mr. Darcy. Jane Bennet smiled. Lizzy laughed. Mr. Bennet and Mrs. Bennet slept. She was happy. ' * 3
+st, _ = run(
+    [t],
+    [
+        {
+            "characters": [
+                c('Elizabeth Bennet', 'female', ['Lizzy', 'she', 'the happy girl']),
+                c('Jane Bennet', 'female'),
+                c('Mr. Darcy', 'male'),
+                c('Mr. Bennet', 'male'),
+                c('Mrs. Bennet', 'female')
+            ],
+            "narrator": ''
+        }
+    ],
+    [['Elizabeth Bennet', 'Jane Bennet'], ['Mr. Bennet', 'Mrs. Bennet']]
+)
+ok('family kept apart', len(st.data['characters']) == 5)
+ok('pronoun no alias', st.data['characters'][0]['aliases'] == ['Lizzy'])
+st, _ = run(['Elizabeth walked. Elizabeth Bennet spoke.'], [{"characters": [c('Elizabeth', 'female'), c('Elizabeth Bennet', 'female')], "narrator": ''}])
+ok('first name joined', len(st.data['characters']) == 1 and st.data['characters'][0]['name'] == 'Elizabeth Bennet')
+st, _ = run(['The Count came. Dracula laughed.'], [{"characters": [c('The Count', 'male'), c('Dracula', 'male')], "narrator": ''}], [['The Count', 'Dracula']])
+ok('nickname joined', len(st.data['characters']) == 1)
+st, _ = run(['Call me what you like. I sailed with Ahab.'], [{"characters": [c('Ishmael', 'male'), c('Ahab', 'male')], "narrator": 'Ishmael'}])
+ok('nameless narrator', any(x['narrator'] and x['name'] == 'Ishmael' for x in st.data['characters']))
+fixed = [{"name": 'Bob Stone', "aliases": ['Bobby'], "appearance": 'mine', "locked": True, "narrator": True, "id": 'keepme'}, {"name": 'Tim', "keep": False}]
+st, llm = run(
+    ['Bobby saw Tim. Ann saw Bob.'],
+    [{"characters": [c('Bobby', 'male', appearance='theirs'), c('Bob', 'male'), c('Tim'), c('Ann', 'female')], "narrator": 'Ann'}],
+    [['Bob', 'Bob Stone'], ['Ann', 'Tim']],
+    fixed
+)
+b = next(x for x in st.data['characters'] if x['id'] == 'keepme')
+ok('locked untouched', b['appearance'] == 'mine' and b['aliases'] == ['Bobby'] and b['narrator'] and b['locked'])
+ok(
+    'left out stays out, one of each',
+    [x['keep'] for x in st.data['characters'] if x['name'] == 'Tim'] == [False] and (not any(x['name'] == 'Bob' for x in st.data['characters']))
+)
+ok('one narrator', sum(x['narrator'] for x in st.data['characters']) == 1)
+ok('known names given', 'Bob Stone (Bobby)' in llm.prompt)
+st, _ = run(['太郎は走った。花子は笑った。'], [{"characters": [c('太郎', 'male'), c('花子', 'female'), c('次郎', 'male')], "narrator": ''}])
+ok('japanese, made-up name dropped', [x['name'] for x in st.data['characters']] == ['太郎', '花子'])
+st, _ = run(['Nobody is named here at all.'], [{"characters": [], "narrator": ''}])
+ok('no character', st.data['characters'] == [])
+st, _ = run(
+    ["I am called d'Andrézy, said I. Nelly smiled."],
+    [{"characters": [c('Narrator', 'male', ["d'Andrézy"]), c('Nelly', 'female', voice='unknown', personality='N/A')], "narrator": 'Narrator'}]
+)
+ok('named narrator', any(x['narrator'] and x['name'] == "d'Andrézy" and (not x['aliases']) for x in st.data['characters']))
+ok('unknown emptied', all(x['voice'] == '' and x['personality'] == '' for x in st.data['characters']))
+st, _ = run(['Tom and Sam met Al. Al ran.'], [{"characters": [c('Tom', 'male', ['Al']), c('Sam', 'male', ['Al']), c('Al', 'male')], "narrator": ''}])
+ok('no name twice', len({x['name'] for x in st.data['characters']}) == len(st.data['characters']))
+
+# the words a character says in a text
+for args, want in (
+    ((" There's plenty of room!", ["There's plenty of room! said Alice indignantly, and she sat down."]), "There's plenty of room!"),
+    (
+        (
+            "i didn't know it was your table; it's laid for a great many more than three",
+            ["I didn't know it was your table, said Alice; it's laid for a great many more than three."]
+        ),
+        "I didn't know it was your table … it's laid for a great many more than three."
+    ),
+    (("I don't see any wine", ["I don't see any wine, she remarked."]), "I don't see any wine"),
+    (('', ['Yes.']), ''),
+    (('Yes', ['Yes.']), ''),
+    (('never said this at all', ['Hello there, she said.']), None),
+    (('何だ', ['「何だ。」と言った。']), '何だ。」'),
+    (('Où êtes-vous ?', ['Où êtes-vous? demanda-t-il.']), 'Où êtes-vous?'),
+    (('Нет', ['Нет, сказал Заяц.']), 'Нет'),
+    (('yes … no', ['Yes, he said, no.']), 'Yes … no.'),
+    (('Hello', ['']), None)
+):
+    got = Story.find_spoken(*args)
+    ok(f"spoken: {want}", got == want, got)
+for spoken, begins, text, want in (
+    ("Then it wasn't very", "Then it wasn't very", "Then it wasn't very civil of you to offer it, said Alice.", "Then it wasn't very civil of you to offer it"),
+    ("I'm glad they've", "I'm glad they've", "I'm glad they've begun asking riddles.", ''),
+    ('Have some wine,', 'Have some wine, the', 'Have some wine, the March Hare said.', 'Have some wine'),
+    ('Je ne sais rien', 'Je ne sais', 'Je ne sais rien dit-il.', 'Je ne sais rien'),
+    ('No room!', 'No room!', 'No room! they cried.', 'No room!'),
+    ('', 'Yes', 'Yes.', ''),
+    ('Yes and no', 'Yes and no', 'Yes and no', ''),
+    ('何だと', '何だと', '何だと言った。はい。', '何だと言った。')
+):
+    got = Scenes._shot({"kind": 'speech', "speaker": 'A', "spoken": spoken, "begins": begins}, ['A'], [text])['spoken']
+    ok(f'spoken from its first words: {want}', got == want, got)
+finish()

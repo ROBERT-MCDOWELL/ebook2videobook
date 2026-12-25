@@ -1,0 +1,9 @@
+# What tests/run.py needs outside of python_env, with ffmpeg. test_core.py needs all of requirements.txt and is skipped without it
+gradio==6.32.0
+huggingface-hub
+numpy
+pillow
+psutil
+regex
+requests
+soundfile

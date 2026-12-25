@@ -1,0 +1,226 @@
+# What lib/core_story.py does of a session: the voices of the shots, their sentences and subtitles, without a TTS engine
+import os, json
+
+from typing import Any
+from check import needs, finish, ok, work_dir
+
+needs('torch', 'gradio', 'stanza', 'trainer')
+
+import numpy as np, soundfile as sf, torch
+
+from types import SimpleNamespace as NS
+from lib import core, core_story
+from lib.conf import voices_dir
+from lib.classes.motion import Motion
+from lib.classes.tts_engines.common.utils import TTSUtils, build_vtt_file
+from lib.conf_motion import motion_audio_rate
+
+# core.py around the voices, no TTS engine: a session made by hand. python t_core.py
+
+class Session(dict):
+    pass
+
+class Context:
+    sessions = {}
+
+    def get_session(self, i:Any)->Any:
+        return self.sessions[i]
+
+core.context = Context()
+alerts = []
+core.show_alert = lambda i, s: alerts.append(s['msg'])
+KD = voices_dir + '/eng/adult/male/KumarDahl.wav'
+other = voices_dir + '/eng/adult/male/AaronDreschner.wav'
+text = 'It was cold. No, said Alice, I wont go. Come here! said Bob.'
+
+def session(voice:Any=KD, engine:str='xtts', gui:bool=False, narrator:bool=False, **k)->Any:
+    s = Session(
+        id='x',
+        is_gui_process=gui,
+        status='',
+        language='eng',
+        language_iso1='en',
+        translate_enabled=False,
+        translate=None,
+        voice=voice,
+        tts_engine=engine,
+        fine_tuned='internal',
+        custom_model=None,
+        voice_dir=f'{work_dir}/v',
+        device='cpu',
+        cancellation_requested=False,
+        story_again=False,
+        story_enabled=True,
+        story_page='',
+        process_dir=work_dir,
+        filename_noext='b',
+        story_json=f'{work_dir}/b.story.json',
+        metadata={"title": 'T'},
+        blocks_current={
+            "voice": voice,
+            "blocks": [
+                {"id": 'a', "keep": True, "text": text, "voice": voice, "sentences": ['It was cold.', 'No, said Alice, I wont go.', 'Come here! said Bob.']},
+                {"id": 'b', "keep": True, "text": 'The end.', "voice": other, "sentences": ['The end.']}
+            ]
+        }
+    )
+    s.update(k)
+    core.context.sessions['x'] = s
+    sh = lambda sp, t, w='': {"kind": 'speech' if sp else 'narration', "speaker": sp, "spoken": w, "sentences": [t]}
+    json.dump(
+        {
+            "characters": [{"name": 'Alice', "gender": 'female', "age": 'child', "narrator": narrator}, {"name": 'Bob', "gender": 'male', "age": 'adult'}],
+            "scenes": [
+                {
+                    "chapter": 1,
+                    "shots": [sh('', 'It was cold.'), sh('Alice', 'No, said Alice, I wont go.', 'No I wont go'), sh('Bob', 'Come here! said Bob.', 'Come here!')]
+                },
+                {"chapter": 2, "shots": [sh('', 'The end.')]}
+            ]
+        },
+        open(s['story_json'], 'w')
+    )
+    return s
+
+def data()->Any:
+    return json.load(open(f'{work_dir}/b.story.json'))
+
+def change(**k)->None:
+    d = data()
+    for name, file in k.items():
+        next(v for v in d['voices'] if v['name'] == name.replace('off', ''))['file'] = file
+    json.dump(d, open(f'{work_dir}/b.story.json', 'w'))
+
+s = session()
+e = core_story.create_story('x', ['voices'])
+f = {v['name']: v['file'] for v in data()['voices']}
+ok('voices step', e is None and f[''] == '' and f['Alice'].startswith('eng/child/female') and f['Bob'].startswith('eng/adult/male'), (e, f))
+e = core_story.split_story_sentences('x')
+b = s['blocks_current']
+first = json.dumps(b)
+ok(
+    'tagged',
+    e is None and b['blocks'][0]['sentences'] == [
+        'It was cold.',
+        f"[voice:./voices/{f['Alice']}]No,[/voice] said Alice, [voice:./voices/{f['Alice']}]I wont go.[/voice]",
+        f"[voice:./voices/{f['Bob']}]Come here![/voice] said Bob."
+    ],
+    (e, b['blocks'][0]['sentences'])
+)
+ok('blocks keep their voice', b['voice'] == KD and b['blocks'][0]['voice'] == KD and (b['blocks'][1]['voice'] == other))
+core_story.split_story_sentences('x')
+ok('twice: the same, the audio is used again', json.dumps(s['blocks_current']) == first)
+core.sync_globals_to_blocks('x')
+change(off='eng/adult/female/ClaribelDervla.wav')
+core_story.split_story_sentences('x')
+b = s['blocks_current']
+CD = voices_dir + '/eng/adult/female/ClaribelDervla.wav'
+ok('off voice of its own, not for the block with one', b['voice'] == CD and b['blocks'][0]['voice'] == CD and (b['blocks'][1]['voice'] == other) and (s['voice'] == KD))
+core.sync_globals_to_blocks('x')
+change(off='')
+core_story.split_story_sentences('x')
+ok('and back', json.dumps(s['blocks_current']) == first)
+core_story.drop_story_voices('x')
+ok('without the storyboard: one voice', s['blocks_current']['blocks'][0]['sentences'] == ['It was cold.', 'No, said Alice, I wont go.', 'Come here! said Bob.'])
+change(Bob='nowhere/x.wav')
+e = core_story.split_story_sentences('x')
+ok('gone file told', e and 'Bob' in e and ('x.wav' in e), e)
+d = data()
+[v.update(locked=True) for v in d['voices'] if v['name'] == 'Bob']
+json.dump(d, open(f'{work_dir}/b.story.json', 'w'))
+e = core_story.create_story('x', ['voices'])
+ok('headless: a locked one stops', e and 'Bob' in e, e)
+s['is_gui_process'] = True
+e = core_story.create_story('x', ['voices'])
+ok(
+    'interface: replaced and told',
+    e is None and data()['voices'][2]['file'].startswith('eng/adult/male') and any('Another voice' in a for a in alerts) and (s['story_page'] == 'voices'),
+    (e, data()['voices'])
+)
+s = session(narrator=True)
+core_story.create_story('x', ['voices'])
+f = {v['name']: v['file'] for v in data()['voices']}
+core_story.split_story_sentences('x')
+b = s['blocks_current']
+ok(
+    'teller: her voice reads it all',
+    f[''].startswith('eng/child/female') and 'Alice' not in f and b['blocks'][0]['voice'].endswith(f['']) and (b['blocks'][0]['sentences'][1] == 'No, said Alice, I wont go.'),
+    (f, b)
+)
+s = session(narrator=True, voice=other)
+core_story.create_story('x', ['voices'])
+ok('teller, voice given: that one', data()['voices'][0]['file'] == '')
+s = session(narrator=True, voice=None, engine='piper')
+core_story.create_story('x', ['voices'])
+ok('teller, engine with its own speaker: that one', data()['voices'][0]['file'] == '')
+s = session()
+s['cancellation_requested'] = True
+core_story.create_story('x', ['voices'])
+ok('cancelled', core_story.split_story_sentences('x') == core.legends['msg_conversion_cancelled'])
+s = session()
+s['blocks_current']['blocks'][0]['keep'] = False
+core_story.create_story('x', ['voices'])
+called = []
+t = core.translate_voice
+core.translate_voice = lambda i, v, k=False: (called.append(v), (v, None))[1]
+core_story.split_story_sentences('x')
+ok('only the voices of the kept chapters', called == [], called)
+core.translate_voice = t
+s = session()
+s['sentences_dir'] = f'{work_dir}/se'
+s['final_name'] = 'b.m4b'
+b = s['blocks_current']['blocks']
+del b[1]
+b[0]['title'] = ''
+b[0]['sentences'] = [
+    '[voice:./a.wav]No,[/voice] [voice:none]said Alice.[/voice]',
+    '[voice:none]She sat down.[/voice][pause]',
+    '…',
+    '[voice:./a.wav]Yes![/voice] she said.'
+]
+os.makedirs(f'{work_dir}/se/a')
+[open(f'{work_dir}/se/a/{i}.flac', 'w').close() for i in (0, 1, 3)]
+r = build_vtt_file(s, f'{work_dir}/b.vtt', durations={os.path.realpath(f'{work_dir}/se/a/{i}.flac'): 1.0 for i in (0, 1, 3)})
+v = open(f'{work_dir}/b.vtt').read()
+ok(
+    'subtitles: nothing of what is not read, every cue there',
+    'No,\n' in v and 'said Alice' not in v and ('block 0 sentence 1\n00:00:01.000 --> 00:00:02.000\n…\n' in v) and ('Yes! she said.' in v),
+    (r, v)
+)
+
+# a text nobody reads, in the engines
+sp = lambda x: TTSUtils._split_sentence_on_sml(__import__('types').SimpleNamespace(), x)
+ok(
+    'engine: muted part',
+    sp('[voice:./a.wav]“No,”[/voice] [voice:none]said Alice,[/voice] [voice:./a.wav]“I”[/voice]') == [
+        '[voice:./a.wav]',
+        '“No,”',
+        '[/voice]',
+        '   ',
+        '[voice:./a.wav]',
+        '“I”',
+        '[/voice]'
+    ],
+    sp('[voice:./a.wav]“No,”[/voice] [voice:none]said Alice,[/voice] [voice:./a.wav]“I”[/voice]')
+)
+ok('engine: nothing left', sp('[voice:none]said Alice.[/voice] …') == ['[break]'], sp('[voice:none]said Alice.[/voice] …'))
+ok('engine: others as before', sp('a [break] b') == ['a ', '[break]', ' b'])
+# the marks of the voices in the audio of a sentence, as the engines write it
+R = motion_audio_rate
+
+def tone(sec:float)->Any:
+    return (np.sin(np.arange(round(sec * R)) / 8) * 9000).astype('<i2')
+
+def save(path:str, sound:Any, marks:Any)->Any:
+    fake = NS(voice_marks=marks)
+    try:
+        TTSUtils.audio_save(fake, path, torch.from_numpy(sound.astype('float32') / 32768).unsqueeze(0), R)
+    except Exception as e:
+        return repr(e)
+
+r = save(f'{work_dir}/a.flac', tone(1), [0, 8000])
+ok('marks in the file', Motion._marks(f'{work_dir}/a.flac') == [0, 0.5], r, Motion._marks(f'{work_dir}/a.flac'))
+r = save(f'{work_dir}/b.flac', tone(1), [])
+ok('no marks', Motion._marks(f'{work_dir}/b.flac') == [], r)
+ok('same sound', np.array_equal(sf.read(f'{work_dir}/a.flac')[0], sf.read(f'{work_dir}/b.flac')[0]))
+finish()

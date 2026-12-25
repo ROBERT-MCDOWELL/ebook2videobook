@@ -1,0 +1,44 @@
+{
+  "page": 0,
+  "block_resume": 0,
+  "sentence_resume": 21,
+  "voice": null,
+  "tts_engine": "piper",
+  "fine_tuned": "internal",
+  "blocks": [
+    {
+      "id": "517cd612-2fe7-4e9f-a339-5316b6237acd",
+      "expand": false,
+      "keep": true,
+      "text": "CHAPTER seven. [break]A Mad Tea-Party. [pause]There was a table set out under a tree in front of the house, and the March Hare and the Hatter were having tea at it: a Dormouse was sitting between them, fast asleep, and the other two were using it as a cushion, resting their elbows on it, and talking over its head. Very uncomfortable for the Dormouse, thought Alice; only, as it's asleep, [break]I suppose it doesn't mind. [pause]The table was a large one, but the three were all crowded together at one corner of it: No room! No room! they cried out when they saw Alice coming. There's plenty of room! said Alice indignantly, and she sat down in a large arm-chair at one end of the table. [pause]Have some wine, the March Hare said in an encouraging tone. [pause]Alice looked all round the table, but there was nothing on it but tea. [break]I don't see any wine, she remarked. [pause]There isn't any, said the March Hare. [pause]Then it wasn't very civil of you to offer it, said Alice angrily. [pause]It wasn't very civil of you to sit down without being invited, said the March Hare. [pause]I didn't know it was your table, said Alice; it's laid for a great many more than three. [pause]Your hair wants cutting, said the Hatter. He had been looking at Alice for some time with great curiosity, and this was his first speech. [pause]You should learn not to make personal remarks, Alice said with some severity; it's very rude. [pause]The Hatter opened his eyes very wide on hearing this; but all he said was, Why is a raven like a writing-desk? [pause]Come, we shall have some fun now! thought Alice. I'm glad they've begun asking riddles. I believe I can guess that, she added aloud. [pause]Do you mean that you think you can find out the answer to it? said the March Hare. [pause]Exactly so, said Alice. [pause]Then you should say what you mean, the March Hare went on. [pause]I do, Alice hastily replied; at least. at least I mean what I say. that's the same thing, you know. [pause]Not the same thing a bit! said the Hatter. You might just as well say that 'I see what I eat' is the same thing as 'I eat what I see'! [pause]You might just as well say, added the March Hare, that 'I like what I get' is the same thing as 'I get what I like'! [pause]You might just as well say, added the Dormouse, who seemed to be talking in his sleep, that 'I breathe when I sleep' is the same thing as 'I sleep when I breathe'! [pause]It is the same thing with you, said the Hatter, and here the conversation dropped, and the party sat silent for a minute, while Alice thought over all she could remember about ravens and writing-desks, which wasn't much. [break]",
+      "title": null,
+      "voice": null,
+      "tts_engine": "piper",
+      "fine_tuned": "internal",
+      "sentences": [
+        "CHAPTER seven. [break]A Mad Tea-Party. [pause] There was a table set out under a tree in front of the house, and the March Hare and the Hatter were having tea at it:",
+        "a Dormouse was sitting between them, fast asleep, and the other two were using it as a cushion, resting their elbows on it,",
+        "and talking over its head. Very uncomfortable for the Dormouse, thought Alice; only, as it's asleep,[break] I suppose it doesn't mind. [pause]",
+        "The table was a large one, but the three were all crowded together at one corner of it: No room! No room!",
+        "they cried out when they saw Alice coming. There's plenty of room!",
+        "said Alice indignantly, and she sat down in a large arm-chair at one end of the table.[pause] Have some wine, the March Hare said in an encouraging tone. [pause]",
+        "Alice looked all round the table, but there was nothing on it but tea. [break]I don't see any wine, she remarked. [pause]",
+        "There isn't any, said the March Hare. [pause]Then it wasn't very civil of you to offer it, said Alice angrily. [pause]",
+        "It wasn't very civil of you to sit down without being invited, said the March Hare. [pause]",
+        "I didn't know it was your table, said Alice; it's laid for a great many more than three. [pause] Your hair wants cutting, said the Hatter.",
+        "He had been looking at Alice for some time with great curiosity, and this was his first speech.[pause]",
+        "You should learn not to make personal remarks, Alice said with some severity; it's very rude. [pause]",
+        "The Hatter opened his eyes very wide on hearing this; but all he said was, Why is a raven like a writing-desk? [pause]",
+        "Come, we shall have some fun now! thought Alice. I'm glad they've begun asking riddles. I believe I can guess that, she added aloud.[pause]",
+        "Do you mean that you think you can find out the answer to it? said the March Hare. [pause]Exactly so, said Alice. [pause]",
+        "Then you should say what you mean, the March Hare went on. [pause] I do, Alice hastily replied; at least. at least I mean what I say. that's the same thing, you know. [pause]",
+        "Not the same thing a bit! said the Hatter. You might just as well say that 'I see what I eat' is the same thing as 'I eat what I see'![pause]",
+        "You might just as well say, added the March Hare, that 'I like what I get' is the same thing as 'I get what I like'! [pause]",
+        "You might just as well say, added the Dormouse, who seemed to be talking in his sleep,",
+        "that 'I breathe when I sleep' is the same thing as 'I sleep when I breathe'![pause]",
+        "It is the same thing with you, said the Hatter, and here the conversation dropped, and the party sat silent for a minute,",
+        "while Alice thought over all she could remember about ravens and writing-desks, which wasn't much.[break]"
+      ]
+    }
+  ]
+}

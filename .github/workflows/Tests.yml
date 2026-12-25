@@ -1,0 +1,41 @@
+# .github/workflows/Tests.yml
+# Runs tests/run.py on each pull request and each push on main: about one minute, no GPU, no model, no TTS engine.
+# The conversions with the real engines are the ones of E2A-Test.yml.
+# The code of a pull request runs here, so no secret is given to it.
+# No marketplace actions used here.
+
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout (manual, no actions)
+        run: |
+          git init --quiet .
+          git fetch --quiet --depth=1 "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}.git" "$GITHUB_REF"
+          git checkout --quiet --force FETCH_HEAD
+
+      - name: Install ffmpeg and the packages of the tests
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg
+          python3 -m venv "$RUNNER_TEMP/tests_env"
+          "$RUNNER_TEMP/tests_env/bin/pip" install --quiet --requirement tests/requirements.txt
+
+      - name: Run the tests
+        run: '"$RUNNER_TEMP/tests_env/bin/python" tests/run.py'
