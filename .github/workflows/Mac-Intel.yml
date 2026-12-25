@@ -34,7 +34,7 @@ concurrency:
 jobs:
   llm:
     runs-on: macos-15-intel
-    timeout-minutes: 90
+    timeout-minutes: 45
     steps:
       - name: Checkout (manual, no actions)
         run: |
@@ -42,12 +42,11 @@ jobs:
           git fetch --quiet --depth=1 "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}.git" "$GITHUB_REF"
           git checkout --quiet --force FETCH_HEAD
 
-      - name: Install cmake, ffmpeg and the packages of the tests
+      # cmake comes with the runner. Nothing from Homebrew: it compiles for an hour what it has no package of for these Macs
+      - name: Install the packages of the tests
         run: |
-          command -v cmake || brew install --quiet cmake
-          command -v ffmpeg || brew install --quiet ffmpeg
           python3 -m venv "$RUNNER_TEMP/tests_env"
-          "$RUNNER_TEMP/tests_env/bin/pip" install --quiet --requirement tests/requirements.txt
+          "$RUNNER_TEMP/tests_env/bin/pip" install --quiet --only-binary :all: --requirement tests/requirements.txt
 
       - name: Compile the server and ask it something
         run: '"$RUNNER_TEMP/tests_env/bin/python" tests/build_llm.py'
