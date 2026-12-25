@@ -516,11 +516,11 @@ span[data-testid="block-info"] {
 }
 /* two halves side by side: chapters preview + source, music interlude + its model. Without the room for both, the second
    half goes to the next line as a whole: the checkbox and its music model always stay on the same line */
-#gr_row_ebook_mode > .form, #gr_row_interlude, #gr_row_story {
+#gr_row_ebook_mode > .form, #gr_row_interlude {
 	flex: 1 1 0 !important;
 	min-width: min(100%, 280px) !important;
 }
-#gr_row_interlude, #gr_row_interlude > .form, #gr_row_story, #gr_row_story > .form {
+#gr_row_interlude, #gr_row_interlude > .form {
 	flex-wrap: nowrap !important;
 	align-items: stretch !important;
 }
@@ -542,12 +542,14 @@ span[data-testid="block-info"] {
 #gr_ebook_mode > .container, #gr_interlude_model > .container, #gr_llm_model > .container, #gr_image_model > .container, #gr_movie_size > .container, #gr_movie_motion > .container, #gr_movie_sound > .container {
 	height: auto !important;
 }
-/* the image model, the size of the movie, its motion and its sound under the storyboard and its LLM, once it is ticked */
+/* the storyboard on lines of its own, as wide as the group: three cells on each, two when it is narrow. All but its LLM once it
+   is ticked */
 #gr_row_story, #gr_row_story > .form {
 	flex-wrap: wrap !important;
+	align-items: stretch !important;
 }
 #gr_story_enabled, #gr_llm_model, #gr_image_model, #gr_movie_size, #gr_movie_motion, #gr_movie_sound {
-	flex: 1 1 40% !important;
+	flex: 1 1 max(30%, min(48%, 200px)) !important;
 }
 /* a long name ends before the arrow */
 #gr_image_model input, #gr_llm_model input {

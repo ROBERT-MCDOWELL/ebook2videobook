@@ -205,7 +205,7 @@ def build_interface(args:dict)->gr.Blocks:
                                         with gr.Row(elem_id='gr_row_interlude'):
                                             gr_interlude_enabled = gr.Checkbox(label=legends['gr_interlude_enabled'], elem_id='gr_interlude_enabled', value=False, interactive=True, scale=1)
                                             gr_interlude_model = gr.Dropdown(show_label=False, elem_id='gr_interlude_model', choices=[(name, model) for model, name in interlude_music_models.items()], type='value', value=default_interlude_model, interactive=default_device != devices['CPU']['proc'], scale=1, min_width=130)
-                                        story_ui.build_options()
+                                    story_ui.build_options()
                                 with gr.Group(elem_id='gr_group_language', elem_classes=['gr-group']):
                                     gr_language_markdown = gr.Markdown(elem_id='gr_language_markdown', elem_classes=['gr-markdown'], value=legends['gr_language_markdown'])
                                     with gr.Row(elem_id='gr_row_language') as gr_row_language:

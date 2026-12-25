@@ -346,7 +346,7 @@ How to use it:
      The pictures have two pages. **Looks**: the characters, the places and the style of the whole movie. **Pictures**: the shots, scene by scene;
      only the first scene is drawn when it opens, as a sample. Correct the English text or the light, ⇄ beside the text draws this one again, ⇄ under
      the list what is missing in the scene, or all of it another way. Drop a picture of your own on the one shown to replace it. 🡆 draws all the
-     missing ones, then makes the audiobook and its movie. The lists under **Storyboard** pick the image model, or no pictures at all, and the size of
+     missing ones, then makes the audiobook and its movie. The lists of **Storyboard** pick the image model, or no pictures at all, and the size of
      the movie, or no movie. It is played above the audiobook, ↧ gives both. To correct a sentence, stop the movie on it, ✎ then ⇄: the audiobook and
      the movie are made again, only the picture of this sentence is animated again.
      The next list, once there is a movie, is its **motion**: slow zoom, who speaks, or every shot. The page of the pictures then has the motion of
