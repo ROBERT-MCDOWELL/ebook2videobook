@@ -1,15 +1,16 @@
 # An answer of the LLM going round in circles (lib/classes/llm_engine.py), with a made-up server, and the server compiled where
 # llama.cpp has no package, with a made-up source
-import os, io, json, time, shutil, hashlib, tarfile, platform, threading, subprocess, http.server
+import os, io, json, time, base64, shutil, hashlib, tarfile, platform, threading, subprocess, http.server
 
 from typing import Any
 from check import finish, ok, without_tts, work_dir
 
 without_tts()
 
+from PIL import Image
 from lib.classes import llm_engine
 from lib.classes.llm_engine import LLMCancelled, LLMEngine as L
-from lib.conf_llm import llamacpp_packages
+from lib.conf_llm import llamacpp_packages, llm_models
 
 a = '{"first": 1, "names": ["A"]}'
 b = '{"first": 2, "names": ["A"]}'
@@ -143,4 +144,55 @@ if shutil.which('cmake') and shutil.which('c++'):
         llm_engine.shutil.which = real_which
     finally:
         shutil.rmtree(folder, ignore_errors=True)
+# a picture for a model with eyes
+asked = []
+
+class Seer(H):
+    def do_POST(self)->None:
+        body = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
+        asked.append(body)
+        is_blind = body['model'] == 'blind'
+        self.send_response(500 if is_blind else 200)
+        self.send_header('Content-Type', 'application/json' if is_blind else 'text/event-stream')
+        self.end_headers()
+        self.wfile.write(b'{"error": "image input is not supported"}' if is_blind else b'data: {"choices": [{"delta": {"content": "{}"}, "finish_reason": "stop"}]}\n\ndata: [DONE]\n\n')
+
+seer = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Seer)
+threading.Thread(target=seer.serve_forever, daemon=True).start()
+os.environ['E2V_LLM_URL'] = f'http://127.0.0.1:{seer.server_address[1]}/v1'
+Image.new('RGB', (1600, 1200), (200, 10, 10)).save(f'{work_dir}/red.png')
+llm = L('cpu', 'auto', 'native', has_eyes=True)
+llm.start()
+ok('with a picture', llm.ask('s', 'p', {"type": 'object'}, image=f'{work_dir}/red.png') == {})
+content = asked[-1]['messages'][1]['content']
+sent_picture = Image.open(io.BytesIO(base64.b64decode(content[0]['image_url']['url'].split('base64,')[1])))
+ok('small, before the question', sent_picture.size == (640, 480) and content[1]['text'].startswith('p'), sent_picture.size, content[1])
+llm.ask('s', 'p', {"type": 'object'})
+ok('without one: a text', isinstance(asked[-1]['messages'][1]['content'], str))
+llm.unload()
+asked.clear()
+os.environ['E2V_LLM_MODEL'] = 'blind'
+llm = L('cpu', 'auto', 'native', has_eyes=True)
+llm.start()
+t = time.time()
+try:
+    llm.ask('s', 'p', {"type": 'object'}, image=f'{work_dir}/red.png')
+    ok('no eyes', False)
+except RuntimeError as e:
+    ok('no eyes: told, soon', 'not supported' in str(e) and len(asked) == 2 and time.time() - t < 10, e, len(asked))
+llm.unload()
+seer.shutdown()
+del os.environ['E2V_LLM_URL'], os.environ['E2V_LLM_MODEL']
+for model, cfg in llm_models.items():
+    ok(f'{model} has eyes', cfg['eyes'].startswith('mmproj') and 0 < cfg['eyes_gb'] < 2)
+os.makedirs(f'{work_dir}/mine')
+open(f'{work_dir}/mine/my.gguf', 'w').close()
+llm = L('cpu', f'{work_dir}/mine/my.gguf', 'native', has_eyes=True)
+try:
+    llm._eyes_path()
+    ok('a file of the user without its eyes', False)
+except RuntimeError as e:
+    ok('a file of the user without its eyes', 'my.gguf' in str(e) and 'mmproj' in str(e), e)
+open(f'{work_dir}/mine/my-mmproj-F16.gguf', 'w').close()
+ok('with them', llm._eyes_path() == f'{work_dir}/mine/my-mmproj-F16.gguf', llm._eyes_path())
 finish()

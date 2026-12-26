@@ -5,7 +5,7 @@ from typing import Callable, Optional
 from lib.classes.llm_engine import LLMEngine, LLMTruncated
 from lib.classes.story import Story, AnswerCache
 from lib.conf_llm import (
-    story_scenes_bytes, story_shots_bytes, story_cast_max, story_shot_pieces, story_kinds, story_framings, story_somebody, story_somebody_name,
+    story_scenes_bytes, story_shots_bytes, story_cast_max, story_shot_pieces, story_read_kinds, story_framings, story_somebody, story_somebody_name, story_silent_max,
     story_scenes_system_prompt, story_scenes_prompt, story_shots_prompt, story_scenes_schema, story_shots_schema
 )
 from lib.conf_models import TTS_SML, SML_TAG_PATTERN
@@ -248,7 +248,7 @@ class Scenes:
 
     def speeches(self, c:int)->list:
         # where somebody speaks in chapter c: [{"shot", "start", "end", "spoken"}], start and end counted in letters() from the
-        # beginning of the chapter, spoken False for what the narrator says in between
+        # beginning of the chapter, spoken False for what the narrator says in between. The shots nobody reads too, spoken False
         speeches, position, i = [], 0, 0
         for part in self.parts[c]:
             for shot in (part['scene']['shots'] if part['scene'] is not None else []) or [None]:
@@ -262,6 +262,8 @@ class Scenes:
                         done = len(Scenes.letters(text[:end]))
                         speeches.append({"shot": shot, "start": speeches[-1]['end'], "end": position + done, "spoken": True})
                     speeches.append({"shot": shot, "start": position + done, "end": position + len(Scenes.letters(text)), "spoken": False})
+                elif shot is not None and self.story.silence(shot) is not None:
+                    speeches.append({"shot": shot, "start": position, "end": position + len(Scenes.letters(text)), "spoken": False})
                 position += len(Scenes.letters(text))
         return [speech for speech in speeches if speech['start'] < speech['end']]
 
@@ -504,7 +506,7 @@ class Scenes:
 
     @staticmethod
     def _shot(item:dict, names:list, sentences:list)->dict:
-        kind = item.get('kind') if item.get('kind') in story_kinds else 'narration'
+        kind = item.get('kind') if item.get('kind') in story_read_kinds else 'narration'
         speaker = item.get('speaker') if item.get('speaker') in names else story_somebody
         spoken = Story.find_spoken(str(item.get('spoken') or ''), sentences) or ''
         text = ' '.join(sentences)
@@ -554,6 +556,8 @@ class Scenes:
         shot['sentences'] = shot['sentences'][:at]
         for part in (shot, new):
             part['spoken'] = Story.find_spoken(part['spoken'], part['sentences'], 0.0) or ''
+            if part['kind'] == 'silent':
+                part['seconds'] = Story.silent_seconds(part['sentences'])
         scenes[s]['shots'].insert(h + 1, new)
         scenes[s]['locked'] = True
         return new['id']
@@ -572,9 +576,26 @@ class Scenes:
             words = [before['spoken'] or ' '.join(before['sentences'])] + ([shot['spoken'] or ' '.join(shot['sentences'])] if shot['speaker'] == before['speaker'] else [])
             before['spoken'] = Story.find_spoken(' '.join(words), before['sentences'] + shot['sentences']) or ''
         before['sentences'] += shot['sentences']
+        if before['kind'] == 'silent':
+            before['seconds'] = min(before['seconds'] + shot.get('seconds', 0), story_silent_max)
         before['characters'] = list(dict.fromkeys(before['characters'] + shot['characters']))
         scenes[s]['locked'] = True
         return before['id']
+
+    @staticmethod
+    def silence_scene(scenes:list, scene_id:str)->None:
+        # the narration of a scene is not read, its pictures tell it. Read again when none of it is
+        scene = scenes[Scenes.find(scenes, scene_id)[0]]
+        told = [shot for shot in scene['shots'] if shot['kind'] in ('narration', 'silent')]
+        is_silent = any(shot['kind'] == 'narration' for shot in told)
+        for shot in told:
+            if is_silent and shot['kind'] == 'narration':
+                shot.update({"kind": 'silent', "seconds": Story.silent_seconds(shot['sentences'])})
+            elif not is_silent:
+                shot['kind'] = 'narration'
+                shot.pop('seconds', None)
+        if told:
+            scene['locked'] = True
 
     @staticmethod
     def cut_scene(scenes:list, shot_id:str)->str:

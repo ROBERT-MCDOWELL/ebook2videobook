@@ -142,6 +142,23 @@ def create_story(session_id:str, steps:list)->str|None:
         story.data['language'] = language
         story.save()
 
+    def look_at(reader:Callable[..., None])->None:
+        # reader(llm, on_step, warn) with an LLM that sees pictures: another server, with the file of its eyes and less memory for
+        # the text. The pictures are drawn without it when it cannot start
+        nonlocal llm
+        if llm is not None:
+            llm.unload()
+        core.cleanup_models_cache(session_id)
+        llm = LLMEngine(session['device'], session['llm_model'], session['script_mode'], progress_bar if session['is_gui_process'] else None, alert, lambda: bool(session['cancellation_requested']), has_eyes=True)
+        try:
+            llm.start()
+            story_bar(session_id, lambda on_step: reader(llm, on_step, alert))
+        except (RuntimeError, OSError) as e:
+            alert(legends['msg_image_no_eyes'].format(error=e))
+        finally:
+            llm.unload()
+            llm = None
+
     try:
         session = core.context.get_session(session_id)
         if not (session and session.get('id', False)):
@@ -218,6 +235,8 @@ def create_story(session_id:str, steps:list)->str|None:
                 error = None
             if again:
                 pictures.again(scope, kinds)
+            if pictures.unlooked(scope, kinds):
+                look_at(lambda llm, on_step, warn: pictures.look(llm, on_step, warn, scope, kinds))
             if not pictures.is_written(scope, kinds):
                 read(lambda llm, title, language, on_step, warn: pictures.write(llm, title, on_step, warn, scope, kinds))
             count, seconds, failed = 0, 0.0, 0

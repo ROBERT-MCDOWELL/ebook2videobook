@@ -1,4 +1,4 @@
-import os, sys, re, json, time, queue, shutil, signal, hashlib, secrets, platform, tarfile, zipfile, threading, subprocess, urllib.parse, urllib.request
+import os, io, sys, re, glob, json, time, queue, base64, shutil, signal, hashlib, secrets, platform, tarfile, zipfile, threading, subprocess, urllib.parse, urllib.request
 import psutil, requests
 
 from tqdm import tqdm
@@ -9,7 +9,7 @@ from lib.classes.tts_engines.common.hf_download import hf_download
 from lib.conf import devices, systems, tts_dir, has_vulkan_gpu, get_cuda_compute_caps
 from lib.conf_llm import (
     llamacpp_packages, llamacpp_version, llamacpp_build_options, llamacpp_build_skipped, llamacpp_build_job_gb,
-    llm_models, llm_model_auto, llm_auto_order, llm_context, llm_temperature, llm_max_tokens, llm_timeout, llm_external
+    llm_models, llm_model_auto, llm_auto_order, llm_context, llm_eyes_context, llm_eyes_pixels, llm_temperature, llm_max_tokens, llm_timeout, llm_external
 )
 from lib.lang import legends
 
@@ -30,9 +30,11 @@ class LLMEngine:
     # one installation at a time: two tabs of the interface would unpack, or compile for minutes, into the same folder
     install_lock = threading.Lock()
 
-    def __init__(self, device:str, model:str, script_mode:str, progress_bar:Optional[Callable]=None, alert:Optional[Callable[[str], None]]=None, is_cancelled:Optional[Callable[[], bool]]=None)->None:
+    def __init__(self, device:str, model:str, script_mode:str, progress_bar:Optional[Callable]=None, alert:Optional[Callable[[str], None]]=None, is_cancelled:Optional[Callable[[], bool]]=None, has_eyes:bool=False)->None:
         self.device = device
         self.model = model
+        # to look at pictures (ask()'s image). An external server has eyes or not, its first answer tells
+        self.has_eyes = has_eyes
         self.script_mode = script_mode
         # gradio's progress_bar in GUI mode, None in headless mode
         self.progress_bar = progress_bar
@@ -42,6 +44,8 @@ class LLMEngine:
         self.worker = None
         self.base_url = None
         self.api_key = None
+        # the one of llm_models that runs, '' for a file of the user
+        self.picked = ''
         # the model as the messages and the story file name it
         self.label = ''
         # request fields the external server refused, not sent again
@@ -115,6 +119,9 @@ class LLMEngine:
     # ---------------------------------------------------------------------
     def _start_local(self)->None:
         attempts = LLMEngine.packages(self.device)
+        if self.has_eyes and self.model not in (llm_model_auto, *llm_models):
+            # no other package gives it eyes
+            self._eyes_path()
         worker_script = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'tts_engines', 'workers', 'llamacpp_worker.py')
         self.api_key = secrets.token_urlsafe(24)
         # the worker is stdlib only. conf.py's OMP_NUM_THREADS=1 is for e2v's torch: llama-server sizes its own pool
@@ -125,11 +132,14 @@ class LLMEngine:
             try:
                 server_bin = LLMEngine.install(package_name, self.progress_bar, self.is_cancelled)
                 model_path = self._model_path(backend)
-                if backend == 'cpu':
+                eyes_path = self._eyes_path() if self.has_eyes else None
+                if backend == 'cpu' and not self.has_eyes:
                     self.alert(legends['msg_llm_on_cpu'].format(model=self.label))
                 msg = legends['msg_worker_starting'].format(engine='llama.cpp', model=self.label, device=f'{package_name}, {backend}')
                 print(msg)
-                cmd = [sys.executable, '-u', worker_script, '--server', server_bin, '--model', model_path, '--backend', backend, '--context', str(llm_context)]
+                cmd = [sys.executable, '-u', worker_script, '--server', server_bin, '--model', model_path, '--backend', backend, '--context', str(llm_eyes_context if self.has_eyes else llm_context)]
+                if eyes_path is not None:
+                    cmd += ['--eyes', eyes_path]
                 worker = SubprocessPipe(cmd, is_gui_process=self.progress_bar is not None, total_duration=0, msg=msg, keep_alive=True, env=worker_env)
                 if not worker.result:
                     error = legends['error_worker_failed'].format(engine='llama.cpp', error=worker.ready_info.get('error'))
@@ -156,21 +166,32 @@ class LLMEngine:
                 raise ValueError(error)
             self.label = os.path.basename(path)
             return path
-        model = self.auto_model(backend) if self.model == llm_model_auto else self.model
-        cfg = llm_models[model]
+        self.picked = self.auto_model(backend) if self.model == llm_model_auto else self.model
+        cfg = llm_models[self.picked]
         self.label = cfg['label']
+        # llama-server finds the other parts of a split model beside the first one
+        return [self._download(cfg, file, cfg['size_gb']) for file in cfg['files']][0]
+
+    def _eyes_path(self)->str:
+        # the file that lets the model see: the one of llm_models, or the mmproj beside a .gguf file of the user
+        if self.picked:
+            cfg = llm_models[self.picked]
+            return self._download(cfg, cfg['eyes'], cfg['eyes_gb'])
+        path = os.path.abspath(self.model)
+        found = sorted(glob.glob(os.path.join(glob.escape(os.path.dirname(path)), '*mmproj*.gguf')))
+        if not found:
+            error = legends['error_llm_eyes'].format(model=os.path.basename(path))
+            raise RuntimeError(error)
+        return found[0]
+
+    def _download(self, cfg:dict, file:str, size:float)->str:
         # under models/tts like every model e2v downloads, so the least recently used ones make room there too
         # (lib/classes/models_storage.py)
         local_dir = os.path.join(tts_dir, 'llamacpp', cfg['repo'].replace('/', '--'))
-        paths = []
-        for file in cfg['files']:
-            path = os.path.join(local_dir, *file.split('/'))
-            msg = legends['msg_llm_downloading'].format(model=cfg['label'], size=cfg['size_gb'])
-            if not os.path.isfile(path):
-                print(msg)
-            paths.append(hf_download(self.progress_bar, msg, repo_id=cfg['repo'], filename=file, revision=cfg['revision'], cache_dir=tts_dir, local_dir=local_dir))
-        # llama-server finds the other parts of a split model beside the first one
-        return paths[0]
+        msg = legends['msg_llm_downloading'].format(model=cfg['label'], size=size)
+        if not os.path.isfile(os.path.join(local_dir, *file.split('/'))):
+            print(msg)
+        return hf_download(self.progress_bar, msg, repo_id=cfg['repo'], filename=file, revision=cfg['revision'], cache_dir=tts_dir, local_dir=local_dir)
 
     def auto_model(self, backend:str)->str:
         if backend == 'cpu':
@@ -394,17 +415,30 @@ class LLMEngine:
     # ---------------------------------------------------------------------
     # requests
     # ---------------------------------------------------------------------
-    def ask(self, system:str, prompt:str, schema:dict, on_progress:Optional[Callable[[float], None]]=None)->dict:
+    def ask(self, system:str, prompt:str, schema:dict, on_progress:Optional[Callable[[float], None]]=None, image:Optional[str]=None)->dict:
         # one question, its answer as a dict following schema. An answer that is no JSON is asked again, twice.
-        # on_progress: how much of the prompt was read (0..1), llama-server only
+        # on_progress: how much of the prompt was read (0..1), llama-server only. image: the file of a picture to look at, with
+        # has_eyes
+        picture = LLMEngine.data_url(image) if image is not None else None
         for attempt in range(3):
-            text = self._request(system, prompt, schema, llm_temperature + 0.2 * attempt, on_progress)
+            text = self._request(system, prompt, schema, llm_temperature + 0.2 * attempt, on_progress, picture)
             data = LLMEngine.parse_json(text)
             if data is not None:
                 return data
             print(f'LLMEngine.ask(): not JSON, attempt {attempt + 1}: {text[:200]!r}')
         error = legends['error_llm_answer'].format(model=self.label)
         raise ValueError(error)
+
+    @staticmethod
+    def data_url(image:str)->str:
+        # a picture as the messages have it, small enough for a CPU
+        from PIL import Image
+        with Image.open(image) as opened:
+            picture = opened.convert('RGB')
+        picture.thumbnail((llm_eyes_pixels, llm_eyes_pixels))
+        data = io.BytesIO()
+        picture.save(data, format='JPEG', quality=90)
+        return f"data:image/jpeg;base64,{base64.b64encode(data.getvalue()).decode('ascii')}"
 
     @staticmethod
     def parse_json(text:str)->Optional[dict]:
@@ -433,15 +467,16 @@ class LLMEngine:
             return {k: LLMEngine.plain_schema(v) for k, v in schema.items() if k not in ('maxLength', 'maxItems')}
         return schema
 
-    def _request(self, system:str, prompt:str, schema:dict, temperature:float, on_progress:Optional[Callable[[float], None]])->str:
+    def _request(self, system:str, prompt:str, schema:dict, temperature:float, on_progress:Optional[Callable[[float], None]], picture:Optional[str]=None)->str:
         if self.external is not None:
             schema = LLMEngine.plain_schema(schema)
             # the servers that ignore response_format read it here
             prompt = f'{prompt}\n\nAnswer with one JSON object of this JSON schema:\n{json.dumps(schema)}'
+        content = [{'type': 'image_url', 'image_url': {'url': picture}}, {'type': 'text', 'text': prompt}] if picture is not None else prompt
         tries = 0
         while True:
             body = {
-                'messages': [{'role': 'system', 'content': system}, {'role': 'user', 'content': prompt}],
+                'messages': [{'role': 'system', 'content': system}, {'role': 'user', 'content': content}],
                 'temperature': temperature,
                 'max_tokens': llm_max_tokens,
                 'response_format': {'type': 'json_schema', 'json_schema': {'name': 'answer', 'strict': True, 'schema': schema}},
@@ -480,7 +515,8 @@ class LLMEngine:
             elif status in (0, 408, 409, 429) or status >= 500:
                 # connection lost, too many requests, server busy
                 tries += 1
-                if tries <= 5:
+                # some servers answer a picture they cannot see as if they were busy
+                if tries <= (5 if picture is None else 1):
                     self._wait(min(60.0, retry_after if retry_after is not None else 2.0 ** tries))
                     continue
             error = legends['error_llm_server'].format(host=self._host(), error=f'HTTP {status} {text[:300]}' if status else text[:300])

@@ -1262,7 +1262,8 @@ class TTSUtils:
         return tmp_path
 
     def _set_voice(self, voice:str|None)->tuple:
-        current_voice = (voice if voice is not None else self.models[self.session['fine_tuned']]['voice'])
+        # inside [voice:none] the voice of the block is not asked for, over several sentences too
+        current_voice = (voice if voice is not None and not self.params.get('inline_none') else self.models[self.session['fine_tuned']]['voice'])
         if current_voice is None:
             if self.session['custom_model'] is not None:
                 voice_file = f"{Path(self.session['custom_model']).stem}.wav"
@@ -1322,10 +1323,19 @@ class TTSUtils:
         last = 0
         self.voice_marks = []
         if SML_MUTED_PATTERN.search(sentence):
-            sentence = SML_MUTED_PATTERN.sub(' ', sentence)
+            silences = []
+
+            def silence(m:re.Match)->str:
+                try:
+                    silences.append(max(0.0, min(600.0, float(m.group('seconds') or 0))))
+                except ValueError:
+                    silences.append(0.0)
+                return f'[pause:{silences[-1]:g}]' if silences[-1] else ' '
+
+            sentence = SML_MUTED_PATTERN.sub(silence, sentence)
             if not any(c.isalnum() for c in SML_TAG_PATTERN.sub('', sentence)):
                 # nothing left to read: core.py expects an audio file for this sentence all the same
-                sentence = TTS_SML['break']['static']
+                sentence = f'[pause:{sum(silences):g}]' if sum(silences) else TTS_SML['break']['static']
         for m in SML_TAG_PATTERN.finditer(sentence):
             start, end = m.span()
             if start > last:
@@ -1363,6 +1373,7 @@ class TTSUtils:
             return True, None
         elif tag == 'voice':
             self.voice_marks.append(sum(int(segment.shape[-1]) for segment in self.audio_segments))
+            self.params['inline_none'] = not close and (value or '').strip().lower() == 'none'
             if close:
                 voice_orig, error = self._set_voice(self.params['block_voice'])
                 if voice_orig is None and error is not None:
@@ -1373,6 +1384,13 @@ class TTSUtils:
             if not value:
                 error = '_convert_sml() error: voice tag must specify a voice path value'
                 return False, error
+            if self.params['inline_none']:
+                # the built-in voice of the model, or the one of the custom model. None: a model that speaks without a voice file
+                voice_builtin, error = self._set_voice(None)
+                if voice_builtin is None and error is not None:
+                    return False, error
+                self.params['inline_voice'] = self.params['current_voice'] = voice_builtin
+                return True, None
             inline_voice = os.path.abspath(value)
             if not os.path.exists(inline_voice):
                 error = f'_convert_sml() error: voice {inline_voice} does not exist!'

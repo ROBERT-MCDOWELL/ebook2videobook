@@ -9,6 +9,7 @@ without_tts()
 from lib.classes.story import Story
 from lib.classes.scenes import Scenes
 from lib.classes.llm_engine import LLMTruncated
+from lib.conf_llm import story_shots_schema
 
 # the scenes without any LLM: python t_scenes.py
 _Scenes = Scenes
@@ -271,4 +272,15 @@ Scenes.join_shot(s, n)
 ok('and a join', s[0]['shots'][0]['spoken'] == 'No … Yes … of course.', s[0]['shots'][0]['spoken'])
 Scenes.join_shot(s, s[0]['shots'][1]['id'])
 ok('and another', s[0]['shots'][0]['spoken'] == 'No … Yes … of course. Go away!', s[0]['shots'][0]['spoken'])
+# shots nobody reads
+s = story([{"shots": [{"sentences": ['One.', 'Two.']}, {"sentences": ['Yes.'], "speaker": 'Alice', "kind": 'speech'}, {"kind": 'silent', "seconds": 9, "sentences": ['x' * 100, 'y' * 100]}]}]).data['scenes']
+n = Scenes.cut_shot(s, s[0]['shots'][2]['id'], 1)
+ok('silent cut: seconds of each part', [x['seconds'] for x in s[0]['shots'][2:]] == [5.0, 5.0], s[0]['shots'][2:])
+Scenes.join_shot(s, n)
+ok('silent joined: both', s[0]['shots'][2]['seconds'] == 10.0)
+Scenes.silence_scene(s, s[0]['id'])
+ok('scene silenced, not its speeches', [x['kind'] for x in s[0]['shots']] == ['silent', 'speech', 'silent'] and s[0]['shots'][0]['seconds'] == 4 and s[0]['shots'][2]['seconds'] == 10.0 and s[0]['locked'])
+Scenes.silence_scene(s, s[0]['id'])
+ok('and read again', [x['kind'] for x in s[0]['shots']] == ['narration', 'speech', 'narration'] and not any('seconds' in x for x in s[0]['shots']))
+ok('the LLM never silences', Scenes._shot({"kind": 'silent'}, ['A'], ['Hello.'])['kind'] == 'narration' and 'silent' not in json.dumps(story_shots_schema(['A'])))
 finish()

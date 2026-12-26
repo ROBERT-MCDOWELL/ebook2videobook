@@ -3798,6 +3798,8 @@ def normalize_sml_tags(text:str)->tuple[bool, str]:
                 stack.append(tag)
                 if value is not None:
                     out.append(f"[{tag}:{value.strip()}]")
+                elif not info.get('value', True):
+                    out.append(f"[{tag}]")
                 else:
                     error = f'normalize_sml_tags() error: paired tag [{tag}] requires a value'
                     return False, error

@@ -2,7 +2,7 @@
 import os, json
 
 from typing import Any
-from check import finish, ok, work_dir, without_tts
+from check import error_of, finish, ok, work_dir, without_tts
 
 without_tts()
 
@@ -189,4 +189,23 @@ for spoken, begins, text, want in (
 ):
     got = Scenes._shot({"kind": 'speech', "speaker": 'A', "spoken": spoken, "begins": begins}, ['A'], [text])['spoken']
     ok(f'spoken from its first words: {want}', got == want, got)
+# shots nobody reads
+H = {"sentences": ['A castle in the fog, on a hill.'], "kind": 'silent'}
+x = Story.shot(H, [])
+ok('silent: as long as its text asks for', x['seconds'] == 4 and x['speaker'] == '' and Story.shot({**H, "sentences": ['x' * 120]}, [])['seconds'] == 6 and Story.shot({**H, "sentences": ['x' * 900]}, [])['seconds'] == 8, x)
+ok('silent: the seconds of the user', Story.shot({**H, "seconds": '12.34'}, [])['seconds'] == 12.3)
+ok('no seconds elsewhere', 'seconds' not in Story.shot({**H, "kind": 'narration', "seconds": 5}, []))
+for value in (0, 61, 'long', True, float('nan')):
+    ok(f'seconds {value}', 'seconds' in error_of(lambda: Story.shot({**H, "seconds": value}, [])))
+json.dump({"narrate": False, "scenes": [{"shots": [{"sentences": ['It rained.']}, H]}]}, open(f'{work_dir}/quiet.json', 'w'))
+st = Story(f'{work_dir}/quiet.json', '')
+st.load()
+ok('no narration at all', [st.silence(x) for x in st.data['scenes'][0]['shots']] == [4, 4])
+st.data['narrate'] = True
+st.save()
+st = Story(f'{work_dir}/quiet.json', '')
+st.load()
+ok('narration back', st.data['narrate'] is True and [st.silence(x) for x in st.data['scenes'][0]['shots']] == [None, 4])
+json.dump({"narrate": 'maybe'}, open(f'{work_dir}/quiet.json', 'w'))
+ok('narrate is a yes or a no', 'narrate' in error_of(lambda: Story(f'{work_dir}/quiet.json', '').load()))
 finish()

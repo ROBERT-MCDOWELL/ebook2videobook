@@ -6,7 +6,7 @@ from typing import Any, Callable, Optional
 from lib.classes.llm_engine import LLMEngine, LLMTruncated
 from lib.conf_llm import (
     story_passage_bytes, story_known_max, story_sheets_batch, story_role_share, story_roles, story_genders, story_ages, story_empty,
-    story_kinds, story_framings, story_somebody,
+    story_kinds, story_framings, story_somebody, story_silent_letters, story_silent_seconds, story_silent_max,
     story_system_prompt, story_passage_prompt, story_same_prompt, story_sheets_prompt, story_passage_schema, story_same_schema, story_sheets_schema
 )
 from lib.conf_image import image_texts_schema
@@ -111,13 +111,14 @@ class Story:
     # The movie's project file of one ebook, the same one for the interface and the headless mode: a JSON the user may edit.
     # {"version", "title", "language" (ISO 639-3), "model", "text_hash" (the text it was made from), "characters": [{"id", "name", "aliases",
     # "role", "gender", "age", "appearance", "personality", "voice", "narrator", "keep", "locked", "mentions"}],
-    # "narrate_speeches", "voices": [{"name", "file", "sheet", "locked"}], "image_style",
+    # "narrate", "narrate_speeches", "voices": [{"name", "file", "sheet", "locked"}], "image_style",
     # "places": [{"name", "look", "locked"}], "scenes": [{"id", "chapter", "title", "place", "time", "mood", "characters", "locked",
     # "shots": [{"id", "kind", "speaker", "spoken", "characters", "framing", "action", "sentences"}]}]}
     # locked: the LLM never changes this character, place or scene. keep false: not in the movie, and not found again by the
     # next reading. narrator: the character telling the story, nobody has it when the narrator is an off voice.
     # spoken: the words of the speaker in the text of a shot, without "said Alice", all the text when empty.
     # voices: who reads with which file (lib/classes/voices.py). narrate_speeches false: only the words of the speaker are read.
+    # A shot of the kind "silent" is shown for its "seconds" and nobody reads it, narrate false: every narration is.
     # Once drawn, a character, a place and a shot also have their "picture": {"text", "source", "seed", "model", "file", "locked"},
     # and a scene its "light": {"text", "source"} (lib/classes/pictures.py). "motion": {"mode", "text", "source", "seed"} is how a
     # shot moves in the movie, and what the video model reads of it (lib/classes/motion.py). "music" and "ambience" are what is heard
@@ -131,7 +132,7 @@ class Story:
     def __init__(self, path:str, cache_path:str)->None:
         self.path = path
         self.cache_path = cache_path
-        self.data = {"version": Story.version, "title": "", "language": "", "model": "", "text_hash": "", "narrate_speeches": True, "characters": [], "voices": [], "image_style": "", "music_style": "", "music_volume": default_sound_volume, "ambience_volume": default_sound_volume, "places": [], "scenes": []}
+        self.data = {"version": Story.version, "title": "", "language": "", "model": "", "text_hash": "", "narrate": True, "narrate_speeches": True, "characters": [], "voices": [], "image_style": "", "music_style": "", "music_volume": default_sound_volume, "ambience_volume": default_sound_volume, "places": [], "scenes": []}
 
     # ---------------------------------------------------------------------
     # file
@@ -162,7 +163,7 @@ class Story:
             error = legends['error_story_file'].format(file=self.path, error=e)
             raise ValueError(error) from e
         try:
-            narrate_speeches = Story._flag(data, 'narrate_speeches', True)
+            narrated = {field: Story._flag(data, field, True) for field in ('narrate', 'narrate_speeches')}
             volumes = {f'{field}_volume': Story._volume(data, f'{field}_volume') for field in sound_fields}
         except ValueError as e:
             error = legends['error_story_file'].format(file=self.path, error=e)
@@ -180,11 +181,11 @@ class Story:
                     error = legends['error_story_file'].format(file=self.path, error=f'{field}[{idx}]{"." if str(e).startswith("shots[") else ": "}{e}')
                     raise ValueError(error) from e
         # what a newer version added to the file is kept
-        self.data.update({k: v for k, v in data.items() if k not in ('version', 'narrate_speeches', 'characters', 'voices', 'image_style', 'music_style', 'places', 'scenes', *volumes)})
+        self.data.update({k: v for k, v in data.items() if k not in ('version', *narrated, 'characters', 'voices', 'image_style', 'music_style', 'places', 'scenes', *volumes)})
         # one voice each, the first one of the file
         voices = list({voice['name']: voice for voice in reversed(voices)}.values())[::-1]
         styles = {field: ' '.join(str(data.get(field) or '').split()) for field in ('image_style', 'music_style')}
-        self.data.update({"narrate_speeches": narrate_speeches, "characters": characters, "voices": voices, **styles, **volumes, "places": places, "scenes": scenes})
+        self.data.update({**narrated, "characters": characters, "voices": voices, **styles, **volumes, "places": places, "scenes": scenes})
         self.tidy_scenes()
         return True
 
@@ -361,8 +362,8 @@ class Story:
             if shot[field] not in values:
                 error = legends['error_story_value'].format(field=field, value=item[field], values=', '.join(values))
                 raise ValueError(error)
-        # nobody speaks in a narration, somebody does in the others
-        shot['speaker'] = '' if shot['kind'] == 'narration' else speaker or story_somebody
+        # nobody speaks in a narration, somebody does in a speech and in a thought
+        shot['speaker'] = '' if shot['kind'] in ('narration', 'silent') else speaker or story_somebody
         spoken = ' '.join(str(item.get('spoken') or '').split()) if shot['speaker'] else ''
         shot['spoken'] = Story.find_spoken(spoken, sentences)
         if spoken and shot['spoken'] is None:
@@ -371,8 +372,35 @@ class Story:
         shot['characters'] = Story._names(item.get('characters'), characters)
         shot['action'] = ' '.join(str(item.get('action') or '').split())
         shot['sentences'] = sentences
+        silent = {"seconds": Story._seconds(item, sentences)} if shot['kind'] == 'silent' else {}
         # in this order in the file
-        return {**{field: shot[field] for field in ('id', 'kind', 'speaker', 'spoken', 'characters', 'framing', 'action', 'sentences')}, **Story._picture_of(item), **({"motion": Story.motion(item['motion'])} if item.get('motion') else {})}
+        return {**{field: shot[field] for field in ('id', 'kind')}, **silent, **{field: shot[field] for field in ('speaker', 'spoken', 'characters', 'framing', 'action', 'sentences')}, **Story._picture_of(item), **({"motion": Story.motion(item['motion'])} if item.get('motion') else {})}
+
+    @staticmethod
+    def _seconds(item:dict, sentences:list)->float:
+        value = item.get('seconds')
+        if value is None:
+            return Story.silent_seconds(sentences)
+        try:
+            seconds = round(float(value), 1)
+        except (TypeError, ValueError, OverflowError):
+            seconds = 0.0
+        if isinstance(value, bool) or not 1 <= seconds <= story_silent_max:
+            error = legends['error_story_value'].format(field='seconds', value=value, values=f'1-{story_silent_max}')
+            raise ValueError(error)
+        return seconds
+
+    @staticmethod
+    def silent_seconds(sentences:list)->float:
+        # how long a text nobody reads is on screen, when nobody told
+        shortest, longest = story_silent_seconds
+        return round(min(max(len(''.join(sentences)) / story_silent_letters, shortest), longest), 1)
+
+    def silence(self, shot:dict)->Optional[float]:
+        # the seconds of a shot nobody reads, None when it is read
+        if shot['kind'] == 'silent':
+            return shot['seconds']
+        return Story.silent_seconds(shot['sentences']) if shot['kind'] == 'narration' and not self.data['narrate'] else None
 
     @staticmethod
     def _flag(item:dict, field:str, default:bool)->bool:

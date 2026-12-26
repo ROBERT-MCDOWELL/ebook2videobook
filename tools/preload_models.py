@@ -594,7 +594,8 @@ if 'story' in selected:
         parser.error(f"unknown LLM models: {', '.join(unknown_llms)} (known: {', '.join(llm_models)})")
     for name in story_llms:
         cfg = llm_models[name]
-        for file in cfg['files']:
+        # eyes: for the pictures the user gives
+        for file in (*cfg['files'], cfg['eyes']):
             add('story', f"{cfg['repo']}/{file}", lambda repo=cfg['repo'], file=file, revision=cfg['revision']: hf_file(repo, file, os.path.join(tts_dir, 'llamacpp', repo.replace('/', '--')), revision))
     # the server packages e2v would try here, on every device of this machine
     from lib.classes.llm_engine import LLMEngine

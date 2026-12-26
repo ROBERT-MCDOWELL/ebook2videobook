@@ -110,6 +110,16 @@ look: at most 15 words, only hair, build and clothes, of the trade and the perio
 
 {items}'''
 
+# {name}, {about}. The picture is given with it. Never what is missing: "no beard" makes an image model paint one
+image_look_character_prompt = '''This picture shows {name}, a character of a book{about}. Describe who is there, for a painter who has not seen the picture.
+kind: two to four words, the gender and the age, or the animal: "old man", "young woman", "girl of ten", "black cat".
+look: at most 20 words, only what is seen, never what is missing: skin, hair and its color, beard, build, clothes and their colors. No name, no gesture, no background, not the style of the picture.'''
+
+# {name}. The picture is given with it. No example: a small model answers with it
+image_look_place_prompt = '''This picture shows a place of a book, "{name}". Describe it for a painter who has not seen the picture, empty, as a stage before the play.
+kind: two or three words, what this place is.
+look: at most 20 words, only what is seen: period, main objects, materials, colors. No people, no weather, no time of the day, not the style of the picture.'''
+
 # {title}, {items}. Nobody there: people would stand in every shot of the place
 image_places_prompt = '''Book: {title}
 
@@ -137,6 +147,9 @@ def image_texts_schema(count:int, fields:dict)->dict:
     item = {"type": "object", "properties": {field: {"type": "string", "maxLength": size} for field, size in fields.items()}, "required": list(fields), "additionalProperties": False}
     numbers = [str(i + 1) for i in range(count)]
     return {"type": "object", "properties": {number: item for number in numbers}, "required": numbers, "additionalProperties": False}
+
+def image_look_schema()->dict:
+    return {"type": "object", "properties": {"kind": {"type": "string", "maxLength": 40}, "look": {"type": "string", "maxLength": 200}}, "required": ["kind", "look"], "additionalProperties": False}
 
 def image_style_schema()->dict:
     return {"type": "object", "properties": {"style": {"type": "string", "enum": list(image_styles)}}, "required": ["style"], "additionalProperties": False}

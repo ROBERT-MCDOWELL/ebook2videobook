@@ -17,8 +17,9 @@ class Voices:
     # of the library, voices/<language>/<age>/<gender>/, of the age and gender on the sheet of the character, or the file the
     # user gave. tag() puts them in the sentences of the TTS engine as SML tags
     genders = ['female', 'male']
-    # a tag of tag(), not one written by the user: its path starts with ./
-    own = re.compile(r'\./|none$')
+    # a tag of tag(), not one written by the user: its path starts with ./, its seconds have two decimals, the last one 0. The none of
+    # the former versions was a mute
+    own = re.compile(r'\./|\d+\.\d0$|none$')
 
     def __init__(self, story:Story, language:str, voice:Optional[str]=None, is_voice_given:bool=False, voice_dir:Optional[str]=None, is_gui_process:bool=False)->None:
         # voice: what the audiobook is read with, is_voice_given when the user picked it: then it is the off voice, whoever tells
@@ -120,6 +121,8 @@ class Voices:
             if chapters is not None and scene['chapter'] not in chapters:
                 continue
             for shot in scene['shots']:
+                if self.story.silence(shot) is not None:
+                    continue
                 name = self.reader(shot)
                 speaker = found.setdefault(name, {"name": name, "shots": 0, "letters": 0, "lines": []})
                 text = shot['spoken'] or ' '.join(shot['sentences'])
@@ -218,17 +221,24 @@ class Voices:
     # ---------------------------------------------------------------------
     def tag(self, sentences:list, speeches:list, paths:dict)->list:
         # the sentences of a chapter with the voice of each speaker around its words, speeches as Scenes.speeches() has them.
-        # paths: {name: file read with}, no entry for the ones the off voice reads. A tag is closed in the sentence it is
-        # opened in, no space is added: untag() gives the sentence back
-        is_narrated = self.story.data['narrate_speeches']
+        # paths: {name: file read with}, no entry for the ones the off voice reads. What nobody reads is muted, with the seconds of
+        # a silent shot in its first sentence. A tag is closed in the sentence it is opened in, no space is added: untag() gives the
+        # sentence back
+        # a narrator who is not heard elsewhere does not say "said Alice" either
+        is_narrated = self.story.data['narrate'] and self.story.data['narrate_speeches']
+        # [first letter, letter after the last one, path or None, seconds or None]
         spans = []
         for speech in speeches:
-            value = paths.get(self.reader(speech['shot'])) if speech['spoken'] else None if is_narrated else 'none'
-            if value:
-                spans.append((speech['start'], speech['end'], value))
+            path = paths.get(self.reader(speech['shot'])) if speech['spoken'] else None
+            silence = self.story.silence(speech['shot'])
+            if silence is None and not speech['spoken'] and not is_narrated:
+                silence = 0
+            if path or silence is not None:
+                spans.append([speech['start'], speech['end'], path, silence])
         tagged, position, is_open = [], 0, False
         for sentence in sentences:
-            marked = SML_TAG_PATTERN.sub('\0', sentence)
+            # the voice tags of the ebook are \1 there, the others \0
+            marked = SML_TAG_PATTERN.sub(lambda m: '\1' if m.group('tag') == 'voice' else '\0', sentence)
             places = []
             for i, char in enumerate(marked):
                 count = len(Scenes.letters(char))
@@ -236,39 +246,47 @@ class Voices:
                     places.append((i, position))
                     position += count
             voice_tags = [m for m in SML_TAG_PATTERN.finditer(sentence) if m.group('tag') == 'voice']
-            if is_open or voice_tags:
-                # a voice of the ebook's own
-                is_open = not voice_tags[-1].group('close') if voice_tags else is_open
-                tagged.append(sentence)
-                continue
+            is_voiced = is_open or bool(voice_tags)
+            is_open = not voice_tags[-1].group('close') if voice_tags else is_open
             tags = iter(m.group() for m in SML_TAG_PATTERN.finditer(sentence))
             text, done = '', 0
-            for first, last, value in spans if places else []:
+            for span in spans if places else []:
+                first, last, path, silence = span
                 inside = [i for i, letter in places if first <= letter < last]
-                if not inside:
+                if not inside or (is_voiced and path):
+                    # a voice of the ebook's own stays
                     continue
                 # with the punctuation around the words, a [pause] after them stays outside
                 start, end = inside[0], inside[-1] + 1
-                start -= len(re.search(r'(?:[«‹]\s|[^\w\s\0])*$', marked[done:start]).group())
-                end += len(re.match(r'(?:\s[!?;:»›]|\0*[^\w\s\0])*', marked[end:]).group())
-                text += f'{marked[done:start]}[voice:{value}]{marked[start:end]}[/voice]'
+                start -= len(re.search(r'(?:[«‹]\s|[^\w\s\0\1])*$', marked[done:start]).group())
+                end += len(re.match(r'(?:\s[!?;:»›]|\0*[^\w\s\0\1])*', marked[end:]).group())
+                text += marked[done:start]
+                if path:
+                    text += f'[voice:{path}]{marked[start:end]}[/voice]'
+                else:
+                    # around the voice tags in it, not over them: one may be closed in another sentence
+                    for part in re.split('(\1)', marked[start:end]):
+                        if Scenes.letters(part):
+                            part = f'[mute:{span[3]:.2f}]{part}[/mute]'
+                            span[3] = 0
+                        text += part
                 done = end
-            tagged.append(re.sub('\0', lambda m: next(tags), text + marked[done:]))
+            tagged.append(re.sub('[\0\1]', lambda m: next(tags), text + marked[done:]))
         return tagged
 
     @staticmethod
     def untag(sentence:str, text:str)->str:
         # sentence without the tags tag() gave it in a former run, the ones the user wrote in the text of the ebook stay
-        written = {(m.group('value') or '').strip() for m in SML_TAG_PATTERN.finditer(text) if m.group('tag') == 'voice'}
+        written = {(m.group('tag'), (m.group('value') or '').strip()) for m in SML_TAG_PATTERN.finditer(text)}
         parts, last, closing = [], 0, []
         for match in SML_TAG_PATTERN.finditer(sentence):
-            if match.group('tag') != 'voice':
+            if match.group('tag') not in ('voice', 'mute'):
                 continue
             if match.group('close'):
                 is_own = closing.pop() if closing else False
             else:
                 value = (match.group('value') or '').strip()
-                is_own = bool(Voices.own.match(value)) and value not in written
+                is_own = bool(Voices.own.match(value)) and (match.group('tag'), value) not in written
                 closing.append(is_own)
             if is_own:
                 parts.append(sentence[last:match.start()])

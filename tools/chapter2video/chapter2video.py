@@ -128,7 +128,7 @@ def read_shots(scenes:list[dict], characters:list[dict])->list[dict]:
             if not any(c.isalnum() for c in text):
                 continue
             speaker = shot['speaker'] if shot['speaker'] in names else ''
-            shots.append(dict(item=shot, scene=number, text=text, speaker=speaker, spoken=shot['spoken']))
+            shots.append(dict(item=shot, scene=number, text=text, speaker=speaker, spoken=shot['spoken'], silence=story.silence(shot)))
     return shots
 
 def pick_voices(characters:list[dict], shots:list[dict], cast:list[dict])->dict:
@@ -181,6 +181,9 @@ def voice_path(voices:dict, name:str)->str:
 def tag_shot(shot:dict, voice:str)->str:
     # html of the shot, the words of the speaker in its voice, "said Anna" in the narrator's
     text = shot['text']
+    if shot['silence'] is not None:
+        # nobody reads it, its picture is shown
+        return f"[mute:{shot['silence']:g}]{escape(text, quote=False)}[/mute]"
     if not voice:
         return escape(text, quote=False)
     spoken = shot['spoken'] or text

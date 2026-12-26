@@ -434,4 +434,60 @@ x = story(scenes=[])
 q = Pictures(x, [1])
 write(q, LLM())
 ok('no scene', draw(q, Engine()) == (0, 0.0, 0) and q.todo() == [])
+# the pictures the user gives: the LLM looks at them
+class Eyes(LLM):
+    label = 'Eyes'
+
+    def __init__(self, blind:tuple=())->None:
+        super().__init__()
+        self.seen = []
+        self.blind = blind
+
+    def ask(self, system:str, prompt:str, schema:dict, image:Any=None)->Any:
+        if image is None:
+            return super().ask(system, prompt, schema)
+        self.seen.append((prompt, os.path.basename(image)))
+        if any(name in prompt for name in self.blind):
+            raise RuntimeError('no eyes')
+        return {"kind": 'red queen.', "look": 'crown, red dress.'}
+
+def look(p:Any, llm:Any, **k)->None:
+    p.look(llm, lambda *a: steps.append(a), warns.append, **k)
+
+Image.new('RGB', (900, 1200), (200, 10, 10)).save(f'{work_dir}/queen.png')
+Image.new('RGB', (1200, 900), (10, 200, 10)).save(f'{work_dir}/garden.png')
+s = story()
+p = Pictures(s, [1, 2])
+ok('nothing to look at', p.unlooked() == [])
+anna_sheet, shop = p.characters['Anna'], p.places['Shop']
+p.own(anna_sheet, f'{work_dir}/queen.png')
+p.own(shop, f'{work_dir}/garden.png')
+anna_sheet['locked'] = shop['locked'] = True
+ok('to look at, even locked', [(kind, item['name']) for kind, item in p.unlooked()] == [('character', 'Anna'), ('place', 'Shop')], p.unlooked())
+llm = Eyes()
+look(p, llm)
+ok('both seen, told who and where', len(llm.seen) == 2 and 'Anna' in llm.seen[0][0] and '(female, child)' in llm.seen[0][0] and 'Shop' in llm.seen[1][0] and all(f.startswith('own_') for _, f in llm.seen), llm.seen)
+ok('their look', anna_sheet['picture']['text'] == 'red queen, crown, red dress' and p.unlooked() == [])
+llm = Eyes()
+write(p, llm)
+ok('not written from the sheet', not any('robe bleue' in x for x in llm.asked) and anna_sheet['picture']['text'].startswith('red queen'))
+ok('in the prompt of each shot with her, any model', all('red queen' in p.prompt('shot', x, model) for sc in s.data['scenes'] for x in sc['shots'] if 'Anna' in x['characters'][:1] for model in ('flux2-klein', 'dreamshaper-lcm')))
+ok('never drawn', not any(item is anna_sheet or item is shop for _, item in p.todo()))
+anna_sheet['appearance'] = 'robe verte'
+ok('the picture counts, not the sheet', p.unlooked() == [] and p.is_written())
+p.correct('character', anna_sheet, 'queen of mine')
+ok('the text of the user stays', p.unlooked() == [] and p.text('character', anna_sheet) == 'queen of mine')
+p.own(anna_sheet, f'{work_dir}/queen.png')
+ok('given again, looked at again', [item['name'] for _, item in p.unlooked()] == ['Anna'])
+warns.clear()
+llm = Eyes(('Anna',))
+look(p, llm)
+ok('a server without eyes: told', len(warns) == 1 and 'Anna' in warns[0], warns)
+write(p, llm)
+ok('then its sheet, once', any('robe verte' in x for x in llm.asked) and p.is_written())
+anna_sheet['picture'].update({"file": '', "model": '', "locked": False})
+ok('taken off: from its sheet, drawn', any(item is anna_sheet for _, item in p.unwritten()) and p.unlooked() == [] and any(item is anna_sheet for _, item in p.todo()))
+# a shot nobody reads
+quiet = Story.shot({"kind": 'silent', "characters": ['Anna'], "action": 'Fog', "sentences": ['A castle on a hill.', 'Ravens.']}, s.data['characters'])
+ok('silent: its text is what is seen', p.source('shot', quiet) == 'Fog A castle on a hill. Ravens.', p.source('shot', quiet))
 finish()

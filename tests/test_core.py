@@ -174,8 +174,8 @@ b = s['blocks_current']['blocks']
 del b[1]
 b[0]['title'] = ''
 b[0]['sentences'] = [
-    '[voice:./a.wav]No,[/voice] [voice:none]said Alice.[/voice]',
-    '[voice:none]She sat down.[/voice][pause]',
+    '[voice:./a.wav]No,[/voice] [mute]said Alice.[/mute]',
+    '[mute]She sat down.[/mute][pause]',
     '…',
     '[voice:./a.wav]Yes![/voice] she said.'
 ]
@@ -190,10 +190,11 @@ ok(
 )
 
 # a text nobody reads, in the engines
+R = motion_audio_rate
 sp = lambda x: TTSUtils._split_sentence_on_sml(__import__('types').SimpleNamespace(), x)
 ok(
     'engine: muted part',
-    sp('[voice:./a.wav]“No,”[/voice] [voice:none]said Alice,[/voice] [voice:./a.wav]“I”[/voice]') == [
+    sp('[voice:./a.wav]“No,”[/voice] [mute]said Alice,[/mute] [voice:./a.wav]“I”[/voice]') == [
         '[voice:./a.wav]',
         '“No,”',
         '[/voice]',
@@ -202,12 +203,41 @@ ok(
         '“I”',
         '[/voice]'
     ],
-    sp('[voice:./a.wav]“No,”[/voice] [voice:none]said Alice,[/voice] [voice:./a.wav]“I”[/voice]')
+    sp('[voice:./a.wav]“No,”[/voice] [mute]said Alice,[/mute] [voice:./a.wav]“I”[/voice]')
 )
-ok('engine: nothing left', sp('[voice:none]said Alice.[/voice] …') == ['[break]'], sp('[voice:none]said Alice.[/voice] …'))
+ok('engine: nothing left', sp('[mute]said Alice.[/mute] …') == ['[break]'], sp('[mute]said Alice.[/mute] …'))
+ok('engine: a silence in its place', sp('Yes. [mute:5.00]A castle.[/mute] No.') == ['Yes. ', '[pause:5]', ' No.'], sp('Yes. [mute:5.00]A castle.[/mute] No.'))
+ok('engine: only a silence', sp('[mute:2.5]A castle.[/mute] [mute:0.00]Fog.[/mute]') == ['[pause:2.5]'], sp('[mute:2.5]A castle.[/mute] [mute:0.00]Fog.[/mute]'))
+ok('engine: a silence of nothing known', sp('A [mute:long]castle[/mute] b') == ['A   b'], sp('A [mute:long]castle[/mute] b'))
+ok('mute with and without seconds', core.normalize_sml_tags('[ mute ]a[/mute] [mute: 5 ]b[ / mute]') == (True, '[mute]a[/mute] [mute:5]b[/mute]'), core.normalize_sml_tags('[ mute ]a[/mute] [mute: 5 ]b[ / mute]'))
+ok('voice needs a value', core.normalize_sml_tags('[voice]a[/voice]')[0] is False)
+
+# [voice:none] is the voice the model has of its own
+class Speaker(TTSUtils):
+    def __init__(self, builtin:Any)->None:
+        self.session = {"fine_tuned": 'internal', "custom_model": None, "custom_model_dir": '/nowhere', "tts_engine": 'xtts'}
+        self.models = {"internal": {"voice": builtin}}
+        self.params = {"block_voice": f'{work_dir}/block.wav', "current_voice": f'{work_dir}/block.wav', "samplerate": R}
+        self.audio_segments, self.voice_marks = [], []
+        self.language, self.converted_voices = 'eng', None
+
+    def _check_xtts_builtin_speakers(self, path:str, speaker:str)->str:
+        return path
+
+for name in ('block', 'builtin', 'other'):
+    open(f'{work_dir}/{name}.wav', 'w').close()
+for builtin in (f'{work_dir}/builtin.wav', None):
+    speaker = Speaker(builtin)
+    is_done = speaker._convert_sml('[voice:none]')
+    ok(f'voice:none: {"the voice" if builtin else "no file"} of the model', is_done == (True, None) and speaker.params['current_voice'] == builtin, is_done, speaker.params)
+    ok('in the next sentence too', speaker._set_voice(speaker.params['block_voice']) == (builtin, None), speaker._set_voice(speaker.params['block_voice']))
+    speaker._convert_sml('[/voice]')
+    ok('closed: the voice of the block', speaker.params['current_voice'] == f'{work_dir}/block.wav' and speaker._set_voice(speaker.params['block_voice'])[0] == f'{work_dir}/block.wav', speaker.params)
+    speaker._convert_sml('[voice:none]')
+    speaker._convert_sml(f'[voice:{work_dir}/other.wav]')
+    ok('another one after it', speaker.params['current_voice'] == f'{work_dir}/other.wav' and not speaker.params['inline_none'], speaker.params)
 ok('engine: others as before', sp('a [break] b') == ['a ', '[break]', ' b'])
 # the marks of the voices in the audio of a sentence, as the engines write it
-R = motion_audio_rate
 
 def tone(sec:float)->Any:
     return (np.sin(np.arange(round(sec * R)) / 8) * 9000).astype('<i2')

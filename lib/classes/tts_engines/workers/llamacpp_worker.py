@@ -90,6 +90,7 @@ def main()->int:
     parser.add_argument('--model', required=True)
     parser.add_argument('--backend', choices=['cpu', 'cuda', 'vulkan', 'metal'], default='cpu')
     parser.add_argument('--context', type=int, default=16384)
+    parser.add_argument('--eyes', default='', help='the mmproj file of the model, to look at pictures')
     args = parser.parse_args()
     server_bin = os.path.abspath(args.server)
     server_dir = os.path.dirname(server_bin)
@@ -152,6 +153,8 @@ def main()->int:
             cmd = [server_bin, '--model', os.path.abspath(args.model), '--host', '127.0.0.1', '--port', str(port), '--ctx-size', str(args.context), '--parallel', '1', '--cache-ram', '0', '--reasoning', 'off', '--no-ui', '--no-slots', '--offline', '--log-verbosity', '2']
             if args.backend == 'cpu':
                 cmd += ['--device', 'none']
+            if args.eyes:
+                cmd += ['--mmproj', os.path.abspath(args.eyes)] + (['--no-mmproj-offload'] if args.backend == 'cpu' else [])
             try:
                 server = subprocess.Popen(cmd, cwd=server_dir, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, **popen_kw)
             except Exception as e:

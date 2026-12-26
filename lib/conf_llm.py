@@ -55,13 +55,14 @@ llamacpp_build_job_gb = 2
 
 # the models to choose from (the list beside Storyboard, --llm_model), smallest first: option value -> name shown, GGUF files
 # (a split one: its parts in order) at a pinned commit, size_gb of the download, memory_gb it needs with its context. With less
-# free GPU memory llama-server keeps the layers that do not fit in RAM: slower, not a failure
+# free GPU memory llama-server keeps the layers that do not fit in RAM: slower, not a failure. eyes: the file that lets it see a
+# picture, only downloaded for the ones the user gives (Pictures.look()), eyes_gb its size
 llm_models = {
-    "qwen3.5-4b": {"label": "Qwen3.5 4B", "repo": "unsloth/Qwen3.5-4B-GGUF", "revision": "e87f176479d0855a907a41277aca2f8ee7a09523", "files": ["Qwen3.5-4B-Q4_K_M.gguf"], "size_gb": 2.7, "memory_gb": 5},
-    "qwen3.5-9b": {"label": "Qwen3.5 9B", "repo": "unsloth/Qwen3.5-9B-GGUF", "revision": "3885219b6810b007914f3a7950a8d1b469d598a5", "files": ["Qwen3.5-9B-Q4_K_M.gguf"], "size_gb": 5.7, "memory_gb": 8},
-    "gemma-4-26b": {"label": "Gemma 4 26B-A4B", "repo": "unsloth/gemma-4-26B-A4B-it-GGUF", "revision": "c099eb48e663fd284577b04978a94ffccb261841", "files": ["gemma-4-26B-A4B-it-UD-Q4_K_M.gguf"], "size_gb": 17, "memory_gb": 20},
-    "qwen3.8-27b": {"label": "Qwen3.8 27B", "repo": "unsloth/Qwen3.8-27B-GGUF", "revision": "4af51b3542f775b0a8e4b310bfb3f17e01c306c9", "files": ["Qwen3.8-27B-UD-Q4_K_M.gguf"], "size_gb": 16.6, "memory_gb": 21},
-    "qwen4-35b": {"label": "Qwen4 35B-A3B", "repo": "unsloth/Qwen4-35B-A3B-GGUF", "revision": "3260a77d6f04ad2a5b227b1915b6a1d148140fad", "files": ["UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf", "UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00002-of-00002.gguf"], "size_gb": 35.2, "memory_gb": 40},
+    "qwen3.5-4b": {"label": "Qwen3.5 4B", "repo": "unsloth/Qwen3.5-4B-GGUF", "revision": "e87f176479d0855a907a41277aca2f8ee7a09523", "files": ["Qwen3.5-4B-Q4_K_M.gguf"], "eyes": "mmproj-F16.gguf", "eyes_gb": 0.7, "size_gb": 2.7, "memory_gb": 5},
+    "qwen3.5-9b": {"label": "Qwen3.5 9B", "repo": "unsloth/Qwen3.5-9B-GGUF", "revision": "3885219b6810b007914f3a7950a8d1b469d598a5", "files": ["Qwen3.5-9B-Q4_K_M.gguf"], "eyes": "mmproj-F16.gguf", "eyes_gb": 0.9, "size_gb": 5.7, "memory_gb": 8},
+    "gemma-4-26b": {"label": "Gemma 4 26B-A4B", "repo": "unsloth/gemma-4-26B-A4B-it-GGUF", "revision": "c099eb48e663fd284577b04978a94ffccb261841", "files": ["gemma-4-26B-A4B-it-UD-Q4_K_M.gguf"], "eyes": "mmproj-F16.gguf", "eyes_gb": 1.2, "size_gb": 17, "memory_gb": 20},
+    "qwen3.8-27b": {"label": "Qwen3.8 27B", "repo": "unsloth/Qwen3.8-27B-GGUF", "revision": "4af51b3542f775b0a8e4b310bfb3f17e01c306c9", "files": ["Qwen3.8-27B-UD-Q4_K_M.gguf"], "eyes": "mmproj-F16.gguf", "eyes_gb": 0.9, "size_gb": 16.6, "memory_gb": 21},
+    "qwen4-35b": {"label": "Qwen4 35B-A3B", "repo": "unsloth/Qwen4-35B-A3B-GGUF", "revision": "3260a77d6f04ad2a5b227b1915b6a1d148140fad", "files": ["UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf", "UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00002-of-00002.gguf"], "eyes": "mmproj-F16.gguf", "eyes_gb": 0.9, "size_gb": 35.2, "memory_gb": 40},
 }
 # auto: the last model of this list whose memory_gb is free on the device, the first one when none is. On a CPU device always
 # the first one, the others take hours there
@@ -71,6 +72,10 @@ default_llm_model = llm_model_auto
 
 # tokens of context: the prompt, the characters known so far, one passage and the answer
 llm_context = 16384
+# the same to look at one picture: less memory for it, the file of its eyes takes some
+llm_eyes_context = 4096
+# pixels of the longest side of the picture it looks at: a CPU reads them in half a minute, a face and clothes need no more
+llm_eyes_pixels = 640
 # answers must not vary much, 0 makes small models repeat themselves
 llm_temperature = 0.2
 # tokens of the answer: a passage listing more characters than that is read again in two halves
@@ -237,8 +242,16 @@ story_cast_max = 40
 # a last shot of so many pieces of text: the LLM stopped before the end, the rest is asked again
 story_shot_pieces = 7
 
-# narration: the narrator tells, off voice. speech: the speaker says it. thought: the voice of the speaker, lips closed
-story_kinds = ['narration', 'speech', 'thought']
+# narration: the narrator tells, off voice. speech: the speaker says it. thought: the voice of the speaker, lips closed. silent:
+# nobody reads it, the text tells what the picture shows. The LLM never picks this one: no word of the ebook is left out unless the
+# user wants it
+story_kinds = ['narration', 'speech', 'thought', 'silent']
+story_read_kinds = [kind for kind in story_kinds if kind != 'silent']
+# seconds a silent shot is on screen when nobody told: its text read fast, in letters per second, between the shortest and the
+# longest. Then the most the user can ask for
+story_silent_letters = 20
+story_silent_seconds = (4, 8)
+story_silent_max = 60
 story_framings = ['wide', 'full', 'medium', 'close-up', 'detail']
 # the speaker who is none of the characters: a passer-by, a crowd. In the project file, and as the LLM writes it
 story_somebody = '?'
@@ -350,7 +363,7 @@ def story_shots_schema(names:list)->dict:
                     "properties": {
                         "first": {"type": "integer"},
                         "begins": {"type": "string", "maxLength": 24},
-                        "kind": {"type": "string", "enum": story_kinds},
+                        "kind": {"type": "string", "enum": story_read_kinds},
                         "spoken": {"type": "string", "maxLength": 400},
                         "speaker": {"type": "string", "enum": ["", *names, story_somebody_name]},
                         "characters": {"type": "array", "maxItems": 8, "items": {"type": "string", "enum": names} if names else {"type": "string"}},

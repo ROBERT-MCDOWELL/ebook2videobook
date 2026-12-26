@@ -8,7 +8,8 @@ from lib.classes.llm_engine import LLMEngine, LLMTruncated
 from lib.classes.story import Story, StoryFiles, sound_fields
 from lib.conf_image import (
     image_models, image_model_auto, image_batch, image_styles, image_style_hints, default_image_style, image_framings, image_place_crops, image_characters_max, image_llm_batch,
-    image_system_prompt, image_style_prompt, image_characters_prompt, image_places_prompt, image_lights_prompt, image_shots_prompt, image_style_schema
+    image_system_prompt, image_style_prompt, image_characters_prompt, image_places_prompt, image_lights_prompt, image_shots_prompt, image_style_schema,
+    image_look_character_prompt, image_look_place_prompt, image_look_schema
 )
 from lib.conf_motion import motion_none, motion_prompt, motion_speech_framings
 from lib.lang import legends
@@ -55,6 +56,9 @@ class Pictures(StoryFiles):
     def own(self, item:dict, path:str)->None:
         # a picture of the user, from the interface
         self.picture(item).update({"file": self.relative(self.imported(path)), "model": '', "locked": True})
+        if 'sentences' not in item:
+            # a character or a place: the LLM looks at it, again when it is the same one
+            item['picture']['source'] = ''
 
     def imported(self, file:Any, name:str='')->str:
         # a picture from outside into the folder, written again: nothing else than its pixels comes in. Returns its name.
@@ -169,7 +173,7 @@ class Pictures(StoryFiles):
 
     def correct(self, kind:str, item:dict, text:str)->None:
         # the text of the user: of the sheet as it is now, the LLM writes it again when the sheet changes, or when it is empty
-        Pictures._field(kind, item).update({"text": text, "source": Pictures._digest(self.source(kind, item)) if text else ''})
+        Pictures._field(kind, item).update({"text": text, "source": Pictures._digest(self._origin(kind, item)) if text else ''})
 
     @staticmethod
     def id_of(kind:str, item:dict)->str:
@@ -197,7 +201,21 @@ class Pictures(StoryFiles):
         if kind == 'motion':
             # it starts from what the picture shows
             return self.text('shot', item)
+        if item['kind'] == 'silent':
+            # its text tells what is seen, more than the summary of it
+            return ' '.join(text for text in (item['action'], ' '.join(item['sentences'])) if text)[:600]
         return item['action'] or ' '.join(item['sentences'])[:200]
+
+    def is_looked(self, kind:str, item:dict)->bool:
+        # a character or a place the user gave a picture of: its look is the one of the picture, whatever its sheet says
+        return kind in ('character', 'place') and Pictures.is_own(item.get('picture') or {"file": ''}) and self.path(item['picture']['file']) is not None
+
+    def _origin(self, kind:str, item:dict)->str:
+        # what tells that a text is not the one of its item anymore: its sheet, or the file of the user
+        if self.is_looked(kind, item):
+            path = self.path(item['picture']['file'])
+            return f'{os.path.basename(path)} {os.path.getsize(path)}'
+        return self.source(kind, item)
 
     def text(self, kind:str, item:dict)->str:
         # what is written already, else what the storyboard says in its own language
@@ -239,7 +257,7 @@ class Pictures(StoryFiles):
         shown = self._shown(item)
         action, rest = self._describe(action, shown, item['framing'])
         place = self.text('place', self.places[scene['place']]) if scene['place'] in self.places else ''
-        parts = [style, image_framings[item['framing']], action, *rest, place, self.text('light', scene), 'mouth closed' if item['kind'] != 'narration' and shown else '']
+        parts = [style, image_framings[item['framing']], action, *rest, place, self.text('light', scene), 'mouth closed' if item['speaker'] and shown else '']
         words = '. '.join(part for part in parts if part).split()
         limit = image_models[model]['prompt_words']
         return ' '.join(words[:limit] if limit else words)
@@ -373,7 +391,7 @@ class Pictures(StoryFiles):
         return found
 
     def _is_unwritten(self, kind:str, item:dict)->bool:
-        source, field = self.source(kind, item), Pictures._field(kind, item)
+        source, field = self._origin(kind, item), Pictures._field(kind, item)
         digest = Pictures._digest(source)
         if field['text'] and field['source'] is None:
             if kind == 'motion' and self._is_unwritten('shot', item):
@@ -381,7 +399,7 @@ class Pictures(StoryFiles):
                 return False
             # written by hand in the file, from what the sheet says now
             field['source'] = digest
-        return bool(source) and field['source'] != digest and not (field.get('locked') and (field['text'] or field['file']))
+        return bool(source) and field['source'] != digest and (self.is_looked(kind, item) or not (field.get('locked') and (field['text'] or field['file'])))
 
     def unmoved(self, scope:str='', kinds:Optional[list]=None)->list:
         # [('motion', shot)] that will move, not told how yet. After the texts of the pictures, it is written from them
@@ -392,6 +410,37 @@ class Pictures(StoryFiles):
 
     def is_written(self, scope:str='', kinds:Optional[list]=None)->bool:
         return bool(self.story.data['image_style']) and not self.unwritten(scope, kinds) and not self.unmoved(scope, kinds)
+
+    def unlooked(self, scope:str='', kinds:Optional[list]=None)->list:
+        # [(kind, item)] whose picture, given by the user, the LLM has not looked at yet
+        return [(kind, item) for kind, item in self.unwritten(scope, kinds) if self.is_looked(kind, item)]
+
+    def look(self, llm:LLMEngine, on_step:Callable[[float, str], None], warn:Callable[[str], None], scope:str='', kinds:Optional[list]=None)->None:
+        # the look of the characters and of the places the user gave a picture of, as an LLM with eyes sees it: it is in the prompt of
+        # all their shots, whatever the image model. The ones it cannot see get their text from their sheet, in write()
+        todo = self.unlooked(scope, kinds)
+        unseen = []
+        for idx, (kind, item) in enumerate(todo):
+            on_step(idx / len(todo), legends['msg_image_looking'].format(name=item['name'], idx=idx + 1, total=len(todo)))
+            if kind == 'character':
+                about = ', '.join(item[field] for field in ('gender', 'age') if item[field] not in ('unknown', 'other'))
+                prompt = image_look_character_prompt.format(name=item['name'], about=f' ({about})' if about else '')
+            else:
+                prompt = image_look_place_prompt.format(name=item['name'])
+            try:
+                answer = llm.ask(image_system_prompt, prompt, image_look_schema(), image=self.path(item['picture']['file']))
+            except (ValueError, LLMTruncated, RuntimeError) as e:
+                # RuntimeError: a server whose model has no eyes
+                print(f"Pictures.look(): {item['name']}: {e}")
+                answer = {}
+            text = ', '.join(value for value in (' '.join(str(answer.get(field) or '').split()).strip(' .,') for field in ('kind', 'look')) if value)
+            if not text:
+                unseen.append(item['name'])
+                continue
+            item['picture'].update({"text": text, "source": Pictures._digest(self._origin(kind, item))})
+            self.story.save()
+        if unseen:
+            warn(legends['msg_image_unseen'].format(names=', '.join(unseen), model=llm.label))
 
     def write(self, llm:LLMEngine, title:str, on_step:Callable[[float, str], None], warn:Callable[[str], None], scope:str='', kinds:Optional[list]=None)->None:
         # each text from what the storyboard says, a few per request. Saved after each answer: cancelled, it goes on from there
@@ -455,7 +504,7 @@ class Pictures(StoryFiles):
                         text = ', '.join(value for value in (answer[field].strip(' .,') for field in fields if field != 'seen') if value)
                     for item in sources[key]:
                         field = Pictures._field(kind, item)
-                        field.update({"text": text, "source": Pictures._digest(key)})
+                        field.update({"text": text, "source": Pictures._digest(self._origin(kind, item))})
                         if kind != 'light' and not field['seed']:
                             # its own one, the same at each run
                             field['seed'] = int(Pictures._digest(f"{key}{item.get('id', '')}")[:7], 16) + 1
