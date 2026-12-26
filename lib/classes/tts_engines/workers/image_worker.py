@@ -88,6 +88,9 @@ class Painter:
             return
         from PIL import Image
         from transformers import CLIPImageProcessor, CLIPVisionModelWithProjection
+        # as big as the model that draws, which has drawn the portraits: read again after it, it takes seconds
+        self.pipe = None
+        self._free()
         encoder = CLIPVisionModelWithProjection.from_pretrained(os.path.join(os.path.dirname(adapter), 'image_encoder'), dtype=self.dtype, local_files_only=True).eval().to(self.device)
         processor = CLIPImageProcessor()
         with self.torch.inference_mode():

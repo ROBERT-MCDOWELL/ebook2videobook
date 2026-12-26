@@ -425,9 +425,8 @@ How to use it:
      compiler of macOS (`xcode-select --install`). An LLM is slow on these machines, with 8 GB of RAM above all: another computer can be its server, see below.
    - **Your pictures** of characters and places, JPEG, PNG or WebP: the LLM looks at each one and writes what it sees, and these words, not the ones of the sheet, are in the
      prompt of every shot with this character or this place. You can correct them on the page of the looks. `flux2-klein` also draws from the picture itself: same face, same clothes.
-     `dreamshaper-lcm` takes the face and the hair of your picture of a character, with [IP-Adapter](https://huggingface.co/h94/IP-Adapter), 2.6 GB downloaded the first time, and has only the
-     words for the clothes and the places. One face looking at the camera, not too far, works best. To see, the LLM needs one more file, downloaded the first time (0.7 GB for the
-     smallest one). A `.gguf` file of yours needs its `mmproj` file beside it, your own server a model that reads pictures: without, the words of the sheet are used and you are told.
+     `dreamshaper-lcm` takes the face and the hair of your picture of a character, and has only the words for the clothes and the places.
+     One face looking at the camera, not too far, works best. To see, the LLM needs one more file, downloaded the first time (0.7 GB for the smallest one). A `.gguf` file of yours needs its `mmproj` file beside it, your own server a model that reads pictures: without, the words of the sheet are used and you are told.
    - **Your own LLM server** (Ollama, LM Studio, vLLM, a cloud API...): `--llm_url`, for the web interface too. The text of the ebook, and your
      pictures of characters and places, are sent to that server. Its first model is used, `--llm_model` picks another one. An API key goes in the environment only, never on the command line nor in the interface: `E2V_LLM_API_KEY`
      ```bash
@@ -435,8 +434,10 @@ How to use it:
      ```
    - **Image model**: `--image_model`, downloaded on first use. `flux2-klein` ([FLUX.2 klein 4B](https://huggingface.co/black-forest-labs/FLUX.2-klein-4B), 16 GB)
      for a GPU of 12 GB or more keeps the faces, the clothes and the places. `dreamshaper-lcm` ([DreamShaper 8 LCM](https://huggingface.co/Lykon/dreamshaper-8-lcm), 5.5 GB)
-     for a smaller GPU or a CPU is plainer and follows only the written looks, and the faces of your own pictures. On a 4-core CPU a picture takes about 30 seconds with it and 1.5 to
-     4 minutes with `flux2-klein`: use a GPU for a whole novel.
+     for a smaller GPU or a CPU is plainer. It keeps the face and the hair of each character, from the portrait it drew or from your picture, with [IP-Adapter](https://huggingface.co/h94/IP-Adapter)
+     (2.6 GB more): draw a portrait again until you like it, all the shots follow it. The clothes and the places only follow the written looks, and so do two people seen from far, and three
+     or more in a shot: their faces would be mixed up. A laugh or a cry is softer with a kept face. On a 4-core CPU a picture takes about 30 seconds with it and
+     1.5 to 4 minutes with `flux2-klein`: use a GPU for a whole novel.
    - **Movie**: `--movie_size`, 720p by default. On a 4-core CPU it is made about 6 times faster than it lasts, `1080p` half as fast. An hour is
      about 0.5 GB, and as much in the folder of the conversion, to correct a sentence without making it all again.
      A plain border left around a painting is cut off. The pictures are about 1024 pixels wide: `1080p` is a smoother movie, not a sharper one. Shots of a scene shorter than 2 seconds share a picture.

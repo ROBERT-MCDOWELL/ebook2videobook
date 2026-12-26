@@ -667,6 +667,7 @@ legends = {
     'msg_image_installing': 'Installing {packages} (only the first time)...',
     'msg_image_downloading': 'Downloading {model} ({size} GB, only the first time)...',
     'msg_image_on_cpu': 'Pictures: {model} runs on the CPU, 30 seconds to 4 minutes each: a whole novel takes days. A GPU is much faster',
+    'msg_image_faceless': 'Pictures: the characters cannot keep the same face, only the same look: {error}',
     'msg_image_lighter': 'Pictures: {error}. {next} takes over',
     'msg_image_style': 'Pictures: style of the book...',
     'msg_image_texts': 'Pictures: description {idx}/{total}',

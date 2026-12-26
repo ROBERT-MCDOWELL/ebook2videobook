@@ -78,6 +78,8 @@ class Engine:
         self.worker = None
         self.drawn = []
         self.encoded = []
+        self.faces = []
+        self.blind = None
         self.fail = fail or (lambda *a: None)
         self.log = []
 
@@ -91,9 +93,14 @@ class Engine:
     def next_model(self)->Any:
         return 'dreamshaper-lcm' if self.model == 'flux2-klein' else None
 
-    def encode(self, p:Any, faces:Any=None)->None:
+    def encode(self, p:Any)->None:
         self.encoded.append(p)
-        self.faces = faces
+
+    def look(self, files:list)->None:
+        self.log.append('look')
+        self.faces = [os.path.basename(file) for file in files]
+        if self.blind is not None:
+            raise self.blind
 
     def draw(self, prompt:str, file:str, seed:Any, references:Any, on_progress:Any=None)->Any:
         self.fail(self, prompt)
@@ -289,7 +296,7 @@ q = Pictures(s, [1, 2], 'dreamshaper-lcm')
 ok('a picked model does not', len(q.todo()) == 11)
 e = Engine('dreamshaper-lcm')
 draw(q, e)
-ok('no reference', all(d[3] == [] for d in e.drawn) and all(len(d[0].split()) <= 50 for d in e.drawn))
+ok('the faces, no other reference', all((d[4] == []) == (d[1].startswith(('character', 'place')) or 'detail' in d[0] or 'wide shot' in d[0]) and all('part' in x for x in d[4]) for d in e.drawn) and all(len(d[0].split()) <= 50 for d in e.drawn))
 ok('auto again', Pictures(s, [1, 2]).todo() == [])
 e = Engine()
 draw(Pictures(s, [1, 2], 'flux2-klein'), e)
@@ -489,24 +496,52 @@ ok('then its sheet, once', any('robe verte' in x for x in llm.asked) and p.is_wr
 anna_sheet['picture'].update({"file": '', "model": '', "locked": False})
 ok('taken off: from its sheet, drawn', any(item is anna_sheet for _, item in p.unwritten()) and p.unlooked() == [] and any(item is anna_sheet for _, item in p.todo()))
 
-# the faces of the pictures the user gave, for the model that draws from no picture
+# the faces, for the model that draws from no picture: of the pictures the user gave, of the portraits it drew
 s = story()
 p = Pictures(s, [1, 2], 'dreamshaper-lcm')
 people_of = p.characters
 p.own(people_of['Anna'], f'{work_dir}/queen.png')
 write(p, LLM())
 first = s.data['scenes'][0]['shots']
+ok('two from far: the words', first[0]['framing'] == 'wide' and p.references('shot', first[0], 'dreamshaper-lcm') == [])
+first[0]['framing'] = 'medium'
 r = p.references('shot', first[0], 'dreamshaper-lcm')
-ok('two in a shot: her part of it, from the first step', [(x['part'], x['strength'], x['start']) for x in r] == [([0.0, 0.5], 0.6, 0)] and r[0]['file'] == p.path(people_of['Anna']['picture']['file']), r)
+ok('two in a shot: her part of it, early', [(x['part'], x['strength'], x['start']) for x in r] == [([0.0, 0.5], 0.6, 0.125)] and r[0]['file'] == p.path(people_of['Anna']['picture']['file']), r)
 r = p.references('shot', first[1], 'dreamshaper-lcm')
-ok('alone: all of it', [(x['part'], x['strength'], x['start']) for x in r] == [([0.0, 1.0], 0.6, 0)], r)
+ok('alone: all of it', [(x['part'], x['strength'], x['start']) for x in r] == [([0.0, 1.0], 0.6, 0.125)], r)
+ok('three: the words', p.references('shot', {**first[1], "characters": list(people_of)}, 'dreamshaper-lcm') == [] and len(people_of) == 3)
 r = p.references('shot', s.data['scenes'][1]['shots'][0], 'dreamshaper-lcm')
 ok('seen from far: her place first', [(x['strength'], x['start']) for x in r] == [(0.7, 0.375)], r)
-ok('none for a detail, for who has no picture of the user, for the looks', p.references('shot', first[2], 'dreamshaper-lcm') == [] and p.references('shot', s.data['scenes'][1]['shots'][1], 'dreamshaper-lcm') == [] and p.references('character', people_of['Anna'], 'dreamshaper-lcm') == [])
+ok('none for a detail, for who has no picture yet, for the looks', p.references('shot', first[2], 'dreamshaper-lcm') == [] and p.references('shot', s.data['scenes'][1]['shots'][1], 'dreamshaper-lcm') == [] and p.references('character', people_of['Anna'], 'dreamshaper-lcm') == [])
 ok('the other model draws from the pictures', not any('part' in x for x in p.references('shot', first[0], 'flux2-klein')))
 e = Engine('dreamshaper-lcm')
 draw(p, e)
-ok('the engine looks at it', [os.path.basename(x) for x in e.faces] == [os.path.basename(people_of['Anna']['picture']['file'])], e.faces)
+portraits = {name: os.path.basename(c['picture']['file']) for name, c in people_of.items()}
+ok('the engine looks at all of them, once, when they are drawn', e.log.count('look') == 1 and sorted(e.faces) == sorted(portraits.values()), (e.log, e.faces, portraits))
+r = p.references('shot', first[0], 'dreamshaper-lcm')
+ok('hers and the one it drew, each on its side', [(os.path.basename(x['file']), x['part']) for x in r] == [(portraits['Anna'], [0.0, 0.5]), (portraits['Thomas Hale'], [0.5, 1.0])], r)
+ok('all is done', p.todo() == [], p.todo())
+people_of['Thomas Hale']['picture']['seed'] += 1
+found = [kind if kind != 'shot' else item['id'] for kind, item in p.todo()]
+ok('another portrait of him: he, then his shots', found == ['character', first[0]['id']], found)
+draw(p, Engine('dreamshaper-lcm'))
+place = p.places['Shop']
+place['picture']['seed'] += 1
+ok('another picture of a place: no shot', [kind for kind, _ in p.todo()] == ['place'], p.todo())
+draw(p, Engine('dreamshaper-lcm'))
+# its faces cannot be downloaded: drawn without, again once they can
+people_of['Thomas Hale']['picture']['seed'] += 1
+warns.clear()
+e = Engine('dreamshaper-lcm')
+e.blind = OSError('no room')
+drawn, _, failed = draw(p, e)
+ok('without the faces: told once, drawn', len(warns) == 1 and 'no room' in warns[0] and failed == 0 and drawn == 2 and e.drawn[1][4] == [], (warns, e.drawn))
+q = Pictures(s, [1, 2], 'dreamshaper-lcm')
+ok('the next time: with them', {kind for kind, _ in q.todo()} == {'shot'} and first[0] in [item for _, item in q.todo()], q.todo())
+e = Engine('dreamshaper-lcm')
+draw(q, e)
+ok('and all is done', q.todo() == [] and e.log.count('look') == 1 and Pictures(s, [1, 2], 'dreamshaper-lcm').todo() == [], q.todo())
+p = q
 Image.new('RGB', (900, 1200), (10, 10, 200)).save(f'{work_dir}/king.png')
 p.own(people_of['Thomas Hale'], f'{work_dir}/king.png')
 r = p.references('shot', first[0], 'dreamshaper-lcm')
@@ -514,6 +549,16 @@ first[0]['speaker'] = 'Thomas Hale'
 ok('the same side whoever speaks', [x['part'] for x in r] == [[0.0, 0.5], [0.5, 1.0]] and p.references('shot', first[0], 'dreamshaper-lcm') == r and p._shown(first[0])[0] == 'Thomas Hale', r)
 write(p, LLM())
 ok('another face: only his shots', [item is first[0] for _, item in p.todo(kinds=['shot'])] == [True], p.todo(kinds=['shot']))
+p = Pictures(story(), [1, 2], 'dreamshaper-lcm')
+e = Engine('dreamshaper-lcm')
+e.blind = ImageCancelled()
+write(p, LLM())
+warns.clear()
+try:
+    draw(p, e)
+except ImageCancelled:
+    warns.append('cancelled')
+ok('cancelled while it looks', warns == ['cancelled'] and not p.is_faceless, warns)
 # a shot nobody reads
 quiet = Story.shot({"kind": 'prompt', "characters": ['Anna'], "action": 'Fog', "sentences": ['A castle on a hill.', 'Ravens.']}, s.data['characters'])
 ok('prompt: its text is what is seen', p.source('shot', quiet) == 'A castle on a hill. Ravens.', p.source('shot', quiet))

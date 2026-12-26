@@ -11,7 +11,7 @@
 # that draws at once, they take turns with less. prompt_words: what follows is not read by the model, 0 for no limit.
 # negative: what it must not paint, only read with a guidance above 1. Few words: "white margins, paper edges" darken the whole
 # picture. A border that comes all the same is cut off (workers/picture_helpers.py). faces: for a model without references, what
-# gives a character the face of the picture the user has of it, downloaded once there is one
+# gives a character the face of its portrait, or of the picture the user has of it, downloaded before the first shot with one
 image_faces = {
     "label": "IP-Adapter Plus Face", "repo": "h94/IP-Adapter", "revision": "018e402774aeeddd60609b4ecdb7e298259dc729", "size_gb": 2.6,
     # what looks at the picture, then what tells the model of it
@@ -91,9 +91,14 @@ image_framings = {"wide": 'wide shot', "full": 'full body shot', "medium": 'medi
 # the part of the picture of the place given with a shot, by its framing: all of it, and the shot is as wide, whatever its
 # framing says. 0: none, for a hand or an object. No character either then, given a face the model paints the face
 image_place_crops = {"wide": 1, "full": 0.8, "medium": 0.55, "close-up": 0.35, "detail": 0}
-# how much of the face of the user's picture is painted, and after which share of the steps, by framing. From the first step, the
-# face fills a shot seen from far: there, the place and the body come first. Two characters are told apart from the first one
-image_face_strengths = {"wide": (0.7, 0.375), "full": (0.7, 0.375), "medium": (0.6, 0), "close-up": (0.6, 0)}
+# how much of the face of the portrait is painted, and after which share of the steps, by framing, for one character in the shot
+# then for two. The first steps set who is where and what they do: with the face from the very first one nobody laughs, and it fills
+# a shot seen from far. Much later is no better near: alone, a character is painted twice, and of two, the beard goes to the girl.
+# Two from far, or three, are mixed up whatever the strength: none there, the words tell them apart
+image_face_strengths = {
+    1: {"wide": (0.7, 0.375), "full": (0.7, 0.375), "medium": (0.6, 0.125), "close-up": (0.6, 0.125)},
+    2: {"medium": (0.6, 0.125), "close-up": (0.6, 0.125)}
+}
 # characters drawn in one shot: with more of them their looks are mixed up
 image_characters_max = 3
 # characters, places, or shots written in one request

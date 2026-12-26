@@ -3,7 +3,7 @@ import regex as re
 
 from collections import Counter
 from typing import Any, Callable, Optional
-from lib.classes.image_engine import ImageEngine, ImageMemory
+from lib.classes.image_engine import ImageCancelled, ImageEngine, ImageMemory
 from lib.classes.llm_engine import LLMEngine, LLMTruncated
 from lib.classes.story import Story, StoryFiles, sound_fields
 from lib.conf_image import (
@@ -40,6 +40,8 @@ class Pictures(StoryFiles):
         places = {place['name']: place for place in story.data['places']}
         self.places = {name: places[name] for name, _ in places_seen.most_common() if name in places}
         self.names = self._patterns(kept)
+        # what gives the characters their faces cannot be used on this machine: drawn from their looks, and again once it can
+        self.is_faceless = False
 
     # ---------------------------------------------------------------------
     # files
@@ -342,16 +344,18 @@ class Pictures(StoryFiles):
         return [{"file": file, "crop": crop} for file, crop in files if file is not None][-image_models[model]['references_max']:]
 
     def _faces(self, shot:dict)->list:
-        # [{"file", "crop", "part", "strength", "start"}], the pictures the user gave of who is seen, for a model that takes their faces only:
-        # each one in its own part of the picture, from left to right, always in the same order: who speaks does not change sides
+        # [{"file", "crop", "part", "strength", "start"}], the pictures of who is seen, drawn or given by the user, for a model that takes
+        # their faces only: each one in its own part of the picture, from left to right, always in the same order: who speaks does not
+        # change sides
         order = list(self.characters)
         shown = sorted(self._shown(shot), key=order.index)
-        strength, start = image_face_strengths['medium' if len(shown) > 1 else shot['framing']]
-        looked = [(i, self.characters[name]) for i, name in enumerate(shown) if self.is_looked('character', self.characters[name])]
+        strength, start = image_face_strengths.get(len(shown), {}).get(shot['framing'], (0, 0))
+        if self.is_faceless or not strength:
+            return []
+        files = [self.path(picture['file']) if (picture := self.characters[name].get('picture')) else None for name in shown]
         return [{
-            "file": self.path(character['picture']['file']), "crop": None,
-            "part": [round(i / len(shown), 3), round((i + 1) / len(shown), 3)], "strength": strength, "start": start
-        } for i, character in looked]
+            "file": file, "crop": None, "part": [round(i / len(shown), 3), round((i + 1) / len(shown), 3)], "strength": strength, "start": start
+        } for i, file in enumerate(files) if file is not None]
 
     def name(self, kind:str, item:dict, model:str)->str:
         picture = self.picture(item)
@@ -554,10 +558,11 @@ class Pictures(StoryFiles):
         changed = {item['name'] for kind, item, is_done in items if kind != 'shot' and not is_done}
 
         def is_changed(shot:dict)->bool:
-            picture = shot['picture']
-            if picture['locked'] or Pictures.is_own(picture) or not image_models.get(picture['model'], {}).get('references'):
+            picture, cfg = shot['picture'], image_models.get(shot['picture']['model'])
+            if picture['locked'] or Pictures.is_own(picture) or cfg is None:
                 return False
-            return bool(changed & {*self._shown(shot), self.scene_of[shot['id']]['place']})
+            # a model that takes the faces only does not see the place
+            return bool(changed & {*(self._shown(shot) if cfg['references'] or cfg['faces'] else []), *([self.scene_of[shot['id']]['place']] if cfg['references'] else [])})
 
         return [(kind, item) for kind, item, is_done in items if not is_done or (kind == 'shot' and changed and is_changed(item))]
 
@@ -569,6 +574,7 @@ class Pictures(StoryFiles):
         saved = time.monotonic()
         idx = 0
         encoded = 0
+        looked = False
         try:
             while idx < len(todo):
                 kind, item = todo[idx]
@@ -585,11 +591,24 @@ class Pictures(StoryFiles):
                     if not os.path.isfile(path):
                         if engine.worker is None:
                             engine.start()
+                        if kind == 'shot' and not looked and image_models[engine.model]['faces']:
+                            # once the portraits are drawn, for all the shots: what looks at them takes the place of the model that draws
+                            looked = True
+                            faces = sorted({reference['file'] for k, x in todo[idx:] for reference in self.references(k, x, engine.model)})
+                            try:
+                                if faces:
+                                    engine.look(faces)
+                            except ImageCancelled:
+                                raise
+                            except Exception as e:
+                                # not downloaded, no room: the looks of the characters are in the prompt all the same
+                                warn(legends['msg_image_faceless'].format(error=e))
+                                self.is_faceless = True
+                                engine.unload()
+                                continue
                         if idx >= encoded:
                             batch = todo[idx:idx + image_batch]
-                            # the faces of all of them: what looks at them is as big as the model that draws
-                            faces = {reference['file'] for k, x in todo[idx:] for reference in self.references(k, x, engine.model)} if image_models[engine.model]['faces'] else {}
-                            engine.encode([self.prompt(k, x, engine.model) for k, x in batch], sorted(faces))
+                            engine.encode([self.prompt(k, x, engine.model) for k, x in batch])
                             encoded = idx + len(batch)
                         seconds += engine.draw(self.prompt(kind, item, engine.model), path, picture['seed'], self.references(kind, item, engine.model), lambda share: on_step((idx + share) / len(todo), desc))
                         drawn += 1
@@ -603,6 +622,7 @@ class Pictures(StoryFiles):
                     engine.unload()
                     engine.model = model
                     encoded = idx
+                    looked = False
                     continue
                 except ValueError as e:
                     # another seed at the next run

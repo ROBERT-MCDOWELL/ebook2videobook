@@ -612,7 +612,7 @@ if 'images' in selected:
         parser.error(f"unknown image models: {', '.join(unknown_images)} (known: {', '.join(image_models)})")
     for name in picked:
         cfg = image_models[name]
-        # faces: of the pictures the user gives
+        # faces: what keeps the ones of the characters
         faces = cfg['faces']
         for part in (cfg, *((faces, {**faces['finder'], "files": [faces['finder']['file']]}) if faces else ())):
             for file in part['files']:

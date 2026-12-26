@@ -76,6 +76,9 @@ ok('everywhere in the picture', 'ip_adapter_image_embeds' in given[-1] and 'cros
 strengths.clear()
 painter.draw('a table', file, 1, [{**face, "part": [0.0, 0.5], "start": 0}, {**face, "file": 'b.jpg', "part": [0.5, 1.0], "start": 0}], lambda *progress: None)
 ok('two faces from the first one, each on its side', [[0.7, 0.7]] in strengths and strengths.index([[0.7, 0.7]]) < strengths.index(1) and 'ip_adapter_masks' in given[-1]['cross_attention_kwargs'], strengths)
+pipe = painter.pipe
+painter.look(['a.jpg', 'b.jpg'], painter.adapter, 'finder')
+ok('looked at already: the model that draws stays', painter.pipe is pipe)
 strengths.clear()
 painter.draw('a table', file, 1, [], lambda *progress: None)
 ok('then nobody: none is painted', set(x for x in strengths if type(x) is float) == {0.0} and 'ip_adapter_image_embeds' in given[-1], strengths)

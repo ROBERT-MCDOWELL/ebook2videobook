@@ -31,7 +31,7 @@ def llm_model_options()->list:
     return [(legends['gr_llm_model_auto'], llm_model_auto)] + [(legends['gr_llm_model'].format(model=cfg['label'], size=cfg['size_gb']), model) for model, cfg in llm_models.items()]
 
 def image_model_options()->list:
-    return [(legends['gr_image_model_auto'], image_model_auto)] + [(legends['gr_llm_model'].format(model=cfg['label'], size=cfg['size_gb']), model) for model, cfg in image_models.items()] + [(legends['gr_image_model_none'], image_model_none)]
+    return [(legends['gr_image_model_auto'], image_model_auto)] + [(legends['gr_llm_model'].format(model=cfg['label'], size=round(cfg['size_gb'] + (cfg['faces'] or {"size_gb": 0})['size_gb'], 1)), model) for model, cfg in image_models.items()] + [(legends['gr_image_model_none'], image_model_none)]
 
 def movie_size_options()->list:
     return [(legends['gr_movie_size'].format(size=size), size) for size in movie_sizes] + [(legends['gr_movie_size_none'], movie_size_none)]

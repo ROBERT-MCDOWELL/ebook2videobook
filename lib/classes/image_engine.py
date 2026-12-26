@@ -123,13 +123,15 @@ class ImageEngine:
     # ---------------------------------------------------------------------
     # requests
     # ---------------------------------------------------------------------
-    def encode(self, prompts:list, faces:Optional[list]=None)->None:
-        # the prompts of the next pictures, read together (image_worker.py), and the pictures whose face is in them
-        if faces:
-            cfg = self.cfg['faces']
-            finder = hf_download(self.progress_bar, '', repo_id=cfg['finder']['repo'], filename=cfg['finder']['file'], revision=cfg['finder']['revision'], cache_dir=tts_dir)
-            self._send({"op": "look", "files": faces, "adapter": self._download(cfg), "finder": finder})
+    def encode(self, prompts:list)->None:
+        # the prompts of the next pictures, read together (image_worker.py)
         self._send({"op": "encode", "prompts": prompts})
+
+    def look(self, files:list)->None:
+        # the pictures whose face is in the next ones, for a model with "faces"
+        cfg = self.cfg['faces']
+        finder = hf_download(self.progress_bar, '', repo_id=cfg['finder']['repo'], filename=cfg['finder']['file'], revision=cfg['finder']['revision'], cache_dir=tts_dir)
+        self._send({"op": "look", "files": files, "adapter": self._download(cfg), "finder": finder})
 
     def draw(self, prompt:str, file:str, seed:int, references:list, on_progress:Optional[Callable[[float], None]]=None)->float:
         # one picture into file, returns its seconds. references: the ones of Pictures.references(). Raises ValueError when this one cannot be drawn, the next ones may

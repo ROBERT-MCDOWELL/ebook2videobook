@@ -78,8 +78,24 @@ def find_border(image:Any)->Any:
     # small: the grain of the paper is gone, and the work is the same for every picture
     small = image.convert('RGB').resize((384, max(16, round(384 * image.height / image.width))), Image.Resampling.BOX)
     pixels = np.asarray(small).astype('int16')
+    height, width = pixels.shape[:2]
+    # a thin line along the very edge hides the paper behind it: without this edge then
+    is_lined = any(np.abs(np.median(lines[:, 0], axis=0) - np.median(lines[:, 2:4], axis=(0, 1))).max() > 60 for lines in _sides(pixels).values())
+    for edge in (0, 2) if is_lined else (0,):
+        box = _find_border(pixels[edge:height - edge, edge:width - edge])
+        if box is not None:
+            left, top, right, bottom = box
+            return ((edge + left) / width * image.width, (edge + top) / height * image.height, (edge + right) / width * image.width, (edge + bottom) / height * image.height)
+    return None
+
+def _sides(pixels:Any)->dict:
     # each side seen as the left one: a line per row, from the edge to the middle
-    sides = {"left": pixels, "right": pixels[:, ::-1], "top": pixels.transpose(1, 0, 2), "bottom": pixels[::-1].transpose(1, 0, 2)}
+    return {"left": pixels, "right": pixels[:, ::-1], "top": pixels.transpose(1, 0, 2), "bottom": pixels[::-1].transpose(1, 0, 2)}
+
+def _find_border(pixels:Any)->Any:
+    import numpy as np
+    height, width = pixels.shape[:2]
+    sides = _sides(pixels)
     colors = {side: np.median(lines[:, :2].reshape(-1, 3), axis=0) for side, lines in sides.items()}
     for border in borders:
         for first, second in (('left', 'right'), ('top', 'bottom')):
@@ -89,10 +105,7 @@ def find_border(image:Any)->Any:
             # the painting may cover a part of the border on the two other sides
             depths = {side: _depth(lines, color, border, border['plain'] if side in (first, second) else border['plain'] * 0.6) for side, lines in sides.items()}
             if depths[first] and depths[second]:
-                return (
-                    depths['left'] * image.width, depths['top'] * image.height,
-                    (1 - depths['right']) * image.width, (1 - depths['bottom']) * image.height
-                )
+                return (depths['left'] * width, depths['top'] * height, (1 - depths['right']) * width, (1 - depths['bottom']) * height)
     return None
 
 def _depth(lines:Any, color:Any, border:dict, plain:float)->float:
