@@ -10,12 +10,20 @@
 # with them. references_max: characters and place together. together_gb: free GPU memory for its text encoder and the model
 # that draws at once, they take turns with less. prompt_words: what follows is not read by the model, 0 for no limit.
 # negative: what it must not paint, only read with a guidance above 1. Few words: "white margins, paper edges" darken the whole
-# picture. A border that comes all the same is cut off (workers/picture_helpers.py)
+# picture. A border that comes all the same is cut off (workers/picture_helpers.py). faces: for a model without references, what
+# gives a character the face of the picture the user has of it, downloaded once there is one
+image_faces = {
+    "label": "IP-Adapter Plus Face", "repo": "h94/IP-Adapter", "revision": "018e402774aeeddd60609b4ecdb7e298259dc729", "size_gb": 2.6,
+    # what looks at the picture, then what tells the model of it
+    "files": ["models/image_encoder/config.json", "models/image_encoder/model.safetensors", "models/ip-adapter-plus-face_sd15.safetensors"],
+    # where the face is in the picture, 0.2 MB
+    "finder": {"repo": "opencv/face_detection_yunet", "revision": "3cc26e7f1014a5ee5d74a42acee58bafc9d0a310", "file": "face_detection_yunet_2023mar.onnx"}
+}
 image_models = {
     "flux2-klein": {
         "label": "FLUX.2 klein 4B", "repo": "black-forest-labs/FLUX.2-klein-4B", "revision": "e7b7dc27f91deacad38e78976d1f2b499d76a294", "size_gb": 16, "memory_gb": 12,
         "pipeline": "Flux2KleinPipeline", "scheduler": "", "steps": 4, "guidance": 1.0, "width": 1024, "height": 576,
-        "references": True, "references_max": 4, "reference_width": 768, "together_gb": 22, "prompt_words": 0, "negative": "",
+        "references": True, "references_max": 4, "reference_width": 768, "together_gb": 22, "prompt_words": 0, "negative": "", "faces": None,
         "files": [
             "model_index.json", "scheduler/scheduler_config.json", "text_encoder/config.json", "text_encoder/generation_config.json", "text_encoder/model-00001-of-00002.safetensors",
             "text_encoder/model-00002-of-00002.safetensors", "text_encoder/model.safetensors.index.json", "tokenizer/added_tokens.json", "tokenizer/chat_template.jinja", "tokenizer/merges.txt",
@@ -27,7 +35,7 @@ image_models = {
         "label": "DreamShaper 8 LCM", "repo": "Lykon/dreamshaper-8-lcm", "revision": "4645d8bc6a8e6b106d21606d63e8460cdad4f1a6", "size_gb": 5.5, "memory_gb": 4,
         "pipeline": "StableDiffusionPipeline", "scheduler": "LCMScheduler", "steps": 8, "guidance": 2.0, "width": 768, "height": 432,
         "references": False, "references_max": 0, "reference_width": 0, "together_gb": 0, "prompt_words": 50,
-        "negative": "frame, border, ornaments",
+        "negative": "frame, border, ornaments", "faces": image_faces,
         "files": [
             "model_index.json", "feature_extractor/preprocessor_config.json", "safety_checker/config.json", "safety_checker/model.safetensors", "scheduler/scheduler_config.json",
             "text_encoder/config.json", "text_encoder/model.safetensors", "tokenizer/merges.txt", "tokenizer/special_tokens_map.json", "tokenizer/tokenizer_config.json",
@@ -83,6 +91,9 @@ image_framings = {"wide": 'wide shot', "full": 'full body shot', "medium": 'medi
 # the part of the picture of the place given with a shot, by its framing: all of it, and the shot is as wide, whatever its
 # framing says. 0: none, for a hand or an object. No character either then, given a face the model paints the face
 image_place_crops = {"wide": 1, "full": 0.8, "medium": 0.55, "close-up": 0.35, "detail": 0}
+# how much of the face of the user's picture is painted, and after which share of the steps, by framing. From the first step, the
+# face fills a shot seen from far: there, the place and the body come first. Two characters are told apart from the first one
+image_face_strengths = {"wide": (0.7, 0.375), "full": (0.7, 0.375), "medium": (0.6, 0), "close-up": (0.6, 0)}
 # characters drawn in one shot: with more of them their looks are mixed up
 image_characters_max = 3
 # characters, places, or shots written in one request
@@ -139,6 +150,13 @@ image_shots_prompt = '''Each numbered line is a moment of a story. A painter pai
 text: in English, one sentence of 8 to 25 words: who is there, what the body does, the hands, the face, the objects around.
 Speech becomes a gesture and a face: "Tom asks Anna if the shop is closed" -> "Tom leans over the counter, eyebrows raised, one hand open". A thought or a memory becomes a face: "Tom misses his brother" -> "Tom stares at the floor, shoulders low, lips tight".
 Never copy the line. Never: say, ask, answer, explain, know, camera, scene. Call these characters by their name: {names}.
+
+{items}'''
+
+# {names}, {items}. The words of the user: nothing is invented there. Without the language first, a small model copies the line
+image_prompts_prompt = '''Each numbered line is a picture as the director of a movie wants it. The painter reads English only: translate it.
+language: the language the line is written in: "French", "German", "English".
+text: the line translated into English, every detail of it, nothing added, nothing explained. These names stay as they are: {names}.
 
 {items}'''
 

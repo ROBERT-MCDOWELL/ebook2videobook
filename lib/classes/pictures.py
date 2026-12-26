@@ -7,8 +7,8 @@ from lib.classes.image_engine import ImageEngine, ImageMemory
 from lib.classes.llm_engine import LLMEngine, LLMTruncated
 from lib.classes.story import Story, StoryFiles, sound_fields
 from lib.conf_image import (
-    image_models, image_model_auto, image_batch, image_styles, image_style_hints, default_image_style, image_framings, image_place_crops, image_characters_max, image_llm_batch,
-    image_system_prompt, image_style_prompt, image_characters_prompt, image_places_prompt, image_lights_prompt, image_shots_prompt, image_style_schema,
+    image_models, image_model_auto, image_batch, image_styles, image_style_hints, default_image_style, image_framings, image_place_crops, image_face_strengths, image_characters_max, image_llm_batch,
+    image_system_prompt, image_style_prompt, image_characters_prompt, image_places_prompt, image_lights_prompt, image_shots_prompt, image_prompts_prompt, image_style_schema,
     image_look_character_prompt, image_look_place_prompt, image_look_schema
 )
 from lib.conf_motion import motion_none, motion_prompt, motion_speech_framings
@@ -201,9 +201,9 @@ class Pictures(StoryFiles):
         if kind == 'motion':
             # it starts from what the picture shows
             return self.text('shot', item)
-        if item['kind'] == 'silent':
-            # its text tells what is seen, more than the summary of it
-            return ' '.join(text for text in (item['action'], ' '.join(item['sentences'])) if text)[:600]
+        if item['kind'] == 'prompt':
+            # its text is what the user wants to see
+            return ' '.join(item['sentences'])[:600]
         return item['action'] or ' '.join(item['sentences'])[:200]
 
     def is_looked(self, kind:str, item:dict)->bool:
@@ -249,7 +249,7 @@ class Pictures(StoryFiles):
             return f"{style}. Wide shot of an empty place, nobody there: {self.text(kind, item)}"
         scene = self.scene_of[item['id']]
         action = self.text(kind, item)
-        if len(item['characters']) < 2:
+        if len(item['characters']) < 2 and item['kind'] != 'prompt':
             # nobody to speak to: the image model paints a listener, the double of the character
             action = re.sub(r"""(?ix) (?:^|,?\s+) (?:as|while|when) \s+ (?:(?:(?:mrs?|ms|dr)\.|[\w'’]+)\s+){0,3}?
                 (?:speak|talk|say|tell|ask|shout|whisper|call)(?:s|ing)?\b [^,.;]*
@@ -257,7 +257,9 @@ class Pictures(StoryFiles):
         shown = self._shown(item)
         action, rest = self._describe(action, shown, item['framing'])
         place = self.text('place', self.places[scene['place']]) if scene['place'] in self.places else ''
-        parts = [style, image_framings[item['framing']], action, *rest, place, self.text('light', scene), 'mouth closed' if item['speaker'] and shown else '']
+        # the user may have told it
+        framing = '' if item['kind'] == 'prompt' and re.search(r'(?i)\b(?:shot|close-?up|view)\b', action) else image_framings[item['framing']]
+        parts = [style, framing, action, *rest, place, self.text('light', scene), 'mouth closed' if item['speaker'] and shown else '']
         words = '. '.join(part for part in parts if part).split()
         limit = image_models[model]['prompt_words']
         return ' '.join(words[:limit] if limit else words)
@@ -326,6 +328,8 @@ class Pictures(StoryFiles):
     def references(self, kind:str, item:dict, model:str)->list:
         # [{"file", "crop"}], the pictures given with the prompt of a shot: who is seen, then where, from as near as its framing
         share = image_place_crops[item['framing']] if kind == 'shot' else 0
+        if share and image_models[model]['faces']:
+            return self._faces(item)
         if not share or not image_models[model]['references']:
             return []
         found = [(self.characters[name], None) for name in self._shown(item)]
@@ -337,6 +341,18 @@ class Pictures(StoryFiles):
         files = [(self.path(reference['picture']['file']) if reference.get('picture') else None, crop) for reference, crop in found]
         return [{"file": file, "crop": crop} for file, crop in files if file is not None][-image_models[model]['references_max']:]
 
+    def _faces(self, shot:dict)->list:
+        # [{"file", "crop", "part", "strength", "start"}], the pictures the user gave of who is seen, for a model that takes their faces only:
+        # each one in its own part of the picture, from left to right, always in the same order: who speaks does not change sides
+        order = list(self.characters)
+        shown = sorted(self._shown(shot), key=order.index)
+        strength, start = image_face_strengths['medium' if len(shown) > 1 else shot['framing']]
+        looked = [(i, self.characters[name]) for i, name in enumerate(shown) if self.is_looked('character', self.characters[name])]
+        return [{
+            "file": self.path(character['picture']['file']), "crop": None,
+            "part": [round(i / len(shown), 3), round((i + 1) / len(shown), 3)], "strength": strength, "start": start
+        } for i, character in looked]
+
     def name(self, kind:str, item:dict, model:str)->str:
         picture = self.picture(item)
         parts = [model, self.prompt(kind, item, model), picture['seed']]
@@ -344,6 +360,7 @@ class Pictures(StoryFiles):
             name = os.path.basename(reference['file'])
             # a file of the user may change under the same name
             parts += [name, reference['crop'], None if Pictures.drawn.fullmatch(name) else os.path.getsize(reference['file'])]
+            parts += [reference[field] for field in ('part', 'strength', 'start') if field in reference]
         return f"{kind}_{Pictures._digest(json.dumps(parts))}.jpg"
 
     def is_done(self, kind:str, item:dict)->bool:
@@ -399,7 +416,20 @@ class Pictures(StoryFiles):
                 return False
             # written by hand in the file, from what the sheet says now
             field['source'] = digest
+        if source and field['source'] != digest and self._is_own_words(kind, item) and not (field.get('locked') and field['text']):
+            field.update({"text": source, "source": digest, "seed": field['seed'] or Pictures._seed(source, item)})
         return bool(source) and field['source'] != digest and (self.is_looked(kind, item) or not (field.get('locked') and (field['text'] or field['file'])))
+
+    def _is_own_words(self, kind:str, item:dict)->bool:
+        # a prompt is read as it is by the models when it is in English, else the LLM translates it. How it moves too, once translated
+        if item.get('kind') != 'prompt':
+            return False
+        return self.story.data['language'] == 'eng' if kind == 'shot' else kind == 'motion' and not self._is_unwritten('shot', item)
+
+    @staticmethod
+    def _seed(source:str, item:dict)->int:
+        # its own one, the same at each run
+        return int(Pictures._digest(f"{source}{item.get('id', '')}")[:7], 16) + 1
 
     def unmoved(self, scope:str='', kinds:Optional[list]=None)->list:
         # [('motion', shot)] that will move, not told how yet. After the texts of the pictures, it is written from them
@@ -459,13 +489,14 @@ class Pictures(StoryFiles):
         # their motions are asked again with the texts they come from
         texts = {item['id'] for kind, item in todo if kind == 'shot'}
         moved = [] if kinds is not None and 'shot' not in kinds else [item for _, item in self.items(scope, ['shot']) if self.movement(item) != 'still']
-        total = len(todo) + sum(1 for item in moved if item['id'] in texts or self._is_unwritten('motion', item))
-        for kind, fields in (('character', {"kind": 40, "look": 200}), ('place', {"kind": 40, "look": 200}), ('light', {"text": 90}), ('shot', {"text": 260}), ('motion', {"seen": 90, "text": 320})):
+        total = len(todo) + sum(1 for item in moved if item['kind'] != 'prompt' and (item['id'] in texts or self._is_unwritten('motion', item)))
+        for step, fields in (('character', {"kind": 40, "look": 200}), ('place', {"kind": 40, "look": 200}), ('light', {"text": 90}), ('shot', {"text": 260}), ('prompt', {"language": 20, "text": 600}), ('motion', {"seen": 90, "text": 320})):
+            kind = 'shot' if step == 'prompt' else step
             if kind == 'motion':
                 todo += self.unmoved(scope, kinds)
             # what is told twice is asked once
             sources = {}
-            for item in (item for item_kind, item in todo if item_kind == kind):
+            for item in (item for item_kind, item in todo if item_kind == kind and (kind != 'shot' or (item['kind'] == 'prompt') == (step == 'prompt'))):
                 sources.setdefault(self.source(kind, item), []).append(item)
             for start in range(0, len(sources), image_llm_batch):
                 keys = list(sources)[start:start + image_llm_batch]
@@ -480,11 +511,13 @@ class Pictures(StoryFiles):
                     text = ' '.join(keys)
                     names = dict.fromkeys(name for key in keys for item in sources[key] for name in item['characters'])
                     names.update(dict.fromkeys(character['name'] for character, called, _ in self.names if any(word in text for word in called)))
-                    asked = motion_prompt if kind == 'motion' else image_shots_prompt
+                    asked = {'motion': motion_prompt, 'prompt': image_prompts_prompt}.get(step, image_shots_prompt)
                     prompt = lambda items, names=', '.join(names) or '(nobody)', asked=asked: asked.format(names=names, items=items)
 
-                def is_usable(key:str, answer:dict, kind:str=kind, sources:dict=sources)->bool:
+                def is_usable(key:str, answer:dict, kind:str=step, sources:dict=sources)->bool:
                     # a small model copies the moments instead of telling what is seen, or tells the motion of another line
+                    if kind == 'prompt':
+                        return answer['text'].strip(' .') not in ('', '' if answer['language'].strip().lower() == 'english' else key.strip(' .'))
                     if kind not in ('shot', 'motion'):
                         return True
                     if answer['text'].strip(' .') in ('', key.strip(' .')):
@@ -501,13 +534,12 @@ class Pictures(StoryFiles):
                         # what the picture shows is told to the video model anyway
                         text = '' if kind == 'motion' else key.split('. ', 1)[-1] if kind in ('character', 'place') else key
                     else:
-                        text = ', '.join(value for value in (answer[field].strip(' .,') for field in fields if field != 'seen') if value)
+                        text = ', '.join(value for value in (answer[field].strip(' .,') for field in fields if field not in ('seen', 'language')) if value)
                     for item in sources[key]:
                         field = Pictures._field(kind, item)
                         field.update({"text": text, "source": Pictures._digest(self._origin(kind, item))})
                         if kind != 'light' and not field['seed']:
-                            # its own one, the same at each run
-                            field['seed'] = int(Pictures._digest(f"{key}{item.get('id', '')}")[:7], 16) + 1
+                            field['seed'] = Pictures._seed(key, item)
                     done += len(sources[key])
                 self.story.save()
         if failed:
@@ -555,7 +587,9 @@ class Pictures(StoryFiles):
                             engine.start()
                         if idx >= encoded:
                             batch = todo[idx:idx + image_batch]
-                            engine.encode([self.prompt(k, x, engine.model) for k, x in batch])
+                            # the faces of all of them: what looks at them is as big as the model that draws
+                            faces = {reference['file'] for k, x in todo[idx:] for reference in self.references(k, x, engine.model)} if image_models[engine.model]['faces'] else {}
+                            engine.encode([self.prompt(k, x, engine.model) for k, x in batch], sorted(faces))
                             encoded = idx + len(batch)
                         seconds += engine.draw(self.prompt(kind, item, engine.model), path, picture['seed'], self.references(kind, item, engine.model), lambda share: on_step((idx + share) / len(todo), desc))
                         drawn += 1

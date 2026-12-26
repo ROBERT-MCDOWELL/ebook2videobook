@@ -174,8 +174,8 @@ b = s['blocks_current']['blocks']
 del b[1]
 b[0]['title'] = ''
 b[0]['sentences'] = [
-    '[voice:./a.wav]No,[/voice] [mute]said Alice.[/mute]',
-    '[mute]She sat down.[/mute][pause]',
+    '[voice:./a.wav]No,[/voice] [prompt]said Alice.[/prompt]',
+    '[prompt]She sat down.[/prompt][pause]',
     '…',
     '[voice:./a.wav]Yes![/voice] she said.'
 ]
@@ -193,8 +193,8 @@ ok(
 R = motion_audio_rate
 sp = lambda x: TTSUtils._split_sentence_on_sml(__import__('types').SimpleNamespace(), x)
 ok(
-    'engine: muted part',
-    sp('[voice:./a.wav]“No,”[/voice] [mute]said Alice,[/mute] [voice:./a.wav]“I”[/voice]') == [
+    'engine: a prompt in the middle',
+    sp('[voice:./a.wav]“No,”[/voice] [prompt]said Alice,[/prompt] [voice:./a.wav]“I”[/voice]') == [
         '[voice:./a.wav]',
         '“No,”',
         '[/voice]',
@@ -203,13 +203,26 @@ ok(
         '“I”',
         '[/voice]'
     ],
-    sp('[voice:./a.wav]“No,”[/voice] [mute]said Alice,[/mute] [voice:./a.wav]“I”[/voice]')
+    sp('[voice:./a.wav]“No,”[/voice] [prompt]said Alice,[/prompt] [voice:./a.wav]“I”[/voice]')
 )
-ok('engine: nothing left', sp('[mute]said Alice.[/mute] …') == ['[break]'], sp('[mute]said Alice.[/mute] …'))
-ok('engine: a silence in its place', sp('Yes. [mute:5.00]A castle.[/mute] No.') == ['Yes. ', '[pause:5]', ' No.'], sp('Yes. [mute:5.00]A castle.[/mute] No.'))
-ok('engine: only a silence', sp('[mute:2.5]A castle.[/mute] [mute:0.00]Fog.[/mute]') == ['[pause:2.5]'], sp('[mute:2.5]A castle.[/mute] [mute:0.00]Fog.[/mute]'))
-ok('engine: a silence of nothing known', sp('A [mute:long]castle[/mute] b') == ['A   b'], sp('A [mute:long]castle[/mute] b'))
-ok('mute with and without seconds', core.normalize_sml_tags('[ mute ]a[/mute] [mute: 5 ]b[ / mute]') == (True, '[mute]a[/mute] [mute:5]b[/mute]'), core.normalize_sml_tags('[ mute ]a[/mute] [mute: 5 ]b[ / mute]'))
+ok('engine: nothing left', sp('[prompt]said Alice.[/prompt] …') == ['[break]'], sp('[prompt]said Alice.[/prompt] …'))
+ok('engine: a silence in its place', sp('Yes. [prompt:5.00]A castle.[/prompt] No.') == ['Yes. ', '[pause:5]', ' No.'], sp('Yes. [prompt:5.00]A castle.[/prompt] No.'))
+ok('engine: only a silence', sp('[prompt:2.5]A castle.[/prompt] [prompt:0.00]Fog.[/prompt]') == ['[pause:2.5]'], sp('[prompt:2.5]A castle.[/prompt] [prompt:0.00]Fog.[/prompt]'))
+ok('engine: a silence of nothing known', sp('A [prompt:long]castle[/prompt] b') == ['A   b'], sp('A [prompt:long]castle[/prompt] b'))
+ok('engine: seconds as people write them', sp('[prompt:2,5 sec]A castle.[/prompt]') == ['[pause:2.5]'] and sp('[prompt:5s]A castle.[/prompt]') == ['[pause:5]'], sp('[prompt:5s]A castle.[/prompt]'))
+ok('engine: the seconds of the storyboard count', sp('[prompt:5;8.00]A castle.[/prompt] [prompt:;0.00]Fog.[/prompt]') == ['[pause:8]'], sp('[prompt:5;8.00]A castle.[/prompt] [prompt:;0.00]Fog.[/prompt]'))
+r = core.normalize_sml_tags('[ prompt ]a[/prompt] [prompt: 5 ]b[ / prompt]')
+ok('prompt with and without seconds', r == (True, '[prompt]a[/prompt] [prompt:5]b[/prompt]'), r)
+# a long one is cut into sentences: none is read
+session()
+long = 'He left. [prompt:6]A castle in the fog, on a hill above the sea. ' + 'Ravens fly around its broken tower, one after the other, in the rain. ' * 4 + 'A light in a window.[/prompt] She came back.'
+r = core.get_sentences('x', long)
+heard = [' '.join(x for x in sp(y) if not x.startswith('[')).split() for y in r]
+ok('a prompt over many sentences', len(r) > 3 and sum(heard, []) == 'He left. She came back.'.split(), r)
+ok('its seconds once', sum(float(x[7:-1]) for y in r for x in sp(y) if x.startswith('[pause:')) == 6, r)
+r = core_story.close_prompts(['He left. [prompt:3]', 'A castle.', '[/prompt] She came.', 'End. [prompt]'])
+ok('opened at the end of a sentence, closed at the start of one', r == ['He left.', '[prompt:3]A castle.[/prompt]', 'She came.', 'End.'], r)
+ok('closed once', core_story.close_prompts(r) == r)
 ok('voice needs a value', core.normalize_sml_tags('[voice]a[/voice]')[0] is False)
 
 # [voice:none] is the voice the model has of its own

@@ -6,7 +6,7 @@ from lib.classes.image_engine import ImageCancelled, ImageMemory
 from lib.classes.motion_engine import MotionEngine
 from lib.classes.movie import Movie, MovieCancelled
 from lib.classes.pictures import Pictures
-from lib.conf_models import SML_TAG_PATTERN, SML_MUTED_PATTERN
+from lib.conf_models import SML_TAG_PATTERN, SML_PROMPT_PATTERN
 from lib.conf_motion import motion_models, motion_audio_rate, motion_batch, motion_encoding
 from lib.conf_movie import movie_fps
 from lib.lang import legends
@@ -56,7 +56,7 @@ class Motion:
         # letters (Scenes.spoken()). "No room!" said Alice: the lips stop where the narrator goes on. That is where the voice
         # changes, else about there, in the longest silence around
         import numpy as np
-        if spoken and SML_MUTED_PATTERN.search(sentence):
+        if spoken and SML_PROMPT_PATTERN.search(sentence):
             # the narrator is not read: nobody else is heard
             return [(0, len(sound))]
         letters = lambda text: len(re.findall(r'[\p{L}\p{M}\p{N}]', SML_TAG_PATTERN.sub('', text)))

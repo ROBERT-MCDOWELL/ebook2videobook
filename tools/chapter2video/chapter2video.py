@@ -183,7 +183,7 @@ def tag_shot(shot:dict, voice:str)->str:
     text = shot['text']
     if shot['silence'] is not None:
         # nobody reads it, its picture is shown
-        return f"[mute:{shot['silence']:g}]{escape(text, quote=False)}[/mute]"
+        return f"[prompt:{shot['silence']:g}]{escape(text, quote=False)}[/prompt]"
     if not voice:
         return escape(text, quote=False)
     spoken = shot['spoken'] or text

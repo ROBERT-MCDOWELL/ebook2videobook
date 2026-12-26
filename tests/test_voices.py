@@ -242,7 +242,7 @@ ok(
 r = tagged(shots, narrate_speeches=False)
 ok(
     'narrator quiet in speeches',
-    r[1] == '[voice:./voices/a.wav]“No,”[/voice] [mute:0.00]said Alice,[/mute] [voice:./voices/a.wav]“I won’t go there, never!”[/voice]' and r[3] == '“Hurrah!” [mute:0.00]they cried.[/mute]' and (r[0] == 'It was cold.'),
+    r[1] == '[voice:./voices/a.wav]“No,”[/voice] [prompt:0.00]said Alice,[/prompt] [voice:./voices/a.wav]“I won’t go there, never!”[/voice]' and r[3] == '“Hurrah!” [prompt:0.00]they cried.[/prompt]' and (r[0] == 'It was cold.'),
     r
 )
 one = [' '.join(t for x in shots[:3] for t in x['sentences'])]
@@ -266,7 +266,7 @@ ok('break and pause stay', r[0] == '[voice:./voices/a.wav]“Wait”,[/voice] sh
 r = tagged([shot('Alice', ['Wait, she said, and sat down.[pause] “Go!”[pause]'], 'Wait Go')], narrate_speeches=False)
 ok(
     'a pause is not silenced',
-    r[0] == '[voice:./voices/a.wav]Wait,[/voice] [mute:0.00]she said, and sat down.[/mute][pause] [voice:./voices/a.wav]“Go!”[/voice][pause]',
+    r[0] == '[voice:./voices/a.wav]Wait,[/voice] [prompt:0.00]she said, and sat down.[/prompt][pause] [voice:./voices/a.wav]“Go!”[/voice][pause]',
     r[0]
 )
 own = ['[voice:/me/x.wav]“Hi there”', 'and you[/voice] all.', '“Bye.”']
@@ -282,22 +282,40 @@ ok(
     ) == '[voice:/a.wav]a[/voice] b')
 )
 # what nobody reads
-quiet = [{**shot('Alice', '“Go!” she said.', 'Go'), "id": 'a'}, {"id": 'b', "kind": 'silent', "sentences": ['A castle in the fog.', 'Nobody there.'], "seconds": 6}, shot('', 'It rained.')]
+quiet = [{**shot('Alice', '“Go!” she said.', 'Go'), "id": 'a'}, {"id": 'b', "kind": 'prompt', "sentences": ['A castle in the fog.', 'Nobody there.'], "seconds": 6}, shot('', 'It rained.')]
 r = tagged(quiet)
-ok('silent shot: its seconds once', r[1:] == ['[mute:6.00]A castle in the fog.[/mute]', '[mute:0.00]Nobody there.[/mute]', 'It rained.'], r)
+ok('prompt shot: its seconds once', r[1:] == ['[prompt:6.00]A castle in the fog.[/prompt]', '[prompt:0.00]Nobody there.[/prompt]', 'It rained.'], r)
 r = tagged(quiet, [' '.join(t for x in quiet for t in x['sentences'])])
-ok('silent shot inside a sentence', r[0] == '[voice:./voices/a.wav]“Go!”[/voice] she said. [mute:6.00]A castle in the fog. Nobody there.[/mute] It rained.', r[0])
+ok('prompt shot inside a sentence', r[0] == '[voice:./voices/a.wav]“Go!”[/voice] she said. [prompt:6.00]A castle in the fog. Nobody there.[/prompt] It rained.', r[0])
 r = tagged(quiet, narrate=False)
-ok('only the characters', r[0] == '[voice:./voices/a.wav]“Go!”[/voice] [mute:0.00]she said.[/mute]' and r[3] == '[mute:4.00]It rained.[/mute]', r)
+ok('only the characters', r[0] == '[voice:./voices/a.wav]“Go!”[/voice] [prompt:0.00]she said.[/prompt]' and r[3] == '[prompt:4.00]It rained.[/prompt]', r)
 own = ['A [voice:/me/x.wav]castle', 'in[/voice] the fog.']
-s = story(shots=[{"kind": 'silent', "sentences": ['A castle in the fog.'], "seconds": 5}])
+s = story(shots=[{"kind": 'prompt', "sentences": ['A castle in the fog.'], "seconds": 5}])
 v = Voices(s, 'eng', KD)
 r = v.tag(own, Scenes(s, [{"keep": True, "sentences": own}]).speeches(0), P)
-ok('silent, with a voice of the ebook in it', r == ['[mute:5.00]A [/mute][voice:/me/x.wav][mute:0.00]castle[/mute]', '[mute:0.00]in[/mute][/voice][mute:0.00] the fog.[/mute]'], r)
+ok('prompt, with a voice of the ebook in it', r == ['[prompt:5.00]A [/prompt][voice:/me/x.wav][prompt:0.00]castle[/prompt]', '[prompt:0.00]in[/prompt][/voice][prompt:0.00] the fog.[/prompt]'], r)
 ok('untag leaves the voice', [Voices.untag(x, ' '.join(own)) for x in r] == own, [Voices.untag(x, ' '.join(own)) for x in r])
 ok('nobody speaks in it', [(x['name'], x['shots']) for x in v.speakers()] == [('', 0)], v.speakers())
 ok(
-    'the mute and the built-in voice of the ebook stay, a former one of e2v goes',
-    Voices.untag('[mute:5]a[/mute] [voice:none]b[/voice]', '[mute:5]a[/mute] [voice:none]b[/voice]') == '[mute:5]a[/mute] [voice:none]b[/voice]' and Voices.untag('Yes, [voice:none]he said.[/voice]', 'Yes, he said.') == 'Yes, he said.'
+    'the prompt and the built-in voice of the ebook stay, the former ones of e2v go',
+    Voices.untag('[prompt:5]a[/prompt] [voice:none]b[/voice]', '[prompt:5]a[/prompt] [voice:none]b[/voice]') == '[prompt:5]a[/prompt] [voice:none]b[/voice]'
+    and Voices.untag('Yes, [voice:none]he said.[/voice] [mute:0.00]She left.[/mute]', 'Yes, he said. She left.') == 'Yes, he said. She left.'
 )
+# the prompts of the ebook
+own = ['He left. [prompt:5]A castle in the fog.[/prompt]', '[prompt:0]Nobody there.[/prompt] She came.', '[prompt]“Go!” he said.[/prompt] “Yes,” she said.']
+s = story(shots=[{"sentences": ['He left. A castle in the fog. Nobody there. She came. “Go!” he said. “Yes,” she said.']}])
+v = Voices(s, 'eng', KD)
+sc = Scenes(s, [{"keep": True, "sentences": own}])
+sc.store()
+shots = s.data['scenes'][0]['shots']
+ok('shots of their own', [(x['kind'], x.get('seconds')) for x in shots] == [('narration', None), ('prompt', 5.0), ('narration', None), ('prompt', 4.0), ('narration', None)], shots)
+r = v.tag(own, sc.speeches(0), P)
+ok('their seconds after the ones of the ebook', r == ['He left. [prompt:5;5.00]A castle in the fog.[/prompt]', '[prompt:0;0.00]Nobody there.[/prompt] She came.', '[prompt:;4.00]“Go!” he said.[/prompt] “Yes,” she said.'], r)
+ok('untag gives them back', [Voices.untag(x, ' '.join(own)) for x in r] == own, [Voices.untag(x, ' '.join(own)) for x in r])
+shots[1]['seconds'] = 8.0
+r = v.tag(own, sc.speeches(0), P)
+ok('the seconds of the user', r[0] == 'He left. [prompt:5;8.00]A castle in the fog.[/prompt]', r)
+s.data['narrate'] = False
+r = v.tag(own, sc.speeches(0), P)
+ok('no narration, prompts of the ebook in it', r[:2] == ['[prompt:4.00]He left.[/prompt] [prompt:5;8.00]A castle in the fog.[/prompt]', '[prompt:0;0.00]Nobody there.[/prompt] [prompt:4.00]She came.[/prompt]'] and [Voices.untag(x, ' '.join(own)) for x in r] == own, r)
 finish()

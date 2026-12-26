@@ -190,10 +190,10 @@ for spoken, begins, text, want in (
     got = Scenes._shot({"kind": 'speech', "speaker": 'A', "spoken": spoken, "begins": begins}, ['A'], [text])['spoken']
     ok(f'spoken from its first words: {want}', got == want, got)
 # shots nobody reads
-H = {"sentences": ['A castle in the fog, on a hill.'], "kind": 'silent'}
+H = {"sentences": ['A castle in the fog, on a hill.'], "kind": 'prompt'}
 x = Story.shot(H, [])
-ok('silent: as long as its text asks for', x['seconds'] == 4 and x['speaker'] == '' and Story.shot({**H, "sentences": ['x' * 120]}, [])['seconds'] == 6 and Story.shot({**H, "sentences": ['x' * 900]}, [])['seconds'] == 8, x)
-ok('silent: the seconds of the user', Story.shot({**H, "seconds": '12.34'}, [])['seconds'] == 12.3)
+ok('prompt: as long as its text asks for', x['seconds'] == 4 and x['speaker'] == '' and Story.shot({**H, "sentences": ['x' * 120]}, [])['seconds'] == 6 and Story.shot({**H, "sentences": ['x' * 900]}, [])['seconds'] == 8, x)
+ok('prompt: the seconds of the user', Story.shot({**H, "seconds": '12.34'}, [])['seconds'] == 12.3)
 ok('no seconds elsewhere', 'seconds' not in Story.shot({**H, "kind": 'narration', "seconds": 5}, []))
 for value in (0, 61, 'long', True, float('nan')):
     ok(f'seconds {value}', 'seconds' in error_of(lambda: Story.shot({**H, "seconds": value}, [])))

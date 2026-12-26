@@ -69,7 +69,7 @@ class LLM:
             return self.f(items, props)
         r = {}
         for k, v in items.items():
-            r[k] = {"kind": f"kind {v.split('.')[0]}.", "look": f"look of {v.split('.')[0]}"} if 'kind' in props else {"text": f'EN<{v}>'}
+            r[k] = {"kind": f"kind {v.split('.')[0]}.", "look": f"look of {v.split('.')[0]}"} if 'kind' in props else {"text": f'EN<{v}>', **({"language": 'French'} if 'language' in props else {})}
         return r
 
 class Engine:
@@ -91,8 +91,9 @@ class Engine:
     def next_model(self)->Any:
         return 'dreamshaper-lcm' if self.model == 'flux2-klein' else None
 
-    def encode(self, p:Any)->None:
+    def encode(self, p:Any, faces:Any=None)->None:
         self.encoded.append(p)
+        self.faces = faces
 
     def draw(self, prompt:str, file:str, seed:Any, references:Any, on_progress:Any=None)->Any:
         self.fail(self, prompt)
@@ -487,7 +488,62 @@ write(p, llm)
 ok('then its sheet, once', any('robe verte' in x for x in llm.asked) and p.is_written())
 anna_sheet['picture'].update({"file": '', "model": '', "locked": False})
 ok('taken off: from its sheet, drawn', any(item is anna_sheet for _, item in p.unwritten()) and p.unlooked() == [] and any(item is anna_sheet for _, item in p.todo()))
+
+# the faces of the pictures the user gave, for the model that draws from no picture
+s = story()
+p = Pictures(s, [1, 2], 'dreamshaper-lcm')
+people_of = p.characters
+p.own(people_of['Anna'], f'{work_dir}/queen.png')
+write(p, LLM())
+first = s.data['scenes'][0]['shots']
+r = p.references('shot', first[0], 'dreamshaper-lcm')
+ok('two in a shot: her part of it, from the first step', [(x['part'], x['strength'], x['start']) for x in r] == [([0.0, 0.5], 0.6, 0)] and r[0]['file'] == p.path(people_of['Anna']['picture']['file']), r)
+r = p.references('shot', first[1], 'dreamshaper-lcm')
+ok('alone: all of it', [(x['part'], x['strength'], x['start']) for x in r] == [([0.0, 1.0], 0.6, 0)], r)
+r = p.references('shot', s.data['scenes'][1]['shots'][0], 'dreamshaper-lcm')
+ok('seen from far: her place first', [(x['strength'], x['start']) for x in r] == [(0.7, 0.375)], r)
+ok('none for a detail, for who has no picture of the user, for the looks', p.references('shot', first[2], 'dreamshaper-lcm') == [] and p.references('shot', s.data['scenes'][1]['shots'][1], 'dreamshaper-lcm') == [] and p.references('character', people_of['Anna'], 'dreamshaper-lcm') == [])
+ok('the other model draws from the pictures', not any('part' in x for x in p.references('shot', first[0], 'flux2-klein')))
+e = Engine('dreamshaper-lcm')
+draw(p, e)
+ok('the engine looks at it', [os.path.basename(x) for x in e.faces] == [os.path.basename(people_of['Anna']['picture']['file'])], e.faces)
+Image.new('RGB', (900, 1200), (10, 10, 200)).save(f'{work_dir}/king.png')
+p.own(people_of['Thomas Hale'], f'{work_dir}/king.png')
+r = p.references('shot', first[0], 'dreamshaper-lcm')
+first[0]['speaker'] = 'Thomas Hale'
+ok('the same side whoever speaks', [x['part'] for x in r] == [[0.0, 0.5], [0.5, 1.0]] and p.references('shot', first[0], 'dreamshaper-lcm') == r and p._shown(first[0])[0] == 'Thomas Hale', r)
+write(p, LLM())
+ok('another face: only his shots', [item is first[0] for _, item in p.todo(kinds=['shot'])] == [True], p.todo(kinds=['shot']))
 # a shot nobody reads
-quiet = Story.shot({"kind": 'silent', "characters": ['Anna'], "action": 'Fog', "sentences": ['A castle on a hill.', 'Ravens.']}, s.data['characters'])
-ok('silent: its text is what is seen', p.source('shot', quiet) == 'Fog A castle on a hill. Ravens.', p.source('shot', quiet))
+quiet = Story.shot({"kind": 'prompt', "characters": ['Anna'], "action": 'Fog', "sentences": ['A castle on a hill.', 'Ravens.']}, s.data['characters'])
+ok('prompt: its text is what is seen', p.source('shot', quiet) == 'A castle on a hill. Ravens.', p.source('shot', quiet))
+
+# the words of the user: as they are in English, else only translated
+def prompts(language:str, f:Any=None)->Any:
+    told = {"kind": 'prompt', "characters": ['Anna'], "framing": 'wide', "sentences": ['Anna walks to the sea as she says no.']}
+    s = story(language=language, scenes=[{"chapter": 1, "place": 'Shop', "time": 'night', "shots": [told, shot(['Anna'], 'Anna cries')]}])
+    p, llm = Pictures(s, [1], 'dreamshaper-lcm', motion='all'), LLM(f)
+    write(p, llm)
+    return s.data['scenes'][0]['shots'][0], p, llm
+
+told, p, llm = prompts('eng')
+words = 'Anna walks to the sea as she says no'
+ok('in English: as it is', p.text('shot', told) == words and p.text('motion', told) == words and told['picture']['seed'] and told['motion']['seed'], told)
+ok('the LLM is not asked', not any(words in x for x in llm.asked) and p.is_written(), llm.asked)
+ok('all of it is in the prompt, the look for the name', '(look of Anna) walks to the sea as she says no.' in p.prompt('shot', told, 'dreamshaper-lcm'), p.prompt('shot', told, 'dreamshaper-lcm'))
+p.correct('shot', told, 'Anna swims')
+ok('corrected: it moves so too', p.is_written() and p.text('shot', told) == 'Anna swims' and p.text('motion', told) == 'Anna swims', told)
+told['sentences'] = ['Anna sleeps.']
+ok('another text in the ebook', p.is_written() and p.text('shot', told) == 'Anna sleeps' and p.text('motion', told) == 'Anna sleeps', told)
+told, p, llm = prompts('fra')
+asked = [x for x in llm.asked if words in x]
+told['picture']['text'] = 'Close-up of a key'
+ok('its own framing', 'shot' not in p.prompt('shot', told, 'dreamshaper-lcm') and 'wide' not in p.prompt('shot', told, 'dreamshaper-lcm'), p.prompt('shot', told, 'dreamshaper-lcm'))
+told['picture']['text'] = f'EN<{words}.>'
+ok('in another language: translated, not told another way', len(asked) == 1 and 'translated into English' in asked[0] and p.text('shot', told) == f'EN<{words}.>' and p.text('motion', told) == p.text('shot', told) and p.is_written(), (asked, told))
+# a small model gives the line back
+for language, count in (('French', 1), ('English', 0)):
+    warns.clear()
+    told, p, llm = prompts('fra', lambda items, props: {k: {field: 'k' if field in ('kind', 'look') else language if field == 'language' else v if 'language' in props else f'EN {v}' for field in props} for k, v in items.items()})
+    ok(f'{language}, given back: {count} told', len(warns) == count and p.text('shot', told) == words, (warns, told))
 finish()

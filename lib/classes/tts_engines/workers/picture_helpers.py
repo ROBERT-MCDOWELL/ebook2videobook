@@ -14,6 +14,47 @@ borders = [
     {"tolerance": 8, "plain": 0.97, "light": 0, "straight": 0.85}
 ]
 
+# a face as IP-Adapter was taught it: with the hair and the neck, the square is so many times as high as the face
+face_square = 1.8
+
+def crop_face(image:Any, finder:str)->Any:
+    # the square around the biggest face of a picture, its middle when there is none: an animal, a drawing
+    box = find_face(image, finder)
+    side = min(image.size)
+    x, y = image.width / 2, side / 2
+    if box is not None:
+        left, top, right, bottom = box
+        side = min(side, round(max(bottom - top, right - left) * face_square))
+        x, y = (left + right) / 2, (top + bottom) / 2 + (bottom - top) * 0.1
+    left, top = round(min(max(x - side / 2, 0), image.width - side)), round(min(max(y - side / 2, 0), image.height - side))
+    return image.crop((left, top, left + side, top + side))
+
+def find_face(image:Any, finder:str)->Any:
+    # (left, top, right, bottom) of the biggest face, None without one. finder: the YuNet model of OpenCV, read without OpenCV
+    import numpy as np
+    import onnxruntime
+    from PIL import Image
+    size = 640
+    scale = size / max(image.size)
+    square = Image.new('RGB', (size, size))
+    square.paste(image.convert('RGB').resize((max(1, round(image.width * scale)), max(1, round(image.height * scale)))), (0, 0))
+    session = onnxruntime.InferenceSession(finder, providers=['CPUExecutionProvider'])
+    # blue first
+    pixels = np.asarray(square)[:, :, ::-1].astype('float32').transpose(2, 0, 1)[None]
+    found = dict(zip([output.name for output in session.get_outputs()], session.run(None, {session.get_inputs()[0].name: pixels})))
+    faces = []
+    for step in (8, 16, 32):
+        scores = np.sqrt(np.clip(found[f'cls_{step}'][0, :, 0], 0, 1) * np.clip(found[f'obj_{step}'][0, :, 0], 0, 1))
+        for i in np.flatnonzero(scores > 0.6):
+            # its middle from the one of its cell, its size as a logarithm
+            x, y, width, height = found[f'bbox_{step}'][0, i]
+            x, y = (i % (size // step) + x) * step, (i // (size // step) + y) * step
+            width, height = np.exp(width) * step, np.exp(height) * step
+            faces.append((x - width / 2, y - height / 2, x + width / 2, y + height / 2))
+    if not faces:
+        return None
+    return tuple(float(value / scale) for value in max(faces, key=lambda face: (face[2] - face[0]) * (face[3] - face[1])))
+
 def trim_border(image:Any)->Any:
     # An image model that paints likes to leave white paper around its painting. The slow zoom shows it, and a video model
     # invents what is behind it. The painting alone, in the size and the shape of the picture; the same picture without a border

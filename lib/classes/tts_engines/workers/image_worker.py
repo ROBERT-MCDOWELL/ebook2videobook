@@ -6,8 +6,12 @@
 #             {"ready": false, "error": "..."} then exit 1
 #   stdin  -> {"op": "encode", "prompts": ["...", ...]}, the prompts of the next pictures
 #   stdout <- {"ok": true}
+#   stdin  -> {"op": "look", "files": ["...", ...], "adapter", "finder"}, the pictures whose face the next ones have, the model that
+#             tells the image model of them (its encoder beside it), the one that finds the face
+#   stdout <- {"ok": true}
 #   stdin  -> {"op": "draw", "prompt", "file", "seed", "references": [{"file", "crop": [left, top, right, bottom] or null}]},
-#             crop: the part of the picture to look at, in shares of its size
+#             crop: the part of the picture to look at, in shares of its size. For a face, also "part": [left, right] of the picture
+#             to paint where it is, "strength" and "start", the share of the steps done without it
 #   stdout <- {"progress": 0..1} at each step, then {"ok": true, "file", "seconds"}
 #             {"ok": false, "error": "...", "oom": bool} for both
 #   EOF on stdin -> exit 0 (that is how e2v unloads the model)
@@ -17,7 +21,7 @@
 import os, gc, sys, json, time, argparse, faulthandler
 from typing import Any
 from worker_helpers import exit_on_sigint, stdout_to_stderr
-from picture_helpers import trim_border
+from picture_helpers import crop_face, trim_border
 
 class Painter:
     def __init__(self, model:dict, path:str, device:str)->None:
@@ -39,6 +43,9 @@ class Painter:
         self.pipe = None
         # {prompt: its embeddings} of the pictures to come, for a model whose encoder leaves the memory
         self.embeds = {}
+        # {file: its face as the image model is told of it}
+        self.faces = {}
+        self.adapter = None
 
     def _free(self)->None:
         gc.collect()
@@ -74,6 +81,47 @@ class Painter:
             for prompt in prompts:
                 self.embeds[prompt] = self.encoder.encode_prompt(prompt=prompt, device=self.device)[0].cpu()
 
+    def look(self, files:list, adapter:str, finder:str)->None:
+        self.adapter = adapter
+        files = [file for file in files if file not in self.faces]
+        if not files:
+            return
+        from PIL import Image
+        from transformers import CLIPImageProcessor, CLIPVisionModelWithProjection
+        encoder = CLIPVisionModelWithProjection.from_pretrained(os.path.join(os.path.dirname(adapter), 'image_encoder'), dtype=self.dtype, local_files_only=True).eval().to(self.device)
+        processor = CLIPImageProcessor()
+        with self.torch.inference_mode():
+            for file in files:
+                with Image.open(file) as image:
+                    face = crop_face(image.convert('RGB'), finder)
+                pixels = processor(face, return_tensors='pt').pixel_values.to(self.device, self.dtype)
+                # without anybody first: what the guidance goes away from
+                self.faces[file] = self.torch.stack([encoder(p, output_hidden_states=True).hidden_states[-2] for p in (self.torch.zeros_like(pixels), pixels)]).cpu()
+        del encoder
+        self._free()
+
+    def _give_faces(self, references:list)->dict:
+        # the options of the pipeline for these faces, none for a picture without any
+        faces = [reference for reference in references if reference['file'] in self.faces]
+        if faces and self.pipe.unet.encoder_hid_proj is None:
+            self.pipe.load_ip_adapter(os.path.dirname(self.adapter), subfolder='', weight_name=os.path.basename(self.adapter), image_encoder_folder=None, local_files_only=True)
+        if self.pipe.unet.encoder_hid_proj is None:
+            return {}
+        self.pipe.set_ip_adapter_scale(0.0)
+        if not faces:
+            # it asks for one all the same
+            return {'ip_adapter_image_embeds': [next(iter(self.faces.values())).to(self.device)]}
+        options = {'ip_adapter_image_embeds': [self.torch.cat([self.faces[face['file']] for face in faces], dim=1).to(self.device)]}
+        if any(face['part'] != [0, 1] for face in faces):
+            from diffusers.image_processor import IPAdapterMaskProcessor
+            width, height = self.model['width'], self.model['height']
+            masks = self.torch.zeros(len(faces), 1, height, width)
+            for mask, face in zip(masks, faces):
+                mask[:, :, round(face['part'][0] * width):round(face['part'][1] * width)] = 1
+            masks = IPAdapterMaskProcessor().preprocess(masks, height=height, width=width)
+            options['cross_attention_kwargs'] = {'ip_adapter_masks': [masks.reshape(1, len(faces), height, width)]}
+        return options
+
     def draw(self, prompt:str, file:str, seed:int, references:list, on_progress:Any)->None:
         from PIL import Image
         options = {'prompt': prompt}
@@ -104,13 +152,27 @@ class Painter:
             options['image'] = images
         if self.model['negative']:
             options['negative_prompt'] = self.model['negative']
+        faces = [reference for reference in references if 'part' in reference]
+        if self.faces:
+            options.update(self._give_faces(faces))
+        first = round(faces[0]['start'] * self.model['steps']) if faces else -1
+
+        def give_strength()->None:
+            strengths = [face['strength'] for face in faces]
+            self.pipe.set_ip_adapter_scale([strengths] if 'cross_attention_kwargs' in options else strengths[0])
 
         def on_step(pipe:Any, step:int, timestep:Any, values:dict)->dict:
             on_progress((step + 1) / self.model['steps'])
+            if step + 1 == first:
+                give_strength()
             return values
 
         # the model's own safety checker blacks a picture out: other seeds
         for attempt in range(3):
+            if first == 0:
+                give_strength()
+            elif faces:
+                self.pipe.set_ip_adapter_scale(0.0)
             with self.torch.inference_mode():
                 result = self.pipe(
                     **options, width=self.model['width'], height=self.model['height'], num_inference_steps=self.model['steps'], guidance_scale=self.model['guidance'],
@@ -159,7 +221,10 @@ def main()->int:
         try:
             request = json.loads(raw)
             started = time.monotonic()
-            if request['op'] == 'encode':
+            if request['op'] == 'look':
+                painter.look(request['files'], request['adapter'], request['finder'])
+                reply({'ok': True})
+            elif request['op'] == 'encode':
                 # the ones left out since the last request
                 painter.embeds.clear()
                 painter.encode(request['prompts'])

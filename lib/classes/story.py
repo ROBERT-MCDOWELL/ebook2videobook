@@ -6,7 +6,7 @@ from typing import Any, Callable, Optional
 from lib.classes.llm_engine import LLMEngine, LLMTruncated
 from lib.conf_llm import (
     story_passage_bytes, story_known_max, story_sheets_batch, story_role_share, story_roles, story_genders, story_ages, story_empty,
-    story_kinds, story_framings, story_somebody, story_silent_letters, story_silent_seconds, story_silent_max,
+    story_kinds, story_framings, story_somebody, story_prompt_letters, story_prompt_seconds, story_prompt_max,
     story_system_prompt, story_passage_prompt, story_same_prompt, story_sheets_prompt, story_passage_schema, story_same_schema, story_sheets_schema
 )
 from lib.conf_image import image_texts_schema
@@ -118,7 +118,8 @@ class Story:
     # next reading. narrator: the character telling the story, nobody has it when the narrator is an off voice.
     # spoken: the words of the speaker in the text of a shot, without "said Alice", all the text when empty.
     # voices: who reads with which file (lib/classes/voices.py). narrate_speeches false: only the words of the speaker are read.
-    # A shot of the kind "silent" is shown for its "seconds" and nobody reads it, narrate false: every narration is.
+    # A shot of the kind "prompt" is shown for its "seconds" and nobody reads it: its text is what the image model and the video
+    # model are told. "tag": the seconds of the [prompt] its text is in, in the ebook, 0 without. narrate false: no narration is read.
     # Once drawn, a character, a place and a shot also have their "picture": {"text", "source", "seed", "model", "file", "locked"},
     # and a scene its "light": {"text", "source"} (lib/classes/pictures.py). "motion": {"mode", "text", "source", "seed"} is how a
     # shot moves in the movie, and what the video model reads of it (lib/classes/motion.py). "music" and "ambience" are what is heard
@@ -359,11 +360,14 @@ class Story:
         shot = {"id": str(item.get('id') or uuid.uuid4().hex[:8])}
         for field, values, default in (('kind', story_kinds, 'speech' if speaker else 'narration'), ('framing', story_framings, 'medium')):
             shot[field] = str(item.get(field) or default).strip().lower()
+            if field == 'kind' and (shot[field] == 'silent' or item.get('tag') is not None):
+                # silent: its name in the first version. The [prompt] of the ebook decides for the text in it
+                shot[field] = 'prompt'
             if shot[field] not in values:
                 error = legends['error_story_value'].format(field=field, value=item[field], values=', '.join(values))
                 raise ValueError(error)
         # nobody speaks in a narration, somebody does in a speech and in a thought
-        shot['speaker'] = '' if shot['kind'] in ('narration', 'silent') else speaker or story_somebody
+        shot['speaker'] = '' if shot['kind'] in ('narration', 'prompt') else speaker or story_somebody
         spoken = ' '.join(str(item.get('spoken') or '').split()) if shot['speaker'] else ''
         shot['spoken'] = Story.find_spoken(spoken, sentences)
         if spoken and shot['spoken'] is None:
@@ -372,35 +376,37 @@ class Story:
         shot['characters'] = Story._names(item.get('characters'), characters)
         shot['action'] = ' '.join(str(item.get('action') or '').split())
         shot['sentences'] = sentences
-        silent = {"seconds": Story._seconds(item, sentences)} if shot['kind'] == 'silent' else {}
+        prompt = {"seconds": Story._seconds(item, sentences)} if shot['kind'] == 'prompt' else {}
+        if item.get('tag') is not None:
+            prompt['tag'] = float(item['tag']) if isinstance(item['tag'], (int, float)) else 0.0
         # in this order in the file
-        return {**{field: shot[field] for field in ('id', 'kind')}, **silent, **{field: shot[field] for field in ('speaker', 'spoken', 'characters', 'framing', 'action', 'sentences')}, **Story._picture_of(item), **({"motion": Story.motion(item['motion'])} if item.get('motion') else {})}
+        return {**{field: shot[field] for field in ('id', 'kind')}, **prompt, **{field: shot[field] for field in ('speaker', 'spoken', 'characters', 'framing', 'action', 'sentences')}, **Story._picture_of(item), **({"motion": Story.motion(item['motion'])} if item.get('motion') else {})}
 
     @staticmethod
     def _seconds(item:dict, sentences:list)->float:
         value = item.get('seconds')
         if value is None:
-            return Story.silent_seconds(sentences)
+            return Story.prompt_seconds(sentences)
         try:
             seconds = round(float(value), 1)
         except (TypeError, ValueError, OverflowError):
             seconds = 0.0
-        if isinstance(value, bool) or not 1 <= seconds <= story_silent_max:
-            error = legends['error_story_value'].format(field='seconds', value=value, values=f'1-{story_silent_max}')
+        if isinstance(value, bool) or not 1 <= seconds <= story_prompt_max:
+            error = legends['error_story_value'].format(field='seconds', value=value, values=f'1-{story_prompt_max}')
             raise ValueError(error)
         return seconds
 
     @staticmethod
-    def silent_seconds(sentences:list)->float:
+    def prompt_seconds(sentences:list)->float:
         # how long a text nobody reads is on screen, when nobody told
-        shortest, longest = story_silent_seconds
-        return round(min(max(len(''.join(sentences)) / story_silent_letters, shortest), longest), 1)
+        shortest, longest = story_prompt_seconds
+        return round(min(max(len(''.join(sentences)) / story_prompt_letters, shortest), longest), 1)
 
     def silence(self, shot:dict)->Optional[float]:
         # the seconds of a shot nobody reads, None when it is read
-        if shot['kind'] == 'silent':
+        if shot['kind'] == 'prompt':
             return shot['seconds']
-        return Story.silent_seconds(shot['sentences']) if shot['kind'] == 'narration' and not self.data['narrate'] else None
+        return Story.prompt_seconds(shot['sentences']) if shot['kind'] == 'narration' and not self.data['narrate'] else None
 
     @staticmethod
     def _flag(item:dict, field:str, default:bool)->bool:

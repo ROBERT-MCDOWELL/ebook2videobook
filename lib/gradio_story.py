@@ -291,7 +291,7 @@ def _show_scenes(session_id:str, story:Story, scene_id:str|None, shot_id:str|Non
     for i, x in enumerate(scene['shots']):
         speaker = legends['story_somebody'] if x['speaker'] == story_somebody else x['speaker']
         text = ' '.join(x['sentences'])
-        shot_choices.append((f'{i + 1}. ' + ('🔇 ' if story.silence(x) is not None else '') + ('' if not speaker else f'({speaker}) ' if x['kind'] == 'thought' else f'{speaker}: ') + (text if len(text) <= 70 else f'{text[:70]}…'), x['id']))
+        shot_choices.append((f'{i + 1}. ' + ('🎬 ' if story.silence(x) is not None else '') + ('' if not speaker else f'({speaker}) ' if x['kind'] == 'thought' else f'{speaker}: ') + (text if len(text) <= 70 else f'{text[:70]}…'), x['id']))
     names = [(('' if c['keep'] else '✖ ') + c['name'], c['name']) for c in story.data['characters']]
     place = next((place for place in story.data['places'] if place['name'] == scene['place']), None)
     updates = []
@@ -310,7 +310,10 @@ def _show_scenes(session_id:str, story:Story, scene_id:str|None, shot_id:str|Non
         elif field == 'characters':
             updates.append(gr.update(choices=names, value=shot['characters']))
         elif field in ('seconds', 'spoken'):
-            updates.append(gr.update(value=shot.get(field), visible=shot['kind'] == 'silent' if field == 'seconds' else bool(shot['speaker'])))
+            updates.append(gr.update(value=shot.get(field), visible=shot['kind'] == 'prompt' if field == 'seconds' else bool(shot['speaker'])))
+        elif field == 'action':
+            # the text of a prompt is what we see
+            updates.append(gr.update(value=shot[field], visible=shot['kind'] != 'prompt'))
         else:
             updates.append(gr.update(value=shot[field]))
     sentences = gr.update(choices=[(text, i) for i, text in enumerate(shot['sentences'])], value=None)
@@ -332,9 +335,9 @@ def _collect_scene(story:Story, scene_id:str, shot_id:str, sheet:tuple, action:s
     if old_shot is not None:
         fields = dict(zip(shot_fields, sheet[len(scene_fields):]))
         if action == 'speaker':
-            fields['kind'] = 'narration' if not fields['speaker'] else 'speech' if fields['kind'] in ('narration', 'silent') else fields['kind']
-        if old_shot['kind'] != 'silent':
-            # just made silent: as long as its text asks for
+            fields['kind'] = 'narration' if not fields['speaker'] else 'speech' if fields['kind'] in ('narration', 'prompt') else fields['kind']
+        if old_shot['kind'] != 'prompt':
+            # just made one: as long as its text asks for
             fields['seconds'] = None
         new['shots'] = [Story.shot({**shot, **fields}, story.data['characters']) if shot['id'] == shot_id else shot for shot in new['shots']]
     places = {Story.key(place['name']): place for place in story.data['places']}
@@ -544,7 +547,7 @@ class StoryInterface:
     tooltips_buttons = [
         'gr_movie_edit_save_btn',
         'gr_story_add_btn', 'gr_story_del_btn', 'gr_story_upload_btn', 'gr_story_download_btn', 'gr_story_again_btn', 'gr_story_cancel_btn', 'gr_story_confirm_btn',
-        'gr_scenes_download_btn', 'gr_scenes_again_btn', 'gr_scene_cut_btn', 'gr_scene_join_btn', 'gr_scene_mute_btn', 'gr_scene_again_btn', 'gr_shot_cut_btn', 'gr_shot_join_btn', 'gr_scenes_cancel_btn', 'gr_scenes_confirm_btn',
+        'gr_scenes_download_btn', 'gr_scenes_again_btn', 'gr_scene_cut_btn', 'gr_scene_join_btn', 'gr_scene_prompt_btn', 'gr_scene_again_btn', 'gr_shot_cut_btn', 'gr_shot_join_btn', 'gr_scenes_cancel_btn', 'gr_scenes_confirm_btn',
         'gr_voices_download_btn', 'gr_voices_again_btn', 'gr_voice_again_btn', 'gr_voices_cancel_btn', 'gr_voices_confirm_btn',
         'gr_images_download_btn', 'gr_images_again_btn', 'gr_image_again_btn', 'gr_images_cancel_btn', 'gr_images_confirm_btn',
         'gr_sounds_download_btn', 'gr_sounds_again_btn', 'gr_sounds_music_again_btn', 'gr_sounds_ambience_again_btn', 'gr_sounds_cancel_btn', 'gr_sounds_confirm_btn'
@@ -658,7 +661,7 @@ class StoryInterface:
                         self.gr_scene_locked = gr.Checkbox(label=legends['gr_story_locked'], info=legends['gr_scene_locked_info'], elem_id='gr_scene_locked', interactive=True, min_width=130)
                         self.gr_scene_cut_btn = gr.Button('✂', elem_id='gr_scene_cut_btn', elem_classes=['small-btn-green'], variant='secondary', scale=0, min_width=60)
                         self.gr_scene_join_btn = gr.Button('⤒', elem_id='gr_scene_join_btn', elem_classes=['small-btn-orange'], variant='secondary', scale=0, min_width=60)
-                        self.gr_scene_mute_btn = gr.Button('🔇', elem_id='gr_scene_mute_btn', elem_classes=['small-btn-blue'], variant='secondary', scale=0, min_width=60)
+                        self.gr_scene_prompt_btn = gr.Button('🎬', elem_id='gr_scene_prompt_btn', elem_classes=['small-btn-blue'], variant='secondary', scale=0, min_width=60)
                         self.gr_scene_again_btn = gr.Button('⇄', elem_id='gr_scene_again_btn', elem_classes=['small-btn-purple'], variant='secondary', scale=0, min_width=60)
             with gr.Row(elem_id='gr_row_shots_page'):
                 with gr.Column(elem_id='gr_column_shot_list', elem_classes=['gr-col'], scale=1, min_width=260):
@@ -1026,6 +1029,10 @@ class StoryInterface:
                 try:
                     _collect_scene(story, scene_id, shot_id, sheet, action)
                     scenes = story.data['scenes']
+                    s, h = Scenes.find(scenes, shot_id)
+                    if h is not None and scenes[s]['shots'][h].get('tag') is not None and action in ('save', 'speaker') and (sheet[len(scene_fields)] != 'prompt' or sheet[len(scene_fields) + shot_fields.index('speaker')]):
+                        # it stays a prompt
+                        show_alert(session_id, {'type': 'warning', 'msg': legends['error_scenes_prompt_tag']})
                     if action == 'scene':
                         scene_id, shot_id = scene_value, None
                     elif action == 'shot':
@@ -1038,14 +1045,14 @@ class StoryInterface:
                         scene_id = Scenes.cut_scene(scenes, shot_id)
                     elif action == 'join_scene':
                         scene_id = Scenes.join_scene(scenes, scene_id)
-                    elif action == 'mute_scene':
-                        Scenes.silence_scene(scenes, scene_id)
+                    elif action == 'prompt_scene':
+                        Scenes.prompt_scene(scenes, scene_id)
                     elif action in ('own', 'clear'):
                         place = _place_of(story, scene_id)
                         if place is None and value:
                             show_alert(session_id, {'type': 'warning', 'msg': legends['msg_scene_no_place']})
                         _change_own_picture(session_id, story, place, action, value)
-                    if action.startswith(('cut', 'join', 'mute')):
+                    if action.startswith(('cut', 'join', 'prompt')):
                         story.save()
                 except ValueError as e:
                     show_alert(session_id, {'type': 'warning', 'msg': str(e)})
@@ -1452,7 +1459,7 @@ class StoryInterface:
         ########### Scenes page
         for action, event in (
             ('scene', self.gr_scene_list.input), ('shot', self.gr_shot_list.input), ('save', self.gr_scene_place.input), ('save', self.gr_shot_kind.input), ('speaker', self.gr_shot_speaker.input),
-            ('own', self.gr_scene_picture.upload), ('clear', self.gr_scene_picture.clear), ('mute_scene', self.gr_scene_mute_btn.click),
+            ('own', self.gr_scene_picture.upload), ('clear', self.gr_scene_picture.clear), ('prompt_scene', self.gr_scene_prompt_btn.click),
             ('cut_scene', self.gr_scene_cut_btn.click), ('join_scene', self.gr_scene_join_btn.click), ('cut_shot', self.gr_shot_cut_btn.click), ('join_shot', self.gr_shot_join_btn.click)
         ):
             on_page(

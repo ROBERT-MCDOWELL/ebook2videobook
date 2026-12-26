@@ -43,7 +43,7 @@ from .conf_lang import (
 )
 
 from .conf_models import (
-    TTS_ENGINES, TTS_VOICE_CONVERSION, TTS_SML, SML_TAG_PATTERN, SML_MUTED_PATTERN, IPA_REMAINING_PATTERN, sml_escape_tag, default_fine_tuned, default_tts_engine, 
+    TTS_ENGINES, TTS_VOICE_CONVERSION, TTS_SML, SML_TAG_PATTERN, SML_PROMPT_PATTERN, IPA_REMAINING_PATTERN, sml_escape_tag, default_fine_tuned, default_tts_engine, 
     default_engine_settings, default_vc_model, default_vc_model_cpu, default_voice_detection_model, default_voice_separation_model, default_voice_isolator_model, tts_engines_from_coqui, tts_engines_with_inner_speaker, tts_engines_with_vc, tts_engines_with_custom_model,
     loaded_tts, xtts_builtin_speakers_list,
     max_custom_model, max_custom_voices,
@@ -98,7 +98,7 @@ __all__ = [
     "language_number_words", "number_abbr_lookahead", "language_number_suffixes", "currency_symbols", "script_legacy_codepages", "language_legacy_codepages",
     
     # from conf_models
-    "TTS_ENGINES", "TTS_VOICE_CONVERSION", "TTS_SML", "SML_TAG_PATTERN", "SML_MUTED_PATTERN", "IPA_REMAINING_PATTERN", "sml_escape_tag", "default_fine_tuned", "default_tts_engine",
+    "TTS_ENGINES", "TTS_VOICE_CONVERSION", "TTS_SML", "SML_TAG_PATTERN", "SML_PROMPT_PATTERN", "IPA_REMAINING_PATTERN", "sml_escape_tag", "default_fine_tuned", "default_tts_engine",
     "default_engine_settings", "default_vc_model", "default_vc_model_cpu", "default_voice_detection_model", "default_voice_separation_model", "default_voice_isolator_model", "tts_engines_from_coqui", "tts_engines_with_inner_speaker", "tts_engines_with_vc", "tts_engines_with_custom_model",
     "loaded_tts", "xtts_builtin_speakers_list", "max_custom_model",
     "max_custom_voices",

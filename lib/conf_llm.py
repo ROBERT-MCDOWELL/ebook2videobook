@@ -242,16 +242,16 @@ story_cast_max = 40
 # a last shot of so many pieces of text: the LLM stopped before the end, the rest is asked again
 story_shot_pieces = 7
 
-# narration: the narrator tells, off voice. speech: the speaker says it. thought: the voice of the speaker, lips closed. silent:
-# nobody reads it, the text tells what the picture shows. The LLM never picks this one: no word of the ebook is left out unless the
-# user wants it
-story_kinds = ['narration', 'speech', 'thought', 'silent']
-story_read_kinds = [kind for kind in story_kinds if kind != 'silent']
-# seconds a silent shot is on screen when nobody told: its text read fast, in letters per second, between the shortest and the
+# narration: the narrator tells, off voice. speech: the speaker says it. thought: the voice of the speaker, lips closed. prompt:
+# nobody reads it, the text is the prompt of the picture and of its motion. The LLM never picks this one: no word of the ebook is
+# left out unless the user wants it, here or with [prompt]...[/prompt] in the text
+story_kinds = ['narration', 'speech', 'thought', 'prompt']
+story_read_kinds = [kind for kind in story_kinds if kind != 'prompt']
+# seconds a prompt is on screen when nobody told: its text read fast, in letters per second, between the shortest and the
 # longest. Then the most the user can ask for
-story_silent_letters = 20
-story_silent_seconds = (4, 8)
-story_silent_max = 60
+story_prompt_letters = 20
+story_prompt_seconds = (4, 8)
+story_prompt_max = 60
 story_framings = ['wide', 'full', 'medium', 'close-up', 'detail']
 # the speaker who is none of the characters: a passer-by, a crowd. In the project file, and as the LLM writes it
 story_somebody = '?'

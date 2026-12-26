@@ -382,7 +382,7 @@ SML tags available:
 [pause] — silence (random range 1.0–1.6 sec.)
 [pause:N] — fixed pause (N sec.)
 [voice:/path/to/voice/file]...[/voice] — switch voice from default or selected voice from GUI/CLI. [voice:none]...[/voice] — the built-in voice of the model, if any
-[mute]...[/mute] — not read. [mute:N]...[/mute] — not read, with a silence of N sec. in its place
+[prompt]...[/prompt] — the text is not read, it is the prompt of a picture of the movie. [prompt:N]...[/prompt] — the same, on screen for N sec.
 [emotion:sad]...[/emotion] — Zonos2 and Zonos3 only: emotion for a passage (happy, sad, angry, surprised, valence, arousal; also fear, disgust, neutral; Zonos3 also calm, confused) or a mix like [emotion:sad=0.7,angry=0.2]; other engines ignore it
 ''',
         formatter_class=argparse.RawTextHelpFormatter

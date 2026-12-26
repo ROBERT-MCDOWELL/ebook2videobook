@@ -17,9 +17,10 @@ class Voices:
     # of the library, voices/<language>/<age>/<gender>/, of the age and gender on the sheet of the character, or the file the
     # user gave. tag() puts them in the sentences of the TTS engine as SML tags
     genders = ['female', 'male']
-    # a tag of tag(), not one written by the user: its path starts with ./, its seconds have two decimals, the last one 0. The none of
-    # the former versions was a mute
+    # a tag of tag(), not one written by the user: its path starts with ./, its seconds have two decimals, the last one 0. The none and
+    # the mute of the former versions were a prompt
     own = re.compile(r'\./|\d+\.\d0$|none$')
+    former = re.compile(r'\[mute:\d+\.\d0\]|\[/mute\]')
 
     def __init__(self, story:Story, language:str, voice:Optional[str]=None, is_voice_given:bool=False, voice_dir:Optional[str]=None, is_gui_process:bool=False)->None:
         # voice: what the audiobook is read with, is_voice_given when the user picked it: then it is the off voice, whoever tells
@@ -221,9 +222,9 @@ class Voices:
     # ---------------------------------------------------------------------
     def tag(self, sentences:list, speeches:list, paths:dict)->list:
         # the sentences of a chapter with the voice of each speaker around its words, speeches as Scenes.speeches() has them.
-        # paths: {name: file read with}, no entry for the ones the off voice reads. What nobody reads is muted, with the seconds of
-        # a silent shot in its first sentence. A tag is closed in the sentence it is opened in, no space is added: untag() gives the
-        # sentence back
+        # paths: {name: file read with}, no entry for the ones the off voice reads. What nobody reads is a [prompt], with
+        # the seconds of its shot in the first sentence. The ones of the ebook get them after their own value: [prompt:5;8.00]. A tag is
+        # closed in the sentence it is opened in, no space is added: untag() gives the sentence back
         # a narrator who is not heard elsewhere does not say "said Alice" either
         is_narrated = self.story.data['narrate'] and self.story.data['narrate_speeches']
         # [first letter, letter after the last one, path or None, seconds or None]
@@ -237,8 +238,8 @@ class Voices:
                 spans.append([speech['start'], speech['end'], path, silence])
         tagged, position, is_open = [], 0, False
         for sentence in sentences:
-            # the voice tags of the ebook are \1 there, the others \0
-            marked = SML_TAG_PATTERN.sub(lambda m: '\1' if m.group('tag') == 'voice' else '\0', sentence)
+            # the voice tags of the ebook are \1 there, its prompts \2, the others \0
+            marked = SML_TAG_PATTERN.sub(lambda m: {'voice': '\1', 'prompt': '\2'}.get(m.group('tag'), '\0'), sentence)
             places = []
             for i, char in enumerate(marked):
                 count = len(Scenes.letters(char))
@@ -248,7 +249,9 @@ class Voices:
             voice_tags = [m for m in SML_TAG_PATTERN.finditer(sentence) if m.group('tag') == 'voice']
             is_voiced = is_open or bool(voice_tags)
             is_open = not voice_tags[-1].group('close') if voice_tags else is_open
-            tags = iter(m.group() for m in SML_TAG_PATTERN.finditer(sentence))
+            tags = [m.group() for m in SML_TAG_PATTERN.finditer(sentence)]
+            # {the number of a [prompt] of the ebook in tags: its seconds}
+            prompts = {}
             text, done = '', 0
             for span in spans if places else []:
                 first, last, path, silence = span
@@ -258,29 +261,41 @@ class Voices:
                     continue
                 # with the punctuation around the words, a [pause] after them stays outside
                 start, end = inside[0], inside[-1] + 1
-                start -= len(re.search(r'(?:[«‹]\s|[^\w\s\0\1])*$', marked[done:start]).group())
-                end += len(re.match(r'(?:\s[!?;:»›]|\0*[^\w\s\0\1])*', marked[end:]).group())
+                start -= len(re.search(r'(?:[«‹]\s|[^\w\s\0-\2])*$', marked[done:start]).group())
+                end += len(re.match(r'(?:\s[!?;:»›]|\0*[^\w\s\0-\2])*', marked[end:]).group())
                 text += marked[done:start]
                 if path:
                     text += f'[voice:{path}]{marked[start:end]}[/voice]'
                 else:
                     # around the voice tags in it, not over them: one may be closed in another sentence
-                    for part in re.split('(\1)', marked[start:end]):
+                    for part in re.split('([\1\2])', marked[start:end]):
+                        before = marked[:start]
+                        start += len(part)
                         if Scenes.letters(part):
-                            part = f'[mute:{span[3]:.2f}]{part}[/mute]'
+                            if before.count('\2') % 2:
+                                # in a [prompt] of the ebook already
+                                number = len(re.findall('[\0-\2]', before[:before.rindex('\2')]))
+                                prompts[number] = prompts.get(number, 0) + span[3]
+                            else:
+                                part = f'[prompt:{span[3]:.2f}]{part}[/prompt]'
                             span[3] = 0
                         text += part
                 done = end
-            tagged.append(re.sub('[\0\1]', lambda m: next(tags), text + marked[done:]))
+            for number, seconds in prompts.items():
+                tags[number] = f"[prompt:{SML_TAG_PATTERN.fullmatch(tags[number]).group('value') or ''};{seconds:.2f}]"
+            given = iter(tags)
+            tagged.append(re.sub('[\0-\2]', lambda m: next(given), text + marked[done:]))
         return tagged
 
     @staticmethod
     def untag(sentence:str, text:str)->str:
         # sentence without the tags tag() gave it in a former run, the ones the user wrote in the text of the ebook stay
         written = {(m.group('tag'), (m.group('value') or '').strip()) for m in SML_TAG_PATTERN.finditer(text)}
+        sentence = Voices.former.sub('', sentence)
+        sentence = re.sub(r'\[prompt:([^\];]*);\d+\.\d0\]', lambda m: f'[prompt:{m[1]}]' if m[1] else '[prompt]', sentence)
         parts, last, closing = [], 0, []
         for match in SML_TAG_PATTERN.finditer(sentence):
-            if match.group('tag') not in ('voice', 'mute'):
+            if match.group('tag') not in ('voice', 'prompt'):
                 continue
             if match.group('close'):
                 is_own = closing.pop() if closing else False

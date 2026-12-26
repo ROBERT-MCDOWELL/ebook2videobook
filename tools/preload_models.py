@@ -612,8 +612,11 @@ if 'images' in selected:
         parser.error(f"unknown image models: {', '.join(unknown_images)} (known: {', '.join(image_models)})")
     for name in picked:
         cfg = image_models[name]
-        for file in cfg['files']:
-            add('images', f"{cfg['repo']}/{file}", lambda repo=cfg['repo'], file=file, revision=cfg['revision']: hf_file(repo, file, revision=revision))
+        # faces: of the pictures the user gives
+        faces = cfg['faces']
+        for part in (cfg, *((faces, {**faces['finder'], "files": [faces['finder']['file']]}) if faces else ())):
+            for file in part['files']:
+                add('images', f"{part['repo']}/{file}", lambda repo=part['repo'], file=file, revision=part['revision']: hf_file(repo, file, revision=revision))
 if 'motion' in selected:
     picked = list(motion_models) if args.motion_models == 'all' else [name.strip() for name in args.motion_models.split(',') if name.strip()] or ['speaks']
     unknown_motions = [name for name in picked if name not in motion_models]

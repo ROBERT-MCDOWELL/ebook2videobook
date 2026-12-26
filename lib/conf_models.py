@@ -108,8 +108,8 @@ TTS_SML = {
     "break": {"static": "[break]", "paired": False},
     "pause": {"static": "[pause]", "paired": False},
     "voice": {"paired": True},
-    # a part of the text nobody reads, see SML_MUTED_PATTERN. Its value can be left out
-    "mute": {"paired": True, "value": False},
+    # a part of the text that is a prompt for the pictures of the movie, see SML_PROMPT_PATTERN. Its value can be left out
+    "prompt": {"paired": True, "value": False},
     # zonos2 only (ignored by the other engines): [emotion:sad]...[/emotion] or a mix [emotion:sad=0.7,angry=0.2].
     # ZONOS2 directions happy/sad/angry/surprised (0..1) and axes valence/arousal (-1..1); all at 0 is the plain
     # cloned voice. Zonos v0.1 names still work through aliases, fear/disgust through "map" (no direction of their own,
@@ -142,9 +142,10 @@ SML_TAG_PATTERN = re.compile(
     re.VERBOSE | re.DOTALL
 )
 
-# a part of the text nobody reads: [mute]said Alice[/mute], or [mute:5]A castle in the fog.[/mute] with 5 seconds of silence in
-# its place. It stays in the sentence, the audio and the subtitles go without it
-SML_MUTED_PATTERN = re.compile(r'\[\s*mute\s*(?::\s*(?P<seconds>[^\]]*?)\s*)?\].*?\[\s*/\s*mute\s*\]', re.DOTALL)
+# a part of the text nobody reads, a prompt for the pictures of the movie: [prompt]A castle in the fog.[/prompt], or [prompt:5]
+# with 5 seconds of silence in its place. It stays in the sentence, the audio and the subtitles go without it. After a ; are the
+# seconds of the storyboard, which count: [prompt:5;8.00] (lib/classes/voices.py)
+SML_PROMPT_PATTERN = re.compile(r'\[\s*prompt\s*(?::(?:[^\];]*;)?\s*(?:(?P<seconds>\d+(?:[.,]\d+)?)\s*(?:s\w*)?|[^\]]*?)\s*)?\].*?\[\s*/\s*prompt\s*\]', re.DOTALL)
 
 IPA_REMAINING_PATTERN = re.compile(
     r'['

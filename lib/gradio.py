@@ -2074,7 +2074,7 @@ def build_interface(args:dict)->gr.Blocks:
                                         session['audiobook_edit_pending'] = os.path.exists(os.path.join(session['process_dir'], f"__edit_pending_{session['final_name']}"))
                                         if block_id is None:
                                             error = legends['error_sentence_not_found']
-                                        elif cue_text not in ('', '…') and ''.join(SML_TAG_PATTERN.sub('', SML_MUTED_PATTERN.sub('', sentence)).split()) != cue_text:
+                                        elif cue_text not in ('', '…') and ''.join(SML_TAG_PATTERN.sub('', SML_PROMPT_PATTERN.sub('', sentence)).split()) != cue_text:
                                             error = legends['error_vtt_out_of_sync']
                                         elif not session.get('sentences_dir'):
                                             # a preset-restored or reloaded session has no sentences dir yet: joining
@@ -2186,7 +2186,7 @@ def build_interface(args:dict)->gr.Blocks:
                         sentence_idx = session.get('audiobook_edit_sentence_idx')
                         sentences = block.get('sentences', []) if block else []
                         if sentence_idx is not None and sentence_idx < len(sentences):
-                            max_chars = max(max_chars, len(' '.join(SML_TAG_PATTERN.sub('', SML_MUTED_PATTERN.sub('', str(sentences[sentence_idx]))).split())))
+                            max_chars = max(max_chars, len(' '.join(SML_TAG_PATTERN.sub('', SML_PROMPT_PATTERN.sub('', str(sentences[sentence_idx]))).split())))
                         if session['status'] not in [status_tags['READY'], status_tags['END']]:
                             error = _lock_error(session_id)
                         elif block is None or not session.get('process_dir'):
@@ -2201,7 +2201,7 @@ def build_interface(args:dict)->gr.Blocks:
                             words = sentence2words(text, lang, lang_iso1, block.get('tts_engine') or session['tts_engine'])
                             if words != text:
                                 text, box = words, gr.update(value=words)
-                            sentence_len = len(' '.join(SML_TAG_PATTERN.sub('', SML_MUTED_PATTERN.sub('', text)).split()))
+                            sentence_len = len(' '.join(SML_TAG_PATTERN.sub('', SML_PROMPT_PATTERN.sub('', text)).split()))
                             if not any(c.isalnum() for c in text):
                                 error = legends['error_sentence_no_alnum']
                             elif sentence_len > max_chars:
@@ -2402,7 +2402,7 @@ def build_interface(args:dict)->gr.Blocks:
                                     or (session['ebook_mode'] == ebook_modes['DIRECTORY'] and bool(session.get('ebook_list')))
                                 )
                                 return (
-                                    gr.update(value=re.sub(r'\s+', ' ', SML_TAG_PATTERN.sub('', SML_MUTED_PATTERN.sub('', text))).strip() or '…', interactive=False), gr.update(visible=False), gr.update(value=None),
+                                    gr.update(value=re.sub(r'\s+', ' ', SML_TAG_PATTERN.sub('', SML_PROMPT_PATTERN.sub('', text))).strip() or '…', interactive=False), gr.update(visible=False), gr.update(value=None),
                                     gr.update(interactive=True), gr.update(interactive=False), gr.update(interactive=True),
                                     gr.update(interactive=True), gr.update(interactive=True), gr.update(interactive=True),
                                     gr.update(visible=True, interactive=True), gr.update(interactive=enabled_convert_btn),
@@ -2436,7 +2436,7 @@ def build_interface(args:dict)->gr.Blocks:
                         blocks_saved = session.get('blocks_saved') or {}
                         block = next((b for b in blocks_saved.get('blocks', []) if b['id'] == block_id), None)
                         if block is not None and sentence_idx is not None and sentence_idx < len(block.get('sentences', [])):
-                            sentence_update = gr.update(value=re.sub(r'\s+', ' ', SML_TAG_PATTERN.sub('', SML_MUTED_PATTERN.sub('', str(block['sentences'][sentence_idx])))).strip() or '…', interactive=False)
+                            sentence_update = gr.update(value=re.sub(r'\s+', ' ', SML_TAG_PATTERN.sub('', SML_PROMPT_PATTERN.sub('', str(block['sentences'][sentence_idx])))).strip() or '…', interactive=False)
                         interlude = session.get('audiobook_edit_interlude')
                         if interlude is not None and session.get('chapters_dir'):
                             prompt = 'Interlude'

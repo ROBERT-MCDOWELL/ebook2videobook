@@ -3,6 +3,7 @@
 # open_story(), convert_story(), prepare_sentences() and finalize_movies(), each in one line.
 
 import hashlib, json, os, sys, traceback
+import regex as re
 
 from multiprocessing.managers import DictProxy
 from pathlib import Path
@@ -524,6 +525,26 @@ def story_pictures(session_id:str, story:Story)->Pictures:
 def story_sounds(session_id:str, story:Story)->Sounds:
     session = core.context.get_session(session_id)
     return Sounds(story, story_kept_chapters(session_id), session['movie_sound'] if has_movie(session) else sound_none, session['is_gui_process'])
+
+def close_prompts(sentences:list)->list:
+    # a [prompt] over many sentences in each of them: an audio file has one sentence, and reads it without the next one. Its
+    # seconds are in the first one, [prompt:0] goes on with it
+    closed, opening = [], ''
+    for sentence in sentences:
+        sentence = re.sub(r'\[prompt:0\]\s*\[/prompt\]\s*', '', opening + sentence)
+        opening = ''
+        tags = [m for m in SML_TAG_PATTERN.finditer(sentence) if m.group('tag') == 'prompt']
+        if tags and not tags[-1].group('close'):
+            if any(c.isalnum() for c in SML_TAG_PATTERN.sub('', sentence[tags[-1].end():])):
+                sentence += '[/prompt]'
+                opening = '[prompt:0]'
+            else:
+                # opened at the very end of it
+                opening = tags[-1].group()
+                sentence = (sentence[:tags[-1].start()].rstrip() + ' ' + sentence[tags[-1].end():].lstrip()).rstrip()
+        if sentence:
+            closed.append(sentence)
+    return closed
 
 def story_chapters(session_id:str)->list:
     # the chapters of the ebook for Scenes, with the sentences of their audio when they have some, else the ones they will be

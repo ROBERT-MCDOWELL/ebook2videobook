@@ -163,7 +163,7 @@ def build_vtt_file(session:dict, vtt_path:str=None, block_indices:set=None, offs
                 text = re.sub(
                     r'\s+',
                     ' ',
-                    SML_TAG_PATTERN.sub('', SML_MUTED_PATTERN.sub('', str(sentences_to_use[idx])))
+                    SML_TAG_PATTERN.sub('', SML_PROMPT_PATTERN.sub('', str(sentences_to_use[idx])))
                 ).strip()
                 # a sentence nobody reads keeps its cue, the audiobook editor counts them
                 text = text if any(c.isalnum() for c in text) else '…'
@@ -1322,17 +1322,14 @@ class TTSUtils:
         parts:list[str] = []
         last = 0
         self.voice_marks = []
-        if SML_MUTED_PATTERN.search(sentence):
+        if SML_PROMPT_PATTERN.search(sentence):
             silences = []
 
             def silence(m:re.Match)->str:
-                try:
-                    silences.append(max(0.0, min(600.0, float(m.group('seconds') or 0))))
-                except ValueError:
-                    silences.append(0.0)
+                silences.append(min(600.0, float((m.group('seconds') or '0').replace(',', '.'))))
                 return f'[pause:{silences[-1]:g}]' if silences[-1] else ' '
 
-            sentence = SML_MUTED_PATTERN.sub(silence, sentence)
+            sentence = SML_PROMPT_PATTERN.sub(silence, sentence)
             if not any(c.isalnum() for c in SML_TAG_PATTERN.sub('', sentence)):
                 # nothing left to read: core.py expects an audio file for this sentence all the same
                 sentence = f'[pause:{sum(silences):g}]' if sum(silences) else TTS_SML['break']['static']

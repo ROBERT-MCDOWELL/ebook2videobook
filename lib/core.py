@@ -2800,10 +2800,10 @@ def get_sentences(session_id:str, text:str)->list|None:
                     ideogram_list.append(s)
             if ideogram_list:
                 ideogram_list = [restore_sml(s, sml_blocks) for s in ideogram_list]
-            return ideogram_list
+            return core_story.close_prompts(ideogram_list)
         if final_list:
             final_list = [restore_sml(s, sml_blocks) for s in final_list]
-        return final_list
+        return core_story.close_prompts(final_list)
     except Exception as e:
         print(f'get_sentences() error: {e}')
         return None

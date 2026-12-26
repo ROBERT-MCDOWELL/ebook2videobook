@@ -46,7 +46,7 @@ r = sec(sp(t, [(0, 2 / 16), (11 / 16, 1)], [0, 0.5, 1.5, 2.5], np.concatenate([t
 ok('twice', r == [(0, 0.5), (1.5, 2.5)], r)
 r = sec(sp(t, [(0, 2 / 16), (11 / 16, 1)], [0, 0.5], np.concatenate([tone(0.5), quiet(0.1), tone(1), quiet(0.1), tone(1)])))
 ok('marks that do not match are not used', len(r) == 2 and r[0][0] == 0 and (r[1][1] == 2.7), r)
-t = '[voice:./a.wav]“No,”[/voice] [mute:0.00]said Alice,[/mute] [voice:./a.wav]“I”[/voice]'
+t = '[voice:./a.wav]“No,”[/voice] [prompt:0.00]said Alice,[/prompt] [voice:./a.wav]“I”[/voice]'
 ok('narrator not read', sec(sp(t, [(0, 0.2), (0.9, 1)], [], tone(2))) == [(0, 2)])
 ok('empty sound', sp('x', [(0, 0.5)], [], tone(0)) == [], sp('x', [(0, 0.5)], [], tone(0)))
 # what a file of ours may hold instead of marks

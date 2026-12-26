@@ -172,7 +172,7 @@ https://github.com/user-attachments/assets/81c4baad-117e-4db5-ac86-efc2b7fea921
 - `[pause]` — silence (random range **1.0–1.6 sec.**)
 - `[pause:N]` — fixed pause (**N sec.**)
 - `[voice:/path/to/voice/file]...[/voice]` — switch voice from default or selected voice from GUI/CLI. `[voice:none]...[/voice]` — the built-in voice of the model, if any
-- `[mute]...[/mute]` — not read. `[mute:N]...[/mute]` — not read, with a silence of **N sec.** in its place
+- `[prompt]...[/prompt]` — the text is not read, it is the prompt of a picture of the movie, and of its motion. `[prompt:N]...[/prompt]` — the same, on screen for **N sec.**
 - `[emotion:sadness]...[/emotion]` — Zonos2 and Zonos3 only: emotion for a passage (happiness, sadness, disgust, fear, surprise, anger, other, neutral; Zonos3 also calm, confused) or a mix like `[emotion:sadness=0.7,neutral=0.3]`; other engines ignore it
 
 **Check our other repo dedicated to add SML automatically in your ebook -> [E2A-SML](https://github.com/DrewThomasson/E2A-SML)**
@@ -348,8 +348,10 @@ How to use it:
      On the scenes page ✂ cuts a scene or a shot in two, ⤒ joins it to the one before it, and the ⇄ of a scene makes its shots again.
      The **place** of a scene is where it happens, like the set of a movie. All the scenes with the same place share its look and its picture: a correction,
      or your own picture of it, changes them all. Pick another place, or type a new one, to move only this scene.
-     A shot can be **shown without being read**: pick 🔇 **Not read** as its voice, its text then only tells what the picture shows, for the seconds you choose.
-     The button 🔇 of a scene does it for all its narration, and unticking **The off voice reads the narration** on the voices page for the whole movie: only the
+     A text of the ebook can be a **prompt** instead of a speech: pick 🎬 **Prompt** as the voice of its shot. Its text is then what the picture shows,
+     and how it moves, for the seconds you choose, and nobody reads it. In the ebook itself, or in its chapters in the interface, `[prompt]...[/prompt]` around a text does
+     the same, also around one you add: `[prompt:6]A castle in the fog, ravens around the tower.[/prompt]`. The LLM only translates it into English.
+     The button 🎬 of a scene does it for all its narration, and unticking **The off voice reads the narration** on the voices page leaves it out of the whole movie: only the
      characters are heard. The audiobook has the same silences, the subtitles have nothing there.
      On the voices page you hear a sample of each voice, ⇄ picks another one, and the list also has the voices you uploaded on the main page.
      The pictures have two pages. **Looks**: the characters, the places and the style of the whole movie. **Pictures**: the shots, scene by scene;
@@ -378,8 +380,8 @@ How to use it:
      ```
      4. Edit the scenes: `"locked": true` keeps one as it is. The text of a shot is in its `"sentences"`, one per line: move a line to
         the shot before or after to change where it starts, copy a shot and share out its lines to cut it in two. `"kind"` is `narration`,
-        `speech`, `thought` or `silent`, `"speaker"` a character or `"?"` for somebody else, `"spoken"` only the words this character says,
-        without the `said Alice` of the narrator (empty: all the text). Nobody reads a `silent` shot, its picture is shown for its `"seconds"`
+        `speech`, `thought` or `prompt`, `"speaker"` a character or `"?"` for somebody else, `"spoken"` only the words this character says,
+        without the `said Alice` of the narrator (empty: all the text). Nobody reads a `prompt`, its text is what the picture shows, for its `"seconds"`
         (1 to 60, without them 4 to 8 from the length of its text).
      5. Pick the voices and stop there:
      ```bash
@@ -423,7 +425,8 @@ How to use it:
      compiler of macOS (`xcode-select --install`). An LLM is slow on these machines, with 8 GB of RAM above all: another computer can be its server, see below.
    - **Your pictures** of characters and places, JPEG, PNG or WebP: the LLM looks at each one and writes what it sees, and these words, not the ones of the sheet, are in the
      prompt of every shot with this character or this place. You can correct them on the page of the looks. `flux2-klein` also draws from the picture itself: same face, same clothes.
-     `dreamshaper-lcm` has only the words: the same hair, clothes and kind of place, not the same face. To see, the LLM needs one more file, downloaded the first time (0.7 GB for the
+     `dreamshaper-lcm` takes the face and the hair of your picture of a character, with [IP-Adapter](https://huggingface.co/h94/IP-Adapter), 2.6 GB downloaded the first time, and has only the
+     words for the clothes and the places. One face looking at the camera, not too far, works best. To see, the LLM needs one more file, downloaded the first time (0.7 GB for the
      smallest one). A `.gguf` file of yours needs its `mmproj` file beside it, your own server a model that reads pictures: without, the words of the sheet are used and you are told.
    - **Your own LLM server** (Ollama, LM Studio, vLLM, a cloud API...): `--llm_url`, for the web interface too. The text of the ebook, and your
      pictures of characters and places, are sent to that server. Its first model is used, `--llm_model` picks another one. An API key goes in the environment only, never on the command line nor in the interface: `E2V_LLM_API_KEY`
@@ -432,7 +435,7 @@ How to use it:
      ```
    - **Image model**: `--image_model`, downloaded on first use. `flux2-klein` ([FLUX.2 klein 4B](https://huggingface.co/black-forest-labs/FLUX.2-klein-4B), 16 GB)
      for a GPU of 12 GB or more keeps the faces, the clothes and the places. `dreamshaper-lcm` ([DreamShaper 8 LCM](https://huggingface.co/Lykon/dreamshaper-8-lcm), 5.5 GB)
-     for a smaller GPU or a CPU is plainer and follows only the written looks. On a 4-core CPU a picture takes about 30 seconds with it and 1.5 to
+     for a smaller GPU or a CPU is plainer and follows only the written looks, and the faces of your own pictures. On a 4-core CPU a picture takes about 30 seconds with it and 1.5 to
      4 minutes with `flux2-klein`: use a GPU for a whole novel.
    - **Movie**: `--movie_size`, 720p by default. On a 4-core CPU it is made about 6 times faster than it lasts, `1080p` half as fast. An hour is
      about 0.5 GB, and as much in the folder of the conversion, to correct a sentence without making it all again.
@@ -634,7 +637,7 @@ SML tags available:
 	[pause] — silence (random range **1.0–1.6 sec.**)
 	[pause:N] — fixed pause (**N sec.**)
 	[voice:/path/to/voice/file]...[/voice] — switch voice from default or selected voice from GUI/CLI. [voice:none]...[/voice] — the built-in voice of the model, if any
-	[mute]...[/mute] — not read. [mute:N]...[/mute] — not read, with a silence of N sec. in its place
+	[prompt]...[/prompt] — the text is not read, it is the prompt of a picture of the movie. [prompt:N]...[/prompt] — the same, on screen for N sec.
 	[emotion:sadness]...[/emotion] — Zonos2 and Zonos3 only: emotion for a passage (happiness, sadness, disgust, fear, surprise, anger, other, neutral; Zonos3 also calm, confused) or a mix like [emotion:sadness=0.7,neutral=0.3]; other engines ignore it
 
 ```

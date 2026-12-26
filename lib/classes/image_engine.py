@@ -54,10 +54,7 @@ class ImageEngine:
     def start(self)->None:
         cfg = self.cfg
         packages_dir = ImageEngine.install(self.progress_bar)
-        path = ''
-        msg = legends['msg_image_downloading'].format(model=cfg['label'], size=cfg['size_gb'])
-        for file in cfg['files']:
-            path = hf_download(self.progress_bar, msg, repo_id=cfg['repo'], filename=file, revision=cfg['revision'], cache_dir=tts_dir)
+        path = self._download(cfg)
         # the folder of model_index.json, whatever file came last
         for _ in cfg['files'][-1].split('/'):
             path = os.path.dirname(path)
@@ -75,6 +72,14 @@ class ImageEngine:
             error = legends['error_worker_failed'].format(engine='diffusers', error=worker.ready_info.get('error'))
             raise RuntimeError(error)
         self.worker = worker
+
+    def _download(self, cfg:dict)->str:
+        # returns the path of the last one of its files
+        path = ''
+        msg = legends['msg_image_downloading'].format(model=cfg['label'], size=cfg['size_gb'])
+        for file in cfg['files']:
+            path = hf_download(self.progress_bar, msg, repo_id=cfg['repo'], filename=file, revision=cfg['revision'], cache_dir=tts_dir)
+        return path
 
     def unload(self)->None:
         if self.worker is not None:
@@ -118,12 +123,16 @@ class ImageEngine:
     # ---------------------------------------------------------------------
     # requests
     # ---------------------------------------------------------------------
-    def encode(self, prompts:list)->None:
-        # the prompts of the next pictures, read together (image_worker.py)
+    def encode(self, prompts:list, faces:Optional[list]=None)->None:
+        # the prompts of the next pictures, read together (image_worker.py), and the pictures whose face is in them
+        if faces:
+            cfg = self.cfg['faces']
+            finder = hf_download(self.progress_bar, '', repo_id=cfg['finder']['repo'], filename=cfg['finder']['file'], revision=cfg['finder']['revision'], cache_dir=tts_dir)
+            self._send({"op": "look", "files": faces, "adapter": self._download(cfg), "finder": finder})
         self._send({"op": "encode", "prompts": prompts})
 
     def draw(self, prompt:str, file:str, seed:int, references:list, on_progress:Optional[Callable[[float], None]]=None)->float:
-        # one picture into file, returns its seconds. references: [{"file", "crop"}] (Pictures.references()). Raises ValueError when this one cannot be drawn, the next ones may
+        # one picture into file, returns its seconds. references: the ones of Pictures.references(). Raises ValueError when this one cannot be drawn, the next ones may
         return self._send({"op": "draw", "prompt": prompt, "file": file, "seed": seed, "references": references}, on_progress).get('seconds', 0.0)
 
     def _send(self, request:dict, on_progress:Optional[Callable[[float], None]]=None)->dict:

@@ -10,6 +10,7 @@ from lib.classes.story import Story
 from lib.classes.scenes import Scenes
 from lib.classes.llm_engine import LLMTruncated
 from lib.conf_llm import story_shots_schema
+from lib.lang import legends
 
 # the scenes without any LLM: python t_scenes.py
 _Scenes = Scenes
@@ -273,14 +274,56 @@ ok('and a join', s[0]['shots'][0]['spoken'] == 'No … Yes … of course.', s[0]
 Scenes.join_shot(s, s[0]['shots'][1]['id'])
 ok('and another', s[0]['shots'][0]['spoken'] == 'No … Yes … of course. Go away!', s[0]['shots'][0]['spoken'])
 # shots nobody reads
-s = story([{"shots": [{"sentences": ['One.', 'Two.']}, {"sentences": ['Yes.'], "speaker": 'Alice', "kind": 'speech'}, {"kind": 'silent', "seconds": 9, "sentences": ['x' * 100, 'y' * 100]}]}]).data['scenes']
+s = story([{"shots": [{"sentences": ['One.', 'Two.']}, {"sentences": ['Yes.'], "speaker": 'Alice', "kind": 'speech'}, {"kind": 'prompt', "seconds": 9, "sentences": ['x' * 100, 'y' * 100]}]}]).data['scenes']
 n = Scenes.cut_shot(s, s[0]['shots'][2]['id'], 1)
-ok('silent cut: seconds of each part', [x['seconds'] for x in s[0]['shots'][2:]] == [5.0, 5.0], s[0]['shots'][2:])
+ok('prompt cut: seconds of each part', [x['seconds'] for x in s[0]['shots'][2:]] == [5.0, 5.0], s[0]['shots'][2:])
 Scenes.join_shot(s, n)
-ok('silent joined: both', s[0]['shots'][2]['seconds'] == 10.0)
-Scenes.silence_scene(s, s[0]['id'])
-ok('scene silenced, not its speeches', [x['kind'] for x in s[0]['shots']] == ['silent', 'speech', 'silent'] and s[0]['shots'][0]['seconds'] == 4 and s[0]['shots'][2]['seconds'] == 10.0 and s[0]['locked'])
-Scenes.silence_scene(s, s[0]['id'])
+ok('prompt joined: both', s[0]['shots'][2]['seconds'] == 10.0)
+Scenes.prompt_scene(s, s[0]['id'])
+ok('scene silenced, not its speeches', [x['kind'] for x in s[0]['shots']] == ['prompt', 'speech', 'prompt'] and s[0]['shots'][0]['seconds'] == 4 and s[0]['shots'][2]['seconds'] == 10.0 and s[0]['locked'])
+Scenes.prompt_scene(s, s[0]['id'])
 ok('and read again', [x['kind'] for x in s[0]['shots']] == ['narration', 'speech', 'narration'] and not any('seconds' in x for x in s[0]['shots']))
-ok('the LLM never silences', Scenes._shot({"kind": 'silent'}, ['A'], ['Hello.'])['kind'] == 'narration' and 'silent' not in json.dumps(story_shots_schema(['A'])))
+# the [prompt] tags of the ebook
+chapter = lambda text: [{"keep": True, "sentences": [text]}]
+tagged = 'One is here. Alice left. [prompt:6]Wide shot of Alice at the sea. Ravens.[/prompt] Two came [prompt]a red door[/prompt] and left.'
+ok('pieces of their own', Scenes.cut([tagged]) == ['One is here.', 'Alice left.', '[prompt:6]Wide shot of Alice at the sea. Ravens.[/prompt]', 'Two came', '[prompt]a red door[/prompt]', 'and left.'], Scenes.cut([tagged]))
+ok('with the comma after it', Scenes.cut(['He saw [prompt]fog[/prompt], then rain.']) == ['He saw', '[prompt]fog[/prompt],', 'then rain.'], Scenes.cut(['He saw [prompt]fog[/prompt], then rain.']))
+ok('no full stop after its own', Scenes.plain('[prompt]Ravens.[/prompt] .') == 'Ravens.' and Scenes.plain('He left . . .') == 'He left . . .', Scenes.plain('[prompt]Ravens.[/prompt] .'))
+ok('none in a voice', Scenes.cut(['[voice:/a.wav]He saw [prompt]fog[/prompt] there.[/voice]']) == ['[voice:/a.wav]He saw [prompt]fog[/prompt] there.[/voice]'])
+st, fake = story(), Fake()
+sc = Scenes(st, chapter(tagged))
+sc.read(fake, 'T', 'English', lambda share, desc: None, print)
+shots = [x for scene in st.data['scenes'] for x in scene['shots']]
+found = [x for x in shots if x['kind'] == 'prompt']
+ok('read without the LLM', [(x['seconds'], x['tag'], x['framing'], x['characters'], x['sentences']) for x in found] == [(6.0, 6.0, 'wide', ['Alice'], ['Wide shot of Alice at the sea. Ravens.']), (4, 0.0, 'wide', [], ['a red door'])], found)
+ok('it is not asked for the shots of them', not any('Ravens' in x for x in fake.prompts if 'into scenes' not in x) and all(''.join(x['sentences']) for x in shots))
+st.save()
+again = Story(st.path, '')
+again.load()
+ok('in the file', [x.get('tag') for scene in again.data['scenes'] for x in scene['shots'] if x['kind'] == 'prompt'] == [6.0, 0.0])
+# put in, changed and taken off once the shots are read
+st = story([{"shots": [{"sentences": ['One.', 'Two.', 'Three.', 'Four.'], "characters": ['Bob'], "action": 'Bob walks', "picture": {"file": 'x.jpg'}}]}])
+kinds = lambda text: (Scenes(st, chapter(text)).store(), [(x['kind'], x.get('seconds'), ' '.join(x['sentences'])) for x in st.data['scenes'][0]['shots']])[1]
+r = kinds('One. [prompt:5]Two.[/prompt] Three. Four.')
+ok('put in: a shot of its own', r == [('narration', None, 'One.'), ('prompt', 5.0, 'Two.'), ('narration', None, 'Three. Four.')], r)
+shots = st.data['scenes'][0]['shots']
+ok('around it: the sheet of the shot, drawn on their own', shots[2]['action'] == 'Bob walks' and shots[0]['picture']['file'] == 'x.jpg' and 'picture' not in shots[2] and len({x['id'] for x in shots}) == 3)
+shots[1]['seconds'] = 9.0
+ok('the seconds of the user stay', kinds('One. [prompt:5]Two.[/prompt] Three. Four.')[1][1] == 9.0)
+ok('the ones of the ebook changed: they count', kinds('One. [prompt:7]Two.[/prompt] Three. Four.')[1][1] == 7.0)
+ok('longer than a shot can be', kinds('One. [prompt:900]Two.[/prompt] Three. Four.')[1][1] == 60.0)
+ok('not joined to what is read', legends['error_scenes_prompt_tag'] in error_of(lambda: Scenes.join_shot(st.data['scenes'], shots[1]['id'])) and len(st.data['scenes'][0]['shots']) == 3)
+ok('the user cannot have it read there', Story.shot({**shots[1], "kind": 'narration'}, st.data['characters'])['kind'] == 'prompt')
+Scenes.prompt_scene(st.data['scenes'], st.data['scenes'][0]['id'])
+Scenes.prompt_scene(st.data['scenes'], st.data['scenes'][0]['id'])
+ok('nor with the button of the scene', [x['kind'] for x in st.data['scenes'][0]['shots']] == ['narration', 'prompt', 'narration'])
+r = kinds('One. Two. Three. Four.')
+ok('taken off: read again', [x[0] for x in r] == ['narration'] * 3 and not any('tag' in x or 'seconds' in x for x in st.data['scenes'][0]['shots']), r)
+s = story([{"shots": [{"kind": 'prompt', "tag": 12, "seconds": 12, "sentences": ['One.', 'Two.']}]}]).data['scenes']
+Scenes.cut_shot(s, s[0]['shots'][0]['id'], 1)
+st = story(s)
+r = kinds('[prompt:12]One.[/prompt] [prompt:0]Two.[/prompt]')
+ok('cut in two: two prompts', r == [('prompt', 4, 'One.'), ('prompt', 4, 'Two.')], r)
+ok('its first name', Story.shot({"kind": 'silent', "sentences": ['Fog.']}, [])['kind'] == 'prompt')
+ok('the LLM never picks one', Scenes._shot({"kind": 'prompt'}, ['A'], ['Hello.'])['kind'] == 'narration' and 'prompt' not in json.dumps(story_shots_schema(['A'])))
 finish()

@@ -5,10 +5,11 @@ from typing import Callable, Optional
 from lib.classes.llm_engine import LLMEngine, LLMTruncated
 from lib.classes.story import Story, AnswerCache
 from lib.conf_llm import (
-    story_scenes_bytes, story_shots_bytes, story_cast_max, story_shot_pieces, story_read_kinds, story_framings, story_somebody, story_somebody_name, story_silent_max,
+    story_scenes_bytes, story_shots_bytes, story_cast_max, story_shot_pieces, story_read_kinds, story_framings, story_somebody, story_somebody_name, story_prompt_max,
     story_scenes_system_prompt, story_scenes_prompt, story_shots_prompt, story_scenes_schema, story_shots_schema
 )
-from lib.conf_models import TTS_SML, SML_TAG_PATTERN
+from lib.conf_image import image_framings
+from lib.conf_models import TTS_SML, SML_TAG_PATTERN, SML_PROMPT_PATTERN
 from lib.lang import legends
 
 class Scenes:
@@ -31,6 +32,8 @@ class Scenes:
         self.keep = [bool(chapter['keep']) for chapter in chapters]
         self.pieces = [Scenes.cut(chapter['sentences'], longest) for chapter in chapters]
         self.texts = [[Scenes.plain(piece) for piece in pieces] for pieces in self.pieces]
+        # the seconds of the [prompt] each piece is in, 0 without or when it goes on, None out of them
+        self.prompts = [[Scenes.prompt_of(piece) for piece in pieces] for pieces in self.pieces]
         # per chapter [{"scene", "start", "end"}], end excluded, scene None where nothing was read
         self.parts = []
         # locked scenes whose text is not in the ebook anymore
@@ -50,7 +53,7 @@ class Scenes:
             if pieces and not re.search(r'[\p{L}\p{N}]', text):
                 # a tag or a punctuation alone
                 pieces[-1] = f'{pieces[-1]} {piece}'
-            elif re.search(r'[!?…‽]["”»’)]*$', before) and re.match(r'\p{Ll}', text) and '[pause' not in pieces[-1] and len(before) + 1 + len(text) <= longest:
+            elif Scenes.prompt_of(piece) is None and Scenes.prompt_of((pieces or [''])[-1]) is None and re.search(r'[!?…‽]["”»’)]*$', before) and re.match(r'\p{Ll}', text) and '[pause' not in pieces[-1] and len(before) + 1 + len(text) <= longest:
                 # No room! they cried out: who speaks is told with the speech
                 pieces[-1] = f'{pieces[-1]} {piece}'
             else:
@@ -66,8 +69,12 @@ class Scenes:
 
             marked = SML_TAG_PATTERN.sub(mark, sentence)
             ends = [m.end() for m in Scenes.piece_end.finditer(marked)] + [len(marked)]
+            for tag, m in zip(tags, re.finditer(r'[\x01-\x04]', marked)):
+                # a [prompt] is a piece of its own, wherever it is in the sentence
+                if SML_TAG_PATTERN.fullmatch(tag).group('tag') == 'prompt':
+                    ends.append(m.start() if m.group() == '\x04' else re.compile(r'[^\w\s\x01-\x04]*\s*').match(marked, m.end()).end())
             start, done = 0, 0
-            for end in ends:
+            for end in sorted(ends):
                 # never inside a [voice:...] ... [/voice]
                 if end <= start or marked[:end].count('\x04') > marked[:end].count('\x03'):
                     continue
@@ -86,7 +93,17 @@ class Scenes:
 
     @staticmethod
     def plain(piece:str)->str:
-        return ' '.join(re.sub(r'\p{Co}', '', SML_TAG_PATTERN.sub(' ', piece)).split())
+        text = ' '.join(re.sub(r'\p{Co}', '', SML_TAG_PATTERN.sub(' ', piece)).split())
+        # the full stop e2v puts after a paragraph that ends with a tag
+        return re.sub(r'(?<=[\p{L}\p{N}][.!?…]["”»’)]?) \.(?= |$)', '', text)
+
+    @staticmethod
+    def prompt_of(piece:str)->Optional[float]:
+        # the seconds of the [prompt] all the words of a piece are in, None when they are not
+        match = SML_PROMPT_PATTERN.search(piece)
+        if match is None or not Scenes.letters(Scenes.plain(piece)) or Scenes.letters(Scenes.plain(SML_PROMPT_PATTERN.sub(' ', piece))):
+            return None
+        return float((match.group('seconds') or '0').replace(',', '.'))
 
     @staticmethod
     def join(a:str, b:str)->str:
@@ -147,8 +164,60 @@ class Scenes:
             for part in parts:
                 for shot in part['scene']['shots'] if part['scene'] is not None else []:
                     shot['spoken'] = Story.find_spoken(shot['spoken'], shot['sentences'], 0.0) or ''
+                if part['scene'] is not None:
+                    part['scene']['shots'] = self._follow_prompts(c, part['start'], part['scene']['shots'])
             self.parts.append(parts)
         self.lost = sum(1 for s, scene in enumerate(scenes) if scene['locked'] and s not in found)
+
+    def _runs(self, c:int, start:int, end:int)->list:
+        # the pieces start..end of chapter c as (start, end, seconds): one for each [prompt], None for what is between them
+        runs = []
+        for i in range(start, end):
+            seconds = self.prompts[c][i]
+            # [prompt:0] goes on with the one before
+            is_new = seconds is not None and (seconds > 0 or '[prompt]' in self.pieces[c][i])
+            if runs and not is_new and (runs[-1][2] is None) == (seconds is None):
+                runs[-1][1] = i + 1
+            else:
+                runs.append([i, i + 1, seconds])
+        return runs
+
+    def _follow_prompts(self, c:int, start:int, shots:list)->list:
+        # the [prompt] tags the user put in the text, or took off it, since these shots were read
+        found = []
+        for shot in shots:
+            runs = self._runs(c, start, start + len(shot['sentences']))
+            start = runs[-1][1] if runs else start
+            seconds = next((run[2] for run in runs if run[2] is not None), None)
+            if shot.get('tag') is not None and seconds is None:
+                shot = {**{field: value for field, value in shot.items() if field not in ('tag', 'seconds')}, "kind": 'narration'}
+            if shot['kind'] == 'prompt' or seconds is None:
+                if shot.get('tag') is not None and shot['tag'] != seconds:
+                    shot = {**shot, **self._prompt(shot['sentences'], seconds, ('tag', 'seconds'))}
+                found.append(shot)
+                continue
+            is_first = True
+            for first, last, seconds in runs:
+                texts = self.texts[c][first:last]
+                if seconds is not None:
+                    found.append(self._prompt(texts, seconds))
+                    continue
+                part = {**shot, "sentences": texts, "characters": list(shot['characters']), "spoken": Story.find_spoken(shot['spoken'], texts, 0.0) or ''}
+                if not is_first:
+                    # it is drawn on its own
+                    part = {**{field: value for field, value in part.items() if field not in ('picture', 'motion')}, "id": uuid.uuid4().hex[:8]}
+                is_first = False
+                found.append(part)
+        return found
+
+    def _prompt(self, texts:list, seconds:float, fields:Optional[tuple]=None)->dict:
+        # the shot of a [prompt] of the ebook, or these fields of it. No LLM: the words of the user are what is wanted
+        text = ' '.join(texts)
+        names = [character['name'] for character in self.story.data['characters'] if character['keep'] and Story.mentions(character, text)]
+        framing = next((name for name, words in image_framings.items() if words in text.lower()), 'wide')
+        length = min(max(seconds, 1), story_prompt_max) if seconds else None
+        shot = Story.shot({"kind": 'prompt', "tag": seconds, "seconds": length, "characters": names, "framing": framing, "sentences": texts}, self.story.data['characters'])
+        return {field: shot[field] for field in fields} if fields else shot
 
     @staticmethod
     def _match_changed(old:list, new:list, owners:dict)->None:
@@ -332,11 +401,16 @@ class Scenes:
         done = 0
         for idx, (c, part) in enumerate(todo):
             desc = legends['msg_shots_reading'].format(idx=idx + 1, total=len(todo), title=part['scene']['title'])
-            for start, end in self._ranges(c, part['start'], part['end'], story_shots_bytes):
-                share, base = 0.85 * (end - start) / total, 0.15 + 0.85 * done / total
-                on_step(base, desc)
-                part['scene']['shots'] += self._read_shots(ask, c, part['scene'], start, end, title, language, lambda fraction: on_step(base + 0.3 * fraction * share, desc))
-                done += end - start
+            for first, last, seconds in self._runs(c, part['start'], part['end']):
+                if seconds is not None:
+                    part['scene']['shots'].append(self._prompt(self.texts[c][first:last], seconds))
+                    done += last - first
+                    continue
+                for start, end in self._ranges(c, first, last, story_shots_bytes):
+                    share, base = 0.85 * (end - start) / total, 0.15 + 0.85 * done / total
+                    on_step(base, desc)
+                    part['scene']['shots'] += self._read_shots(ask, c, part['scene'], start, end, title, language, lambda fraction: on_step(base + 0.3 * fraction * share, desc))
+                    done += end - start
             self._gather(part['scene'])
         used = {Story.key(part['scene']['place']) for parts in self.parts for part in parts if part['scene'] is not None}
         self.story.data['places'] = [place for place in self.story.data['places'] if Story.key(place['name']) in used]
@@ -556,8 +630,11 @@ class Scenes:
         shot['sentences'] = shot['sentences'][:at]
         for part in (shot, new):
             part['spoken'] = Story.find_spoken(part['spoken'], part['sentences'], 0.0) or ''
-            if part['kind'] == 'silent':
-                part['seconds'] = Story.silent_seconds(part['sentences'])
+            if part['kind'] == 'prompt':
+                part['seconds'] = Story.prompt_seconds(part['sentences'])
+        if new.get('tag') is not None:
+            # it goes on with the same [prompt]
+            new['tag'] = 0.0
         scenes[s]['shots'].insert(h + 1, new)
         scenes[s]['locked'] = True
         return new['id']
@@ -569,6 +646,9 @@ class Scenes:
         if not h:
             error = legends['error_scenes_join_shot']
             raise ValueError(error)
+        if scenes[s]['shots'][h].get('tag') is not None and scenes[s]['shots'][h - 1]['kind'] != 'prompt':
+            error = legends['error_scenes_prompt_tag']
+            raise ValueError(error)
         shot = scenes[s]['shots'].pop(h)
         before = scenes[s]['shots'][h - 1]
         if before['speaker'] and (before['spoken'] or shot['spoken']):
@@ -576,22 +656,22 @@ class Scenes:
             words = [before['spoken'] or ' '.join(before['sentences'])] + ([shot['spoken'] or ' '.join(shot['sentences'])] if shot['speaker'] == before['speaker'] else [])
             before['spoken'] = Story.find_spoken(' '.join(words), before['sentences'] + shot['sentences']) or ''
         before['sentences'] += shot['sentences']
-        if before['kind'] == 'silent':
-            before['seconds'] = min(before['seconds'] + shot.get('seconds', 0), story_silent_max)
+        if before['kind'] == 'prompt':
+            before['seconds'] = min(before['seconds'] + shot.get('seconds', 0), story_prompt_max)
         before['characters'] = list(dict.fromkeys(before['characters'] + shot['characters']))
         scenes[s]['locked'] = True
         return before['id']
 
     @staticmethod
-    def silence_scene(scenes:list, scene_id:str)->None:
-        # the narration of a scene is not read, its pictures tell it. Read again when none of it is
+    def prompt_scene(scenes:list, scene_id:str)->None:
+        # the narration of a scene becomes the prompts of its pictures, not read. Read again when all of it is
         scene = scenes[Scenes.find(scenes, scene_id)[0]]
-        told = [shot for shot in scene['shots'] if shot['kind'] in ('narration', 'silent')]
-        is_silent = any(shot['kind'] == 'narration' for shot in told)
+        told = [shot for shot in scene['shots'] if shot['kind'] in ('narration', 'prompt') and shot.get('tag') is None]
+        is_prompt = any(shot['kind'] == 'narration' for shot in told)
         for shot in told:
-            if is_silent and shot['kind'] == 'narration':
-                shot.update({"kind": 'silent', "seconds": Story.silent_seconds(shot['sentences'])})
-            elif not is_silent:
+            if is_prompt and shot['kind'] == 'narration':
+                shot.update({"kind": 'prompt', "seconds": Story.prompt_seconds(shot['sentences'])})
+            elif not is_prompt:
                 shot['kind'] = 'narration'
                 shot.pop('seconds', None)
         if told:
