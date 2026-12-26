@@ -4464,7 +4464,7 @@ def build_interface(args:dict)->gr.Blocks:
             tooltips_buttons += story_ui.tooltips_buttons
             story_ui.connect(
                 gr_session, gr_progress, gr_group_main, gr_audiobook_list, gr_dummy_bool,
-                _chain_enable, _chain_check_override, _chain_refresh, _update_gr_audiobook_list, _lock_error
+                _chain_enable, _chain_check_override, _chain_refresh, _update_gr_audiobook_list, _lock_error, _show_gr_modal
             )
 
             ######### event triggers

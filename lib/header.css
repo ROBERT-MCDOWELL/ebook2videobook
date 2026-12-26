@@ -722,6 +722,14 @@ audio:-moz-read-only {
 	justify-content: center !important;
 	padding: 10px !important;
 }
+/* its five buttons stay on one line in the narrowest list */
+#gr_row_story_tools {
+	flex-wrap: nowrap !important;
+}
+#gr_row_story_tools button {
+	flex: 0 1 60px !important;
+	min-width: 0 !important;
+}
 @media (max-width: 700px) {
 	#gr_story_list .wrap, #gr_scene_list .wrap, #gr_shot_list .wrap, #gr_voices_list .wrap, #gr_images_group .wrap, #gr_sounds_list .wrap {
 		max-height: 260px !important;

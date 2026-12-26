@@ -2,7 +2,7 @@
 # goes here, not in gradio.py, so the changes of ebook2audiobook merge in it without conflicts (tools/sync_e2a.py).
 # build_interface() makes one StoryInterface, calls its build_*() where its components go, then connect().
 
-import urllib.parse
+import html, urllib.parse
 
 from lib.core import *
 from lib.core_story import create_story, has_movie, movie_shot, change_motion, story_pictures, story_sounds, story_kept_chapters, story_steps_of, story_voices
@@ -210,9 +210,9 @@ def _show_story(story:Story, story_id:str|None)->tuple:
     character = next((c for c in characters if c['id'] == story_id), characters[0] if characters else None)
     choices = [(('' if c['keep'] else '✖ ') + ('🔒 ' if c['locked'] else '') + c['name'] + (f" ({c['mentions']})" if c['mentions'] else ''), c['id']) for c in characters]
     if character is None:
-        return '', gr.update(choices=[], value=None), gr.update(visible=False), *[gr.update() for _ in story_fields]
+        return '', gr.update(choices=[], value=None), gr.update(visible=False), gr.update(interactive=False), *[gr.update() for _ in story_fields]
     values = [', '.join(character[field]) if field == 'aliases' else character[field] for field in story_fields]
-    return character['id'], gr.update(choices=choices, value=character['id']), gr.update(visible=True), *[gr.update(value=value) for value in values]
+    return character['id'], gr.update(choices=choices, value=character['id']), gr.update(visible=True), gr.update(interactive=True), *[gr.update(value=value) for value in values]
 
 def _collect_story(story:Story, story_id:str, sheet:tuple)->None:
     # the sheet of the page into its character. Raises ValueError when it cannot be (no name, a name twice)
@@ -501,7 +501,7 @@ class StoryInterface:
     # the elem_id of its buttons, a legend tooltip_<elem_id> each
     tooltips_buttons = [
         'gr_movie_edit_save_btn',
-        'gr_story_add_btn', 'gr_story_upload_btn', 'gr_story_download_btn', 'gr_story_again_btn', 'gr_story_cancel_btn', 'gr_story_confirm_btn',
+        'gr_story_add_btn', 'gr_story_del_btn', 'gr_story_upload_btn', 'gr_story_download_btn', 'gr_story_again_btn', 'gr_story_cancel_btn', 'gr_story_confirm_btn',
         'gr_scenes_download_btn', 'gr_scenes_again_btn', 'gr_scene_cut_btn', 'gr_scene_join_btn', 'gr_scene_again_btn', 'gr_shot_cut_btn', 'gr_shot_join_btn', 'gr_scenes_cancel_btn', 'gr_scenes_confirm_btn',
         'gr_voices_download_btn', 'gr_voices_again_btn', 'gr_voice_again_btn', 'gr_voices_cancel_btn', 'gr_voices_confirm_btn',
         'gr_images_download_btn', 'gr_images_again_btn', 'gr_image_again_btn', 'gr_images_cancel_btn', 'gr_images_confirm_btn',
@@ -556,6 +556,7 @@ class StoryInterface:
                     self.gr_story_list = gr.Radio(label=legends['gr_story_list'], elem_id='gr_story_list', choices=[], type='value', interactive=True)
                     with gr.Row(elem_id='gr_row_story_tools'):
                         self.gr_story_add_btn = gr.Button('✚', elem_id='gr_story_add_btn', elem_classes=['small-btn-green'], variant='secondary', scale=0, min_width=60)
+                        self.gr_story_del_btn = gr.Button('🗑', elem_id='gr_story_del_btn', elem_classes=['small-btn-red'], variant='secondary', interactive=False, scale=0, min_width=60)
                         self.gr_story_upload_btn = gr.UploadButton('🡅', elem_id='gr_story_upload_btn', elem_classes=['small-btn-blue'], variant='secondary', file_types=['.json', '.zip'], scale=0, min_width=60)
                         self.gr_story_download_btn = gr.Button('↧', elem_id='gr_story_download_btn', elem_classes=['small-btn-blue'], variant='secondary', scale=0, min_width=60)
                         self.gr_story_again_btn = gr.Button('⇄', elem_id='gr_story_again_btn', elem_classes=['small-btn-purple'], variant='secondary', scale=0, min_width=60)
@@ -577,6 +578,10 @@ class StoryInterface:
             with gr.Row(elem_id='gr_row_story_buttons'):
                 self.gr_story_cancel_btn = gr.Button('🡄', elem_id='gr_story_cancel_btn', elem_classes=['gr-blocks-buttons'], variant='stop', scale=0, size='md')
                 self.gr_story_confirm_btn = gr.Button('🡆', elem_id='gr_story_confirm_btn', elem_classes=['gr-blocks-buttons'], variant='primary', scale=0, size='md')
+            # the question before a character is deleted, its ✖ and ✔ click these two
+            self.gr_story_modal = gr.HTML(elem_id='gr_story_modal', visible=False)
+            self.gr_story_del_cancel_btn = gr.Button(elem_id='gr_story_del_cancel_btn', elem_classes=['hide-elem'], value='🡄', variant='secondary', visible=True, scale=0, size='sm', min_width=0)
+            self.gr_story_del_confirm_btn = gr.Button(elem_id='gr_story_del_confirm_btn', elem_classes=['hide-elem'], value='🡆', variant='primary', visible=True, scale=0, size='sm', min_width=0)
         self.story_sheet = [self.gr_story_name, self.gr_story_aliases, self.gr_story_role, self.gr_story_gender, self.gr_story_age, self.gr_story_appearance, self.gr_story_personality, self.gr_story_voice, self.gr_story_narrator, self.gr_story_keep, self.gr_story_locked]
 
     def _build_scenes(self)->None:
@@ -850,6 +855,11 @@ class StoryInterface:
             story = _load_story(session_id, 'characters')
             if story is not None:
                 try:
+                    if action == 'remove':
+                        # without its sheet: one that cannot be saved, with no name, can go too
+                        story_id = story.remove(story_id)
+                        story.save()
+                        return _show_story(story, story_id)
                     _collect_story(story, story_id, sheet)
                     if action == 'select':
                         story_id = value
@@ -888,6 +898,21 @@ class StoryInterface:
             error = f'_change_story_page(): {e}'
             exception_alert(session_id, error)
         return tuple(gr.update() for _ in range(len(self.outputs_story_page)))
+
+    def _click_gr_story_del_btn(self, session_id:str, story_id:str, name:str)->dict:
+        # the question of e2a's deletions. name: as it is on the page, maybe not saved yet
+        try:
+            story = _load_story(session_id, 'characters')
+            character = next((c for c in story.data['characters'] if c['id'] == story_id), None) if story is not None else None
+            if character is not None:
+                msg = legends['msg_confirm_delete'].format(name=html.escape(' '.join((name or '').split()) or character['name']))
+                # its buttons are the ones of the page, not the ones that delete a voice, a model or an audiobook
+                modal = self._show_gr_modal(status_tags['DELETION'], msg).replace(f"#gr_{status_tags['DELETION']}_", '#gr_story_del_')
+                return gr.update(value=modal, visible=True)
+        except Exception as e:
+            error = f'_click_gr_story_del_btn(): {e}'
+            exception_alert(session_id, error)
+        return gr.update()
 
     def _click_gr_story_download_btn(self, session_id:str, story_id:str, *sheet)->tuple:
         # the file as it is on the page now, written by the browser (header.js download_text())
@@ -1220,12 +1245,13 @@ class StoryInterface:
     def connect(
             self, gr_session:gr.State, gr_progress:gr.Component, gr_group_main:gr.Group, gr_audiobook_list:gr.Dropdown, gr_dummy_bool:gr.State,
             _chain_enable:Callable[..., Any], _chain_check_override:Callable[..., Any], _chain_refresh:Callable[..., Any],
-            _update_gr_audiobook_list:Callable[[str], dict], _lock_error:Callable[[str], str]
+            _update_gr_audiobook_list:Callable[[str], dict], _lock_error:Callable[[str], str], _show_gr_modal:Callable[[str, str], str]
         )->None:
         # the events, with what they need of build_interface(): its components and functions, under the name they have there
         self._update_gr_audiobook_list = _update_gr_audiobook_list
         self._lock_error = _lock_error
-        self.outputs_story_page = [self.gr_story_id, self.gr_story_list, self.gr_column_story_sheet, *self.story_sheet]
+        self._show_gr_modal = _show_gr_modal
+        self.outputs_story_page = [self.gr_story_id, self.gr_story_list, self.gr_column_story_sheet, self.gr_story_del_btn, *self.story_sheet]
         self.outputs_edit_story = [gr_group_main, self.gr_group_story, self.gr_story_markdown, self.gr_story_cancel_btn, self.gr_story_confirm_btn, *self.outputs_story_page]
         self.outputs_leave_story = [gr_group_main, self.gr_group_story, self.gr_story_cancel_btn, self.gr_story_confirm_btn, gr_audiobook_list, self.gr_story_event]
         self.outputs_scenes_page = [self.gr_scene_id, self.gr_shot_id, self.gr_scene_list, self.gr_shot_list, self.gr_shot_sentences, *self.scene_sheet, *self.shot_sheet]
@@ -1287,6 +1313,24 @@ class StoryInterface:
             fn=lambda session_id, story_id, *sheet: self._change_story_page(session_id, story_id, 'add', None, *sheet),
             inputs=[gr_session, self.gr_story_id, *self.story_sheet],
             outputs=self.outputs_story_page,
+            show_progress='hidden'
+        )
+        self.gr_story_del_btn.click(
+            fn=self._click_gr_story_del_btn,
+            inputs=[gr_session, self.gr_story_id, self.gr_story_name],
+            outputs=[self.gr_story_modal],
+            show_progress='hidden'
+        )
+        self.gr_story_del_cancel_btn.click(
+            fn=lambda: gr.update(value='', visible=False),
+            inputs=None,
+            outputs=[self.gr_story_modal],
+            show_progress='hidden'
+        )
+        self.gr_story_del_confirm_btn.click(
+            fn=lambda session_id, story_id: (gr.update(value='', visible=False), *self._change_story_page(session_id, story_id, 'remove', None)),
+            inputs=[gr_session, self.gr_story_id],
+            outputs=[self.gr_story_modal, *self.outputs_story_page],
             show_progress='hidden'
         )
         self.gr_story_upload_btn.upload(

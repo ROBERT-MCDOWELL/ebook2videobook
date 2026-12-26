@@ -433,6 +433,17 @@ class Story:
                 voices.setdefault(name, {**voice, "name": name})
         self.data['voices'] = list(voices.values())
 
+    def remove(self, character_id:str)->str|None:
+        # a character taken off, its words are the ones of somebody. Returns the id of the one in its place in the list, None when
+        # nobody is left
+        characters = self.data['characters']
+        idx = next((i for i, c in enumerate(characters) if c['id'] == character_id), None)
+        if idx is None:
+            return character_id
+        self.rename({characters[idx]['name']: None})
+        self.data['characters'] = characters = characters[:idx] + characters[idx + 1:]
+        return characters[min(idx, len(characters) - 1)]['id'] if characters else None
+
     def follow(self, characters:list)->None:
         # other characters replace the ones of the story: in its scenes, some may have another name now, or be gone
         names = {}

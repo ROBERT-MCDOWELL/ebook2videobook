@@ -54,6 +54,22 @@ for data in refused:
 r = load({"characters": [{"name": 'Ann', "gender": 'Female', "aliases": 'Annie, Nan', "locked": True}], "extra": 1})
 ok('hand written', isinstance(r, list) and r[0]['aliases'] == ['Annie', 'Nan'] and r[0]['locked'])
 
+# a character deleted: the scenes and the voices go on without it
+load({
+    "characters": [{"id": 'a', "name": 'Alice', "narrator": True}, {"id": 'b', "name": 'Bob'}, {"id": 'c', "name": 'Cat'}],
+    "voices": [{"name": 'Bob', "file": 'b.wav'}, {"name": 'Cat', "file": 'c.wav'}],
+    "scenes": [{"characters": ['Alice', 'Bob'], "shots": [{"sentences": ['No, said Bob.'], "speaker": 'Bob', "spoken": 'No', "characters": ['Bob', 'Cat']}]}]
+})
+s = Story(f, f + '.c')
+s.load()
+left = [s.remove('nobody'), s.remove('b')]
+scene = s.data['scenes'][0]
+ok('deleted, the next one is shown', left == ['nobody', 'c'] and [c['name'] for c in s.data['characters']] == ['Alice', 'Cat'], left)
+ok('its scenes, words and voice', scene['characters'] == ['Alice'] and scene['shots'][0]['characters'] == ['Cat'] and (scene['shots'][0]['speaker'], scene['shots'][0]['spoken']) == ('?', 'No') and [v['name'] for v in s.data['voices']] == ['Cat'], scene, s.data['voices'])
+s.save()
+ok('the file is still right', isinstance(load(json.dumps(s.data)), list))
+ok('the last ones', [s.remove('c'), s.remove('a')] == ['a', None] and not s.data['characters'])
+
 # the merge of what each passage gives
 # merge rules without any LLM: python t_text.py
 

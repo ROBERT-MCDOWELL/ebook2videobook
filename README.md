@@ -341,6 +341,7 @@ lips on its voice, still while the narrator goes on (`said Alice`), and the othe
 How to use it:
    - **Web interface**: tick **Storyboard** and convert. The characters are shown before any speech, then the scenes and the voices. Correct what you want,
      🡆 goes on, 🡄 goes back. What you corrected is **locked**: reading the ebook again (⇄) keeps it and replaces only the rest.
+     On the characters page ✚ adds a character and 🗑 deletes one. Another reading can find it again: untick **In the movie** instead to leave it out for good.
      On the scenes page ✂ cuts a scene or a shot in two, ⤒ joins it to the one before it, and the ⇄ of a scene makes its shots again.
      On the voices page you hear a sample of each voice, ⇄ picks another one, and the list also has the voices you uploaded on the main page.
      The pictures have two pages. **Looks**: the characters, the places and the style of the whole movie. **Pictures**: the shots, scene by scene;

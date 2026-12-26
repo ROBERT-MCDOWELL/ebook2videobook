@@ -967,6 +967,7 @@ legends = {
     'tooltip_gr_blocks_cancel_btn': 'Cancel the chapters preview',
     'tooltip_gr_blocks_confirm_btn': 'Convert the selected blocks',
     'tooltip_gr_story_add_btn': 'Add a character',
+    'tooltip_gr_story_del_btn': 'Delete the selected character. Reading the ebook again can find it again: to leave it out for good, untick "In the movie" instead',
     'tooltip_gr_story_upload_btn': 'Replace the characters, and the scenes, voices and pictures if it has some, by the ones of a project file (json, or zip with its pictures and sounds)',
     'tooltip_gr_story_download_btn': 'Download the project file, the headless mode takes it (--story)',
     'tooltip_gr_story_again_btn': 'Read the ebook again: the locked characters stay, the others are replaced',
