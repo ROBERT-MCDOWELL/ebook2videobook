@@ -1,0 +1,8 @@
+{
+  "repo": "DrewThomasson/E2A-SML",
+  "commit": "85b742d19b16fd59f83ff386ba6a4847ee8b767d",
+  "files": {
+    "llm_config.py": "872ab3cba8594d91fb17c31d18acfd205a068ad1a0b0dfcc84dc7fe7baac628b",
+    "llm_reader.py": "24d2bee3a166277e10545a8bfe597fb605be9509c22537e7547db561b6302be0"
+  }
+}

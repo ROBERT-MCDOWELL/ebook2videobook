@@ -7,7 +7,6 @@ from check import error_of, finish, ok, work_dir, without_tts
 without_tts()
 
 from lib.classes.story import Story
-from lib.classes.scenes import Scenes
 
 t = 'He said "Stop!" Then he left. ' * 1200
 p = Story.passages([t, 'Short one. Second.', 'Third chapter.'])
@@ -177,18 +176,6 @@ for args, want in (
 ):
     got = Story.find_spoken(*args)
     ok(f"spoken: {want}", got == want, got)
-for spoken, begins, text, want in (
-    ("Then it wasn't very", "Then it wasn't very", "Then it wasn't very civil of you to offer it, said Alice.", "Then it wasn't very civil of you to offer it"),
-    ("I'm glad they've", "I'm glad they've", "I'm glad they've begun asking riddles.", ''),
-    ('Have some wine,', 'Have some wine, the', 'Have some wine, the March Hare said.', 'Have some wine'),
-    ('Je ne sais rien', 'Je ne sais', 'Je ne sais rien dit-il.', 'Je ne sais rien'),
-    ('No room!', 'No room!', 'No room! they cried.', 'No room!'),
-    ('', 'Yes', 'Yes.', ''),
-    ('Yes and no', 'Yes and no', 'Yes and no', ''),
-    ('何だと', '何だと', '何だと言った。はい。', '何だと言った。')
-):
-    got = Scenes._shot({"kind": 'speech', "speaker": 'A', "spoken": spoken, "begins": begins}, ['A'], [text])['spoken']
-    ok(f'spoken from its first words: {want}', got == want, got)
 # shots nobody reads
 H = {"sentences": ['A castle in the fog, on a hill.'], "kind": 'prompt'}
 x = Story.shot(H, [])

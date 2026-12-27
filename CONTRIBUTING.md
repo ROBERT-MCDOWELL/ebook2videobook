@@ -115,6 +115,7 @@ Never commit them, nor any generated audio.**
 | `lib/conf_llm.py`, `lib/conf_image.py`, `lib/conf_movie.py`, `lib/conf_motion.py`, `lib/conf_sound.py` | Settings of the LLM, of the pictures, of the movie, of its clips and of its sounds |
 | `lib/lang/` | GUI/CLI strings (`legends_<iso3>.py`) |
 | `lib/classes/` | Shared classes (TTS manager, device detection, translation, voice extraction, etc.) |
+| `lib/classes/e2a_sml/` | The reader that finds who speaks, a copy of E2A-SML |
 | `lib/classes/tts_engines/` | One module per TTS engine, plus `common/`, `presets/` and `workers/` |
 | `components/` | GPU detection and runtime fixes |
 | `voices/` | Built-in voices downloaded on first run from the E2A-Voices dataset, `voices/<iso3>/<age>/<gender>/` |
@@ -133,7 +134,7 @@ Both share the same git history, so everything E2A gets comes here with a merge.
    makes an audiobook: ebook extraction, sentences, languages, TTS engines, voices, installers, session, audio export.
    Fixed here only, it stays broken in E2A and conflicts the day E2A fixes it another way.
 2. **The movie stays in its own files**: `lib/*_story.py`, `lib/conf_{llm,image,movie,motion,sound}.py`,
-   `lib/classes/{story,scenes,voices,pictures,movie,motion,sounds,soundtrack}.py` and `lib/classes/*_engine.py`. In a file of E2A, above all
+   `lib/classes/{story,dialogue,scenes,voices,pictures,movie,motion,sounds,soundtrack}.py` and `lib/classes/*_engine.py`. In a file of E2A, above all
    `lib/core.py` and `lib/gradio.py`, add only a line that calls them. Don't change a line of E2A when a new one can do it.
 
 **The sync.** The [Sync ebook2audiobook](.github/workflows/Sync-E2A.yml) workflow looks for new commits of E2A every day and
@@ -143,6 +144,13 @@ python tools/sync_e2a.py
 ```
 It merges, puts the name of this project in the new lines and settles the conflicts that come from the name alone. When
 others are left it lists them: settle them, then `git commit`.
+
+**The reader of the dialogue** in `lib/classes/e2a_sml/` is a copy of [E2A-SML](https://github.com/DrewThomasson/E2A-SML), its commit is in
+`source.json`. Never change these files here: fix them there, then take them again with the command below. What e2v needs in another way is in
+`lib/classes/dialogue.py`.
+```bash
+python tools/sync_sml.py
+```
 
 > [!IMPORTANT]
 **Merge a sync pull request with `Create a merge commit`, never with a squash or a rebase**: git would no longer know

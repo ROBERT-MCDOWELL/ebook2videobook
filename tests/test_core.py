@@ -340,4 +340,27 @@ alerts.clear()
 core_story.story_bar = lambda session_id, work: work(lambda share, desc: None)
 e = core_story.create_story('x', ['sounds'])
 ok('interface: made again, and its page', e is None and data()['scenes'][0]['ambience']['file'] != 'nowhere/rain.mp3' and s['story_page'] == 'sounds' and any('rain.mp3' in alert for alert in alerts), (e, alerts))
+######## the text of the ebook for the dialogue
+
+printed = ['It was cold. “No,” said Alice, “I won’t go.” “Come here!” said Bob.', 'The end.']
+s = session(epub_path='b.epub')
+s['blocks_orig'] = {"blocks": [{"id": block['id'], "text": block['text']} for block in s['blocks_current']['blocks']] + [{"id": 'c', "text": ''}]}
+for i, text in enumerate(printed):
+    core_story.keep_source('x', i, text)
+pages = core_story.story_pages('x')
+ok('as the ebook prints it', [page['source'] for page in pages] == printed and pages[0]['made'] == s['blocks_orig']['blocks'][0]['text'] and not pages[0]['is_translated'], pages)
+os.unlink(core_story.story_cache(s, 'source'))
+opened = []
+core_story.epub = NS(read_epub=lambda path, options: opened.append(path))
+core.get_blocks = lambda session_id, book: [core_story.keep_source(session_id, i, text) for i, text in enumerate(printed)]
+ok('a session without it: the ebook is read again', [page['source'] for page in core_story.story_pages('x')] == printed and opened == ['b.epub'], opened)
+core.get_blocks = lambda session_id, book: None
+core_story.keep_source('x', 0, 'only one')
+ok('not the same chapters: the text of the audiobook', [page['source'] for page in core_story.story_pages('x')] == [None, None])
+s.update(translate_enabled=True, translate='fra')
+ok('a translation', all(page['is_translated'] for page in core_story.story_pages('x')))
+s['blocks_current']['blocks'][0]['text'] = 'It was cold. [pause]No, said Alice.'
+around = core_story.story_around('x', {"chapter": 1, "spans": [[9, 11]], "text": 'No'})
+ok('a line in its text', around == 'It was cold.\n“No”, said Alice.', around)
+ok('a line of a chapter that is gone', core_story.story_around('x', {"chapter": 9, "spans": [[9, 11]], "text": 'No'}) == 'No')
 finish()

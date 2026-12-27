@@ -111,11 +111,15 @@ class Story:
     # The movie's project file of one ebook, the same one for the interface and the headless mode: a JSON the user may edit.
     # {"version", "title", "language" (ISO 639-3), "model", "text_hash" (the text it was made from), "characters": [{"id", "name", "aliases",
     # "role", "gender", "age", "appearance", "personality", "voice", "narrator", "keep", "locked", "mentions"}],
+    # "dialogue": [{"id", "chapter", "speaker", "text", "spans", "locked"}], "dialogue_texts": {chapter: digest}, "dialogue_hash",
     # "narrate", "narrate_speeches", "voices": [{"name", "file", "sheet", "locked"}], "image_style",
     # "places": [{"name", "look", "locked"}], "scenes": [{"id", "chapter", "title", "place", "time", "mood", "characters", "locked",
     # "shots": [{"id", "kind", "speaker", "spoken", "characters", "framing", "action", "sentences"}]}]}
     # locked: the LLM never changes this character, place or scene. keep false: not in the movie, and not found again by the
     # next reading. narrator: the character telling the story, nobody has it when the narrator is an off voice.
+    # dialogue: who says each line of the ebook, read before the characters (lib/classes/dialogue.py): the shots get their speaker there.
+    # spans: where its words are, in letters() from the beginning of the chapter. dialogue_texts: the chapters it was read in. dialogue_hash: the lines
+    # the shots were last made from.
     # spoken: the words of the speaker in the text of a shot, without "said Alice", all the text when empty.
     # voices: who reads with which file (lib/classes/voices.py). narrate_speeches false: only the words of the speaker are read.
     # A shot of the kind "prompt" is shown for its "seconds" and nobody reads it: its text is what the image model and the video
@@ -133,7 +137,7 @@ class Story:
     def __init__(self, path:str, cache_path:str)->None:
         self.path = path
         self.cache_path = cache_path
-        self.data = {"version": Story.version, "title": "", "language": "", "model": "", "text_hash": "", "narrate": True, "narrate_speeches": True, "characters": [], "voices": [], "image_style": "", "music_style": "", "music_volume": default_sound_volume, "ambience_volume": default_sound_volume, "places": [], "scenes": []}
+        self.data = {"version": Story.version, "title": "", "language": "", "model": "", "text_hash": "", "narrate": True, "narrate_speeches": True, "characters": [], "dialogue": [], "dialogue_texts": {}, "dialogue_hash": "", "voices": [], "image_style": "", "music_style": "", "music_volume": default_sound_volume, "ambience_volume": default_sound_volume, "places": [], "scenes": []}
 
     # ---------------------------------------------------------------------
     # file
@@ -169,8 +173,8 @@ class Story:
         except ValueError as e:
             error = legends['error_story_file'].format(file=self.path, error=e)
             raise ValueError(error) from e
-        scenes, places, voices = [], [], []
-        for field, items, make in (('voices', voices, lambda item: Story.voice(item, characters)), ('places', places, Story.place), ('scenes', scenes, lambda item: Story.scene(item, characters))):
+        scenes, places, voices, dialogue = [], [], [], []
+        for field, items, make in (('dialogue', dialogue, lambda item: Story.line(item, characters)), ('voices', voices, lambda item: Story.voice(item, characters)), ('places', places, Story.place), ('scenes', scenes, lambda item: Story.scene(item, characters))):
             values = data.get(field) or []
             if not isinstance(values, list):
                 error = legends['error_story_file'].format(file=self.path, error=f'{{"{field}": [...]}}')
@@ -182,11 +186,13 @@ class Story:
                     error = legends['error_story_file'].format(file=self.path, error=f'{field}[{idx}]{"." if str(e).startswith("shots[") else ": "}{e}')
                     raise ValueError(error) from e
         # what a newer version added to the file is kept
-        self.data.update({k: v for k, v in data.items() if k not in ('version', *narrated, 'characters', 'voices', 'image_style', 'music_style', 'places', 'scenes', *volumes)})
+        self.data.update({k: v for k, v in data.items() if k not in ('version', *narrated, 'characters', 'dialogue', 'dialogue_texts', 'voices', 'image_style', 'music_style', 'places', 'scenes', *volumes)})
         # one voice each, the first one of the file
         voices = list({voice['name']: voice for voice in reversed(voices)}.values())[::-1]
         styles = {field: ' '.join(str(data.get(field) or '').split()) for field in ('image_style', 'music_style')}
-        self.data.update({**narrated, "characters": characters, "voices": voices, **styles, **volumes, "places": places, "scenes": scenes})
+        dialogue.sort(key=lambda line: (line['chapter'], line['spans'][0][0]))
+        digests = data.get('dialogue_texts') if isinstance(data.get('dialogue_texts'), dict) else {}
+        self.data.update({**narrated, "characters": characters, "dialogue": dialogue, "dialogue_texts": digests, "voices": voices, **styles, **volumes, "places": places, "scenes": scenes})
         self.tidy_scenes()
         return True
 
@@ -311,6 +317,22 @@ class Story:
             name = Story._names([name], characters)[0]
         sheet = item.get('sheet')
         return {"name": name, "file": str(item.get('file') or '').strip(), "sheet": sheet if isinstance(sheet, str) else None, "locked": Story._flag(item, 'locked', False)}
+
+    @staticmethod
+    def line(item:Any, characters:list)->dict:
+        # a line of the dialogue. speaker: a character, story_somebody, or empty for what the narrator reads
+        spans = item.get('spans') if isinstance(item, dict) else None
+        if not isinstance(spans, list) or not spans or not all(isinstance(span, list) and len(span) == 2 and all(type(n) is int for n in span) and 0 <= span[0] < span[1] for span in spans):
+            error = legends['error_story_line']
+            raise ValueError(error)
+        speaker = ' '.join(str(item.get('speaker') or '').split())
+        if speaker and speaker != story_somebody and not any(c['name'] == speaker for c in characters):
+            speaker = Story._names([speaker], characters)[0]
+        try:
+            chapter = max(1, int(item.get('chapter') or 1))
+        except (TypeError, ValueError):
+            chapter = 1
+        return {"id": str(item.get('id') or uuid.uuid4().hex[:8]), "chapter": chapter, "speaker": speaker, "text": ' '.join(str(item.get('text') or '').split()), "spans": sorted(spans), "locked": Story._flag(item, 'locked', False)}
 
     @staticmethod
     def scene(item:Any, characters:list)->dict:
@@ -453,7 +475,10 @@ class Story:
         self.data['places'] = list(places.values())
 
     def rename(self, names:dict)->None:
-        # characters renamed, old name -> new one, None for one that is gone: the scenes and the voices follow
+        # characters renamed, old name -> new one, None for one that is gone: the dialogue, the scenes and the voices follow
+        for line in self.data['dialogue']:
+            if line['speaker'] in names:
+                line['speaker'] = names[line['speaker']] or story_somebody
         for scene in self.data['scenes']:
             for item in (scene, *scene['shots']):
                 item['characters'] = [n for n in dict.fromkeys(names.get(name, name) for name in item['characters']) if n]
@@ -478,10 +503,13 @@ class Story:
         self.data['characters'] = characters = characters[:idx] + characters[idx + 1:]
         return characters[min(idx, len(characters) - 1)]['id'] if characters else None
 
-    def follow(self, characters:list)->None:
-        # other characters replace the ones of the story: in its scenes, some may have another name now, or be gone
-        names = {}
+    def follow(self, characters:list, names:Optional[dict]=None)->None:
+        # other characters replace the ones of the story: in its scenes, some may have another name now, or be gone. names: old
+        # name -> new one, where it is known
+        names = dict(names or {})
         for old in self.data['characters']:
+            if old['name'] in names:
+                continue
             new = Story._find(old['name'], characters)
             if new is None or new['name'] != old['name']:
                 names[old['name']] = new['name'] if new is not None else None
@@ -502,6 +530,17 @@ class Story:
     # ---------------------------------------------------------------------
     # text
     # ---------------------------------------------------------------------
+    @staticmethod
+    def plain(piece:str)->str:
+        text = ' '.join(re.sub(r'\p{Co}', '', SML_TAG_PATTERN.sub(' ', piece)).split())
+        # the full stop e2v puts after a paragraph that ends with a tag
+        return re.sub(r'(?<=[\p{L}\p{N}][.!?…]["”»’)]?) \.(?= |$)', '', text)
+
+    @staticmethod
+    def letters(text:str)->str:
+        # what stays the same when the text is cut elsewhere
+        return re.sub(r'[^\p{L}\p{M}\p{N}]', '', text).casefold()
+
     @staticmethod
     def key(name:str)->str:
         # two spellings of one name compare equal: case, punctuation, spaces
@@ -621,9 +660,18 @@ class Story:
 
     def read_characters(self, llm:LLMEngine, texts:list, title:str, language:str, on_step:Callable[[float, str], None], warn:Callable[[str], None])->None:
         # the whole text passage by passage, each one with the characters known so far, then the same persons put together
-        # and one sheet written from the notes of each. on_step: progress (0..1) and what is being done
+        # and one sheet written from the notes of each. The ones who speak in the dialogue are known from the start. on_step: progress
+        # (0..1) and what is being done
         passages = Story.passages(texts)
         found = [{**c, 'fixed': True, 'notes': [], 'seen': 0} for c in self.fixed()]
+        lines = Counter(line['speaker'] for line in self.data['dialogue'])
+        for character in self.data['characters']:
+            if lines[character['name']] and character['keep'] and not character['locked']:
+                note = {**dict.fromkeys(sheet_fields, ''), **{field: character[field] for field in ('gender', 'age')}}
+                found.append({
+                    **{field: character[field] for field in ('name', 'gender', 'age', 'narrator')}, 'aliases': list(character['aliases']), 'fixed': False,
+                    'notes': [note], 'seen': lines[character['name']], 'was': [character['name']]
+                })
         narrators = Counter()
         cache = AnswerCache(self.cache_path)
         skipped = 0
@@ -678,7 +726,8 @@ class Story:
                 taken.add(character['id'])
             characters[key] = Story.character({"picture": pictures.get(key), **character})
         characters = sorted(characters.values(), key=lambda c: -c['mentions'])
-        self.follow(characters)
+        # who speaks is never lost, whatever the names became
+        self.follow(characters, {old: name for old, name in ((old, c['name']) for c in found for old in c.get('was', [])) if Story._find(name, characters) is not None})
         self.data.update({"title": title, "model": llm.label, "text_hash": Story.text_hash(texts), "characters": characters})
 
     def _read_passage(self, llm:LLMEngine, passage:str, title:str, language:str, found:list, on_progress:Callable[[float], None])->dict:
@@ -774,7 +823,9 @@ class Story:
             a['aliases'] = [n for n in dict.fromkeys(names) if Story.key(n) != Story.key(a['name'])]
             a['notes'] += b['notes']
             a['gender'], a['age'] = Story._vote(a['notes'], 'gender'), Story._vote(a['notes'], 'age')
+            a['narrator'] = bool(a.get('narrator') or b.get('narrator'))
         a['seen'] += b['seen']
+        a['was'] = a.get('was', []) + b.get('was', [])
 
     def _merge_same(self, llm:LLMEngine, found:list)->list:
         # the same person listed under two names. First what the names tell: "Elizabeth" when only one full name has it

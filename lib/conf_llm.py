@@ -1,9 +1,10 @@
 import os
 
 # The storyboard: an LLM reads the ebook and writes the movie's project file (lib/classes/llm_engine.py, lib/classes/story.py,
-# lib/classes/scenes.py, core_story.create_story()): its characters, then its scenes and their shots. Then every speaker gets a voice,
-# without the LLM (lib/classes/voices.py). Its prompts stay English, the
-# descriptions the LLM writes are in the language of the ebook, the one the user corrects them in.
+# lib/classes/scenes.py, core_story.create_story()): who says each line (lib/classes/dialogue.py, with the prompts of
+# lib/classes/e2a_sml/), its characters, then its scenes and their shots. Then every speaker gets a voice, without the LLM
+# (lib/classes/voices.py). Its prompts stay English, the descriptions the LLM writes are in the language of the ebook, the one the user
+# corrects them in.
 
 # ---------------------------------------------------------------------
 # where the LLM runs: llama.cpp's llama-server on this machine, or any OpenAI compatible server
@@ -98,7 +99,7 @@ story_sheets_batch = 5
 story_role_share = {"main": 0.25, "secondary": 0.04}
 
 # the steps in their order, --story_step stops after one of them
-story_steps = ['characters', 'scenes', 'voices', 'looks', 'images', 'sounds']
+story_steps = ['dialogue', 'characters', 'scenes', 'voices', 'looks', 'images', 'sounds']
 # the ones with pictures (lib/conf_image.py), left out with --image_model none
 story_image_steps = ['looks', 'images']
 # the one of the music and the ambience (lib/conf_sound.py), left out without --movie_sound
@@ -119,6 +120,12 @@ story_genders = ['female', 'male', 'other', 'unknown']
 # what a model writes in a field it was asked to leave empty
 story_empty = ['unknown', 'none', 'n a', 'not mentioned', 'not described', 'not specified', 'not stated', 'empty', 'inconnu', 'inconnue', 'non précisé', 'non mentionné', 'unbekannt', 'nicht erwähnt', 'desconocido', 'desconocida', 'no mencionado', 'sconosciuto', 'sconosciuta', 'desconhecido', 'desconhecida', 'неизвестно', '未知', '不明']
 story_ages = ['child', 'teenager', 'young adult', 'adult', 'elderly', 'unknown']
+# age the reader of the dialogue gives -> the one of the sheet, none for adult: it is also what it answers when it does not know
+story_reader_ages = {"child": 'child', "teen": 'teenager', "elder": 'elderly'}
+# words of a quotation nobody was found for, from which it is a line the user can give to somebody
+story_line_words = 4
+# lines in one list of the page
+story_page_lines = 100
 
 story_system_prompt = '''You are the casting director of a movie made from a book. You list the characters of the book for the actors, the costume designer and the voice director.
 Rules:
@@ -246,7 +253,6 @@ story_shot_pieces = 7
 # nobody reads it, the text is the prompt of the picture and of its motion. The LLM never picks this one: no word of the ebook is
 # left out unless the user wants it, here or with [prompt]...[/prompt] in the text
 story_kinds = ['narration', 'speech', 'thought', 'prompt']
-story_read_kinds = [kind for kind in story_kinds if kind != 'prompt']
 # seconds a prompt is on screen when nobody told: its text read fast, in letters per second, between the shortest and the
 # longest. Then the most the user can ask for
 story_prompt_letters = 20
@@ -291,7 +297,7 @@ Cut this passage into scenes. A new scene starts only when the place changes, wh
 - "characters": the characters who are there, with their names of the list above.
 Write in {language}, never in another language.'''
 
-# {language}, {title}, {cast}, {scene}, {before}, {first}, {somebody}, {passage}. No description in the example: a small model writes its own in the language of the example
+# {language}, {title}, {cast}, {scene}, {before}, {first}, {passage}. No description in the example: a small model writes its own in the language of the example
 story_shots_prompt = '''Book: {title}
 
 Characters:
@@ -306,18 +312,16 @@ Text of the scene:
 {passage}
 """
 
-Cut this text into shots. A new shot starts when somebody starts or stops speaking, when somebody else speaks, and when we look at something else. A shot is one to three pieces of the text, never two speakers.
+Cut this text into shots. A new shot starts when somebody starts or stops speaking, when somebody else speaks, and when we look at something else. A shot is one to three pieces of the text, never two speakers. The name in parentheses before a piece tells who says the words between its quotation marks.
 - "first": the number of the first piece of the shot. The first shot starts at {first}.
-- "begins": the first three words of that piece, copied from the text.
-- "kind": "speech" when a character says these words, "thought" when a character thinks them, "narration" when the book tells what happens. The quotation marks were removed from the text.
-- "spoken": in a speech or a thought, only the words that come out of the mouth of the character, copied from the text, without "said Tom". "" for a narration.
-- "speaker": who says or thinks these words. Read what comes just after and just before them: in "Good morning! said Tom" the speaker is Tom. "{somebody}" for somebody who is not in the list, "" for a narration.
+- "begins": the first three words of that piece, copied from the text, without the name in parentheses.
+- "thought": true when somebody only thinks the words between the quotation marks, false when they are said aloud or when there are none.
 - "characters": the characters we see in the shot.
 - "framing": wide (the whole place), full (somebody from head to feet), medium (from the waist up), close-up (a face), detail (a hand, an object).
 - "action": what we see: who does what, gestures, faces, objects. At most 20 words, in {language}. Never the words that are said, never "the camera shows".
 
-Example, "action" left out, for the text: [1] Good morning! said Tom, and he took off his hat. [2] Nobody answered. [3] Where are they, thought Anna.
-{{"shots":[{{"first":1,"begins":"Good morning! said","kind":"speech","spoken":"Good morning!","speaker":"Tom","characters":["Tom"],"framing":"medium","action":...}},{{"first":2,"begins":"Nobody answered.","kind":"narration","spoken":"","speaker":"","characters":[],"framing":"wide","action":...}},{{"first":3,"begins":"Where are they,","kind":"thought","spoken":"Where are they","speaker":"Anna","characters":["Anna"],"framing":"close-up","action":...}}]}}
+Example, "action" left out, for the text: [1] (Tom) “Good morning!” said Tom, and he took off his hat. [2] Nobody answered. [3] (Anna) “Where are they,” thought Anna.
+{{"shots":[{{"first":1,"begins":"Good morning! said","thought":false,"characters":["Tom"],"framing":"medium","action":...}},{{"first":2,"begins":"Nobody answered.","thought":false,"characters":[],"framing":"wide","action":...}},{{"first":3,"begins":"Where are they,","thought":true,"characters":["Anna"],"framing":"close-up","action":...}}]}}
 
 Write every "action" in {language}, never in another language.'''
 
@@ -363,14 +367,12 @@ def story_shots_schema(names:list)->dict:
                     "properties": {
                         "first": {"type": "integer"},
                         "begins": {"type": "string", "maxLength": 24},
-                        "kind": {"type": "string", "enum": story_read_kinds},
-                        "spoken": {"type": "string", "maxLength": 400},
-                        "speaker": {"type": "string", "enum": ["", *names, story_somebody_name]},
+                        "thought": {"type": "boolean"},
                         "characters": {"type": "array", "maxItems": 8, "items": {"type": "string", "enum": names} if names else {"type": "string"}},
                         "framing": {"type": "string", "enum": story_framings},
                         "action": {"type": "string", "maxLength": 200}
                     },
-                    "required": ["first", "begins", "kind", "spoken", "speaker", "characters", "framing", "action"],
+                    "required": ["first", "begins", "thought", "characters", "framing", "action"],
                     "additionalProperties": False
                 }
             }

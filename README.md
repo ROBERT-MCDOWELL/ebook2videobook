@@ -131,7 +131,7 @@ https://github.com/user-attachments/assets/81c4baad-117e-4db5-ac86-efc2b7fea921
 - 🌐 **Supports 1696 languages** ([supported languages list](https://dl.fbaipublicfiles.com/mms/tts/all-tts-languages.html))
 - 💻 **Low-resource friendly** — runs on **2 GB RAM / 1 GB VRAM (minimum)**
 - 🎵 **Audiobook output formats**: mono or stereo `aac`, `flac`, `mp3`, `m4b`, `m4a`, `mp4`, `mov`, `ogg`, `wav`, `webm`
-- 🎭 **Storyboard of the ebook** made by an LLM, on this machine or on your own server: characters, scenes and shots, then one voice per character, one picture per shot and the music and the ambience of each scene, to correct and lock before the movie ([see below](#storyboard))
+- 🎭 **Storyboard of the ebook** made by an LLM, on this machine or on your own server: who says each line, characters, scenes and shots, then one voice per character, one picture per shot and the music and the ambience of each scene, to correct and lock before the movie ([see below](#storyboard))
 - 🎬 **Movie of the ebook** (`mp4`), made with the audiobook: the pictures of the shots in slow motion, or set in motion by a video model with the lips on the voice (GPU), the voices, the chapters and the subtitles ([see below](#storyboard))
 - 🧠 **SML tags supported** — fine-grained control of breaks, pauses, voice switching and more ([see below](#sml-tags-available))
 - 🧩 **Optional custom model** using your own trained model (XTTSv2, VITS, FAIRSEQ, PIPER, others on request)
@@ -321,10 +321,13 @@ Another way to install and launch ebook2videobook, without cloning the repo: pip
 <a id="storyboard"></a>
 ### Storyboard of the movie
 From an ebook to a movie: an LLM reads the whole ebook and writes
-   1. **its characters**, one sheet each: names, role, gender, age, appearance, personality, voice, and which one tells the story, if any.
-   2. **its scenes and their shots**: the place and what it looks like, the time, the mood, who is there. Then for each shot its exact
-      text, who speaks or thinks and which words exactly, or that it is narration (off voice), who is seen, the framing and what
-      happens. Each shot gets its own audio: two characters never speak in the same file.
+   1. **its dialogue**: who says each line, and which words exactly. The lines are where the ebook has quotation marks or dashes, in any language and
+      also when it is translated; the reader of [E2A-SML](https://github.com/DrewThomasson/E2A-SML) finds who says them. All the rest is narration (off voice).
+   2. **its characters**, one sheet each: names, role, gender, age, appearance, personality, voice, and which one tells the story, if any.
+      It starts from the ones who speak.
+   3. **its scenes and their shots**: the place and what it looks like, the time, the mood, who is there. Then for each shot its exact
+      text, who is seen, the framing and what happens. Who speaks comes from the dialogue: a shot is cut where somebody else speaks, so
+      each one gets its own audio and two characters never speak in the same file.
 
 Then, without the LLM, each character who speaks gets **a voice** of `voices/` of its age and gender, for its own words only: `said Alice`
 stays with the off voice, which has the voice of the audiobook. The character telling the story and the off voice are the same person: it
@@ -340,9 +343,12 @@ With a GPU of 12 GB or more, a video model can **set the shots in motion**, each
 lips on its voice, still while the narrator goes on (`said Alice`), and the other shots move as the LLM wrote it: a gesture, leaves, light.
 
 How to use it:
-   - **Web interface**: tick **Storyboard** and convert. The characters are shown before any speech, then the scenes and the voices. Correct what you want,
-     🡆 goes on, 🡄 goes back. What you corrected is **locked** (🔒), the box is ticked by itself: reading the ebook again (⇄) keeps it and replaces only the rest.
+   - **Web interface**: tick **Storyboard** and convert. After the preview of the chapters the dialogue is shown, then the characters, the scenes and the voices,
+     before any speech. Only the chapters you kept are read. Correct what you want, 🡆 goes on, 🡄 goes back. What you corrected is **locked** (🔒), the box is ticked by itself: reading the ebook again (⇄) keeps it and replaces only the rest.
      Untick it to let ⇄ replace it too.
+     On the **dialogue** page pick a chapter, then a line: the text beside it shows where it is said. Choose who says it, or type a new name, which adds this character;
+     tick the box under it to give the new name to all the lines of the old one. **Narrator** takes the line out of the dialogue. The list of the speakers shows
+     only the lines of one of them. A line corrected here, or on the scenes page, is corrected in both.
      On the characters page ✚ adds a character and 🗑 deletes one. Another reading can find it again: untick **In the movie** instead to leave it out for good.
      Drop **your picture of a character** on its sheet, and it has this look in the whole movie: see **Your pictures** below.
      On the scenes page ✂ cuts a scene or a shot in two, ⤒ joins it to the one before it, and the ⇄ of a scene makes its shots again.
@@ -368,7 +374,13 @@ How to use it:
      one and a player: untick it for a scene without it, correct the text then ⇄, or drop a file of your own on it. The volumes and the style of the music are for
      the whole movie. ⇄ under the list makes what is missing in all the scenes, to hear them before 🡆 does.
    - **Headless mode**: the same sheets are in a project file, `<ebook name>.story.json`
-     1. Write the characters and stop there:
+     1. Write who says each line and stop there:
+     ```bash
+     ./ebook2videobook.command --headless --ebook '/path/to/file' --language eng --story --story_step dialogue
+     ```
+        In `"dialogue"`, correct the `"speaker"` of a line: a character, a new name, `"?"` for somebody without a name, or empty for the narrator. Add
+        `"locked": true` to keep it when the ebook is read again. Leave its `"chapter"` and its `"spans"`, which say where it is in the text. Once there are
+        scenes, a speaker corrected in a shot changes its line too, and the other way round. Then write the characters:
      ```bash
      ./ebook2videobook.command --headless --ebook '/path/to/file' --language eng --story --story_step characters
      ```
@@ -479,7 +491,7 @@ usage: app.py [-h] [--session SESSION] [--share] [--headless] [--ebook EBOOK] [-
               [--output_channel OUTPUT_CHANNEL] [--temperature TEMPERATURE] [--length_penalty LENGTH_PENALTY]
               [--num_beams NUM_BEAMS] [--repetition_penalty REPETITION_PENALTY] [--top_k TOP_K] [--top_p TOP_P]
               [--speed SPEED] [--enable_text_splitting] [--text_temp TEXT_TEMP] [--waveform_temp WAVEFORM_TEMP]
-              [--output_dir OUTPUT_DIR] [--story [FILE]] [--story_step {characters,scenes,voices,looks,images,sounds}]
+              [--output_dir OUTPUT_DIR] [--story [FILE]] [--story_step {dialogue,characters,scenes,voices,looks,images,sounds}]
               [--llm_model LLM_MODEL] [--llm_url LLM_URL] [--image_model {auto,flux2-klein,dreamshaper-lcm,none}]
               [--image_style STYLE] [--movie_size {480p,720p,1080p,none}]
               [--movie_motion {none,speech,all}] [--movie_sound {none,music,ambience,all}]
@@ -571,11 +583,11 @@ optional parameters:
   --interlude_model {audiocraft,magenta}
                         (with --enable_interlude, optional) Music model of the interludes: audiocraft (MusicGen) or magenta (Magenta RealTime 3).
                             Default is audiocraft, the only one used on CPU. When magenta cannot run on this machine, a warning says why and audiocraft takes over.
-  --story [FILE]        Read the ebook with an LLM and write its characters, its scenes and their shots in the project file of the movie, a json to edit by hand. Then pick a voice for each character, draw a picture of each character, place and shot beside that file, and make the movie with the audiobook.
+  --story [FILE]        Read the ebook with an LLM and write who says each line, its characters, its scenes and their shots in the project file of the movie, a json to edit by hand. Then pick a voice for each character, draw a picture of each character, place and shot beside that file, and make the movie with the audiobook.
                         FILE is that file, or an existing folder (required with --ebooks_dir) for one <ebook name>.story.json per ebook.
                         Alone: <ebook name>.story.json in the output directory. When the file exists, the characters and scenes with "locked": true
                         are never changed, and a text already read is not read again.
-  --story_step {characters,scenes,voices,looks,images,sounds}
+  --story_step {dialogue,characters,scenes,voices,looks,images,sounds}
                         (with --story, optional) Stop after this step, before any speech, to edit the project file.
                         Then run the same command without this option.
   --llm_model LLM_MODEL

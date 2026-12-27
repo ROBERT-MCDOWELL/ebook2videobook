@@ -2296,6 +2296,7 @@ def filter_blocks(session_id:str, idx:int, doc:EpubHtml, stanza_nlp:Pipeline, is
             break_between_alnum_re = re.compile(rf'(?<=[\w]){break_token}(?=[\w])', flags=re.UNICODE)
             text = strip_break_spaces_re.sub(sml_token('break'), text)
             text = break_between_alnum_re.sub(' ', text)
+            core_story.keep_source(session_id, idx, text)
             # strip non-prose content; preserves math signs for math2words
             text = non_text_filter(text)
             # escape all SML tags to not be touched by any text treatment

@@ -7,6 +7,7 @@ from check import error_of, finish, ok, root_dir, work_dir, without_tts
 without_tts()
 
 from lib.classes.story import Story
+from lib.classes.dialogue import Dialogue
 from lib.classes.scenes import Scenes
 from lib.classes.llm_engine import LLMTruncated
 from lib.conf_llm import story_shots_schema
@@ -65,14 +66,12 @@ class Fake:
         if self.mode == 'cut' and n > 10:
             raise LLMTruncated()
         if self.mode == 'lazy' and n > 7:
-            return {"shots": [{"first": 1, "kind": 'narration'}]}
+            return {"shots": [{"first": 1}]}
         last = min(n, 3) if self.mode == 'short' else n
         return {
             "shots": [{
                 "first": i,
-                "kind": 'speech' if i % 2 else 'narration',
-                "spoken": f'Chapter 0 sentence {i - 1}',
-                "speaker": 'Alice',
+                "thought": i == 3,
                 "characters": ['Bob', 'Zed'],
                 "framing": 'wide',
                 "action": 'a'
@@ -81,11 +80,23 @@ class Fake:
 
 text = lambda c, n: [f'Chapter {c} sentence {i}, said Alice.' + (' [pause]' if i % 4 == 0 else '') for i in range(n)]
 
+def say(st:Any, chapters:list)->None:
+    # Alice says the first words of one sentence out of two
+    for c, chapter in enumerate(chapters):
+        position = 0
+        for i, sentence in enumerate(chapter['sentences']):
+            words = sentence.split(',')[0]
+            if i % 2 == 0:
+                st.data['dialogue'].append(Dialogue.line(c + 1, 'Alice', words, [[position, position + len(Story.letters(words))]]))
+            position += len(Story.letters(Story.plain(sentence)))
+
 def covered(sc:Any)->Any:
     return all([t for p in parts for h in (p['scene'] or {"shots": []})['shots'] for t in h['sentences']] == sc.texts[c] for c, parts in enumerate(sc.parts) if sc.keep[c])
 
 def read(chapters:list, st:Any=None, **k)->Any:
-    st = st or story()
+    if st is None:
+        st = story()
+        say(st, chapters)
     sc = Scenes(st, chapters, f'{work_dir}/ts.cache')
     if os.path.exists(f'{work_dir}/ts.cache'):
         os.unlink(f'{work_dir}/ts.cache')
@@ -104,8 +115,12 @@ for mode in ('', 'short', 'cut', 'lazy', 'fail', 'noscene'):
     )
 st, sc, llm, w = read(ch(40, 30))
 x = st.data['scenes'][0]
-ok('names checked', x['characters'] == ['Alice'] and x['shots'][0]['characters'] == ['Alice'])
-ok('spoken found', x['shots'][0]['spoken'] == 'Chapter 0 sentence 0' and x['shots'][1]['spoken'] == '' and (x['shots'][1]['speaker'] == ''))
+ok('names checked', x['characters'] == ['Alice'] and x['shots'][0]['characters'] == ['Alice'], (x['characters'], x['shots'][0]['characters']))
+ok('who speaks is in the dialogue', [(h['kind'], h['speaker'], h['spoken']) for h in x['shots'][:4]] == [
+    ('speech', 'Alice', 'Chapter 0 sentence 0'), ('narration', '', ''), ('thought', 'Alice', 'Chapter 0 sentence 2'), ('narration', '', '')
+], [(h['kind'], h['speaker'], h['spoken']) for h in x['shots'][:4]])
+shown = next(prompt for prompt in llm.prompts if 'into shots' in prompt).split('"""')[1]
+ok('the LLM is told who speaks', '[1] (Alice) “Chapter 0 sentence 0,” said Alice.' in shown and '[2] Chapter 0 sentence 1, said Alice.' in shown, shown[:300])
 ok(
     'chapters',
     {s['chapter'] for s in st.data['scenes']} == {1, 2} and len({s['id'] for s in st.data['scenes']} | {h['id'] for s in st.data['scenes'] for h in s['shots']}) == len(st.data['scenes']) + sum(len(s['shots']) for s in st.data['scenes'])
@@ -325,5 +340,28 @@ st = story(s)
 r = kinds('[prompt:12]One.[/prompt] [prompt:0]Two.[/prompt]')
 ok('cut in two: two prompts', r == [('prompt', 4, 'One.'), ('prompt', 4, 'Two.')], r)
 ok('its first name', Story.shot({"kind": 'silent', "sentences": ['Fog.']}, [])['kind'] == 'prompt')
-ok('the LLM never picks one', Scenes._shot({"kind": 'prompt'}, ['A'], ['Hello.'])['kind'] == 'narration' and 'prompt' not in json.dumps(story_shots_schema(['A'])))
+ok('the LLM never picks one', 'prompt' not in json.dumps(story_shots_schema(['A'])) and 'speaker' not in json.dumps(story_shots_schema(['A'])))
+# two characters in one piece, in one shot, and a shot joined to the one before it
+class Lazy(Fake):
+    # one shot for all of a few pieces
+    def ask(self, system:str, prompt:str, schema:dict, on_progress:Any=None)->Any:
+        answer = super().ask(system, prompt, schema)
+        return answer if 'into scenes' in prompt else {"shots": answer['shots'][:1]}
+
+st = story()
+said = chapter('Alice came in. Yes, said Alice, no, said Bob. He sat down. Maybe, he said.')
+st.data['dialogue'] = [Dialogue.line(1, who, words, [[a, a + len(words)]]) for who, words, a in (('Alice', 'Yes', 11), ('Bob', 'no', 23), ('Bob', 'Maybe', 41))]
+sc = Scenes(st, said)
+ok('cut where another one speaks', sc.texts[0] == ['Alice came in.', 'Yes, said Alice,', 'no, said Bob.', 'He sat down.', 'Maybe, he said.'], sc.texts[0])
+sc.read(Lazy(), 't', 'English', lambda s, d: None, print)
+shots = st.data['scenes'][0]['shots']
+r = [(x['speaker'], x['spoken'], ' '.join(x['sentences'])) for x in shots]
+ok('a shot has one speaker', r == [('Alice', 'Yes', 'Alice came in. Yes, said Alice,'), ('Bob', 'no … Maybe', 'no, said Bob. He sat down. Maybe, he said.')], r)
+ok('stable', (Scenes(st, said).store(), [x['id'] for x in st.data['scenes'][0]['shots']])[1] == [x['id'] for x in shots])
+s = story([{"shots": [{"sentences": ['He came.']}, {"sentences": ['Yes, he said.'], "speaker": 'Bob', "spoken": 'Yes'}, {"sentences": ['It rained.']}]}]).data['scenes']
+Scenes.join_shot(s, s[0]['shots'][1]['id'])
+ok('the narrator, then somebody', (s[0]['shots'][0]['kind'], s[0]['shots'][0]['speaker'], s[0]['shots'][0]['spoken']) == ('speech', 'Bob', 'Yes'), s[0]['shots'][0])
+s = story([{"shots": [{"sentences": ['Yes.'], "speaker": 'Bob'}, {"sentences": ['It rained.']}]}]).data['scenes']
+Scenes.join_shot(s, s[0]['shots'][1]['id'])
+ok('the narrator after a speech does not speak for them', s[0]['shots'][0]['spoken'] == 'Yes.', s[0]['shots'][0])
 finish()
