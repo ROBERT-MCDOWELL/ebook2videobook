@@ -2573,9 +2573,15 @@ def build_interface(args:dict)->gr.Blocks:
                                     msg = legends['msg_rebuilding_audiobook'].format(name=Path(session['final_name']).name)
                                     print(msg)
                                     progress_bar(0.0, desc=msg)
+<<<<<<< HEAD
                                     exported_files = combine_audio_chapters(session_id)
                                     # its movie too, as it was
                                     movie_error = core_story.remake_movies(session_id, target, exported_files)
+||||||| 8f4b45fdb
+                                    exported_files = combine_audio_chapters(session_id)
+=======
+                                    exported_files = combine_audio_chapters(session_id, preserve_parts=is_split)
+>>>>>>> fce1a402d51ae272d001bdeac935be30fc304917
                                 finally:
                                     session['output_format'], session['output_channel'], session['output_split'], session['interlude_enabled'] = output_backup
                                     _release_lock(session_id)
