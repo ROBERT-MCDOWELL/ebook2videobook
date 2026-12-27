@@ -240,14 +240,21 @@ story_sheets_schema = {
 # ---------------------------------------------------------------------
 # the scenes and their shots
 # ---------------------------------------------------------------------
-# utf-8 bytes of text cut into scenes in one request, then of one scene cut into shots in one request: the answer about the
-# shots is longer than their text
+# utf-8 bytes of text cut into scenes in one request, a paragraph longer than this counts for several, then the most shots told in one request
 story_scenes_bytes = 9000
-story_shots_bytes = 3000
+story_paragraph_bytes = 1500
+# scenes in one answer. A small model lists each paragraph: the ones after are asked again
+story_scenes_max = 20
+story_shots_max = 12
+# the paragraphs before the text of a chapter are its title, up to this many words each
+story_heading_words = 8
 # characters listed with a passage: the ones it names, then the most mentioned ones
 story_cast_max = 40
-# a last shot of so many pieces of text: the LLM stopped before the end, the rest is asked again
+# a few words added in the middle of a scene are in the shot before them, up to this many pieces of text
 story_shot_pieces = 7
+# seconds of a shot: what they tend to, then the longest one, unless a single sentence is longer. Letters read in a second
+story_shot_seconds = (6, 10)
+story_shot_letters = 13
 
 # narration: the narrator tells, off voice. speech: the speaker says it. thought: the voice of the speaker, lips closed. prompt:
 # nobody reads it, the text is the prompt of the picture and of its motion. The LLM never picks this one: no word of the ebook is
@@ -263,116 +270,138 @@ story_framings = ['wide', 'full', 'medium', 'close-up', 'detail']
 story_somebody = '?'
 story_somebody_name = 'somebody else'
 
-story_scenes_system_prompt = '''You are the assistant director of a movie made from a book. You cut the text of the book into scenes and shots for the film crew. The text is given in pieces, each one after its number like [7].
+story_scenes_system_prompt = '''You are the director of a movie made from a book. You prepare its shooting for the film crew: its scenes, how each one is played, then what the camera sees in each shot. The text is given in pieces, each one after its number like [7].
 Rules:
-- Keep the order of the text. Nothing is skipped: a scene or a shot goes on until the next one starts.
-- Use only what the text says, never invent an event.
+- Keep the order of the text. Nothing is skipped.
+- Stay true to the text, never invent an event.
+- Everything seen is of the period of the book: its clothes, its furniture, its machines.
 - Answer in JSON only, on one line, without indentation.'''
 
-# {language}, {title}, {cast}, {places}, {before}, {first}, {passage}
-story_scenes_prompt = '''Book: {title}
+# the text of the two requests below comes first and is the same: llama-server does not read it again for each scene. {title}, {cast}, {passage}
+story_scenes_text = '''Book: {title}
 
 Characters:
 {cast}
 
-Places already known:
-{places}
-
-The scene just before this passage: {before}
-
-Passage of the book:
+Passage of the book, its paragraphs numbered:
 """
 {passage}
 """
 
-Cut this passage into scenes. A new scene starts only when the place changes, when time jumps, or when the text leaves for other people elsewhere. One conversation in one place is one scene, however long. When nothing changes in the whole passage, the list has one scene only.
+'''
+
+# first where the scenes start: {language}, {before}
+story_scenes_prompt = '''The scene just before this passage: {before}
+
+Cut this passage into scenes. A new scene starts only when the place changes, when time jumps, or when the text leaves for other people elsewhere. One conversation in one place is one scene, however long, also when they talk about other places. Most passages have one scene, or two.
 - "goes_on": true when the passage starts in the middle of the scene just before it, else false.
-- "first": the number of the first piece of the scene. The first scene starts at {first}.
-- "begins": the first three words of that piece, copied from the text.
+- "first": the number of the first paragraph of the scene. The first scene starts at 1.
+- "begins": the first three words of that paragraph, copied from the text.
+- "place": where the characters are, at most 6 words, in {language}.
+- "time": time of the day or season, at most 5 words, in {language}, "" when the text says nothing.'''
+
+# then each one: {language}, {before}, {places}, {first}, {last}
+story_scene_prompt = '''The scene just before: {before}
+
+Places already known:
+{places}
+
+The paragraphs [{first}] to [{last}] are one scene of the movie. Prepare this scene, the other paragraphs only tell what happens before and after it.
 - "title": at most 6 words, in {language}.
-- "place": short name of the place, in {language}. A place already known keeps its name.
-- "look": what this place looks like in the text: indoors or outdoors, furniture, light, weather, period. At most 20 words, in {language}, "" when the text says nothing.
+- "place": short name of the place where the characters are while they speak: a room, a street, a garden, in {language}. Not a place they only talk about. When the text does not name it, the place it must be. A place already known keeps its name.
+- "look": what this place itself looks like, not another one they talk about: indoors or outdoors, furniture, light, weather, period. At most 20 words, in {language}, "" when the text says nothing.
 - "time": time of the day or season, at most 5 words, in {language}, "" when the text says nothing.
 - "mood": at most 5 words, in {language}.
-- "characters": the characters who are there, with their names of the list above.
+- "characters": the characters who are there, with their names of the list above. Not the ones they only talk about.
+- "staging": how the actors play the scene from its beginning to its end: where each one is in the place, sitting or standing, what the hands do, who comes, who leaves. When the scene just before goes on, each one stays where that one left him or her. Two or three sentences, at most 50 words, in {language}. Only what is seen, never what is said.
 Write in {language}, never in another language.'''
 
-# {language}, {title}, {cast}, {scene}, {before}, {first}, {passage}. No description in the example: a small model writes its own in the language of the example
+# {language}, {title}, {cast}, {scene}, {staging}, {part}, {before}, {count}, {passage}. No action in the example: a small model writes its own in the
+# language of the example
 story_shots_prompt = '''Book: {title}
 
 Characters:
 {cast}
 
 Scene: {scene}
+How it is played: {staging}
 
 The shot just before: {before}
 
-Text of the scene:
+The shots {part} of the scene, already cut. After the number of each one, the text we hear during it. A name in parentheses tells who says the words between the quotation marks:
 """
 {passage}
 """
 
-Cut this text into shots. A new shot starts when somebody starts or stops speaking, when somebody else speaks, and when we look at something else. A shot is one to three pieces of the text, never two speakers. The name in parentheses before a piece tells who says the words between its quotation marks.
-- "first": the number of the first piece of the shot. The first shot starts at {first}.
-- "begins": the first three words of that piece, copied from the text, without the name in parentheses.
-- "thought": true when somebody only thinks the words between the quotation marks, false when they are said aloud or when there are none.
-- "characters": the characters we see in the shot.
-- "framing": wide (the whole place), full (somebody from head to feet), medium (from the waist up), close-up (a face), detail (a hand, an object).
-- "action": what we see: who does what, gestures, faces, objects. At most 20 words, in {language}. Never the words that are said, never "the camera shows".
-
-Example, "action" left out, for the text: [1] (Tom) “Good morning!” said Tom, and he took off his hat. [2] Nobody answered. [3] (Anna) “Where are they,” thought Anna.
-{{"shots":[{{"first":1,"begins":"Good morning! said","thought":false,"characters":["Tom"],"framing":"medium","action":...}},{{"first":2,"begins":"Nobody answered.","thought":false,"characters":[],"framing":"wide","action":...}},{{"first":3,"begins":"Where are they,","thought":true,"characters":["Anna"],"framing":"close-up","action":...}}]}}
+Tell the camera what to film in each of these {count} shots, following their text one by one. We hear the text already, so show what goes with it: a gesture, the hands, an object, a look, a face that changes, somebody who listens. Where nobody speaks, film what the narrator tells: this person, this place, this thing, this memory. Go on from the shot just before, do not play the scene again from its beginning, and never the same action twice.
+- "shot": its number.
+- "characters": the characters we see in it. Usually the one who speaks, now and then the one who listens.
+- "action": what the camera sees: who does what, with what, where. At most 20 words, in {language}. Never what is said, never the words says, speaks, talks, tells, asks, explains.
+- "framing": wide (the whole place), full (somebody from head to feet), medium (from the waist up), close-up (a face), detail (a hand, an object). Change it from one shot to the next: near when the feeling is strong, far when somebody moves or comes in.
+- "thought": true when somebody only thinks the words between the quotation marks, else false.
 
 Write every "action" in {language}, never in another language.'''
 
-def story_scenes_schema(names:list)->dict:
+story_scenes_schema = {
+    "type": "object",
+    "properties": {
+        "goes_on": {"type": "boolean"},
+        "scenes": {
+            "type": "array",
+            "maxItems": story_scenes_max,
+            "items": {
+                "type": "object",
+                "properties": {
+                    "first": {"type": "integer"},
+                    "begins": {"type": "string", "maxLength": 24},
+                    "place": {"type": "string", "maxLength": 80},
+                    "time": {"type": "string", "maxLength": 60}
+                },
+                "required": ["first", "begins", "place", "time"],
+                "additionalProperties": False
+            }
+        }
+    },
+    "required": ["goes_on", "scenes"],
+    "additionalProperties": False
+}
+
+def story_scene_schema(names:list)->dict:
     # the names of the characters as the only possible values: none is made up
     return {
         "type": "object",
         "properties": {
-            "goes_on": {"type": "boolean"},
-            "scenes": {
-                "type": "array",
-                "maxItems": 20,
-                "items": {
-                    "type": "object",
-                    "properties": {
-                        "first": {"type": "integer"},
-                        "begins": {"type": "string", "maxLength": 24},
-                        "title": {"type": "string", "maxLength": 80},
-                        "place": {"type": "string", "maxLength": 80},
-                        "look": {"type": "string", "maxLength": 200},
-                        "time": {"type": "string", "maxLength": 60},
-                        "mood": {"type": "string", "maxLength": 60},
-                        "characters": {"type": "array", "maxItems": 15, "items": {"type": "string", "enum": names} if names else {"type": "string"}}
-                    },
-                    "required": ["first", "begins", "title", "place", "look", "time", "mood", "characters"],
-                    "additionalProperties": False
-                }
-            }
+            "title": {"type": "string", "maxLength": 80},
+            "place": {"type": "string", "maxLength": 80},
+            "look": {"type": "string", "maxLength": 200},
+            "time": {"type": "string", "maxLength": 60},
+            "mood": {"type": "string", "maxLength": 60},
+            "characters": {"type": "array", "maxItems": 15, "items": {"type": "string", "enum": names} if names else {"type": "string"}},
+            "staging": {"type": "string", "maxLength": 500}
         },
-        "required": ["goes_on", "scenes"],
+        "required": ["title", "place", "look", "time", "mood", "characters", "staging"],
         "additionalProperties": False
     }
 
-def story_shots_schema(names:list)->dict:
+def story_shots_schema(names:list, count:int)->dict:
+    # as many items as there are shots: they are cut already
     return {
         "type": "object",
         "properties": {
             "shots": {
                 "type": "array",
-                "maxItems": 60,
+                "minItems": count,
+                "maxItems": count,
                 "items": {
                     "type": "object",
                     "properties": {
-                        "first": {"type": "integer"},
-                        "begins": {"type": "string", "maxLength": 24},
-                        "thought": {"type": "boolean"},
+                        "shot": {"type": "integer"},
                         "characters": {"type": "array", "maxItems": 8, "items": {"type": "string", "enum": names} if names else {"type": "string"}},
+                        "action": {"type": "string", "maxLength": 200},
                         "framing": {"type": "string", "enum": story_framings},
-                        "action": {"type": "string", "maxLength": 200}
+                        "thought": {"type": "boolean"}
                     },
-                    "required": ["first", "begins", "thought", "characters", "framing", "action"],
+                    "required": ["shot", "characters", "action", "framing", "thought"],
                     "additionalProperties": False
                 }
             }

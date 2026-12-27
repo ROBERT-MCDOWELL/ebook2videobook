@@ -464,7 +464,7 @@ class LLMEngine:
     def plain_schema(schema:Any)->Any:
         # without the size limits, the strict mode of some servers refuses them
         if isinstance(schema, dict):
-            return {k: LLMEngine.plain_schema(v) for k, v in schema.items() if k not in ('maxLength', 'maxItems')}
+            return {k: LLMEngine.plain_schema(v) for k, v in schema.items() if k not in ('maxLength', 'minItems', 'maxItems')}
         return schema
 
     def _request(self, system:str, prompt:str, schema:dict, temperature:float, on_progress:Optional[Callable[[float], None]], picture:Optional[str]=None)->str:

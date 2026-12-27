@@ -325,9 +325,10 @@ From an ebook to a movie: an LLM reads the whole ebook and writes
       also when it is translated; the reader of [E2A-SML](https://github.com/DrewThomasson/E2A-SML) finds who says them. All the rest is narration (off voice).
    2. **its characters**, one sheet each: names, role, gender, age, appearance, personality, voice, and which one tells the story, if any.
       It starts from the ones who speak.
-   3. **its scenes and their shots**: the place and what it looks like, the time, the mood, who is there. Then for each shot its exact
-      text, who is seen, the framing and what happens. Who speaks comes from the dialogue: a shot is cut where somebody else speaks, so
-      each one gets its own audio and two characters never speak in the same file.
+   3. **its script**: the scenes, each one with its place and what it looks like, the time, the mood, who is there and how it is played: where each one
+      is, what they do. Then the shots of each scene: who is seen, the framing and what we see while the words are heard. A shot lasts about 6 seconds,
+      up to 10 unless one sentence is longer. The text is cut where a voice, a sentence or a paragraph ends, never by the LLM. Who speaks comes from the
+      dialogue: each shot has one speaker at most, and its own audio.
 
 Then, without the LLM, each character who speaks gets **a voice** of `voices/` of its age and gender, for its own words only: `said Alice`
 stays with the off voice, which has the voice of the audiobook. The character telling the story and the off voice are the same person: it
@@ -343,15 +344,17 @@ With a GPU of 12 GB or more, a video model can **set the shots in motion**, each
 lips on its voice, still while the narrator goes on (`said Alice`), and the other shots move as the LLM wrote it: a gesture, leaves, light.
 
 How to use it:
-   - **Web interface**: tick **Storyboard** and convert. After the preview of the chapters the dialogue is shown, then the characters, the scenes and the voices,
+   - **Web interface**: tick **Storyboard** and convert. After the preview of the chapters the dialogue is shown, then the characters, the script and the voices,
      before any speech. Only the chapters you kept are read. Correct what you want, 🡆 goes on, 🡄 goes back. What you corrected is **locked** (🔒), the box is ticked by itself: reading the ebook again (⇄) keeps it and replaces only the rest.
      Untick it to let ⇄ replace it too.
      On the **dialogue** page pick a chapter, then a line: the text beside it shows where it is said. Choose who says it, or type a new name, which adds this character;
      tick the box under it to give the new name to all the lines of the old one. **Narrator** takes the line out of the dialogue. The list of the speakers shows
-     only the lines of one of them. A line corrected here, or on the scenes page, is corrected in both.
+     only the lines of one of them. A line corrected here, or on the script page, is corrected in both.
      On the characters page ✚ adds a character and 🗑 deletes one. Another reading can find it again: untick **In the movie** instead to leave it out for good.
      Drop **your picture of a character** on its sheet, and it has this look in the whole movie: see **Your pictures** below.
-     On the scenes page ✂ cuts a scene or a shot in two, ⤒ joins it to the one before it, and the ⇄ of a scene makes its shots again.
+     On the **script** page the sheet of a scene is on top, and below it its script, shot by shot: click a shot to correct it. ✂ cuts a scene or a shot in two,
+     ⤒ joins it to the one before it. **How it is played** is what you ask of the actors: write it your way, then the ⇄ of the scene makes its shots again from it.
+     📜 downloads the script of the whole movie to read or print it, in [Fountain](https://fountain.io), the text format of the programs for scripts.
      The **place** of a scene is where it happens, like the set of a movie. All the scenes with the same place share its look and its picture: a correction,
      or your own picture of it, changes them all. Pick another place, or type a new one, to move only this scene.
      A text of the ebook can be a **prompt** instead of a speech: pick 🎬 **Prompt** as the voice of its shot. Its text is then what the picture shows,
@@ -386,7 +389,8 @@ How to use it:
      ```
      2. Edit the file: `"locked": true` keeps a character as it is, `"keep": false` leaves it out, `"narrator": true` is the one telling
         the story (none: an off voice). Only `"name"` is required, so you can also write the file yourself before the first run.
-     3. Write the scenes and stop there. A text already read is not read again:
+     3. Write the scenes and their shots and stop there. A text already read is not read again. The script is also written to read it, beside the project
+        file: `<ebook name>.fountain`. A correction goes in the project file, not there:
      ```bash
      ./ebook2videobook.command --headless --ebook '/path/to/file' --language eng --story --story_step scenes
      ```

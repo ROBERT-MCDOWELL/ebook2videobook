@@ -9,11 +9,11 @@ without_tts()
 from lib.classes.story import Story
 from lib.classes.dialogue import Dialogue
 from lib.classes.scenes import Scenes
+from lib.classes.script import Script
 from lib.classes.llm_engine import LLMTruncated
 from lib.conf_llm import story_shots_schema
 from lib.lang import legends
 
-# the scenes without any LLM: python t_scenes.py
 _Scenes = Scenes
 _n = [0]
 
@@ -25,6 +25,10 @@ class Scenes(_Scenes):
             os.unlink(path)
         super().__init__(story, chapters, path)
 
+    def cut_shots(self, c:int, start:int, end:int)->list:
+        # one for each piece of text, how they are really cut is tried on its own
+        return [(i, i + 1) for i in range(start, end)]
+
 people = [{"name": 'Alice', "aliases": ['Al'], "mentions": 9}, {"name": 'Bob', "mentions": 5}, {"name": 'Tim', "keep": False}]
 
 def story(scenes:tuple|list=(), places:tuple|list=())->Any:
@@ -35,11 +39,11 @@ def story(scenes:tuple|list=(), places:tuple|list=())->Any:
     return st
 
 class Fake:
-    # scenes every `every` pieces, a shot per piece; short: stops after 3 shots; cut: truncated above 10 pieces
+    # scenes every `every` paragraphs; short: stops after 3 shots; cut: truncated above 4 shots; lazy: no shot when there are several
     label = 'fake'
 
-    def __init__(self, every:int=10, mode:str='')->None:
-        self.every, self.mode, self.calls, self.prompts = every, mode, 0, []
+    def __init__(self, every:int=3, mode:str='')->None:
+        self.every, self.mode, self.calls, self.scenes, self.prompts = every, mode, 0, 0, []
 
     def ask(self, system:str, prompt:str, schema:dict, on_progress:Any=None)->Any:
         self.calls += 1
@@ -50,27 +54,26 @@ class Fake:
                 raise ValueError('no')
             return {
                 "goes_on": '(none' not in prompt.split('just before')[1][:60],
-                "scenes": [{
-                    "first": i,
-                    "begins": '',
-                    "title": f'T{i}',
-                    "place": f'P{i % 2}',
-                    "look": 'l' * (i % 5),
-                    "time": str(i),
-                    "mood": 'm',
-                    "characters": ['Alice', 'Tim', 'Zed']
-                } for i in range(1, n + 1, self.every)]
+                "scenes": [{"first": i, "begins": '', "place": f'P{i % 2}', "time": str(i)} for i in range(1, n + 1, self.every)]
+            }
+        if 'are one scene' in prompt:
+            if self.mode == 'noscene':
+                raise ValueError('no')
+            self.scenes += 1
+            i = self.scenes
+            return {
+                "title": f'T{i}', "place": f'P{i % 2}', "look": 'l' * (i % 5), "time": str(i), "mood": 'm', "characters": ['Alice', 'Tim', 'Zed'], "staging": f'S{i}'
             }
         if self.mode == 'fail':
             raise ValueError('no')
-        if self.mode == 'cut' and n > 10:
+        if self.mode == 'cut' and n > 4:
             raise LLMTruncated()
-        if self.mode == 'lazy' and n > 7:
-            return {"shots": [{"first": 1}]}
+        if self.mode == 'lazy' and n > 1:
+            return {"shots": []}
         last = min(n, 3) if self.mode == 'short' else n
         return {
             "shots": [{
-                "first": i,
+                "shot": i,
                 "thought": i == 3,
                 "characters": ['Bob', 'Zed'],
                 "framing": 'wide',
@@ -119,8 +122,13 @@ ok('names checked', x['characters'] == ['Alice'] and x['shots'][0]['characters']
 ok('who speaks is in the dialogue', [(h['kind'], h['speaker'], h['spoken']) for h in x['shots'][:4]] == [
     ('speech', 'Alice', 'Chapter 0 sentence 0'), ('narration', '', ''), ('thought', 'Alice', 'Chapter 0 sentence 2'), ('narration', '', '')
 ], [(h['kind'], h['speaker'], h['spoken']) for h in x['shots'][:4]])
-shown = next(prompt for prompt in llm.prompts if 'into shots' in prompt).split('"""')[1]
+asked = next(prompt for prompt in llm.prompts if 'already cut' in prompt)
+shown = asked.split('"""')[1]
 ok('the LLM is told who speaks', '[1] (Alice) “Chapter 0 sentence 0,” said Alice.' in shown and '[2] Chapter 0 sentence 1, said Alice.' in shown, shown[:300])
+for mode, want in (('', ['1-12 of the 40', '13-24 of the 40', '25-36 of the 40', '37-40 of the 40']), ('short', [f'{i}-{min(i + 11 - (i - 1) % 12, 40)} of the 40' for i in range(1, 41, 3)]), ('lazy', None)):
+    parts = [re.search(r'The shots (.*?) of the scene', prompt).group(1) for prompt in read(ch(40), every=99, mode=mode)[2].prompts if 'already cut' in prompt]
+    ok(f"which part of the scene, {mode or 'good'} LLM", parts == want if want else [part for part in parts if len(set(part.split(' ')[0].split('-'))) == 1] == [f'{i}-{i} of the 40' for i in range(1, 41)], parts)
+ok('and how the scene is played', 'How it is played: S1' in asked and x['staging'] == 'S1', asked[:300])
 ok(
     'chapters',
     {s['chapter'] for s in st.data['scenes']} == {1, 2} and len({s['id'] for s in st.data['scenes']} | {h['id'] for s in st.data['scenes'] for h in s['shots']}) == len(st.data['scenes']) + sum(len(s['shots']) for s in st.data['scenes'])
@@ -145,7 +153,7 @@ ok('text cut finer', not sc3.todo() and covered(sc3) and (len(again.data['scenes
 again.load()
 c2 = ch(40, 30)
 c2[0]['sentences'][5] = 'Chapter 0 sentence five, said Alice.'
-c2[0]['sentences'].insert(9, 'A few new words.')
+c2[0]['sentences'].insert(7, 'A few new words.')
 sc4 = Scenes(again, [{"keep": True, "sentences": ['Entirely new words here.', 'And more of them.']}] + c2)
 ok('only the new chapter is read', [(c, p['start'], p['end']) for c, ps in enumerate(sc4.parts) for p in ps if p['scene'] is None] == [(0, 0, 2)])
 sc4.read(Fake(), 't', 'English', lambda s, d: None, print)
@@ -165,7 +173,7 @@ again.data['scenes'][1]['locked'] = True
 keep = json.dumps(again.data['scenes'][1])
 sc6 = Scenes(again, ch(40, 30))
 sc6.again()
-sc6.read(Fake(every=4), 't', 'English', lambda s, d: None, print)
+sc6.read(Fake(every=2), 't', 'English', lambda s, d: None, print)
 ok('locked untouched', keep in [json.dumps(s) for s in again.data['scenes']] and covered(sc6) and (len(again.data['scenes']) > len(st.data['scenes'])))
 again.load()
 target = again.data['scenes'][1]
@@ -200,14 +208,14 @@ ok('joined shot: one audio', len(a) == 39 and max(map(len, a)) <= 166)
 # corrections
 st, sc, _, _ = read(ch(40))
 S0 = st.data['scenes']
-n = len(S0)
+n, size = len(S0), len(S0[0]['shots'])
 nid = Scenes.cut_scene(S0, S0[0]['shots'][4]['id'])
 ok('cut scene', len(S0) == n + 1 and S0[1]['id'] == nid and (len(S0[0]['shots']) == 4) and S0[0]['locked'] and S0[1]['locked'])
-ok('join scene', Scenes.join_scene(S0, nid) == S0[0]['id'] and len(S0) == n and (len(S0[0]['shots']) == 10))
+ok('join scene', Scenes.join_scene(S0, nid) == S0[0]['id'] and n > 2 and len(S0) == n and len(S0[0]['shots']) == size)
 bid = Scenes.join_shot(S0, S0[0]['shots'][1]['id'])
-ok('join shot', len(S0[0]['shots']) == 9 and len(S0[0]['shots'][0]['sentences']) == 2)
+ok('join shot', len(S0[0]['shots']) == size - 1 and len(S0[0]['shots'][0]['sentences']) == 2)
 cid = Scenes.cut_shot(S0, bid, 1)
-ok('cut shot', len(S0[0]['shots']) == 10 and S0[0]['shots'][1]['id'] == cid and ([len(h['sentences']) for h in S0[0]['shots'][:2]] == [1, 1]))
+ok('cut shot', len(S0[0]['shots']) == size and S0[0]['shots'][1]['id'] == cid and ([len(h['sentences']) for h in S0[0]['shots'][:2]] == [1, 1]))
 ok(
     'refused',
     all(error_of(f) for f in (
@@ -311,7 +319,7 @@ sc.read(fake, 'T', 'English', lambda share, desc: None, print)
 shots = [x for scene in st.data['scenes'] for x in scene['shots']]
 found = [x for x in shots if x['kind'] == 'prompt']
 ok('read without the LLM', [(x['seconds'], x['tag'], x['framing'], x['characters'], x['sentences']) for x in found] == [(6.0, 6.0, 'wide', ['Alice'], ['Wide shot of Alice at the sea. Ravens.']), (4, 0.0, 'wide', [], ['a red door'])], found)
-ok('it is not asked for the shots of them', not any('Ravens' in x for x in fake.prompts if 'into scenes' not in x) and all(''.join(x['sentences']) for x in shots))
+ok('it is not asked for the shots of them', not any('Ravens' in x for x in fake.prompts if 'already cut' in x) and all(''.join(x['sentences']) for x in shots))
 st.save()
 again = Story(st.path, '')
 again.load()
@@ -340,20 +348,14 @@ st = story(s)
 r = kinds('[prompt:12]One.[/prompt] [prompt:0]Two.[/prompt]')
 ok('cut in two: two prompts', r == [('prompt', 4, 'One.'), ('prompt', 4, 'Two.')], r)
 ok('its first name', Story.shot({"kind": 'silent', "sentences": ['Fog.']}, [])['kind'] == 'prompt')
-ok('the LLM never picks one', 'prompt' not in json.dumps(story_shots_schema(['A'])) and 'speaker' not in json.dumps(story_shots_schema(['A'])))
+ok('the LLM never picks one', 'prompt' not in json.dumps(story_shots_schema(['A'], 3)) and 'speaker' not in json.dumps(story_shots_schema(['A'], 3)))
 # two characters in one piece, in one shot, and a shot joined to the one before it
-class Lazy(Fake):
-    # one shot for all of a few pieces
-    def ask(self, system:str, prompt:str, schema:dict, on_progress:Any=None)->Any:
-        answer = super().ask(system, prompt, schema)
-        return answer if 'into scenes' in prompt else {"shots": answer['shots'][:1]}
-
 st = story()
 said = chapter('Alice came in. Yes, said Alice, no, said Bob. He sat down. Maybe, he said.')
 st.data['dialogue'] = [Dialogue.line(1, who, words, [[a, a + len(words)]]) for who, words, a in (('Alice', 'Yes', 11), ('Bob', 'no', 23), ('Bob', 'Maybe', 41))]
-sc = Scenes(st, said)
+sc = _Scenes(st, said, f'{work_dir}/tsaid.cache')
 ok('cut where another one speaks', sc.texts[0] == ['Alice came in.', 'Yes, said Alice,', 'no, said Bob.', 'He sat down.', 'Maybe, he said.'], sc.texts[0])
-sc.read(Lazy(), 't', 'English', lambda s, d: None, print)
+sc.read(Fake(), 't', 'English', lambda s, d: None, print)
 shots = st.data['scenes'][0]['shots']
 r = [(x['speaker'], x['spoken'], ' '.join(x['sentences'])) for x in shots]
 ok('a shot has one speaker', r == [('Alice', 'Yes', 'Alice came in. Yes, said Alice,'), ('Bob', 'no … Maybe', 'no, said Bob. He sat down. Maybe, he said.')], r)
@@ -364,4 +366,143 @@ ok('the narrator, then somebody', (s[0]['shots'][0]['kind'], s[0]['shots'][0]['s
 s = story([{"shots": [{"sentences": ['Yes.'], "speaker": 'Bob'}, {"sentences": ['It rained.']}]}]).data['scenes']
 Scenes.join_shot(s, s[0]['shots'][1]['id'])
 ok('the narrator after a speech does not speak for them', s[0]['shots'][0]['spoken'] == 'Yes.', s[0]['shots'][0])
+# the shots cut by the text: about 6 seconds each, 13 letters a second
+def cuts(sentences:list, lines:tuple|list=())->list:
+    # lines: [(who, words)] of the dialogue. The number of each sentence, by shot
+    st = story()
+    text = Story.letters(' '.join(Story.plain(sentence) for sentence in sentences))
+    for who, words in lines:
+        start = text.index(Story.letters(words))
+        st.data['dialogue'].append(Dialogue.line(1, who, words, [[start, start + len(Story.letters(words))]]))
+    sc = _Scenes(st, [{"keep": True, "sentences": sentences}], f'{work_dir}/tcut.cache')
+    ok('one piece a sentence', len(sc.texts[0]) == len(sentences), sc.texts[0])
+    found = sc.cut_shots(0, 0, len(sentences))
+    ok('no piece lost', [i for first, last in found for i in range(first, last)] == list(range(len(sentences))), found)
+    return [list(range(first, last)) for first, last in found]
+
+line = lambda name, seconds: f"{name}{'a' * (round(seconds * 13) - len(name))}."
+ok('seconds', (round(Scenes.seconds(line('A', 4))), round(Scenes.seconds('何' * 13)), Scenes.seconds('')) == (4, 3, 0))
+r = cuts([line(name, 2) for name in 'ABCDEF'])
+ok('short sentences together', r == [[0, 1, 2], [3, 4, 5]], r)
+r = cuts([line('A', 30), line('B', 1), line('C', 6)])
+ok('a long sentence is a long shot', r[0] == [0], r)
+r = cuts([line('A', 2) + ' [pause]', line('B', 2), line('C', 2), line('D', 2) + ' [pause]', line('E', 5)])
+ok('rather where a paragraph ends', r == [[0], [1, 2, 3], [4]] or r == [[0, 1, 2, 3], [4]], r)
+r = cuts([line('A', 1), line('B', 1), line('C', 1)], [('Alice', line('A', 1)), ('Bob', line('B', 1)), ('Alice', line('C', 1))])
+ok('never two speakers', r == [[0], [1], [2]], r)
+r = cuts([line('A', 3), line('B', 2) + ' [pause]', line('C', 5)], [('Alice', line('A', 3))])
+ok('a gesture goes with the words', r == [[0, 1], [2]], r)
+r = cuts([line('A', 6)[:-1] + ',', line('B', 2), line('C', 4)], [('Alice', line('C', 4))])
+ok('not inside a sentence', r == [[0, 1], [2]], r)
+r = cuts([line(name, 3) for name in 'ABCDEFGH'], [('Alice', line(name, 3)) for name in 'ABCDEFGH'])
+ok('a long speech in several shots', r == [[0, 1], [2, 3], [4, 5], [6, 7]], r)
+# how near they are seen
+shots = lambda *framings: [{"kind": 'narration', "framing": framing, "characters": list(names)} for framing, names in framings]
+r = shots(('close-up', 'A'), ('close-up', 'A'), ('close-up', 'A'), ('close-up', 'B'), ('wide', ''), ('wide', ''))
+_Scenes._vary(r)
+ok('opens wide, no jump', [x['framing'] for x in r] == ['wide', 'close-up', 'medium', 'close-up', 'wide', 'wide'], [x['framing'] for x in r])
+# the script
+s = story([
+    {"title": 'Tea', "place": 'The garden', "time": 'morning', "staging": 'ALICE sits.', "shots": [
+        {"sentences": ['No, said Alice, never!'], "speaker": 'Alice', "spoken": 'No … never!', "framing": 'close-up', "action": 'Alice frowns *hard*'},
+        {"sentences": ['Hm.'], "speaker": 'Bob', "kind": 'thought'}, {"sentences": ['It rained.']}, {"sentences": ['a red_door'], "kind": 'prompt', "framing": 'detail'}
+    ]},
+    {"chapter": 2, "shots": [{"sentences": ['Left out.']}]}, {"chapter": 3, "shots": [{"sentences": ['Go!'], "speaker": '?'}]}
+])
+r = Script.fountain(s, [1, 3], 'T', 'W')
+ok('the script', r == """Title: T
+Source: W
+
+# 1
+
+.The garden - morning
+
+= Tea
+
+!ALICE sits.
+
+!1. Close-up: Alice frowns \\*hard\\*
+
+@Alice
+No,
+
+@Narrator (V.O.)
+said Alice,
+
+@Alice
+never!
+
+!2. Medium
+
+@Bob (V.O.)
+Hm.
+
+!3. Medium
+
+@Narrator (V.O.)
+It rained.
+
+!4. Detail: a red\\_door
+
+# 2
+
+.-
+
+!1. Medium
+
+@Somebody else
+Go!
+""", r)
+# where the scenes start, then each one on its own
+class Director(Fake):
+    # cuts: the scenes of each request, sheet: what it tells about each one
+    def __init__(self, cuts:list, sheet:Any)->None:
+        super().__init__()
+        self.cuts, self.sheet = cuts, sheet
+
+    def ask(self, system:str, prompt:str, schema:dict, on_progress:Any=None)->Any:
+        if 'into scenes' in prompt:
+            self.prompts.append(prompt)
+            goes_on, places = self.cuts.pop(0)
+            return {"goes_on": goes_on, "scenes": [{"first": i + 1, "begins": '', "place": place, "time": time} for i, (place, time) in enumerate(places)]}
+        if 'are one scene' in prompt:
+            self.prompts.append(prompt)
+            self.scenes += 1
+            if self.sheet is None:
+                raise ValueError('no')
+            return {**dict.fromkeys(('title', 'look', 'time', 'mood'), ''), "characters": ['Alice'], "place": 'Inn', "staging": f'S{self.scenes}', **self.sheet(self.scenes)}
+        return super().ask(system, prompt, schema, on_progress)
+
+def direct(sentences:list, cuts:list, sheet:Any)->Any:
+    st = story()
+    sc = Scenes(st, [{"keep": True, "sentences": sentences}])
+    llm, warned = Director(cuts, sheet), []
+    sc.read(llm, 't', 'English', lambda s, d: None, warned.append)
+    return st.data['scenes'], llm, sc, warned
+
+told = ['The Red Lion. [pause]'] + [f'Alice went to see all her friends of the village, number {i}. [pause]' for i in range(12)]
+s, llm, sc, _ = direct(told, [(False, [('Inn', 'day' if i % 2 else '') for i in range(12)])], lambda i: {})
+ok('the same scene again and again is one', len(s) == 1 and len(s[0]['shots']) == 13 and llm.scenes == 1, [len(x['shots']) for x in s])
+ok('without the title of the chapter', not any('Red Lion' in x for x in llm.prompts if 'already cut' not in x) and s[0]['shots'][0]['sentences'] == ['The Red Lion.'], llm.prompts[0][:300])
+ok('the text is asked about twice, the same words first', llm.prompts[0].split('The scene just before')[0] == llm.prompts[1].split('The scene just before')[0] and 'paragraphs [1] to [12] are' in llm.prompts[1], llm.prompts[1][-1500:])
+s, llm, sc, _ = direct(told, [(False, [('Inn', ''), ('Sea', ''), ('Inn', '')])], lambda i: {"place": ('Inn', 'Sea', 'Inn')[i - 1]})
+ok('each one with its own text', [(x['place'], x['staging'], len(x['shots'])) for x in s] == [('Inn', 'S1', 2), ('Sea', 'S2', 1), ('Inn', 'S3', 10)], [(x['place'], x['staging'], len(x['shots'])) for x in s])
+s, llm, sc, _ = direct(told, [(False, [('Inn', ''), ('Bar', '')])], lambda i: {})
+ok('which paragraphs', [re.search(r'paragraphs (.*) are', x).group(1) for x in llm.prompts if 'are one scene' in x] == ['[1] to [1]', '[2] to [12]'])
+ok('one place after all', len(s) == 1 and s[0]['staging'] == 'S1 S2', s[0]['staging'])
+s, llm, sc, warned = direct(told, [(False, [('Inn', 'night'), ('Sea', '')])], None)
+ok('no sheet: the place and the time stay', [(x['place'], x['time'], bool(x['shots'])) for x in s] == [('Inn', 'night', True), ('Sea', '', True)] and len(warned) == 1, warned)
+long = [f'{w} [pause]' for w in ['Alice walked along the river and she did not see the time. ' * 100] * 2]
+s, llm, sc, _ = direct(long, [(False, [('River', '')]), (True, [('River', '')])], lambda i: {"place": 'River'})
+ok('it goes on in the next part', len(s) == 1 and s[0]['staging'] == 'S1 S2' and covered(sc), (len(s), s[0]['staging']))
+ok('a long paragraph is several', '[4] ' in llm.prompts[0].split('"""')[1], len(llm.prompts[0]))
+many = [f'Alice went to see all her friends of the village, number {i}. [pause]' for i in range(30)]
+s, llm, sc, _ = direct(many, [(False, [('Inn', '')] * 20), (False, [('Inn', '')] * 4 + [('Sea', '')] * 6)], lambda i: {"place": ('Inn', 'Inn', 'Sea')[i - 1]})
+ok('a full list: the rest is asked again', [(x['place'], len(x['shots'])) for x in s] == [('Inn', 24), ('Sea', 6)] and covered(sc), [(x['place'], len(x['shots'])) for x in s])
+s, llm, sc, _ = direct(told, [(False, [('Inn', ''), ('Inn', 'day'), ('Inn', ''), ('Inn', 'night')])], lambda i: {"time": ('day', 'night')[i - 1]})
+ok('a time that is not told is the one before', [(x['time'], len(x['shots'])) for x in s] == [('day', 4), ('night', 9)], [(x['time'], len(x['shots'])) for x in s])
+s, llm, sc, _ = direct(told, [(False, [('Inn', ''), ('Bar', '')])], lambda i: {"staging": 'They sit.'})
+ok('told once', s[0]['staging'] == 'They sit.', s[0]['staging'])
+s, llm, sc, _ = direct(['Come in! [pause]', 'He came.'], [(False, [('Inn', '')])], lambda i: {})
+ok('a text of short words has no title', '[2] ' in llm.prompts[0].split('"""')[1] or 'He came.' in llm.prompts[0])
 finish()

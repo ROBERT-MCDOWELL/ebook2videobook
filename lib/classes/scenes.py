@@ -7,8 +7,8 @@ from lib.classes.llm_engine import LLMEngine, LLMTruncated
 from lib.classes.dialogue import Dialogue
 from lib.classes.story import Story, AnswerCache
 from lib.conf_llm import (
-    story_scenes_bytes, story_shots_bytes, story_cast_max, story_shot_pieces, story_framings, story_somebody, story_somebody_name, story_prompt_max,
-    story_scenes_system_prompt, story_scenes_prompt, story_shots_prompt, story_scenes_schema, story_shots_schema
+    story_scenes_bytes, story_paragraph_bytes, story_scenes_max, story_heading_words, story_shots_max, story_shot_seconds, story_shot_letters, story_cast_max, story_shot_pieces, story_framings, story_somebody, story_somebody_name, story_prompt_max,
+    story_scenes_system_prompt, story_scenes_text, story_scenes_prompt, story_scene_prompt, story_shots_prompt, story_scenes_schema, story_scene_schema, story_shots_schema
 )
 from lib.conf_image import image_framings
 from lib.conf_models import TTS_SML, SML_TAG_PATTERN, SML_PROMPT_PATTERN
@@ -17,14 +17,16 @@ from lib.lang import legends
 class Scenes:
     # The scenes of a Story and their shots, found back in the chapters of the ebook, and read by the LLM where there is none
     # yet. The sentences given to a TTS engine are as long as it takes, two characters may speak in one of them. A movie needs
-    # one voice at a time: the text is cut in smaller pieces, the LLM puts them together into shots, the Dialogue tells who speaks in
-    # them, and sentences() gives each shot sentences of its own, so its own audio
+    # one voice at a time: the text is cut in smaller pieces, cut_shots() puts them together into shots, the Dialogue tells who speaks
+    # in them, the LLM what we see, and sentences() gives each shot sentences of its own, so its own audio
     # end of a sentence, of a speech before "she said", of a paragraph. SML tags are one character each there, see pieces()
     piece_end = re.compile(
         r'(?:(?:[!?…‽:]["”»’)]*(?=[\s\x01-\x04]|$)|\.["”»’)]*(?=[\s\x01-\x04]|$)(?!\s+\p{Ll})|[。！？।۔؟：]["」』”’)]*)(?:\s*[\x01-\x03])*'
         r'|(?:\s*[\x01\x03])*\s*\x02(?:\s*[\x01-\x03])*)\s*'
     )
     plain, letters = staticmethod(Story.plain), staticmethod(Story.letters)
+    sentence_end = re.compile(r'[.!?…‽。！？।۔؟]["”»’)」』”]*$')
+    syllables = re.compile(r'[\p{Han}\p{Hiragana}\p{Katakana}\p{Hangul}]')
     unspaced = re.compile(r'[\p{Han}\p{Hiragana}\p{Katakana}\p{Thai}\p{Lao}\p{Khmer}\p{Myanmar}\u3000-\u303F\uFF00-\uFFEF]')
 
     def __init__(self, story:Story, chapters:list, cache_path:str='', longest:int=150)->None:
@@ -422,7 +424,7 @@ class Scenes:
         for idx, (c, part, start, end) in enumerate(requests):
             count = sum(len(p['scenes']) if 'scenes' in p else 1 for parts in self.parts for p in parts if 'scenes' in p or p['scene'] is not None)
             desc = legends['msg_scenes_reading'].format(idx=idx + 1, total=len(requests), count=count)
-            share = 0.15 / len(requests)
+            share = 0.2 / len(requests)
             on_step(idx * share, desc)
             self._read_scenes(ask, c, part, start, end, title, language, lambda fraction: on_step((idx + 0.5 * fraction) * share, desc))
         for c, parts in enumerate(self.parts):
@@ -437,11 +439,15 @@ class Scenes:
                     part['scene']['shots'].append(self._prompt(self.texts[c][first:last], seconds))
                     done += last - first
                     continue
-                for start, end in self._ranges(c, first, last, story_shots_bytes):
-                    share, base = 0.85 * (end - start) / total, 0.15 + 0.85 * done / total
+                cuts = self.cut_shots(c, first, last)
+                for i in range(0, len(cuts), story_shots_max):
+                    some = cuts[i:i + story_shots_max]
+                    count = some[-1][1] - some[0][0]
+                    share, base = 0.8 * count / total, 0.2 + 0.8 * done / total
                     on_step(base, desc)
-                    part['scene']['shots'] += self._read_shots(ask, c, part['scene'], start, end, title, language, lambda fraction: on_step(base + 0.3 * fraction * share, desc))
-                    done += end - start
+                    part['scene']['shots'] += self._read_shots(ask, c, part['scene'], some, (i, len(cuts)), title, language, lambda fraction: on_step(base + 0.3 * fraction * share, desc))
+                    done += count
+            Scenes._vary(part['scene']['shots'])
             self._gather(part['scene'])
         used = {Story.key(part['scene']['place']) for parts in self.parts for part in parts if part['scene'] is not None}
         self.story.data['places'] = [place for place in self.story.data['places'] if Story.key(place['name']) in used]
@@ -468,14 +474,63 @@ class Scenes:
             start = stop
         return ranges
 
-    def _passage(self, c:int, start:int, end:int, with_speakers:bool=False)->str:
-        # numbered from 1, one paragraph per line. with_speakers: who says what, from the dialogue
-        texts = self._spoken_texts(c, start, end) if with_speakers else self.texts[c][start:end]
-        return ''.join(f'[{i + 1}] {text}' + ('\n' if '[pause' in self.pieces[c][start + i] else ' ') for i, text in enumerate(texts)).strip()
+    @staticmethod
+    def seconds(text:str)->float:
+        # how long it takes to read, about. A chinese or japanese character, a korean syllable: several letters
+        letters = Scenes.letters(text)
+        return (len(letters) + 2 * len(Scenes.syllables.findall(letters))) / story_shot_letters
 
-    def _spoken_texts(self, c:int, start:int, end:int)->list:
+    def cut_shots(self, c:int, start:int, end:int)->list:
+        # the pieces start..end put together into shots: [(first, last)], last excluded. One speaker at most in each, about as long as
+        # story_shot_seconds tells, cut rather where a voice or a paragraph ends, and not inside a sentence. By the text only: a small
+        # LLM makes a shot of each sentence
+        usual, longest = story_shot_seconds
+        voices = [Dialogue.most(self.dialogue.said(c + 1, self.starts[c][i], self.starts[c][i + 1])) for i in range(start, end)]
+        lengths = [Scenes.seconds(text) for text in self.texts[c][start:end]]
+        # what a cut before each piece costs: a shot more, a sentence in two
+        prices = [0.1] + [0.1 if Scenes.sentence_end.search(text) else 0.4 for text in self.texts[c][start:end - 1]]
+        # the cheapest way to cut the pieces up to each one: (its cost, the first piece of its last shot)
+        best = [(0.0, 0)]
+        for last in range(1, len(lengths) + 1):
+            length, cost, speaker = 0.0, 0.0, ''
+            choices = []
+            for first in range(last - 1, -1, -1):
+                length += lengths[first]
+                if first + 1 < last:
+                    cost += (0.3 if voices[first] != voices[first + 1] else 0) + (0.5 if '[pause' in self.pieces[c][start + first] else 0)
+                    if length > longest or (speaker and voices[first] and voices[first] != speaker):
+                        break
+                speaker = speaker or voices[first]
+                choices.append((best[first][0] + prices[first] + cost + ((length - usual) / usual) ** 2, first))
+            best.append(min(choices))
+        cuts = []
+        while end > start:
+            first = start + best[end - start][1]
+            cuts.insert(0, (first, end))
+            end = first
+        return cuts
+
+    def _paragraphs(self, c:int, start:int, end:int)->list:
+        # the paragraphs of start..end: [(first, last)], last excluded. A long one is cut, a scene can start in the middle of it
+        paragraphs, first, length = [], start, 0
+        for piece in range(start, end):
+            length += len(self.texts[c][piece].encode('utf-8'))
+            if piece + 1 == end or '[pause' in self.pieces[c][piece] or length > story_paragraph_bytes:
+                paragraphs.append((first, piece + 1))
+                first, length = piece + 1, 0
+        return paragraphs
+
+    def _heading(self, c:int)->int:
+        # the pieces before the text of the chapter: short paragraphs nobody says. A small LLM takes "The Red Lion" for the place of the first scene
+        for first, last in self._paragraphs(c, 0, len(self.texts[c])):
+            words = Dialogue.word.findall(' '.join(self.texts[c][first:last]))
+            if len(words) > story_heading_words or self.dialogue.said(c + 1, self.starts[c][first], self.starts[c][last]):
+                return first
+        return 0
+
+    def _spoken_text(self, c:int, start:int, end:int)->str:
         # these pieces as a book prints them: (Tom) “Good morning!” said Tom
-        texts = []
+        texts, before = [], ''
         for piece in range(start, end):
             text = self.texts[c][piece]
             said = self.dialogue.said(c + 1, self.starts[c][piece], self.starts[c][piece + 1])
@@ -487,9 +542,11 @@ class Scenes:
                     last += len(re.match(r'[,.!?…‽。！？،؟।۔]*', text[last:]).group())
                     first = places[a] - len(re.search(r'[¿¡]*$', text[:places[a]]).group())
                     text = f'{text[:first]}“{text[first:last]}”{text[last:]}'
-                text = f'({story_somebody_name if speaker == story_somebody else speaker}) {text}'
+                if speaker != before:
+                    text = f'({story_somebody_name if speaker == story_somebody else speaker}) {text}'
+            before = speaker or before
             texts.append(text)
-        return texts
+        return ' '.join(texts).replace('” “', ' ')
 
     def _cast(self, text:str, names:list, only:bool)->tuple:
         # the characters to choose from as (names, lines of the prompt): names, the ones the text has, who tells the story,
@@ -534,46 +591,72 @@ class Scenes:
         return Story._description(value)
 
     def _read_scenes(self, ask:Callable, c:int, part:dict, start:int, end:int, title:str, language:str, on_progress:Callable[[float], None])->None:
-        # the scenes of start..end added to part['scenes']
+        # the scenes of start..end added to part['scenes']: first where they start, then each one on its own. Asked for all of it at once,
+        # a small LLM makes a scene of each sentence, the same one again and again
         found = part.setdefault('scenes', [])
         parts = self.parts[c]
         position = next(i for i, p in enumerate(parts) if p is part)
         before = found[-1]['scene'] if found else parts[position - 1]['scene'] if position else None
-        text = ' '.join(self.texts[c][start:end])
-        names, cast = self._cast(text, before['characters'] if before is not None else [], False)
-        places = self.story.data['places'][-60:]
-        prompt = story_scenes_prompt.format(
-            title=title, language=language, cast=cast, first=1, passage=self._passage(c, start, end),
-            places='\n'.join(f"- {place['name']}" for place in places) or '- (none yet)',
-            before=', '.join(before[field] for field in ('title', 'place', 'time') if before[field]) if before is not None else '(none, a chapter starts here)'
-        )
-        try:
-            answer = ask(prompt, story_scenes_schema(names), on_progress)
-        except LLMTruncated:
-            answer = None
-        items = Scenes._items(answer, 'scenes', self.texts[c][start:end])
-        if not items:
-            # one scene without a sheet: its shots can still be read, the user names it
+        shown = min(max(start, self._heading(c)), end - 1)
+        paragraphs = self._paragraphs(c, shown, end)
+        texts = [' '.join(self.texts[c][first:last]) for first, last in paragraphs]
+        names, cast = self._cast(' '.join(texts), before['characters'] if before is not None else [], False)
+        passage = story_scenes_text.format(title=title, cast=cast, passage='\n'.join(f'[{i + 1}] {text}' for i, text in enumerate(texts)))
+        just_before = lambda: ', '.join(before[field] for field in ('title', 'place', 'time', 'staging') if before[field]) if before is not None else '(none, a chapter starts here)'
+        prompt = passage + story_scenes_prompt.format(language=language, before=just_before())
+        answer = Scenes._answer(ask, prompt, story_scenes_schema, lambda fraction: on_progress(0.3 * fraction))
+        listed = Scenes._items(answer, 'scenes', texts)
+        rest = None
+        if not listed:
             self.failed += 1
-            items = [{"first": 1}]
+            listed = [{"first": 1}]
+        elif len(answer['scenes']) >= story_scenes_max and listed[-1]['first'] < len(paragraphs):
+            # the list was full: what comes after its last paragraph is asked again
+            rest, end = end, paragraphs[listed[-1]['first']][0]
+        items = []
+        for item in listed:
+            if not items or not Scenes._is_same(items[-1], item):
+                items.append(item)
+            elif not items[-1].get('time'):
+                items[-1]['time'] = item.get('time')
         for idx, item in enumerate(items):
-            first = start + item['first'] - 1
-            last = start + items[idx + 1]['first'] - 1 if idx + 1 < len(items) else end
-            present = [name for name in dict.fromkeys(item.get('characters') or []) if name in names]
-            if idx == 0 and found and (answer or {}).get('goes_on') is True:
-                found[-1]['end'] = last
-                found[-1]['scene']['characters'] = list(dict.fromkeys(found[-1]['scene']['characters'] + present))
-                continue
-            place = self._place(Scenes._line(item.get('place')), Scenes._line(item.get('look')))
-            before = found[-1]['scene'] if idx else None
-            if before is not None and place and place == before['place'] and Story.key(item.get('time') or '') == Story.key(before['time']):
-                # the same place at the same time is one scene, whoever comes and goes
+            first = paragraphs[item['first'] - 1][0]
+            last = paragraphs[items[idx + 1]['first'] - 1][0] if idx + 1 < len(items) else end
+            prompt = passage + story_scene_prompt.format(
+                language=language, before=just_before(), first=item['first'], last=sum(1 for start_of, _ in paragraphs if start_of < last),
+                places='\n'.join(f"- {place['name']}" for place in self.story.data['places'][-60:]) or '- (none yet)'
+            )
+            sheet = Scenes._answer(ask, prompt, story_scene_schema(names), lambda fraction: on_progress(0.3 + 0.7 * (idx + fraction) / len(items)))
+            if sheet is None:
+                # the place and the time are known, its shots can still be read, the user does the rest
+                self.failed += 1
+                sheet = item
+            present = [name for name in dict.fromkeys(sheet.get('characters') or []) if name in names]
+            lines = {field: Scenes._line(sheet.get(field)) for field in ('title', 'time', 'mood', 'staging')}
+            place = self._place(Scenes._line(sheet.get('place')), Scenes._line(sheet.get('look')))
+            if found and (Scenes._is_same(before, {"place": place, **lines}) or (idx == 0 and answer is not None and answer.get('goes_on') is True)):
                 found[-1]['end'] = last
                 before['characters'] = list(dict.fromkeys(before['characters'] + present))
+                if lines['staging'] not in before['staging']:
+                    before['staging'] = f"{before['staging']} {lines['staging']}".strip()
                 continue
-            scene = {"id": uuid.uuid4().hex[:8], "chapter": c + 1, "title": Scenes._line(item.get('title')), "place": place}
-            scene.update({"time": Scenes._line(item.get('time')), "mood": Scenes._line(item.get('mood')), "characters": present, "locked": False, "shots": []})
-            found.append({"scene": scene, "start": first, "end": last})
+            before = {"id": uuid.uuid4().hex[:8], "chapter": c + 1, "place": place, **lines, "characters": present, "locked": False, "shots": []}
+            found.append({"scene": before, "start": first if idx else start, "end": last})
+        if rest is not None:
+            self._read_scenes(ask, c, part, end, rest, title, language, on_progress)
+
+    @staticmethod
+    def _is_same(a:dict, b:dict)->bool:
+        # the same place at the same time is one scene, whoever comes and goes. A time that is not told is no other time
+        (place, time), (other_place, other_time) = ([Story.key(item.get(field) or '') for field in ('place', 'time')] for item in (a, b))
+        return bool(place) and place == other_place and (time == other_time or not time or not other_time)
+
+    @staticmethod
+    def _answer(ask:Callable, prompt:str, schema:dict, on_progress:Callable[[float], None])->Optional[dict]:
+        try:
+            return ask(prompt, schema, on_progress)
+        except LLMTruncated:
+            return None
 
     def _place(self, name:str, look:str)->str:
         # one sheet per place, the longest description of it. The one of the user is never changed
@@ -587,45 +670,51 @@ class Scenes:
             place['look'] = look
         return place['name']
 
-    def _read_shots(self, ask:Callable, c:int, scene:dict, start:int, end:int, title:str, language:str, on_progress:Callable[[float], None])->list:
-        # the shots of start..end, which follow the ones scene has already
+    def _read_shots(self, ask:Callable, c:int, scene:dict, cuts:list, part:tuple, title:str, language:str, on_progress:Callable[[float], None])->list:
+        # the shots of these cuts, see cut_shots(), which follow the ones scene has already. part: how many are before them, of how many
         shots = []
-        while start < end:
-            count = end - start
-            text = ' '.join(self.texts[c][start:end])
-            names, cast = self._cast(text, scene['characters'], True)
+        done, total = part
+        while cuts:
+            names, cast = self._cast(' '.join(self.texts[c][cuts[0][0]:cuts[-1][1]]), scene['characters'], True)
             last = shots[-1] if shots else scene['shots'][-1] if scene['shots'] else None
-            before = '(none, the scene starts here)' if last is None else ', '.join(value for value in (last['kind'], story_somebody_name if last['speaker'] == story_somebody else last['speaker'], last['action']) if value)
+            before = '(none, the scene starts here)' if last is None else ', '.join(value for value in (', '.join(last['characters']), last['framing'], last['action']) if value)
             prompt = story_shots_prompt.format(
-                title=title, language=language, cast=cast, first=1, before=before, passage=self._passage(c, start, end, True),
+                title=title, language=language, cast=cast, before=before, count=len(cuts), staging=scene['staging'] or '-',
+                part=f'{done + 1}-{done + len(cuts)} of the {total}',
+                passage='\n'.join(f'[{i + 1}] {self._spoken_text(c, *cut)}' for i, cut in enumerate(cuts)),
                 scene=', '.join(scene[field] for field in ('title', 'place', 'time', 'mood') if scene[field]) or '-'
             )
             try:
-                answer = ask(prompt, story_shots_schema(names), on_progress)
-                items = Scenes._items(answer, 'shots', self.texts[c][start:end])
-                cut = False
+                answer = ask(prompt, story_shots_schema(names, len(cuts)), on_progress)
             except LLMTruncated:
-                items, cut = [], True
-            if count > story_shot_pieces and (cut or len(items) == 1):
-                # too much at once, or no work done: its two halves
-                middle = start + count // 2
-                shots += self._read_shots(ask, c, scene, start, middle, title, language, on_progress)
-                start = middle
+                answer = {}
+            # an external server may give less of them: the rest is asked again
+            items = [item for item in (answer or {}).get('shots') or [] if isinstance(item, dict)][:len(cuts)]
+            if not items and answer is not None and len(cuts) > 1:
+                # too much at once: its two halves
+                half = len(cuts) // 2
+                shots += self._read_shots(ask, c, scene, cuts[:half], (done, total), title, language, on_progress)
+                cuts = cuts[half:]
+                done += half
                 continue
             if not items:
-                # told by the narrator, two pieces at a time
+                # nothing told: their text is what is drawn
                 self.failed += 1
-                items = [{"first": first} for first in range(1, count + 1, 2)]
-            stop = end
-            if count - items[-1]['first'] + 1 > story_shot_pieces and len(items) > 1:
-                # it stopped before the end: the rest is asked again
-                stop = start + items.pop()['first'] - 1
-            for idx, item in enumerate(items):
-                first = start + item['first'] - 1
-                following = start + items[idx + 1]['first'] - 1 if idx + 1 < len(items) else stop
-                shots += self._shot(item, names, c, first, following)
-            start = stop
+                items = [{}] * len(cuts)
+            for item, (first, last) in zip(items, cuts):
+                shots += self._shot(item, names, c, first, last)
+            cuts = cuts[len(items):]
+            done += len(items)
         return shots
+
+    @staticmethod
+    def _vary(shots:list)->None:
+        # a scene opens on the whole place, and two shots in a row never show the same people from as near: cut together, they jump
+        if shots and shots[0]['kind'] == 'narration':
+            shots[0]['framing'] = 'wide'
+        for before, shot in zip(shots, shots[1:]):
+            if shot['characters'] and shot['framing'] == before['framing'] and set(shot['characters']) == set(before['characters']) and 'prompt' not in (shot['kind'], before['kind']):
+                shot['framing'] = {"wide": 'full', "full": 'medium', "medium": 'close-up', "close-up": 'medium', "detail": 'close-up'}[shot['framing']]
 
     def _shot(self, item:dict, names:list, c:int, start:int, end:int)->list:
         # the shot of the pieces start..end of chapter c, one for each character who speaks there: the LLM only tells what we see

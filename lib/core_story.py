@@ -22,6 +22,7 @@ from lib.classes.llm_engine import LLMEngine, LLMCancelled
 from lib.classes.story import Story, AnswerCache
 from lib.classes.dialogue import Dialogue, Source
 from lib.classes.scenes import Scenes
+from lib.classes.script import Script
 from lib.classes.voices import Voices
 from lib.classes.pictures import Pictures
 from lib.classes.movie import Movie, MovieCancelled
@@ -227,6 +228,12 @@ def create_story(session_id:str, steps:list)->str|None:
             story.save()
             counts = {"scenes": len(story.data['scenes']), "shots": sum(len(scene['shots']) for scene in story.data['scenes'])}
             alert(legends['msg_scenes_created' if reading else 'msg_scenes_loaded'].format(**counts), 'info')
+            if not session['is_gui_process']:
+                # to read, beside the project file
+                path = f"{session['story_json'].removesuffix('.json').removesuffix('.story')}.fountain"
+                with open(path, 'w', encoding='utf-8') as file:
+                    file.write(story_script(session_id, story))
+                print(legends['msg_script_saved'].format(file=path))
         if 'voices' in steps:
             voices = story_voices(session_id, story)
             names = {'': legends['story_off_voice'], story_somebody: legends['story_somebody']}
@@ -586,6 +593,11 @@ def story_chapters(session_id:str)->list:
             raise ValueError(error)
         chapters.append({"id": block['id'], "keep": block['keep'], "sentences": sentences})
     return chapters
+
+def story_script(session_id:str, story:Story)->str:
+    # the script of the movie, as a text to read or print
+    session = core.context.get_session(session_id)
+    return Script.fountain(story, story_kept_chapters(session_id), session['metadata']['title'] or Path(session['ebook']).stem, session['metadata']['creator'] or '')
 
 def story_pages(session_id:str)->list:
     # the chapters of the ebook for Dialogue.read(), with their text as the ebook prints it. Raises ValueError like story_chapters()

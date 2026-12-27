@@ -718,6 +718,13 @@ audio:-moz-read-only {
 	flex: 0 0 auto !important;
 	overflow-wrap: anywhere !important;
 }
+/* the script of a scene: what we see in a shot, then a line for each voice */
+#gr_shot_list label {
+	align-items: flex-start !important;
+}
+#gr_shot_list label span {
+	white-space: pre-line !important;
+}
 #gr_row_dialogue_tools, #gr_row_story_tools, #gr_row_scenes_tools, #gr_row_scene_tools, #gr_row_shot_tools, #gr_row_voices_tools, #gr_row_images_tools, #gr_row_sounds_tools {
 	justify-content: center !important;
 	padding: 10px !important;

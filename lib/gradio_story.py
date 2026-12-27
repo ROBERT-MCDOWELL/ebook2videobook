@@ -5,10 +5,11 @@
 import html, urllib.parse
 
 from lib.core import *
-from lib.core_story import create_story, has_movie, movie_shot, change_motion, story_pictures, story_sounds, story_kept_chapters, story_around, story_steps_of, story_voices
+from lib.core_story import create_story, has_movie, movie_shot, change_motion, story_pictures, story_sounds, story_script, story_kept_chapters, story_around, story_steps_of, story_voices
 from lib.classes.story import Story, StoryFiles, sound_fields
 from lib.classes.dialogue import Dialogue
 from lib.classes.scenes import Scenes
+from lib.classes.script import Script
 from lib.classes.voices import Voices
 from lib.classes.pictures import Pictures
 from lib.classes.sounds import Sounds
@@ -16,7 +17,7 @@ from lib.classes.movie import Movie
 
 # what the sheets of the pages show, in the order of StoryInterface.story_sheet, scene_sheet and shot_sheet
 story_fields = ['name', 'aliases', 'role', 'gender', 'age', 'appearance', 'personality', 'voice', 'narrator', 'keep', 'locked']
-scene_fields = ['title', 'place', 'look', 'look_of', 'time', 'mood', 'characters', 'locked']
+scene_fields = ['title', 'place', 'look', 'look_of', 'time', 'mood', 'characters', 'staging', 'locked']
 shot_fields = ['kind', 'seconds', 'speaker', 'framing', 'spoken', 'characters', 'action']
 # in the list of the speakers of the dialogue
 story_everybody = '*'
@@ -318,6 +319,16 @@ def _collect_story(story:Story, story_id:str, sheet:tuple)->None:
 
 ######## Scenes page
 
+def _shot_script(story:Story, shot:dict)->str:
+    # a shot as the script has it: what we see, then a line for each voice we hear
+    silence = story.silence(shot)
+    seconds = silence if silence is not None else Scenes.seconds(' '.join(shot['sentences']))
+    lines = [': '.join(value for value in (f"{'🎬 ' if silence is not None else ''}{Script.framing(shot)}, {max(1, round(seconds))} s", Script.seen(shot)) if value)]
+    for speaker, words in Script.voices(shot):
+        name = Script.name(speaker)
+        lines.append((f'({name})' if shot['kind'] == 'thought' and speaker else f'{name}:') + f' {words if len(words) <= 160 else words[:160] + "…"}')
+    return '\n'.join(lines)
+
 def _show_scenes(session_id:str, story:Story, scene_id:str|None, shot_id:str|None)->tuple:
     # outputs_scenes_page: the scenes and the sheet of scene_id, its shots and the sheet of shot_id, the first ones by default
     chapters = story_kept_chapters(session_id)
@@ -333,11 +344,7 @@ def _show_scenes(session_id:str, story:Story, scene_id:str|None, shot_id:str|Non
         if x['place'] == scene['place']:
             there.append(f"{chapters.index(x['chapter']) + 1}.{numbers[x['chapter']]}")
         scene_choices.append((('🔒 ' if x['locked'] else '') + f"{chapters.index(x['chapter']) + 1}.{numbers[x['chapter']]} {x['title'] or x['place']} ({len(x['shots'])})", x['id']))
-    shot_choices = []
-    for i, x in enumerate(scene['shots']):
-        speaker = legends['story_somebody'] if x['speaker'] == story_somebody else x['speaker']
-        text = ' '.join(x['sentences'])
-        shot_choices.append((f'{i + 1}. ' + ('🎬 ' if story.silence(x) is not None else '') + ('' if not speaker else f'({speaker}) ' if x['kind'] == 'thought' else f'{speaker}: ') + (text if len(text) <= 70 else f'{text[:70]}…'), x['id']))
+    shot_choices = [(f'{i + 1}. {_shot_script(story, x)}', x['id']) for i, x in enumerate(scene['shots'])]
     names = [(('' if c['keep'] else '✖ ') + c['name'], c['name']) for c in story.data['characters']]
     place = next((place for place in story.data['places'] if place['name'] == scene['place']), None)
     updates = []
@@ -605,7 +612,7 @@ class StoryInterface:
         'gr_movie_edit_save_btn',
         'gr_dialogue_download_btn', 'gr_dialogue_again_btn', 'gr_dialogue_cancel_btn', 'gr_dialogue_confirm_btn',
         'gr_story_add_btn', 'gr_story_del_btn', 'gr_story_upload_btn', 'gr_story_download_btn', 'gr_story_again_btn', 'gr_story_cancel_btn', 'gr_story_confirm_btn',
-        'gr_scenes_download_btn', 'gr_scenes_again_btn', 'gr_scene_cut_btn', 'gr_scene_join_btn', 'gr_scene_prompt_btn', 'gr_scene_again_btn', 'gr_shot_cut_btn', 'gr_shot_join_btn', 'gr_scenes_cancel_btn', 'gr_scenes_confirm_btn',
+        'gr_scenes_download_btn', 'gr_scenes_script_btn', 'gr_scenes_again_btn', 'gr_scene_cut_btn', 'gr_scene_join_btn', 'gr_scene_prompt_btn', 'gr_scene_again_btn', 'gr_shot_cut_btn', 'gr_shot_join_btn', 'gr_scenes_cancel_btn', 'gr_scenes_confirm_btn',
         'gr_voices_download_btn', 'gr_voices_again_btn', 'gr_voice_again_btn', 'gr_voices_cancel_btn', 'gr_voices_confirm_btn',
         'gr_images_download_btn', 'gr_images_again_btn', 'gr_image_again_btn', 'gr_images_cancel_btn', 'gr_images_confirm_btn',
         'gr_sounds_download_btn', 'gr_sounds_again_btn', 'gr_sounds_music_again_btn', 'gr_sounds_ambience_again_btn', 'gr_sounds_cancel_btn', 'gr_sounds_confirm_btn'
@@ -727,6 +734,7 @@ class StoryInterface:
                     self.gr_scene_list = gr.Radio(label=legends['gr_scene_list'], elem_id='gr_scene_list', choices=[], type='value', interactive=True)
                     with gr.Row(elem_id='gr_row_scenes_tools'):
                         self.gr_scenes_download_btn = gr.Button('↧', elem_id='gr_scenes_download_btn', elem_classes=['small-btn-blue'], variant='secondary', scale=0, min_width=60)
+                        self.gr_scenes_script_btn = gr.Button('📜', elem_id='gr_scenes_script_btn', elem_classes=['small-btn-blue'], variant='secondary', scale=0, min_width=60)
                         self.gr_scenes_again_btn = gr.Button('⇄', elem_id='gr_scenes_again_btn', elem_classes=['small-btn-purple'], variant='secondary', scale=0, min_width=60)
                 with gr.Column(elem_id='gr_column_scene_sheet', elem_classes=['gr-col'], scale=2, min_width=300):
                     self.gr_scene_title = gr.Textbox(label=legends['gr_scene_title'], elem_id='gr_scene_title', max_lines=1, interactive=True)
@@ -740,6 +748,7 @@ class StoryInterface:
                         self.gr_scene_time = gr.Textbox(label=legends['gr_scene_time'], elem_id='gr_scene_time', max_lines=1, interactive=True)
                         self.gr_scene_mood = gr.Textbox(label=legends['gr_scene_mood'], elem_id='gr_scene_mood', max_lines=1, interactive=True)
                     self.gr_scene_characters = gr.Dropdown(label=legends['gr_scene_characters'], elem_id='gr_scene_characters', choices=[], multiselect=True, type='value', interactive=True)
+                    self.gr_scene_staging = gr.Textbox(label=legends['gr_scene_staging'], info=legends['gr_scene_staging_info'], elem_id='gr_scene_staging', lines=3, interactive=True)
                     with gr.Row(elem_id='gr_row_scene_tools'):
                         self.gr_scene_locked = gr.Checkbox(label=legends['gr_story_locked'], info=legends['gr_scene_locked_info'], elem_id='gr_scene_locked', interactive=True, min_width=130)
                         self.gr_scene_cut_btn = gr.Button('✂', elem_id='gr_scene_cut_btn', elem_classes=['small-btn-green'], variant='secondary', scale=0, min_width=60)
@@ -747,9 +756,10 @@ class StoryInterface:
                         self.gr_scene_prompt_btn = gr.Button('🎬', elem_id='gr_scene_prompt_btn', elem_classes=['small-btn-blue'], variant='secondary', scale=0, min_width=60)
                         self.gr_scene_again_btn = gr.Button('⇄', elem_id='gr_scene_again_btn', elem_classes=['small-btn-purple'], variant='secondary', scale=0, min_width=60)
             with gr.Row(elem_id='gr_row_shots_page'):
+                # the script of the scene, each shot of it opens its sheet
                 with gr.Column(elem_id='gr_column_shot_list', elem_classes=['gr-col'], scale=1, min_width=260):
                     self.gr_shot_list = gr.Radio(label=legends['gr_shot_list'], elem_id='gr_shot_list', choices=[], type='value', interactive=True)
-                with gr.Column(elem_id='gr_column_shot_sheet', elem_classes=['gr-col'], scale=2, min_width=300):
+                with gr.Column(elem_id='gr_column_shot_sheet', elem_classes=['gr-col'], scale=1, min_width=300):
                     # the text of the shot, the selected line is the one ✂ cuts at
                     self.gr_shot_sentences = gr.Radio(label=legends['gr_shot_sentences'], elem_id='gr_shot_sentences', choices=[], type='value', interactive=True)
                     with gr.Row(elem_id='gr_row_shot_tools'):
@@ -766,7 +776,7 @@ class StoryInterface:
             with gr.Row(elem_id='gr_row_scenes_buttons'):
                 self.gr_scenes_cancel_btn = gr.Button('🡄', elem_id='gr_scenes_cancel_btn', elem_classes=['gr-blocks-buttons'], variant='stop', scale=0, size='md')
                 self.gr_scenes_confirm_btn = gr.Button('🡆', elem_id='gr_scenes_confirm_btn', elem_classes=['gr-blocks-buttons'], variant='primary', scale=0, size='md')
-        self.scene_sheet = [self.gr_scene_title, self.gr_scene_place, self.gr_scene_look, self.gr_scene_look_of, self.gr_scene_time, self.gr_scene_mood, self.gr_scene_characters, self.gr_scene_locked]
+        self.scene_sheet = [self.gr_scene_title, self.gr_scene_place, self.gr_scene_look, self.gr_scene_look_of, self.gr_scene_time, self.gr_scene_mood, self.gr_scene_characters, self.gr_scene_staging, self.gr_scene_locked]
         self.shot_sheet = [self.gr_shot_kind, self.gr_shot_seconds, self.gr_shot_speaker, self.gr_shot_framing, self.gr_shot_spoken, self.gr_shot_characters, self.gr_shot_action]
 
     def _build_voices(self)->None:
@@ -915,6 +925,7 @@ class StoryInterface:
         gr.update(label=legends['gr_scene_time']),
         gr.update(label=legends['gr_scene_mood']),
         gr.update(label=legends['gr_scene_characters']),
+        gr.update(label=legends['gr_scene_staging'], info=legends['gr_scene_staging_info']),
         gr.update(label=legends['gr_story_locked'], info=legends['gr_scene_locked_info']),
         gr.update(label=legends['gr_scene_picture']),
         gr.update(label=legends['gr_shot_list']),
@@ -1233,12 +1244,15 @@ class StoryInterface:
             exception_alert(session_id, error)
         return tuple(gr.update() for _ in range(len(self.outputs_scenes_page)))
 
-    def _click_gr_scenes_download_btn(self, session_id:str, scene_id:str, shot_id:str, *values)->tuple:
+    def _click_gr_scenes_download_btn(self, session_id:str, is_script:bool, scene_id:str, shot_id:str, *values)->tuple:
+        # is_script: the script of all the chapters in the movie, else the project file
         session = context.get_session(session_id)
         page = self._change_scenes_page(session_id, 'save', scene_id, shot_id, *values)
         story = _load_story(session_id, 'scenes')
         if story is None:
             return None, *page
+        if is_script:
+            return {'name': f"{session['filename_noext']}.fountain", 'text': story_script(session_id, story)}, *page
         return {'name': f"{session['filename_noext']}.story.json", 'text': json.dumps(story.data, ensure_ascii=False, indent=2)}, *page
 
     def _leave_scenes(self, session_id:str, action:str, event:int, scene_id:str, shot_id:str, *sheet)->tuple:
@@ -1667,17 +1681,18 @@ class StoryInterface:
                 outputs=self.outputs_scenes_page,
                 picture=self.gr_scene_picture if action == 'own' else None
             )
-        self.gr_scenes_download_btn.click(
-            fn=self._click_gr_scenes_download_btn,
-            inputs=[gr_session, self.gr_scene_id, self.gr_shot_id, self.gr_scene_list, self.gr_shot_list, self.gr_shot_sentences, *self.scene_sheet, *self.shot_sheet],
-            outputs=[self.gr_story_file, *self.outputs_scenes_page],
-            show_progress='hidden'
-        ).then(
-            fn=None,
-            inputs=[self.gr_story_file],
-            outputs=None,
-            js='(file)=>window.download_text(file)'
-        )
+        for is_script, button in ((False, self.gr_scenes_download_btn), (True, self.gr_scenes_script_btn)):
+            button.click(
+                fn=lambda session_id, *values, is_script=is_script: self._click_gr_scenes_download_btn(session_id, is_script, *values),
+                inputs=[gr_session, self.gr_scene_id, self.gr_shot_id, self.gr_scene_list, self.gr_shot_list, self.gr_shot_sentences, *self.scene_sheet, *self.shot_sheet],
+                outputs=[self.gr_story_file, *self.outputs_scenes_page],
+                show_progress='hidden'
+            ).then(
+                fn=None,
+                inputs=[self.gr_story_file],
+                outputs=None,
+                js='(file)=>window.download_text(file)'
+            )
         for action, button in (('cancel', self.gr_scenes_cancel_btn), ('again', self.gr_scenes_again_btn), ('again_scene', self.gr_scene_again_btn), ('confirm', self.gr_scenes_confirm_btn)):
             button.click(
                 fn=lambda session_id, *values, action=action: self._leave_scenes(session_id, action, *values),

@@ -113,13 +113,14 @@ class Story:
     # "role", "gender", "age", "appearance", "personality", "voice", "narrator", "keep", "locked", "mentions"}],
     # "dialogue": [{"id", "chapter", "speaker", "text", "spans", "locked"}], "dialogue_texts": {chapter: digest}, "dialogue_hash",
     # "narrate", "narrate_speeches", "voices": [{"name", "file", "sheet", "locked"}], "image_style",
-    # "places": [{"name", "look", "locked"}], "scenes": [{"id", "chapter", "title", "place", "time", "mood", "characters", "locked",
-    # "shots": [{"id", "kind", "speaker", "spoken", "characters", "framing", "action", "sentences"}]}]}
+    # "places": [{"name", "look", "locked"}], "scenes": [{"id", "chapter", "title", "place", "time", "mood", "staging", "characters",
+    # "locked", "shots": [{"id", "kind", "speaker", "spoken", "characters", "framing", "action", "sentences"}]}]}
     # locked: the LLM never changes this character, place or scene. keep false: not in the movie, and not found again by the
     # next reading. narrator: the character telling the story, nobody has it when the narrator is an off voice.
     # dialogue: who says each line of the ebook, read before the characters (lib/classes/dialogue.py): the shots get their speaker there.
     # spans: where its words are, in letters() from the beginning of the chapter. dialogue_texts: the chapters it was read in. dialogue_hash: the lines
     # the shots were last made from.
+    # staging: how the scene is played, what its shots are told from.
     # spoken: the words of the speaker in the text of a shot, without "said Alice", all the text when empty.
     # voices: who reads with which file (lib/classes/voices.py). narrate_speeches false: only the words of the speaker are read.
     # A shot of the kind "prompt" is shown for its "seconds" and nobody reads it: its text is what the image model and the video
@@ -345,7 +346,7 @@ class Story:
             scene['chapter'] = max(1, int(item.get('chapter') or 1))
         except (TypeError, ValueError):
             scene['chapter'] = 1
-        for field in ('title', 'place', 'time', 'mood'):
+        for field in ('title', 'place', 'time', 'mood', 'staging'):
             scene[field] = ' '.join(str(item.get(field) or '').split())
         scene['characters'] = Story._names(item.get('characters'), characters)
         scene['locked'] = Story._flag(item, 'locked', False)
@@ -827,14 +828,28 @@ class Story:
         a['seen'] += b['seen']
         a['was'] = a.get('was', []) + b.get('was', [])
 
+    def _answers(self)->set:
+        # who answers whom in the dialogue, more than once: two persons
+        pairs = Counter(
+            frozenset((a['speaker'], b['speaker'])) for a, b in zip(self.data['dialogue'], self.data['dialogue'][1:])
+            if a['chapter'] == b['chapter'] and a['speaker'] != b['speaker'] and not {a['speaker'], b['speaker']} & {'', story_somebody}
+        )
+        return {pair for pair, count in pairs.items() if count > 1}
+
     def _merge_same(self, llm:LLMEngine, found:list)->list:
-        # the same person listed under two names. First what the names tell: "Elizabeth" when only one full name has it
+        # the same person listed under two names. First what the names tell: "Elizabeth" when only one full name has it. Never two
+        # who talk together: a small LLM makes one person of Holmes and Watson
+        answers = self._answers()
+
+        def is_apart(a:dict, b:dict)->bool:
+            return any(frozenset((one, other)) in answers for one in a.get('was') or [a['name']] for other in b.get('was') or [b['name']])
+
         for character in list(found):
             words = Story.key(character['name']).split()
             if character['fixed'] or len(words) != 1:
                 continue
             full = [c for c in found if c is not character and len(Story.key(c['name']).split()) > 1 and words[0] in Story.key(c['name']).split()]
-            if len(full) == 1 and Story._may_be_same(full[0], character):
+            if len(full) == 1 and Story._may_be_same(full[0], character) and not is_apart(full[0], character):
                 Story._join(full[0], character)
                 found = [c for c in found if c is not character]
         # then the LLM, for the nicknames and titles, its groups checked: a character lost is worse than one listed twice
@@ -854,7 +869,7 @@ class Story:
                         members.append(character)
                 members.sort(key=lambda c: (not c['fixed'], -c['seen']))
                 for other in members[1:]:
-                    if not other['fixed'] and Story._may_be_same(members[0], other):
+                    if not other['fixed'] and Story._may_be_same(members[0], other) and not is_apart(members[0], other):
                         Story._join(members[0], other)
                         found = [c for c in found if c is not other]
         return found

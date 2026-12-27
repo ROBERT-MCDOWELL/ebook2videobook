@@ -7,6 +7,7 @@ from check import error_of, finish, ok, work_dir, without_tts
 without_tts()
 
 from lib.classes.story import Story
+from lib.classes.dialogue import Dialogue
 
 t = 'He said "Stop!" Then he left. ' * 1200
 p = Story.passages([t, 'Short one. Second.', 'Third chapter.'])
@@ -195,4 +196,19 @@ st.load()
 ok('narration back', st.data['narrate'] is True and [st.silence(x) for x in st.data['scenes'][0]['shots']] == [None, 4])
 json.dump({"narrate": 'maybe'}, open(f'{work_dir}/quiet.json', 'w'))
 ok('narrate is a yes or a no', 'narrate' in error_of(lambda: Story(f'{work_dir}/quiet.json', '').load()))
+# two who talk together are two persons, whatever the LLM says
+def talk(speakers:list)->list:
+    st = Story(f'{work_dir}/talk.json', f'{work_dir}/talk.c')
+    if os.path.exists(st.cache_path):
+        os.unlink(st.cache_path)
+    st.data['characters'] = [Story.character({"name": name, "gender": 'male', "narrator": name == 'Watson'}) for name in dict.fromkeys(speakers)]
+    st.data['dialogue'] = [Dialogue.line(1, name, 'Yes', [[i * 9, i * 9 + 3]]) for i, name in enumerate(speakers)]
+    passage = {"characters": [c('Sherlock Holmes', 'male', ['Watson', 'Holmes'])], "narrator": ''}
+    st.read_characters(Fake([passage], [['Sherlock Holmes', 'Watson']]), ['Sherlock Holmes came. Holmes sat. Watson too.'], 't', 'English', lambda s, d: None, print)
+    return sorted((x['name'], x['narrator']) for x in st.data['characters']), [line['speaker'] for line in st.data['dialogue']]
+
+r = talk(['Watson', 'Holmes', 'Watson', 'Holmes'])
+ok('Holmes and Watson stay two', r == ([('Sherlock Holmes', False), ('Watson', True)], ['Watson', 'Sherlock Holmes'] * 2), r)
+r = talk(['Watson', 'Holmes'])
+ok('side by side once: the LLM decides', len(r[0]) == 1, r)
 finish()
