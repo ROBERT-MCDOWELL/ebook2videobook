@@ -300,7 +300,8 @@ Cut this passage into scenes. A new scene starts only when the place changes, wh
 - "place": where the characters are, at most 6 words, in {language}.
 - "time": time of the day or season, at most 5 words, in {language}, "" when the text says nothing.'''
 
-# then each one: {language}, {before}, {places}, {first}, {last}
+# then each one: {language}, {before}, {places}, {first}, {last}. "takes off a coat or a hat" stays there: without it a small model
+# undresses who comes in, and all the more when it is told not to
 story_scene_prompt = '''The scene just before: {before}
 
 Places already known:
@@ -313,7 +314,7 @@ The paragraphs [{first}] to [{last}] are one scene of the movie. Prepare this sc
 - "time": time of the day or season, at most 5 words, in {language}, "" when the text says nothing.
 - "mood": at most 5 words, in {language}.
 - "characters": the characters who are there, with their names of the list above. Not the ones they only talk about.
-- "staging": how the actors play the scene from its beginning to its end: where each one is in the place, sitting or standing, what the hands do, who comes, who leaves. When the scene just before goes on, each one stays where that one left him or her. Two or three sentences, at most 50 words, in {language}. Only what is seen, never what is said.
+- "staging": how the actors play these paragraphs, from the first one to the last one: where each one is in the place, sitting or standing, what the hands do, who takes off a coat or a hat, who comes, who leaves. When the scene just before goes on, each one stays where that one left him or her. Two or three sentences, at most 50 words, in {language}. Only what is seen, never what is said.
 Write in {language}, never in another language.'''
 
 # {language}, {title}, {cast}, {scene}, {staging}, {part}, {before}, {count}, {passage}. No action in the example: a small model writes its own in the
@@ -333,7 +334,7 @@ The shots {part} of the scene, already cut. After the number of each one, the te
 {passage}
 """
 
-Tell the camera what to film in each of these {count} shots, following their text one by one. We hear the text already, so show what goes with it: a gesture, the hands, an object, a look, a face that changes, somebody who listens. Where nobody speaks, film what the narrator tells: this person, this place, this thing, this memory. Go on from the shot just before, do not play the scene again from its beginning, and never the same action twice.
+Tell the camera what to film in each of these {count} shots, following their text one by one. We hear the text already, so show what goes with it: a gesture, the hands, an object, a look, a face that changes, somebody who listens. Where nobody speaks, film what the narrator tells: this person, this place, this thing, this memory. Go on from the shot just before, do not play the scene again from its beginning, and never the same action twice. Nobody comes in, leaves or takes something before the text of the shot tells it.
 - "shot": its number.
 - "characters": the characters we see in it. Usually the one who speaks, now and then the one who listens.
 - "action": what the camera sees: who does what, with what, where. At most 20 words, in {language}. Never what is said, never the words says, speaks, talks, tells, asks, explains.

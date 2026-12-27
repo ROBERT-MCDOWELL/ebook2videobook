@@ -510,4 +510,8 @@ opening = ['CHAPTER one. [pause]', 'The Inn. [pause]', 'Come in! said Alice. [pa
 st.data['dialogue'] = [Dialogue.line(1, 'Alice', 'Come in', [[17, 23]])]
 sc = _Scenes(st, [{"keep": True, "sentences": opening}], '')
 ok('the title of a chapter is a shot of its own', sc.cut_shots(0, 0, 4) == [(0, 2), (2, 4)] and sc._heading(0) == 2, (sc._heading(0), sc.cut_shots(0, 0, 4)))
+told = "Claire entre, Julien pose la lettre sur la table en tremblant, Grand-père entre trempé et s'appuie sur sa canne."
+again = 'Claire se tient près de la cheminée, Julien pose la lettre sur la table, Grand-père entre trempé.'
+ok('a staging told again', Scenes._played(told, again) == told and Scenes._played(again, told) == told and Scenes._played('', told) == told and Scenes._played(told, '') == told)
+ok('a staging that goes on', Scenes._played(told, 'Ils sortent tous dans le jardin sous la pluie.') == f'{told} Ils sortent tous dans le jardin sous la pluie.')
 finish()

@@ -639,13 +639,18 @@ class Scenes:
             if found and (Scenes._is_same(before, {"place": place, **lines}) or (idx == 0 and answer is not None and answer.get('goes_on') is True)):
                 found[-1]['end'] = last
                 before['characters'] = list(dict.fromkeys(before['characters'] + present))
-                if lines['staging'] not in before['staging']:
-                    before['staging'] = f"{before['staging']} {lines['staging']}".strip()
+                before['staging'] = Scenes._played(before['staging'], lines['staging'])
                 continue
             before = {"id": uuid.uuid4().hex[:8], "chapter": c + 1, "place": place, **lines, "characters": present, "locked": False, "shots": []}
             found.append({"scene": before, "start": first if idx else start, "end": last})
         if rest is not None:
             self._read_scenes(ask, c, part, end, rest, title, language, on_progress)
+
+    @staticmethod
+    def _played(before:str, more:str)->str:
+        # the staging of a scene that goes on. A small LLM often tells the beginning again in other words: then only the longest one
+        known, words = (set(Dialogue.word.findall(Story.key(text))) for text in (before, more))
+        return max(before, more, key=len) if len(words & known) * 2 >= len(words) else f'{before} {more}'.strip()
 
     @staticmethod
     def _is_same(a:dict, b:dict)->bool:
