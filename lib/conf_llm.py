@@ -99,7 +99,7 @@ story_sheets_batch = 5
 story_role_share = {"main": 0.25, "secondary": 0.04}
 
 # the steps in their order, --story_step stops after one of them
-story_steps = ['dialogue', 'characters', 'scenes', 'voices', 'looks', 'images', 'sounds']
+story_steps = ['dialogue', 'characters', 'outline', 'scenes', 'voices', 'looks', 'images', 'sounds']
 # the ones with pictures (lib/conf_image.py), left out with --image_model none
 story_image_steps = ['looks', 'images']
 # the one of the music and the ambience (lib/conf_sound.py), left out without --movie_sound
@@ -260,6 +260,12 @@ story_shot_letters = 13
 # nobody reads it, the text is the prompt of the picture and of its motion. The LLM never picks this one: no word of the ebook is
 # left out unless the user wants it, here or with [prompt]...[/prompt] in the text
 story_kinds = ['narration', 'speech', 'thought', 'prompt']
+# what the movie has of a scene: all of it, a part, nothing
+story_outlines = ['keep', 'shorten', 'leave_out']
+# what the story loses without it: it cannot be told, it is harder to follow, nothing
+story_weights = ['main', 'useful', 'extra']
+# minutes of a movie the user can ask for, at most
+story_length_max = 6000
 # seconds a prompt is on screen when nobody told: its text read fast, in letters per second, between the shortest and the
 # longest. Then the most the user can ask for
 story_prompt_letters = 20
@@ -309,6 +315,7 @@ Places already known:
 
 The paragraphs [{first}] to [{last}] are one scene of the movie. Prepare this scene, the other paragraphs only tell what happens before and after it.
 - "title": at most 6 words, in {language}.
+- "summary": what happens in this scene and what changes in the story, one sentence of at most 25 words, in {language}.
 - "place": short name of the place where the characters are while they speak: a room, a street, a garden, in {language}. Not a place they only talk about. When the text does not name it, the place it must be. A place already known keeps its name.
 - "look": what this place itself looks like, not another one they talk about: indoors or outdoors, furniture, light, weather, period. At most 20 words, in {language}, "" when the text says nothing.
 - "time": time of the day or season, at most 5 words, in {language}, "" when the text says nothing.
@@ -373,6 +380,7 @@ def story_scene_schema(names:list)->dict:
         "type": "object",
         "properties": {
             "title": {"type": "string", "maxLength": 80},
+            "summary": {"type": "string", "maxLength": 240},
             "place": {"type": "string", "maxLength": 80},
             "look": {"type": "string", "maxLength": 200},
             "time": {"type": "string", "maxLength": 60},
@@ -380,7 +388,7 @@ def story_scene_schema(names:list)->dict:
             "characters": {"type": "array", "maxItems": 15, "items": {"type": "string", "enum": names} if names else {"type": "string"}},
             "staging": {"type": "string", "maxLength": 500}
         },
-        "required": ["title", "place", "look", "time", "mood", "characters", "staging"],
+        "required": ["title", "summary", "place", "look", "time", "mood", "characters", "staging"],
         "additionalProperties": False
     }
 
@@ -410,6 +418,69 @@ def story_shots_schema(names:list, count:int)->dict:
         "required": ["shots"],
         "additionalProperties": False
     }
+
+# ---------------------------------------------------------------------
+# the outline: what the movie has of the scenes
+# ---------------------------------------------------------------------
+# scenes weighed in one request, then passages of a scene
+story_outline_batch = 40
+# seconds of silence the audio of a shot has around its words, about
+story_shot_silence = 1.1
+# how a movie gets shorter, one step after the other: the scenes of this weight, down to this share of them, 0 none of it
+story_outline_steps = [('extra', 0), ('useful', 0.5), ('main', 0.6), ('useful', 0), ('main', 0.3), ('main', 0)]
+# less than this share of a scene is not understood: it goes. Nor is a scene of less than these seconds shortened
+story_outline_share = 0.25
+story_outline_least = 40
+# seconds of a passage that goes or stays as one, the shots of one sentence: a long one is never cut in two. In a language without full
+# stops nothing tells where a sentence ends, shorter ones leave more to choose from
+story_passage_longest = 60
+story_passage_unmarked = 30
+# a cut of less than these seconds saves nothing, and often leaves a question without its answer
+story_cut_least = 3
+# the share that stays of a scene the user shortens
+story_outline_half = 0.5
+# what a scene to shorten loses without a passage
+story_grades = ['must', 'may', 'cut']
+
+story_outline_system_prompt = '''You are the producer of a movie made from a book. The book is too long for the movie: you decide what stays, as an editor who shortens a novel does. The words of the book are never changed, only left out.
+Rules:
+- The viewer must follow the story from its beginning to its end.
+- Stay true to the text, never invent an event.
+- Answer in JSON only, on one line, without indentation.'''
+
+# {title}, {scenes}
+story_weights_prompt = '''Book: {title}
+
+Its scenes in order, and what happens in each one:
+{scenes}
+
+The movie has no time for all of them. For each scene, what does the viewer lose without it?
+- "main": the thread of the story. Somebody decides, wins, loses or dies, a danger begins or ends, a secret is found, the mystery is explained.
+- "useful": a reason. It shows who somebody is, or prepares what happens in a main scene.
+- "extra": nothing. The next scenes are understood without it: a description, a walk, a meal, people met once, thoughts, a joke.
+Give one word for each number.'''
+
+# {title}, {scene}, {summary}, {count}, {passage}
+story_passages_prompt = '''Book: {title}
+
+Scene: {scene}
+What happens in it: {summary}
+
+Its text, cut into {count} passages. A name in parentheses tells who speaks:
+"""
+{passage}
+"""
+
+This scene is too long for the movie. How much does it need each passage?
+- "must": without it the viewer does not understand the scene: who is there, what they want, a question and its answer, a fact the story needs later, what somebody sees or hears that makes them act, what changes, how it ends.
+- "may": it is good to have when there is time.
+- "cut": a description, a detail, an aside, politeness, something said twice.
+Give one word for each number. What stays is read one passage after the other: a passage that needs the one before it is worth as much as that one.'''
+
+def story_words_schema(words:list, count:int)->dict:
+    # one of these words for each number: an answer cannot skip one
+    numbers = [str(i + 1) for i in range(count)]
+    return {"type": "object", "properties": {number: {"type": "string", "enum": words} for number in numbers}, "required": numbers, "additionalProperties": False}
 
 def llm_external()->dict|None:
     # the external server set for this process, read at each use: app.py puts --llm_url and --llm_model there

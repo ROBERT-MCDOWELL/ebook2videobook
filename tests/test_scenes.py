@@ -62,7 +62,7 @@ class Fake:
             self.scenes += 1
             i = self.scenes
             return {
-                "title": f'T{i}', "place": f'P{i % 2}', "look": 'l' * (i % 5), "time": str(i), "mood": 'm', "characters": ['Alice', 'Tim', 'Zed'], "staging": f'S{i}'
+                "title": f'T{i}', "summary": f'E{i}', "place": f'P{i % 2}', "look": 'l' * (i % 5), "time": str(i), "mood": 'm', "characters": ['Alice', 'Tim', 'Zed'], "staging": f'S{i}'
             }
         if self.mode == 'fail':
             raise ValueError('no')
@@ -96,6 +96,11 @@ def say(st:Any, chapters:list)->None:
 def covered(sc:Any)->Any:
     return all([t for p in parts for h in (p['scene'] or {"shots": []})['shots'] for t in h['sentences']] == sc.texts[c] for c, parts in enumerate(sc.parts) if sc.keep[c])
 
+def read_all(sc:Any, llm:Any, warn:Any=print)->None:
+    # the scenes, then their shots: two steps for the user
+    sc.read_scenes(llm, 't', 'English', lambda s, d: None, warn)
+    sc.read(llm, 't', 'English', lambda s, d: None, warn)
+
 def read(chapters:list, st:Any=None, **k)->Any:
     if st is None:
         st = story()
@@ -105,7 +110,7 @@ def read(chapters:list, st:Any=None, **k)->Any:
         os.unlink(f'{work_dir}/ts.cache')
     llm = Fake(**k)
     w = []
-    sc.read(llm, 't', 'English', lambda s, d: None, w.append)
+    read_all(sc, llm, w.append)
     return st, sc, llm, w
 
 ch = lambda *n: [{"keep": True, "sentences": text(c, x)} for c, x in enumerate(n)]
@@ -156,7 +161,7 @@ c2[0]['sentences'][5] = 'Chapter 0 sentence five, said Alice.'
 c2[0]['sentences'].insert(7, 'A few new words.')
 sc4 = Scenes(again, [{"keep": True, "sentences": ['Entirely new words here.', 'And more of them.']}] + c2)
 ok('only the new chapter is read', [(c, p['start'], p['end']) for c, ps in enumerate(sc4.parts) for p in ps if p['scene'] is None] == [(0, 0, 2)])
-sc4.read(Fake(), 't', 'English', lambda s, d: None, print)
+read_all(sc4, Fake())
 ok(
     'chapter numbers follow',
     covered(sc4) and [s['chapter'] for s in again.data['scenes']] == sorted(s['chapter'] for s in again.data['scenes']) and (again.data['scenes'][-1]['chapter'] == 3)
@@ -172,8 +177,8 @@ again.load()
 again.data['scenes'][1]['locked'] = True
 keep = json.dumps(again.data['scenes'][1])
 sc6 = Scenes(again, ch(40, 30))
-sc6.again()
-sc6.read(Fake(every=2), 't', 'English', lambda s, d: None, print)
+sc6.again_scenes()
+read_all(sc6, Fake(every=2))
 ok('locked untouched', keep in [json.dumps(s) for s in again.data['scenes']] and covered(sc6) and (len(again.data['scenes']) > len(st.data['scenes'])))
 again.load()
 target = again.data['scenes'][1]
@@ -181,7 +186,7 @@ target['title'] = 'Mine'
 sc7 = Scenes(again, ch(40, 30))
 sc7.again(target['id'])
 f = Fake()
-sc7.read(f, 't', 'English', lambda s, d: None, print)
+read_all(sc7, f)
 ok(
     'one scene again',
     f.calls == 1 and 'Scene: Mine' in f.prompts[0] and covered(sc7) and ([s['id'] for s in again.data['scenes']] == [s['id'] for s in st.data['scenes']])
@@ -315,7 +320,7 @@ ok('no full stop after its own', Scenes.plain('[prompt]Ravens.[/prompt] .') == '
 ok('none in a voice', Scenes.cut(['[voice:/a.wav]He saw [prompt]fog[/prompt] there.[/voice]']) == ['[voice:/a.wav]He saw [prompt]fog[/prompt] there.[/voice]'])
 st, fake = story(), Fake()
 sc = Scenes(st, chapter(tagged))
-sc.read(fake, 'T', 'English', lambda share, desc: None, print)
+read_all(sc, fake)
 shots = [x for scene in st.data['scenes'] for x in scene['shots']]
 found = [x for x in shots if x['kind'] == 'prompt']
 ok('read without the LLM', [(x['seconds'], x['tag'], x['framing'], x['characters'], x['sentences']) for x in found] == [(6.0, 6.0, 'wide', ['Alice'], ['Wide shot of Alice at the sea. Ravens.']), (4, 0.0, 'wide', [], ['a red door'])], found)
@@ -355,7 +360,7 @@ said = chapter('Alice came in. Yes, said Alice, no, said Bob. He sat down. Maybe
 st.data['dialogue'] = [Dialogue.line(1, who, words, [[a, a + len(words)]]) for who, words, a in (('Alice', 'Yes', 11), ('Bob', 'no', 23), ('Bob', 'Maybe', 41))]
 sc = _Scenes(st, said, f'{work_dir}/tsaid.cache')
 ok('cut where another one speaks', sc.texts[0] == ['Alice came in.', 'Yes, said Alice,', 'no, said Bob.', 'He sat down.', 'Maybe, he said.'], sc.texts[0])
-sc.read(Fake(), 't', 'English', lambda s, d: None, print)
+read_all(sc, Fake())
 shots = st.data['scenes'][0]['shots']
 r = [(x['speaker'], x['spoken'], ' '.join(x['sentences'])) for x in shots]
 ok('a shot has one speaker', r == [('Alice', 'Yes', 'Alice came in. Yes, said Alice,'), ('Bob', 'no … Maybe', 'no, said Bob. He sat down. Maybe, he said.')], r)
@@ -399,7 +404,7 @@ ok('a long speech in several shots', r == [[0, 1], [2, 3], [4, 5], [6, 7]], r)
 # how near they are seen
 shots = lambda *framings: [{"kind": 'narration', "framing": framing, "characters": list(names)} for framing, names in framings]
 r = shots(('close-up', 'A'), ('close-up', 'A'), ('close-up', 'A'), ('close-up', 'B'), ('wide', ''), ('wide', ''))
-_Scenes._vary(r)
+_Scenes._vary(r, range(6))
 ok('opens wide, no jump', [x['framing'] for x in r] == ['wide', 'close-up', 'medium', 'close-up', 'wide', 'wide'], [x['framing'] for x in r])
 # the script
 s = story([
@@ -477,7 +482,7 @@ def direct(sentences:list, cuts:list, sheet:Any)->Any:
     st = story()
     sc = Scenes(st, [{"keep": True, "sentences": sentences}])
     llm, warned = Director(cuts, sheet), []
-    sc.read(llm, 't', 'English', lambda s, d: None, warned.append)
+    read_all(sc, llm, warned.append)
     return st.data['scenes'], llm, sc, warned
 
 told = ['The Red Lion. [pause]'] + [f'Alice went to see all her friends of the village, number {i}. [pause]' for i in range(12)]
@@ -514,4 +519,50 @@ told = "Claire entre, Julien pose la lettre sur la table en tremblant, Grand-pè
 again = 'Claire se tient près de la cheminée, Julien pose la lettre sur la table, Grand-père entre trempé.'
 ok('a staging told again', Scenes._played(told, again) == told and Scenes._played(again, told) == told and Scenes._played('', told) == told and Scenes._played(told, '') == told)
 ok('a staging that goes on', Scenes._played(told, 'Ils sortent tous dans le jardin sous la pluie.') == f'{told} Ils sortent tous dans le jardin sous la pluie.')
+
+######## what the outline leaves out
+
+st = story()
+say(st, ch(40))
+sc = Scenes(st, ch(40))
+f = Fake()
+sc.read_scenes(f, 't', 'English', lambda s, d: None, print)
+s = st.data['scenes']
+count = len(s[1]['shots'])
+first = len(s[0]['shots'])
+ok('the scenes first, all their shots are drafts', len(s) == 4 and all(shot.get('draft') and not shot['action'] for scene in s for shot in scene['shots']) and sc.todo() and not sc.todo_scenes() and s[0]['summary'] == 'E1')
+s[0]['outline'] = 'leave_out'
+Story.pick(s[1], [shot['id'] for i, shot in enumerate(s[1]['shots']) if i not in (3, 4)])
+f = Fake()
+steps = []
+sc.read(f, 't', 'English', lambda share, desc: steps.append(share), print)
+ok('only what the movie has is told', not sc.todo() and all(shot.get('draft') for shot in s[0]['shots']) and [i for i, shot in enumerate(s[1]['shots']) if shot.get('draft')] == [3, 4], [i for i, shot in enumerate(s[1]['shots']) if shot.get('draft')])
+ok('the text left out is not in the question', len(f.prompts) == 3 and f'sentence {first + 3},' not in f.prompts[0] and f'sentence {first + 5},' in f.prompts[0] and f'The shots 1-{count - 2} of the {count - 2}' in f.prompts[0], f.prompts[0][:300])
+ok('how far it is', steps == sorted(steps) and 0 <= steps[0] and steps[-1] <= 1, steps)
+ok('all the text is in the file', covered(sc))
+sc = Scenes(st, ch(40))
+sc.store()
+ok('and found again', not sc.todo() and len(Story.shown(st.data['scenes'][1])) == count - 2)
+s = st.data['scenes']
+Story.pick(s[1], [shot['id'] for i, shot in enumerate(s[1]['shots']) if i != 4])
+f = Fake()
+sc.read(f, 't', 'English', lambda share, desc: None, print)
+ok('a shot back in the movie is asked alone', len(f.prompts) == 1 and f'The shots 4-4 of the {count - 1}' in f.prompts[0] and not sc.todo(), f.prompts[0][:300] if f.prompts else '')
+sc.again()
+s = st.data['scenes']
+ok('the shots again: what is left out stays so', [i for i, shot in enumerate(s[1]['shots']) if not shot.get('keep', True)] == [4] and s[0]['outline'] == 'leave_out' and sc.todo() and covered(sc))
+error = error_of(lambda: Scenes.join_shot(s, s[1]['shots'][4]['id']))
+ok('not joined over what is left out', error == legends['error_scenes_left_out'] and error_of(lambda: Scenes.join_scene(s, s[1]['id'])) == error and len(s[1]['shots']) == count, error)
+new = Scenes.cut_scene(s, s[1]['shots'][5]['id'])
+ok('a scene cut in two: each part has its own', [scene['outline'] for scene in s] == ['leave_out', 'shorten', 'keep', 'keep', 'keep'] and len(Story.shown(s[1])) == 4, [scene['outline'] for scene in s])
+Scenes.join_scene(s, new)
+ok('and joined again', len(s) == 4 and s[1]['outline'] == 'shorten' and len(Story.shown(s[1])) == count - 1 and covered(Scenes(st, ch(40))), [scene['outline'] for scene in s])
+for scene in s:
+    scene['locked'] = False
+s[3]['outline_locked'] = True
+ids = [scene['id'] for scene in s]
+sc = Scenes(st, ch(40))
+sc.again_scenes()
+read_all(sc, Fake())
+ok('all looked for again, not the ones the user chose', [scene['id'] in ids for scene in st.data['scenes']][-1] and sum(scene['id'] in ids for scene in st.data['scenes']) == 1 and covered(sc), [scene['id'] in ids for scene in st.data['scenes']])
 finish()

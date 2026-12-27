@@ -29,13 +29,13 @@ class Pictures(StoryFiles):
         self.is_auto = model == image_model_auto
         self.model = model
         self.motion = motion
-        self.scene_of = {shot['id']: scene for scene in self.scenes for shot in scene['shots']}
+        self.scene_of = {shot['id']: scene for scene in self.scenes for shot in Story.shown(scene)}
         kept = {c['name']: c for c in story.data['characters'] if c['keep']}
         # who and where, the most seen first
-        seen = Counter(name for scene in self.scenes for shot in scene['shots'] for name in shot['characters'] if name in kept)
+        seen = Counter(name for scene in self.scenes for shot in Story.shown(scene) for name in shot['characters'] if name in kept)
         places_seen = Counter()
         for scene in self.scenes:
-            places_seen[scene['place']] += len(scene['shots'])
+            places_seen[scene['place']] += len(Story.shown(scene))
         self.characters = {name: kept[name] for name, _ in seen.most_common()}
         places = {place['name']: place for place in story.data['places']}
         self.places = {name: places[name] for name, _ in places_seen.most_common() if name in places}
@@ -161,7 +161,7 @@ class Pictures(StoryFiles):
         wanted = scope if isinstance(scope, list) else [scope]
         if wanted[:1] and wanted[0].startswith(('character:', 'place:')):
             return [(kind, item) for kind, item in self.items() if scope in (f'{kind}:', Pictures.id_of(kind, item))]
-        shots = [shot for scene in self.scenes for shot in scene['shots'] if not scope or scene['id'] in wanted or f"shot:{shot['id']}" in wanted]
+        shots = [shot for scene in self.scenes for shot in Story.shown(scene) if not scope or scene['id'] in wanted or f"shot:{shot['id']}" in wanted]
         names = {name for shot in shots for name in shot['characters']}
         places = {self.scene_of[shot['id']]['place'] for shot in shots}
         found = [('character', c) for name, c in self.characters.items() if name in names]

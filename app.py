@@ -5,7 +5,7 @@ from lib.conf import *
 from lib.conf_lang import default_language_code, language_mapping, install_info
 from lib.conf_models import TTS_ENGINES, default_fine_tuned, default_engine_settings
 from lib.conf_interlude import interlude_music_models, default_interlude_model
-from lib.conf_llm import llm_models, llm_model_auto, llm_url_env, llm_model_env, llm_api_key_env, llm_external, story_steps, story_image_steps, story_sound_step
+from lib.conf_llm import llm_models, llm_model_auto, llm_url_env, llm_model_env, llm_api_key_env, llm_external, story_steps, story_image_steps, story_sound_step, story_length_max
 from lib.conf_image import image_models, image_model_auto, image_model_none, default_image_model, image_styles
 from lib.conf_movie import movie_sizes, movie_size_none, default_movie_size
 from lib.conf_motion import movie_motions, motion_none, motion_models, default_movie_motion
@@ -490,6 +490,8 @@ Default is {default_movie_sound}. "music" and "ambience" of a scene in the proje
 or your own instruments in English. By default the LLM picks the one that suits the book.''')
     headless_optional_group.add_argument(cli_options[52], type=int, default=None, metavar=f'0-{sound_volume_max}', help='''(with --movie_sound, optional) Volume of the music in percent, 100 by default, 0: none.''')
     headless_optional_group.add_argument(cli_options[53], type=int, default=None, metavar=f'0-{sound_volume_max}', help='''(with --movie_sound, optional) Volume of the ambience in percent, 100 by default, 0: none.''')
+    headless_optional_group.add_argument(cli_options[54], type=int, default=None, metavar='MINUTES', help='''(with --story, optional) Length of the movie, about, and of its audiobook: what the story needs least is left out, other scenes are shortened,
+in the words of the ebook. Default is 0, the whole ebook. "outline" of a scene in the project file: keep, shorten or leave_out, your own choice with "outline_locked": true.''')
     headless_optional_group.add_argument(cli_options[33], action='version', version=f'ebook2videobook version {prog_version}', help='Show the version of the script and exit')
 
     internal_group = parser.add_argument_group(argparse.SUPPRESS)
@@ -680,6 +682,8 @@ or your own instruments in English. By default the LLM picks the one that suits 
                 error = legends['error_sound_option']
             elif any(args.get(option) is not None and not 0 <= args[option] <= sound_volume_max for option in ('music_volume', 'ambience_volume')):
                 error = legends['error_sound_volume'].format(max=sound_volume_max)
+            elif args.get('movie_length') is not None and (not args['story_enabled'] or not 0 <= args['movie_length'] <= story_length_max):
+                error = legends['error_outline_option'].format(most=story_length_max)
             elif args.get('llm_model') and llm_external() is None and args['llm_model'] not in [llm_model_auto, *llm_models] and not (args['llm_model'].lower().endswith('.gguf') and os.path.isfile(args['llm_model'])):
                 error = legends['error_llm_model'].format(model=args['llm_model'], models=', '.join([llm_model_auto] + list(llm_models)))
             elif isinstance(args.get('story'), str) and args.get('ebooks_dir') is not None and not os.path.isdir(args['story']):

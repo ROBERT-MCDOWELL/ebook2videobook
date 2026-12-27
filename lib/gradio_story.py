@@ -5,20 +5,22 @@
 import html, urllib.parse
 
 from lib.core import *
-from lib.core_story import create_story, has_movie, movie_shot, change_motion, story_pictures, story_sounds, story_script, story_kept_chapters, story_around, story_steps_of, story_voices
+from lib.core_story import create_story, has_drafts, has_movie, movie_shot, change_motion, story_pictures, story_sounds, story_script, story_kept_chapters, story_around, story_steps_of, story_voices
 from lib.classes.story import Story, StoryFiles, sound_fields
 from lib.classes.dialogue import Dialogue
 from lib.classes.scenes import Scenes
+from lib.classes.outline import Outline
 from lib.classes.script import Script
 from lib.classes.voices import Voices
 from lib.classes.pictures import Pictures
 from lib.classes.sounds import Sounds
 from lib.classes.movie import Movie
 
-# what the sheets of the pages show, in the order of StoryInterface.story_sheet, scene_sheet and shot_sheet
+# what the sheets of the pages show, in the order of StoryInterface.story_sheet, outline_sheet, scene_sheet and shot_sheet
 story_fields = ['name', 'aliases', 'role', 'gender', 'age', 'appearance', 'personality', 'voice', 'narrator', 'keep', 'locked']
+outline_fields = ['summary', 'weight', 'outline', 'shots', 'outline_locked']
 scene_fields = ['title', 'place', 'look', 'look_of', 'time', 'mood', 'characters', 'staging', 'locked']
-shot_fields = ['kind', 'seconds', 'speaker', 'framing', 'spoken', 'characters', 'action']
+shot_fields = ['keep', 'kind', 'seconds', 'speaker', 'framing', 'spoken', 'characters', 'action']
 # in the list of the speakers of the dialogue
 story_everybody = '*'
 
@@ -174,10 +176,11 @@ def _update_gr_row_movie_edit(session_id:str)->tuple:
 ######## the storyboard: from one page to the next
 
 def _create_story(session_id:str)->tuple:
-    # the step to do next, then edit_story(), _edit_characters(), _edit_scenes(), _edit_voices(), _edit_images() or _edit_sounds() shows
-    # its page (status EDIT)
+    # the step to do next, then edit_story(), _edit_characters(), _edit_outline(), _edit_scenes(), _edit_voices(), _edit_images() or
+    # _edit_sounds() shows its page (status EDIT). What the user changed on the page before may leave something of its step to do
     session = context.get_session(session_id)
-    error = create_story(session_id, [session['story_step']])
+    before = {'scenes': 'outline', 'voices': 'scenes'}.get(session['story_step'])
+    error = create_story(session_id, ([before] if before is not None and has_drafts(session_id, before) else []) + [session['story_step']])
     if error is None:
         return gr.update(value=''), True
     if session and session.get('id', False) and session['status'] != status_tags['DISCONNECTED']:
@@ -317,6 +320,61 @@ def _collect_story(story:Story, story_id:str, sheet:tuple)->None:
         story.rename({old['name']: new['name']})
     story.save()
 
+######## Outline page
+
+def _outline(session_id:str, story:Story)->Outline:
+    return Outline(story, story_kept_chapters(session_id))
+
+def _scene_numbers(scenes:list, chapters:list)->dict:
+    # {id: "2.3"}, the third scene of the second chapter of the movie. scenes: all the ones of these chapters, also left out
+    numbers, found = Counter(), {}
+    for scene in scenes:
+        numbers[scene['chapter']] += 1
+        found[scene['id']] = f"{chapters.index(scene['chapter']) + 1}.{numbers[scene['chapter']]}"
+    return found
+
+def _show_outline(session_id:str, story:Story, scene_id:str|None)->tuple:
+    # outputs_outline_page: how long the movie is, its scenes and the sheet of scene_id, the first one by default
+    outline = _outline(session_id, story)
+    scene = next((x for x in outline.scenes if x['id'] == scene_id), outline.scenes[0] if outline.scenes else None)
+    whole, total = Outline.duration(outline.total(True)), Outline.duration(outline.total())
+    updates = [gr.update(value=story.data['movie_length'], info=legends['gr_outline_length_info'].format(whole=whole)), gr.update(value=legends['gr_outline_total_text'].format(
+        total=total, whole=whole, count=sum(1 for x in outline.scenes if x['outline'] != 'leave_out'), scenes=len(outline.scenes)
+    ))]
+    if scene is None:
+        return '', *updates, gr.update(choices=[], value=None), *[gr.update() for _ in outline_fields]
+    numbers = _scene_numbers(outline.scenes, story_kept_chapters(session_id))
+    choices = []
+    for x in outline.scenes:
+        seconds = Outline.duration(outline.seconds(x, True))
+        if x['outline'] == 'shorten':
+            seconds = legends['outline_part'].format(part=Outline.duration(outline.seconds(x)), whole=seconds)
+        choices.append((f"{ {'keep': '✔', 'shorten': '✂', 'leave_out': '✖'}[x['outline']]} {'🔒 ' if x['outline_locked'] else ''}{numbers[x['id']]} {x['title'] or x['place']} ({seconds})", x['id']))
+    passages = [((f'{Script.name(shot["speaker"])}: ' if shot['speaker'] else '') + ' '.join(shot['sentences']), shot['id']) for shot in scene['shots']]
+    values = {**scene, "weight": scene['weight'] or None, "shots": [shot['id'] for shot in scene['shots'] if shot.get('keep', True)]}
+    return scene['id'], *updates, gr.update(choices=choices, value=scene['id']), *[
+        gr.update(value=values[field], choices=passages, visible=scene['outline'] == 'shorten') if field == 'shots' else gr.update(value=values[field]) for field in outline_fields
+    ]
+
+def _collect_outline(session_id:str, story:Story, scene_id:str, action:str, sheet:tuple)->None:
+    # the sheet of the page into its scene. What the user picks there stays when the length changes
+    scene = next((x for x in story.data['scenes'] if x['id'] == scene_id), None)
+    if scene is None:
+        return
+    old = json.dumps(story.data)
+    values = dict(zip(outline_fields, sheet))
+    scene['summary'] = ' '.join(str(values['summary'] or '').split())
+    if values['weight'] in story_weights:
+        scene['weight'] = values['weight']
+    if action == 'lock':
+        scene['outline_locked'] = bool(values['outline_locked'])
+    elif action == 'outline' and values['outline'] in story_outlines and values['outline'] != scene['outline']:
+        scene.update({"outline": values['outline'], "outline_locked": True})
+    elif action == 'shots' and scene['outline'] == 'shorten':
+        Outline.pick(scene, values['shots'] or [])
+    if json.dumps(story.data) != old:
+        story.save()
+
 ######## Scenes page
 
 def _shot_script(story:Story, shot:dict)->str:
@@ -331,20 +389,20 @@ def _shot_script(story:Story, shot:dict)->str:
 
 def _show_scenes(session_id:str, story:Story, scene_id:str|None, shot_id:str|None)->tuple:
     # outputs_scenes_page: the scenes and the sheet of scene_id, its shots and the sheet of shot_id, the first ones by default
+    # What the outline leaves out of a scene is there, not a scene left out
     chapters = story_kept_chapters(session_id)
     scenes = [scene for scene in story.data['scenes'] if scene['chapter'] in chapters]
+    numbers = _scene_numbers(scenes, chapters)
+    scenes = [scene for scene in scenes if Story.shown(scene)]
     if not scenes:
         return '', '', gr.update(choices=[], value=None), gr.update(choices=[], value=None), gr.update(choices=[], value=None), gr.update(value=None), *[gr.update() for _ in (*scene_fields, *shot_fields)]
     scene = next((x for x in scenes if x['id'] == scene_id), scenes[0])
-    shot = next((x for x in scene['shots'] if x['id'] == shot_id), scene['shots'][0])
-    numbers = Counter()
-    scene_choices, there = [], []
-    for x in scenes:
-        numbers[x['chapter']] += 1
-        if x['place'] == scene['place']:
-            there.append(f"{chapters.index(x['chapter']) + 1}.{numbers[x['chapter']]}")
-        scene_choices.append((('🔒 ' if x['locked'] else '') + f"{chapters.index(x['chapter']) + 1}.{numbers[x['chapter']]} {x['title'] or x['place']} ({len(x['shots'])})", x['id']))
-    shot_choices = [(f'{i + 1}. {_shot_script(story, x)}', x['id']) for i, x in enumerate(scene['shots'])]
+    shown = Story.shown(scene)
+    shot = next((x for x in scene['shots'] if x['id'] == shot_id), shown[0])
+    there = [numbers[x['id']] for x in scenes if x['place'] == scene['place']]
+    scene_choices = [(('🔒 ' if x['locked'] else '') + f"{numbers[x['id']]} {x['title'] or x['place']} ({len(Story.shown(x))})", x['id']) for x in scenes]
+    order = {x['id']: i + 1 for i, x in enumerate(shown)}
+    shot_choices = [((f"{order[x['id']]}. " if x['id'] in order else '✖ ') + _shot_script(story, x), x['id']) for x in scene['shots']]
     names = [(('' if c['keep'] else '✖ ') + c['name'], c['name']) for c in story.data['characters']]
     place = next((place for place in story.data['places'] if place['name'] == scene['place']), None)
     updates = []
@@ -362,6 +420,8 @@ def _show_scenes(session_id:str, story:Story, scene_id:str|None, shot_id:str|Non
             updates.append(gr.update(choices=[('—', '')] + names + [(legends['story_somebody'], story_somebody)], value=shot['speaker']))
         elif field == 'characters':
             updates.append(gr.update(choices=names, value=shot['characters']))
+        elif field == 'keep':
+            updates.append(gr.update(value=shot['id'] in order, info=legends['gr_shot_keep_info'] if shot.get('draft') else ''))
         elif field in ('seconds', 'spoken'):
             updates.append(gr.update(value=shot.get(field), visible=shot['kind'] == 'prompt' if field == 'seconds' else bool(shot['speaker'])))
         elif field == 'action':
@@ -385,19 +445,31 @@ def _collect_scene(story:Story, scene_id:str, shot_id:str, sheet:tuple, action:s
     look_of = Story.key(values.pop('look_of') or '')
     new = Story.scene({**old, **values}, story.data['characters'])
     old_shot = next((shot for shot in old['shots'] if shot['id'] == shot_id), None)
+    plain = lambda shot: {field: value for field, value in shot.items() if field != 'keep'}
     if old_shot is not None:
         fields = dict(zip(shot_fields, sheet[len(scene_fields):]))
+        is_kept = bool(fields.pop('keep'))
         if action == 'speaker':
             fields['kind'] = 'narration' if not fields['speaker'] else 'speech' if fields['kind'] in ('narration', 'prompt') else fields['kind']
         if old_shot['kind'] != 'prompt':
             # just made one: as long as its text asks for
             fields['seconds'] = None
+        if fields['action']:
+            # the user told what it shows
+            fields['draft'] = False
         new['shots'] = [Story.shot({**shot, **fields}, story.data['characters']) if shot['id'] == shot_id else shot for shot in new['shots']]
+        if action == 'keep' and is_kept != Story.is_shown(old, old_shot):
+            shown = [shot['id'] for shot in Story.shown(old) if shot['id'] != shot_id] + ([shot_id] if is_kept else [])
+            if not shown:
+                error = legends['error_scenes_last_shot']
+                raise ValueError(error)
+            Outline.pick(new, shown)
     places = {Story.key(place['name']): place for place in story.data['places']}
     place = places.get(Story.key(new['place']))
     if place is not None:
         new['place'] = place['name']
-    changed = any(new[field] != old[field] for field in new if field != 'locked')
+    # a shot left out does not lock the sheet of its scene, "outline_locked" keeps this choice
+    changed = any(new[field] != old[field] for field in new if field not in ('locked', 'outline', 'outline_locked', 'shots')) or [plain(shot) for shot in new['shots']] != [plain(shot) for shot in old['shots']]
     if place is not None and Story.key(place['name']) == look_of and look != place['look']:
         # the look of the place, the same for every scene there
         place.update({"look": look, "locked": True})
@@ -408,7 +480,7 @@ def _collect_scene(story:Story, scene_id:str, shot_id:str, sheet:tuple, action:s
         story.data['places'].append({"name": new['place'], "look": typed, "locked": bool(typed)})
     if changed and not old['locked']:
         new['locked'] = True
-    if changed or new['locked'] != old['locked']:
+    if changed or new != old:
         story.data['scenes'][idx] = new
         story.save()
 
@@ -487,7 +559,7 @@ def _show_images(session_id:str, pictures:Pictures, group:str|None, item_id:str|
     if is_looks:
         groups = [(legends['images_characters'].format(count=len(pictures.characters)), 'character:'), (legends['images_places'].format(count=len(pictures.places)), 'place:')]
     else:
-        groups = [(f"{i + 1}. {scene['title'] or scene['place']} ({sum(1 for shot in scene['shots'] if (shot.get('picture') or {}).get('file'))}/{len(scene['shots'])})", scene['id']) for i, scene in enumerate(pictures.scenes)]
+        groups = [(f"{i + 1}. {scene['title'] or scene['place']} ({sum(1 for shot in Story.shown(scene) if (shot.get('picture') or {}).get('file'))}/{len(Story.shown(scene))})", scene['id']) for i, scene in enumerate(pictures.scenes)]
     if group not in [value for _, value in groups]:
         # a book without any character begins with its places
         group = next((value for _, value in groups if pictures.items(value)), groups[0][1]) if groups else ''
@@ -566,7 +638,7 @@ def _show_sounds(sounds:Sounds, scene_id:str|None)->tuple:
         mark = '⇄ ' if sounds.todo(scene['id']) else '🔒 ' if any((scene.get(kind) or {}).get('locked') for kind in sounds.kinds) else ''
         choices.append((f"{mark}{i + 1}. {scene['title'] or scene['place']}", scene['id']))
     scene = next((scene for scene in sounds.scenes if scene['id'] == scene_id), sounds.scenes[0] if sounds.scenes else None)
-    about = '\n'.join(text for text in (', '.join(value for value in (scene['place'], scene['time'], scene['mood']) if value), ' '.join(shot['action'] for shot in scene['shots'][:3])) if text) if scene is not None else ''
+    about = '\n'.join(text for text in (', '.join(value for value in (scene['place'], scene['time'], scene['mood']) if value), ' '.join(shot['action'] for shot in Story.shown(scene)[:3])) if text) if scene is not None else ''
     updates, players = [], []
     for kind in sound_fields:
         sound = (scene.get(kind) if scene is not None else None) or Story.sound({})
@@ -612,6 +684,7 @@ class StoryInterface:
         'gr_movie_edit_save_btn',
         'gr_dialogue_download_btn', 'gr_dialogue_again_btn', 'gr_dialogue_cancel_btn', 'gr_dialogue_confirm_btn',
         'gr_story_add_btn', 'gr_story_del_btn', 'gr_story_upload_btn', 'gr_story_download_btn', 'gr_story_again_btn', 'gr_story_cancel_btn', 'gr_story_confirm_btn',
+        'gr_outline_fit_btn', 'gr_outline_download_btn', 'gr_outline_again_btn', 'gr_outline_cancel_btn', 'gr_outline_confirm_btn',
         'gr_scenes_download_btn', 'gr_scenes_script_btn', 'gr_scenes_again_btn', 'gr_scene_cut_btn', 'gr_scene_join_btn', 'gr_scene_prompt_btn', 'gr_scene_again_btn', 'gr_shot_cut_btn', 'gr_shot_join_btn', 'gr_scenes_cancel_btn', 'gr_scenes_confirm_btn',
         'gr_voices_download_btn', 'gr_voices_again_btn', 'gr_voice_again_btn', 'gr_voices_cancel_btn', 'gr_voices_confirm_btn',
         'gr_images_download_btn', 'gr_images_again_btn', 'gr_image_again_btn', 'gr_images_cancel_btn', 'gr_images_confirm_btn',
@@ -648,6 +721,7 @@ class StoryInterface:
         # one page after each step of core_story.create_story(), in the place of the main one
         self._build_dialogue()
         self._build_characters()
+        self._build_outline()
         self._build_scenes()
         self._build_voices()
         self._build_images()
@@ -721,6 +795,32 @@ class StoryInterface:
             self.gr_story_del_confirm_btn = gr.Button(elem_id='gr_story_del_confirm_btn', elem_classes=['hide-elem'], value='🡆', variant='primary', visible=True, scale=0, size='sm', min_width=0)
         self.story_sheet = [self.gr_story_name, self.gr_story_aliases, self.gr_story_role, self.gr_story_gender, self.gr_story_age, self.gr_story_appearance, self.gr_story_personality, self.gr_story_voice, self.gr_story_narrator, self.gr_story_keep, self.gr_story_locked]
 
+    def _build_outline(self)->None:
+        # what the movie has of the ebook: how long it is, the scenes on the left, what is kept of the selected one on the right
+        with gr.Group(visible=False, elem_id='gr_group_outline', elem_classes='gr-group-main') as self.gr_group_outline:
+            self.gr_outline_markdown = gr.Markdown(elem_id='gr_outline_markdown', elem_classes=['gr-markdown'], value='')
+            self.gr_outline_id = gr.Textbox(elem_id='gr_outline_id', visible=False)
+            with gr.Row(elem_id='gr_row_outline_length', equal_height=True):
+                self.gr_outline_length = gr.Number(label=legends['gr_outline_length'], elem_id='gr_outline_length', precision=0, minimum=0, maximum=story_length_max, interactive=True, scale=1, min_width=200)
+                self.gr_outline_fit_btn = gr.Button('✂', elem_id='gr_outline_fit_btn', elem_classes=['small-btn-green'], variant='secondary', scale=0, min_width=60)
+                self.gr_outline_total = gr.Textbox(label=legends['gr_outline_total'], elem_id='gr_outline_total', lines=2, interactive=False, scale=2, min_width=240)
+            with gr.Row(elem_id='gr_row_outline_page'):
+                with gr.Column(elem_id='gr_column_outline_list', elem_classes=['gr-col'], scale=1, min_width=300):
+                    self.gr_outline_list = gr.Radio(label=legends['gr_scene_list'], elem_id='gr_outline_list', choices=[], type='value', interactive=True)
+                    with gr.Row(elem_id='gr_row_outline_tools'):
+                        self.gr_outline_download_btn = gr.Button('↧', elem_id='gr_outline_download_btn', elem_classes=['small-btn-blue'], variant='secondary', scale=0, min_width=60)
+                        self.gr_outline_again_btn = gr.Button('⇄', elem_id='gr_outline_again_btn', elem_classes=['small-btn-purple'], variant='secondary', scale=0, min_width=60)
+                with gr.Column(elem_id='gr_column_outline_sheet', elem_classes=['gr-col'], scale=1, min_width=300):
+                    self.gr_outline_summary = gr.Textbox(label=legends['gr_outline_summary'], elem_id='gr_outline_summary', lines=3, interactive=True)
+                    self.gr_outline_weight = gr.Dropdown(label=legends['gr_outline_weight'], info=legends['gr_outline_weight_info'], elem_id='gr_outline_weight', choices=[(legends[f'outline_{v}'], v) for v in story_weights], type='value', interactive=True)
+                    self.gr_outline_choice = gr.Radio(label=legends['gr_outline_choice'], elem_id='gr_outline_choice', choices=[(legends[f'outline_{v}'], v) for v in story_outlines], type='value', interactive=True)
+                    self.gr_outline_shots = gr.CheckboxGroup(label=legends['gr_outline_shots'], info=legends['gr_outline_shots_info'], elem_id='gr_outline_shots', choices=[], type='value', visible=False, interactive=True)
+                    self.gr_outline_locked = gr.Checkbox(label=legends['gr_story_locked'], info=legends['gr_outline_locked_info'], elem_id='gr_outline_locked', interactive=True)
+            with gr.Row(elem_id='gr_row_outline_buttons'):
+                self.gr_outline_cancel_btn = gr.Button('🡄', elem_id='gr_outline_cancel_btn', elem_classes=['gr-blocks-buttons'], variant='stop', scale=0, size='md')
+                self.gr_outline_confirm_btn = gr.Button('🡆', elem_id='gr_outline_confirm_btn', elem_classes=['gr-blocks-buttons'], variant='primary', scale=0, size='md')
+        self.outline_sheet = [self.gr_outline_summary, self.gr_outline_weight, self.gr_outline_choice, self.gr_outline_shots, self.gr_outline_locked]
+
     def _build_scenes(self)->None:
         # the scenes found by the LLM: their list and the sheet of the selected one, below them its shots the same way
         with gr.Group(visible=False, elem_id='gr_group_scenes', elem_classes='gr-group-main') as self.gr_group_scenes:
@@ -765,6 +865,7 @@ class StoryInterface:
                     with gr.Row(elem_id='gr_row_shot_tools'):
                         self.gr_shot_cut_btn = gr.Button('✂', elem_id='gr_shot_cut_btn', elem_classes=['small-btn-green'], variant='secondary', scale=0, min_width=60)
                         self.gr_shot_join_btn = gr.Button('⤒', elem_id='gr_shot_join_btn', elem_classes=['small-btn-orange'], variant='secondary', scale=0, min_width=60)
+                        self.gr_shot_keep = gr.Checkbox(label=legends['gr_shot_keep'], elem_id='gr_shot_keep', interactive=True, min_width=130)
                     with gr.Row(elem_id='gr_row_shot_type'):
                         self.gr_shot_kind = gr.Dropdown(label=legends['gr_shot_kind'], elem_id='gr_shot_kind', choices=[(legends[f'story_{v}'], v) for v in story_kinds], type='value', interactive=True, min_width=130)
                         self.gr_shot_seconds = gr.Number(label=legends['gr_shot_seconds'], elem_id='gr_shot_seconds', step=0.5, visible=False, interactive=True, min_width=130)
@@ -777,7 +878,7 @@ class StoryInterface:
                 self.gr_scenes_cancel_btn = gr.Button('🡄', elem_id='gr_scenes_cancel_btn', elem_classes=['gr-blocks-buttons'], variant='stop', scale=0, size='md')
                 self.gr_scenes_confirm_btn = gr.Button('🡆', elem_id='gr_scenes_confirm_btn', elem_classes=['gr-blocks-buttons'], variant='primary', scale=0, size='md')
         self.scene_sheet = [self.gr_scene_title, self.gr_scene_place, self.gr_scene_look, self.gr_scene_look_of, self.gr_scene_time, self.gr_scene_mood, self.gr_scene_characters, self.gr_scene_staging, self.gr_scene_locked]
-        self.shot_sheet = [self.gr_shot_kind, self.gr_shot_seconds, self.gr_shot_speaker, self.gr_shot_framing, self.gr_shot_spoken, self.gr_shot_characters, self.gr_shot_action]
+        self.shot_sheet = [self.gr_shot_keep, self.gr_shot_kind, self.gr_shot_seconds, self.gr_shot_speaker, self.gr_shot_framing, self.gr_shot_spoken, self.gr_shot_characters, self.gr_shot_action]
 
     def _build_voices(self)->None:
         # who reads what: the off voice and the characters who speak, the voice of the selected one on the right
@@ -888,7 +989,7 @@ class StoryInterface:
         # the components of update_labels()
         return [
             self.gr_dialogue_part, self.gr_dialogue_who, self.gr_dialogue_list, self.gr_dialogue_text, self.gr_dialogue_speaker, self.gr_dialogue_all, self.gr_dialogue_locked,
-            self.gr_story_list, *self.story_sheet, self.gr_story_picture, self.gr_scene_list, *self.scene_sheet, self.gr_scene_picture, self.gr_shot_list, self.gr_shot_sentences, *self.shot_sheet,
+            self.gr_story_list, *self.story_sheet, self.gr_story_picture, self.gr_outline_length, self.gr_outline_total, self.gr_outline_list, *self.outline_sheet, self.gr_scene_list, *self.scene_sheet, self.gr_scene_picture, self.gr_shot_list, self.gr_shot_sentences, *self.shot_sheet,
             self.gr_voices_list, self.gr_voices_about, *self.voices_sheet, self.gr_voices_player, self.gr_voices_lines,
             self.gr_images_group, self.gr_images_gallery, self.gr_images_picture, self.gr_images_about, *self.images_sheet,
             self.gr_sounds_list, self.gr_sounds_about, *(self.gr_sounds[kind]['player'] for kind in sound_fields), *self.sounds_sheet
@@ -917,6 +1018,14 @@ class StoryInterface:
         gr.update(label=legends['gr_story_keep'], info=legends['gr_story_keep_info']),
         gr.update(label=legends['gr_story_locked'], info=legends['gr_story_locked_info']),
         gr.update(label=legends['gr_story_picture']),
+        gr.update(label=legends['gr_outline_length']),
+        gr.update(label=legends['gr_outline_total']),
+        gr.update(label=legends['gr_scene_list']),
+        gr.update(label=legends['gr_outline_summary']),
+        gr.update(label=legends['gr_outline_weight'], info=legends['gr_outline_weight_info'], choices=[(legends[f'outline_{v}'], v) for v in story_weights]),
+        gr.update(label=legends['gr_outline_choice'], choices=[(legends[f'outline_{v}'], v) for v in story_outlines]),
+        gr.update(label=legends['gr_outline_shots'], info=legends['gr_outline_shots_info']),
+        gr.update(label=legends['gr_story_locked'], info=legends['gr_outline_locked_info']),
         gr.update(label=legends['gr_scene_list']),
         gr.update(label=legends['gr_scene_title']),
         gr.update(label=legends['gr_scene_place'], info=legends['gr_scene_place_info']),
@@ -930,6 +1039,7 @@ class StoryInterface:
         gr.update(label=legends['gr_scene_picture']),
         gr.update(label=legends['gr_shot_list']),
         gr.update(label=legends['gr_shot_sentences']),
+        gr.update(label=legends['gr_shot_keep']),
         gr.update(label=legends['gr_shot_kind'], choices=[(legends[f'story_{v}'], v) for v in story_kinds]),
         gr.update(label=legends['gr_shot_seconds']),
         gr.update(label=legends['gr_shot_speaker']),
@@ -1116,7 +1226,7 @@ class StoryInterface:
                         if uploaded.data['dialogue']:
                             story.data.update({field: uploaded.data[field] for field in ('dialogue', 'dialogue_texts')})
                         if uploaded.data['scenes']:
-                            story.data.update({field: uploaded.data[field] for field in ('places', 'scenes')})
+                            story.data.update({field: uploaded.data[field] for field in ('places', 'movie_length', 'scenes')})
                             story.data.update({f'{field}_volume': uploaded.data[f'{field}_volume'] for field in sound_fields})
                         for field in ('image_style', 'music_style'):
                             if uploaded.data[field]:
@@ -1162,7 +1272,7 @@ class StoryInterface:
         return {'name': f"{session['filename_noext']}.story.json", 'text': json.dumps(story.data, ensure_ascii=False, indent=2)}, *page
 
     def _leave_story(self, session_id:str, event:int, story_id:str, action:str, *sheet)->tuple:
-        # 🡄 back to the dialogue, ⇄ another reading, 🡆 the scenes: the sheet saved, else the page stays
+        # 🡄 back to the dialogue, ⇄ another reading, 🡆 the outline: the sheet saved, else the page stays
         try:
             story = _load_story(session_id, 'characters')
             if story is not None:
@@ -1173,13 +1283,80 @@ class StoryInterface:
                     return tuple(gr.update() for _ in range(len(self.outputs_leave_story)))
                 session = context.get_session(session_id)
                 session['story_page'] = ''
-                session['story_step'] = {'cancel': 'dialogue', 'confirm': 'scenes'}.get(action, 'characters')
+                session['story_step'] = {'cancel': 'dialogue', 'confirm': 'outline'}.get(action, 'characters')
                 session['story_again'] = action == 'again'
                 return gr.update(visible=True), gr.update(visible=False), gr.update(interactive=False), gr.update(interactive=False), self._update_gr_audiobook_list(session_id), event + 1
         except Exception as e:
             error = f'_leave_story(): {e}'
             exception_alert(session_id, error)
         return tuple(gr.update() for _ in range(len(self.outputs_leave_story)))
+
+    def _edit_outline(self, session_id:str, scene_id:str)->tuple:
+        try:
+            session = context.get_session(session_id)
+            if session and session.get('id', False) and not session['cancellation_requested']:
+                story = _load_story(session_id, 'outline')
+                if story is not None:
+                    title = legends['gr_outline_markdown'].format(title=session['metadata']['title'] or Path(session['ebook']).stem)
+                    return gr.update(visible=False), gr.update(visible=True), gr.update(value=title), gr.update(interactive=True), gr.update(interactive=True), *_show_outline(session_id, story, scene_id)
+        except Exception as e:
+            error = f'_edit_outline(): {e}'
+            exception_alert(session_id, error)
+        return tuple(gr.update() for _ in range(len(self.outputs_edit_outline)))
+
+    def _change_outline_page(self, session_id:str, action:str, scene_id:str, scene_value:str, length:float|None, *sheet)->tuple:
+        # an event of the page: its sheet is saved first. The length typed stays shown, ✂ or 🡆 uses it
+        try:
+            story = _load_story(session_id, 'outline')
+            if story is not None:
+                _collect_outline(session_id, story, scene_id, action, sheet)
+                page = _show_outline(session_id, story, scene_value if action == 'scene' else scene_id)
+                return page[0], {**page[1], "value": length}, *page[2:]
+        except Exception as e:
+            error = f'_change_outline_page(): {e}'
+            exception_alert(session_id, error)
+        return tuple(gr.update() for _ in range(len(self.outputs_outline_page)))
+
+    def _click_gr_outline_download_btn(self, session_id:str, scene_id:str, *values)->tuple:
+        page = self._change_outline_page(session_id, 'save', scene_id, *values)
+        story = _load_story(session_id, 'outline')
+        if story is None:
+            return None, *page
+        return {'name': f"{context.get_session(session_id)['filename_noext']}.story.json", 'text': json.dumps(story.data, ensure_ascii=False, indent=2)}, *page
+
+    def _leave_outline(self, session_id:str, action:str, event:int, scene_id:str, length:float|None, *sheet)->tuple:
+        # 🡄 back to the characters, ⇄ all the scenes again, ✂ the outline for this length, 🡆 the script. With another length than
+        # the one of the outline 🡆 is ✂: the user sees first what is left out
+        try:
+            story = _load_story(session_id, 'outline')
+            if story is not None:
+                _collect_outline(session_id, story, scene_id, 'save', sheet)
+                try:
+                    minutes = Story.movie_length(length or 0)
+                except ValueError as e:
+                    show_alert(session_id, {'type': 'warning', 'msg': str(e)})
+                    return tuple(gr.update() for _ in range(len(self.outputs_leave_outline)))
+                action = 'fit' if action == 'confirm' and minutes != story.data['movie_length'] else action
+                outline = _outline(session_id, story)
+                if action == 'confirm' and not outline.total():
+                    show_alert(session_id, {'type': 'warning', 'msg': legends['error_outline_empty']})
+                    return tuple(gr.update() for _ in range(len(self.outputs_leave_outline)))
+                if action == 'fit':
+                    story.data['movie_length'] = minutes
+                    outline.forget()
+                elif action == 'confirm':
+                    # as the user leaves it, whatever its length is now
+                    outline.accept()
+                story.save()
+                session = context.get_session(session_id)
+                session['story_page'] = ''
+                session['story_step'] = {'cancel': 'characters', 'confirm': 'scenes'}.get(action, 'outline')
+                session['story_again'] = action == 'again'
+                return gr.update(visible=True), gr.update(visible=False), gr.update(interactive=False), gr.update(interactive=False), self._update_gr_audiobook_list(session_id), event + 1
+        except Exception as e:
+            error = f'_leave_outline(): {e}'
+            exception_alert(session_id, error)
+        return tuple(gr.update() for _ in range(len(self.outputs_leave_outline)))
 
     def _edit_scenes(self, session_id:str, scene_id:str)->tuple:
         try:
@@ -1206,7 +1383,7 @@ class StoryInterface:
                     _follow_shot(story, shot_id, speech)
                     scenes = story.data['scenes']
                     s, h = Scenes.find(scenes, shot_id)
-                    if h is not None and scenes[s]['shots'][h].get('tag') is not None and action in ('save', 'speaker') and (sheet[len(scene_fields)] != 'prompt' or sheet[len(scene_fields) + shot_fields.index('speaker')]):
+                    if h is not None and scenes[s]['shots'][h].get('tag') is not None and action in ('save', 'speaker') and (sheet[len(scene_fields) + shot_fields.index('kind')] != 'prompt' or sheet[len(scene_fields) + shot_fields.index('speaker')]):
                         # it stays a prompt
                         show_alert(session_id, {'type': 'warning', 'msg': legends['error_scenes_prompt_tag']})
                     if action == 'scene':
@@ -1256,7 +1433,7 @@ class StoryInterface:
         return {'name': f"{session['filename_noext']}.story.json", 'text': json.dumps(story.data, ensure_ascii=False, indent=2)}, *page
 
     def _leave_scenes(self, session_id:str, action:str, event:int, scene_id:str, shot_id:str, *sheet)->tuple:
-        # 🡄 back to the characters, ⇄ all the scenes or the shots of one again, 🡆 the voices
+        # 🡄 back to the outline, ⇄ the shots of all the scenes or of one again, 🡆 the voices
         try:
             story = _load_story(session_id, 'scenes')
             if story is not None:
@@ -1269,7 +1446,7 @@ class StoryInterface:
                     return tuple(gr.update() for _ in range(len(self.outputs_leave_scenes)))
                 session = context.get_session(session_id)
                 session['story_page'] = ''
-                session['story_step'] = {'cancel': 'characters', 'confirm': 'voices'}.get(action, 'scenes')
+                session['story_step'] = {'cancel': 'outline', 'confirm': 'voices'}.get(action, 'scenes')
                 session['story_again'] = True if action == 'again' else scene_id if action == 'again_scene' else False
                 return gr.update(visible=True), gr.update(visible=False), gr.update(interactive=False), gr.update(interactive=False), self._update_gr_audiobook_list(session_id), event + 1
         except Exception as e:
@@ -1517,6 +1694,9 @@ class StoryInterface:
         self.outputs_story_page = [self.gr_story_id, self.gr_story_list, self.gr_column_story_sheet, self.gr_story_del_btn, self.gr_story_picture, *self.story_sheet]
         self.outputs_edit_characters = [gr_group_main, self.gr_group_story, self.gr_story_markdown, self.gr_story_cancel_btn, self.gr_story_confirm_btn, *self.outputs_story_page]
         self.outputs_leave_story = [gr_group_main, self.gr_group_story, self.gr_story_cancel_btn, self.gr_story_confirm_btn, gr_audiobook_list, self.gr_story_event]
+        self.outputs_outline_page = [self.gr_outline_id, self.gr_outline_length, self.gr_outline_total, self.gr_outline_list, *self.outline_sheet]
+        self.outputs_edit_outline = [gr_group_main, self.gr_group_outline, self.gr_outline_markdown, self.gr_outline_cancel_btn, self.gr_outline_confirm_btn, *self.outputs_outline_page]
+        self.outputs_leave_outline = [gr_group_main, self.gr_group_outline, self.gr_outline_cancel_btn, self.gr_outline_confirm_btn, gr_audiobook_list, self.gr_story_event]
         self.outputs_scenes_page = [self.gr_scene_id, self.gr_shot_id, self.gr_scene_list, self.gr_shot_list, self.gr_shot_sentences, self.gr_scene_picture, *self.scene_sheet, *self.shot_sheet]
         self.outputs_edit_scenes = [gr_group_main, self.gr_group_scenes, self.gr_scenes_markdown, self.gr_scenes_cancel_btn, self.gr_scenes_confirm_btn, *self.outputs_scenes_page]
         self.outputs_leave_scenes = [gr_group_main, self.gr_group_scenes, self.gr_scenes_cancel_btn, self.gr_scenes_confirm_btn, gr_audiobook_list, self.gr_story_event]
@@ -1668,9 +1848,37 @@ class StoryInterface:
                 outputs=self.outputs_leave_story,
                 show_progress_on=[gr_progress]
             )
+        ########### Outline page
+        for action, field in (
+            ('scene', self.gr_outline_list), ('save', self.gr_outline_weight), ('outline', self.gr_outline_choice), ('shots', self.gr_outline_shots), ('lock', self.gr_outline_locked)
+        ):
+            on_page(
+                field.input,
+                fn=lambda session_id, *values, action=action: self._change_outline_page(session_id, action, *values),
+                inputs=[gr_session, self.gr_outline_id, self.gr_outline_list, self.gr_outline_length, *self.outline_sheet],
+                outputs=self.outputs_outline_page
+            )
+        self.gr_outline_download_btn.click(
+            fn=self._click_gr_outline_download_btn,
+            inputs=[gr_session, self.gr_outline_id, self.gr_outline_list, self.gr_outline_length, *self.outline_sheet],
+            outputs=[self.gr_story_file, *self.outputs_outline_page],
+            show_progress='hidden'
+        ).then(
+            fn=None,
+            inputs=[self.gr_story_file],
+            outputs=None,
+            js='(file)=>window.download_text(file)'
+        )
+        for action, button in (('cancel', self.gr_outline_cancel_btn), ('again', self.gr_outline_again_btn), ('fit', self.gr_outline_fit_btn), ('confirm', self.gr_outline_confirm_btn)):
+            button.click(
+                fn=lambda session_id, *values, action=action: self._leave_outline(session_id, action, *values),
+                inputs=[gr_session, self.gr_story_event, self.gr_outline_id, self.gr_outline_length, *self.outline_sheet],
+                outputs=self.outputs_leave_outline,
+                show_progress_on=[gr_progress]
+            )
         ########### Scenes page
         for action, event in (
-            ('scene', self.gr_scene_list.input), ('shot', self.gr_shot_list.input), ('save', self.gr_scene_place.input), ('save', self.gr_shot_kind.input), ('speaker', self.gr_shot_speaker.input),
+            ('scene', self.gr_scene_list.input), ('shot', self.gr_shot_list.input), ('save', self.gr_scene_place.input), ('save', self.gr_shot_kind.input), ('speaker', self.gr_shot_speaker.input), ('keep', self.gr_shot_keep.input),
             ('own', self.gr_scene_picture.upload), ('clear', self.gr_scene_picture.clear), ('prompt_scene', self.gr_scene_prompt_btn.click),
             ('cut_scene', self.gr_scene_cut_btn.click), ('join_scene', self.gr_scene_join_btn.click), ('cut_shot', self.gr_shot_cut_btn.click), ('join_shot', self.gr_shot_join_btn.click)
         ):
@@ -1816,6 +2024,11 @@ class StoryInterface:
                         fn=self._edit_characters,
                         inputs=[gr_session],
                         outputs=self.outputs_edit_characters,
+                        show_progress_on=[gr_progress]
+                    ).then(
+                        fn=self._edit_outline,
+                        inputs=[gr_session, self.gr_outline_id],
+                        outputs=self.outputs_edit_outline,
                         show_progress_on=[gr_progress]
                     ).then(
                         # the scene shown before its shots were read again

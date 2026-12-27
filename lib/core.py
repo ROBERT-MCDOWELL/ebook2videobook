@@ -6228,6 +6228,7 @@ def convert_ebook(args:dict)->tuple:
                                             save_db_blocks(session_id)
                                         if session.get('blocks_orig', {}) and session.get('blocks_current', {}):
                                             sync_globals_to_blocks(session_id)
+                                            core_story.restore_chapters(session_id)
                                             if session['blocks_preview']:
                                                 msg = legends['msg_chapters_preview_select']
                                                 print(msg)

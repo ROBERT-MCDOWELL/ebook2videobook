@@ -340,6 +340,55 @@ alerts.clear()
 core_story.story_bar = lambda session_id, work: work(lambda share, desc: None)
 e = core_story.create_story('x', ['sounds'])
 ok('interface: made again, and its page', e is None and data()['scenes'][0]['ambience']['file'] != 'nowhere/rain.mp3' and s['story_page'] == 'sounds' and any('rain.mp3' in alert for alert in alerts), (e, alerts))
+######## what the outline leaves out
+
+def outlined(shots:list, **k)->Any:
+    # shots: the numbers of the ones of the first chapter that go
+    s = session(movie_size='720p', image_model='none', movie_motion='zoom', movie_sound='none', final_name='b.m4b', **k)
+    core_story.create_story('x', ['voices'])
+    d = data()
+    d['scenes'][0].update(outline='shorten', outline_locked=True)
+    for i in shots:
+        d['scenes'][0]['shots'][i]['keep'] = False
+    json.dump(d, open(s['story_json'], 'w'))
+    return s
+
+core.save_db_blocks = lambda session_id: None
+core.get_sentences = lambda session_id, text: {"The end.": ['The end.']}.get(text, ['It was cold.', 'No, said Alice, I wont go.', 'Come here! said Bob.'])
+whole = ['It was cold.', 'No, said Alice, I wont go.', 'Come here! said Bob.']
+plain = lambda s, i=0: [core_story.Voices.untag(sentence, s['blocks_current']['blocks'][i]['text']) for sentence in s['blocks_current']['blocks'][i]['sentences']]
+s = outlined([1])
+e = core_story.split_story_sentences('x')
+ok('no audio of what is left out', e is None and plain(s) == [whole[0], whole[2]] and s['blocks_current']['blocks'][0]['text'] == text, (e, plain(s)))
+chapters = core_story.story_chapters('x')
+ok('its text is still there', chapters[0]['sentences'] == whole and chapters[0]['in_audio'] == [True, False, True], chapters[0])
+st = core_story.Story(s['story_json'], '')
+st.load()
+owners = core_story.story_owners('x', st)
+ids = [shot['id'] for shot in st.data['scenes'][0]['shots']]
+ok('the shots of the audio by its numbers', {key: owner['shot']['id'] for key, owner in owners.items() if key[0] == 0} == {(0, 0): ids[0], (0, 1): ids[2]}, owners.keys())
+first = json.dumps(s['blocks_current'])
+core_story.split_story_sentences('x')
+ok('twice: the same', json.dumps(s['blocks_current']) == first)
+d = data()
+d['scenes'][0]['shots'][1].pop('keep')
+json.dump(d, open(s['story_json'], 'w'))
+core_story.split_story_sentences('x')
+ok('and back', plain(s) == whole and not os.path.exists(core_story.story_cache(s, 'left_out')), plain(s))
+s = outlined([1])
+core_story.split_story_sentences('x')
+core_story.drop_story_voices('x')
+ok('without the storyboard: all the text', s['blocks_current']['blocks'][0]['sentences'] == whole and not os.path.exists(core_story.story_cache(s, 'left_out')), s['blocks_current']['blocks'][0]['sentences'])
+s = outlined([0, 1, 2])
+e = core_story.split_story_sentences('x')
+ok('a chapter with nothing left has no audio', e is None and [block['keep'] for block in s['blocks_current']['blocks']] == [False, True], (e, s['blocks_current']))
+core_story.restore_chapters('x')
+ok('the next conversion has it', [block['keep'] for block in s['blocks_current']['blocks']] == [True, True] and core_story.story_chapters('x')[0]['sentences'] == whole)
+s = outlined([0, 1, 2])
+d = data()
+d['scenes'][1].update(outline='leave_out', outline_locked=True)
+json.dump(d, open(s['story_json'], 'w'))
+ok('nothing left at all is told', core_story.split_story_sentences('x') == core.legends['error_outline_empty'] and all(block['keep'] for block in s['blocks_current']['blocks']))
 ######## the text of the ebook for the dialogue
 
 printed = ['It was cold. “No,” said Alice, “I won’t go.” “Come here!” said Bob.', 'The end.']

@@ -325,8 +325,10 @@ From an ebook to a movie: an LLM reads the whole ebook and writes
       also when it is translated; the reader of [E2A-SML](https://github.com/DrewThomasson/E2A-SML) finds who says them. All the rest is narration (off voice).
    2. **its characters**, one sheet each: names, role, gender, age, appearance, personality, voice, and which one tells the story, if any.
       It starts from the ones who speak.
-   3. **its script**: the scenes, each one with its place and what it looks like, the time, the mood, who is there and how it is played: where each one
-      is, what they do. Then the shots of each scene: who is seen, the framing and what we see while the words are heard. A shot lasts about 6 seconds,
+   3. **its outline**: the scenes, each one with what happens in it, its place and what it looks like, the time, the mood, who is there and how it is played:
+      where each one is, what they do. Say how many minutes the movie lasts: what the story needs least is left out, other scenes are shortened, as a
+      producer does with a novel. What stays is in the words of the ebook, nothing is rewritten. By default the whole ebook stays.
+   4. **its script**: the shots of each scene that stays: who is seen, the framing and what we see while the words are heard. A shot lasts about 6 seconds,
       up to 10 unless one sentence is longer. The text is cut where a voice, a sentence or a paragraph ends, never by the LLM. Who speaks comes from the
       dialogue: each shot has one speaker at most, and its own audio.
 
@@ -344,7 +346,7 @@ With a GPU of 12 GB or more, a video model can **set the shots in motion**, each
 lips on its voice, still while the narrator goes on (`said Alice`), and the other shots move as the LLM wrote it: a gesture, leaves, light.
 
 How to use it:
-   - **Web interface**: tick **Storyboard** and convert. After the preview of the chapters the dialogue is shown, then the characters, the script and the voices,
+   - **Web interface**: tick **Storyboard** and convert. After the preview of the chapters the dialogue is shown, then the characters, the outline, the script and the voices,
      before any speech. Only the chapters you kept are read. Correct what you want, 🡆 goes on, 🡄 goes back. What you corrected is **locked** (🔒), the box is ticked by itself: reading the ebook again (⇄) keeps it and replaces only the rest.
      Untick it to let ⇄ replace it too.
      On the **dialogue** page pick a chapter, then a line: the text beside it shows where it is said. Choose who says it, or type a new name, which adds this character;
@@ -352,8 +354,14 @@ How to use it:
      only the lines of one of them. A line corrected here, or on the script page, is corrected in both.
      On the characters page ✚ adds a character and 🗑 deletes one. Another reading can find it again: untick **In the movie** instead to leave it out for good.
      Drop **your picture of a character** on its sheet, and it has this look in the whole movie: see **Your pictures** below.
+     On the **outline** page type the **length of the movie**, then ✂: each scene is kept (✔), shortened (✂) or left out (✖), from what the story loses without
+     it, the last one always counts. This is a proposal: change it for any scene, and tick what is read of one that is shortened. Your choices stay (🔒) with another length, ✂ makes up for them with
+     the other scenes. The length is an estimate, 13 letters a second and a second of silence between two shots: a slow voice makes a longer movie.
+     Whole sentences go, never a part of one, and nothing is written in their place: read what is left of a scene that matters, a small LLM can leave out
+     what a later sentence speaks of. What is left out is neither read, drawn nor in the audiobook, but it stays in the project file: put it back whenever
+     you want, 🡆 then makes only what is missing.
      On the **script** page the sheet of a scene is on top, and below it its script, shot by shot: click a shot to correct it. ✂ cuts a scene or a shot in two,
-     ⤒ joins it to the one before it. **How it is played** is what you ask of the actors: write it your way, then the ⇄ of the scene makes its shots again from it.
+     ⤒ joins it to the one before it, **In the movie** leaves a shot out or puts it back. **How it is played** is what you ask of the actors: write it your way, then the ⇄ of the scene makes its shots again from it.
      📜 downloads the script of the whole movie to read or print it, in [Fountain](https://fountain.io), the text format of the programs for scripts.
      The **place** of a scene is where it happens, like the set of a movie. All the scenes with the same place share its look and its picture: a correction,
      or your own picture of it, changes them all. Pick another place, or type a new one, to move only this scene.
@@ -389,45 +397,53 @@ How to use it:
      ```
      2. Edit the file: `"locked": true` keeps a character as it is, `"keep": false` leaves it out, `"narrator": true` is the one telling
         the story (none: an off voice). Only `"name"` is required, so you can also write the file yourself before the first run.
-     3. Write the scenes and their shots and stop there. A text already read is not read again. The script is also written to read it, beside the project
+     3. Write the scenes and what the movie has of them, and stop there. `--movie_length` is how many minutes it lasts, about, `0` or nothing the whole ebook:
+     ```bash
+     ./ebook2videobook.command --headless --ebook '/path/to/file' --language eng --story --story_step outline --movie_length 90
+     ```
+        Each scene has its `"outline"`: `keep`, `shorten` or `leave_out`, and its `"weight"`, what the story loses without it: `main`, `useful` or `extra`.
+        Another length makes the outline again, the same one leaves it as you corrected it.
+        `"outline_locked": true` keeps your choice whatever the length is. In a scene to shorten, `"keep": false` leaves a shot out. Without any, the LLM picks them.
+        `"movie_length"` in the file is the same as the option.
+     4. Write the shots and stop there. A text already read is not read again. The script is also written to read it, beside the project
         file: `<ebook name>.fountain`. A correction goes in the project file, not there:
      ```bash
      ./ebook2videobook.command --headless --ebook '/path/to/file' --language eng --story --story_step scenes
      ```
-     4. Edit the scenes: `"locked": true` keeps one as it is. The text of a shot is in its `"sentences"`, one per line: move a line to
+     5. Edit the scenes: `"locked": true` keeps one as it is. The text of a shot is in its `"sentences"`, one per line: move a line to
         the shot before or after to change where it starts, copy a shot and share out its lines to cut it in two. `"kind"` is `narration`,
         `speech`, `thought` or `prompt`, `"speaker"` a character or `"?"` for somebody else, `"spoken"` only the words this character says,
         without the `said Alice` of the narrator (empty: all the text). Nobody reads a `prompt`, its text is what the picture shows, for its `"seconds"`
         (1 to 60, without them 4 to 8 from the length of its text).
-     5. Pick the voices and stop there:
+     6. Pick the voices and stop there:
      ```bash
      ./ebook2videobook.command --headless --ebook '/path/to/file' --language eng --story --story_step voices
      ```
-     6. Edit the `"voices"`: `"file"` is a voice of `voices/` (`eng/child/female/DaisyStudious.wav`), an audio file beside the project file or the
+     7. Edit the `"voices"`: `"file"` is a voice of `voices/` (`eng/child/female/DaisyStudious.wav`), an audio file beside the project file or the
         path of any other one, cleaned like the one of `--voice`. Empty: read by the off voice, the entry with the name `""`. `"locked": true`
         keeps it when the age or the gender of the character changes. `"narrate_speeches": false` leaves out what the off voice says inside
         a speech (`said Alice`): only the words of the characters are heard there. `"narrate": false` leaves out all the narration.
-     7. Draw the characters and the places (`--story_step looks`), then the shots (`--story_step images`). `--image_style` picks the style:
+     8. Draw the characters and the places (`--story_step looks`), then the shots (`--story_step images`). `--image_style` picks the style:
      ```bash
      ./ebook2videobook.command --headless --ebook '/path/to/file' --language eng --story --story_step looks --image_style watercolor
      ```
-     8. The pictures are beside the project file, in `<ebook name>.story_pictures/`. Each character, place and shot has its `"picture"`:
+     9. The pictures are beside the project file, in `<ebook name>.story_pictures/`. Each character, place and shot has its `"picture"`:
         `"text"` is what the image model reads of it (the style, the looks, the place and the `"light"` of the scene are added to a shot), `"seed"`
         another number for another picture, `"file"` can be a picture of your own, `"locked": true` keeps the one it has. Only what
         a correction changes is drawn again: a new look of Alice, and the shots where she is seen. To give your picture of a character or of a place
         before that, a path is enough: `"picture": "alice.jpg"`, beside the project file.
-     9. Run it again without `--story_step` for the audiobook and its movie, or for all the steps at once. `--movie_size` is `480p`, `720p`, `1080p` or
+     10. Run it again without `--story_step` for the audiobook and its movie, or for all the steps at once. `--movie_size` is `480p`, `720p`, `1080p` or
         `none` for the audiobook alone, `--image_model none` leaves the pictures out, and so the movie:
      ```bash
      ./ebook2videobook.command --headless --ebook '/path/to/file' --language eng --story --movie_size 1080p
      ```
-     10. `--movie_motion speech` sets in motion the shots where a character is seen speaking, `all` the other ones too. Each shot has its `"motion"`:
+     11. `--movie_motion speech` sets in motion the shots where a character is seen speaking, `all` the other ones too. Each shot has its `"motion"`:
          `"mode"` is `auto`, `speaks`, `moves` or `still`, `"text"` what moves, in English (empty: the LLM writes it), `"seed"` another number for another
          take. Give it to `--story_step images` too, to read and correct these texts before the movie. Only what changed is made again:
      ```bash
      ./ebook2videobook.command --headless --ebook '/path/to/file' --language eng --story --movie_motion speech
      ```
-     11. `--movie_sound music` puts music under the voices, `ambience` the sounds of the place, `all` both. Give it to `--story_step sounds` to write and make them,
+     12. `--movie_sound music` puts music under the voices, `ambience` the sounds of the place, `all` both. Give it to `--story_step sounds` to write and make them,
          then stop there. Each scene has its `"music"` and its `"ambience"`: `"text"` is what the sound model reads, in English, `"seed"` another number for another
          one, `"file"` can be a file of your own, `"on": false`, or just `"music": false`, leaves it out. `"music_style"`, `"music_volume"` and `"ambience_volume"`
          (percent) are for the whole movie, as `--music_style`, `--music_volume` and `--ambience_volume`:
@@ -495,11 +511,12 @@ usage: app.py [-h] [--session SESSION] [--share] [--headless] [--ebook EBOOK] [-
               [--output_channel OUTPUT_CHANNEL] [--temperature TEMPERATURE] [--length_penalty LENGTH_PENALTY]
               [--num_beams NUM_BEAMS] [--repetition_penalty REPETITION_PENALTY] [--top_k TOP_K] [--top_p TOP_P]
               [--speed SPEED] [--enable_text_splitting] [--text_temp TEXT_TEMP] [--waveform_temp WAVEFORM_TEMP]
-              [--output_dir OUTPUT_DIR] [--story [FILE]] [--story_step {dialogue,characters,scenes,voices,looks,images,sounds}]
+              [--output_dir OUTPUT_DIR] [--story [FILE]] [--story_step {dialogue,characters,outline,scenes,voices,looks,images,sounds}]
               [--llm_model LLM_MODEL] [--llm_url LLM_URL] [--image_model {auto,flux2-klein,dreamshaper-lcm,none}]
               [--image_style STYLE] [--movie_size {480p,720p,1080p,none}]
               [--movie_motion {none,speech,all}] [--movie_sound {none,music,ambience,all}]
-              [--music_style STYLE] [--music_volume 0-200] [--ambience_volume 0-200] [--version]
+              [--music_style STYLE] [--music_volume 0-200] [--ambience_volume 0-200]
+              [--movie_length MINUTES] [--version]
 
 Convert eBooks to Audiobooks using a Text-to-Speech model. You can either launch the Gradio interface or run the script in headless mode for direct conversion.
 
@@ -591,7 +608,7 @@ optional parameters:
                         FILE is that file, or an existing folder (required with --ebooks_dir) for one <ebook name>.story.json per ebook.
                         Alone: <ebook name>.story.json in the output directory. When the file exists, the characters and scenes with "locked": true
                         are never changed, and a text already read is not read again.
-  --story_step {dialogue,characters,scenes,voices,looks,images,sounds}
+  --story_step {dialogue,characters,outline,scenes,voices,looks,images,sounds}
                         (with --story, optional) Stop after this step, before any speech, to edit the project file.
                         Then run the same command without this option.
   --llm_model LLM_MODEL
@@ -622,6 +639,9 @@ optional parameters:
   --music_volume 0-200  (with --movie_sound, optional) Volume of the music in percent, 100 by default, 0: none.
   --ambience_volume 0-200
                         (with --movie_sound, optional) Volume of the ambience in percent, 100 by default, 0: none.
+  --movie_length MINUTES
+                        (with --story, optional) Length of the movie, about, and of its audiobook: what the story needs least is left out, other scenes are shortened,
+                        in the words of the ebook. Default is 0, the whole ebook. "outline" of a scene in the project file: keep, shorten or leave_out, your own choice with "outline_locked": true.
   --version             Show the version of the script and exit
 
 Example usage:

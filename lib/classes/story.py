@@ -6,7 +6,7 @@ from typing import Any, Callable, Optional
 from lib.classes.llm_engine import LLMEngine, LLMTruncated
 from lib.conf_llm import (
     story_passage_bytes, story_known_max, story_sheets_batch, story_role_share, story_roles, story_genders, story_ages, story_empty,
-    story_kinds, story_framings, story_somebody, story_prompt_letters, story_prompt_seconds, story_prompt_max,
+    story_kinds, story_framings, story_somebody, story_prompt_letters, story_prompt_seconds, story_prompt_max, story_weights, story_outlines, story_length_max,
     story_system_prompt, story_passage_prompt, story_same_prompt, story_sheets_prompt, story_passage_schema, story_same_schema, story_sheets_schema
 )
 from lib.conf_image import image_texts_schema
@@ -61,7 +61,7 @@ class StoryFiles:
         self.story = story
         self.is_gui_process = is_gui_process
         self.folder = f'{os.path.splitext(os.path.abspath(story.path))[0]}_{name}'
-        self.scenes = [scene for scene in story.data['scenes'] if scene['chapter'] in chapters]
+        self.scenes = [scene for scene in story.data['scenes'] if scene['chapter'] in chapters and Story.shown(scene)]
 
     def path(self, file:str)->Optional[str]:
         # None when it cannot be used: gone, or not in the folder in the interface
@@ -80,7 +80,7 @@ class StoryFiles:
 
     def _moments(self)->str:
         # what happens, some moments from the first to the last one
-        actions = list(dict.fromkeys(shot['action'] for scene in self.scenes for shot in scene['shots'] if shot['action']))
+        actions = list(dict.fromkeys(shot['action'] for scene in self.scenes for shot in Story.shown(scene) if shot['action']))
         step = max(1, len(actions) // 15)
         return ' '.join(actions[::step][:15])[:1500]
 
@@ -113,13 +113,16 @@ class Story:
     # "role", "gender", "age", "appearance", "personality", "voice", "narrator", "keep", "locked", "mentions"}],
     # "dialogue": [{"id", "chapter", "speaker", "text", "spans", "locked"}], "dialogue_texts": {chapter: digest}, "dialogue_hash",
     # "narrate", "narrate_speeches", "voices": [{"name", "file", "sheet", "locked"}], "image_style",
-    # "places": [{"name", "look", "locked"}], "scenes": [{"id", "chapter", "title", "place", "time", "mood", "staging", "characters",
-    # "locked", "shots": [{"id", "kind", "speaker", "spoken", "characters", "framing", "action", "sentences"}]}]}
+    # "places": [{"name", "look", "locked"}], "movie_length", "scenes": [{"id", "chapter", "title", "summary", "place", "time", "mood", "staging", "weight",
+    # "outline", "outline_locked", "characters", "locked", "shots": [{"id", "kind", "speaker", "spoken", "characters", "framing", "action", "sentences"}]}]}
     # locked: the LLM never changes this character, place or scene. keep false: not in the movie, and not found again by the
     # next reading. narrator: the character telling the story, nobody has it when the narrator is an off voice.
     # dialogue: who says each line of the ebook, read before the characters (lib/classes/dialogue.py): the shots get their speaker there.
     # spans: where its words are, in letters() from the beginning of the chapter. dialogue_texts: the chapters it was read in. dialogue_hash: the lines
     # the shots were last made from.
+    # movie_length: the minutes the user wants, 0 the whole ebook, "fitted" the ones the outline of a scene was made for. outline: what the movie has of a scene, one of story_outlines, the user's
+    # choice when "outline_locked" is true. weight: what the story loses without it (lib/classes/outline.py). A shot with "keep" false is
+    # left out of a scene to shorten. All of them stay in the file, see shown(). "draft" true: nobody told yet what a shot shows.
     # staging: how the scene is played, what its shots are told from.
     # spoken: the words of the speaker in the text of a shot, without "said Alice", all the text when empty.
     # voices: who reads with which file (lib/classes/voices.py). narrate_speeches false: only the words of the speaker are read.
@@ -138,7 +141,7 @@ class Story:
     def __init__(self, path:str, cache_path:str)->None:
         self.path = path
         self.cache_path = cache_path
-        self.data = {"version": Story.version, "title": "", "language": "", "model": "", "text_hash": "", "narrate": True, "narrate_speeches": True, "characters": [], "dialogue": [], "dialogue_texts": {}, "dialogue_hash": "", "voices": [], "image_style": "", "music_style": "", "music_volume": default_sound_volume, "ambience_volume": default_sound_volume, "places": [], "scenes": []}
+        self.data = {"version": Story.version, "title": "", "language": "", "model": "", "text_hash": "", "narrate": True, "narrate_speeches": True, "characters": [], "dialogue": [], "dialogue_texts": {}, "dialogue_hash": "", "voices": [], "image_style": "", "music_style": "", "music_volume": default_sound_volume, "ambience_volume": default_sound_volume, "places": [], "movie_length": 0, "scenes": []}
 
     # ---------------------------------------------------------------------
     # file
@@ -171,6 +174,7 @@ class Story:
         try:
             narrated = {field: Story._flag(data, field, True) for field in ('narrate', 'narrate_speeches')}
             volumes = {f'{field}_volume': Story._volume(data, f'{field}_volume') for field in sound_fields}
+            length = Story.movie_length(data.get('movie_length') or 0)
         except ValueError as e:
             error = legends['error_story_file'].format(file=self.path, error=e)
             raise ValueError(error) from e
@@ -187,13 +191,13 @@ class Story:
                     error = legends['error_story_file'].format(file=self.path, error=f'{field}[{idx}]{"." if str(e).startswith("shots[") else ": "}{e}')
                     raise ValueError(error) from e
         # what a newer version added to the file is kept
-        self.data.update({k: v for k, v in data.items() if k not in ('version', *narrated, 'characters', 'dialogue', 'dialogue_texts', 'voices', 'image_style', 'music_style', 'places', 'scenes', *volumes)})
+        self.data.update({k: v for k, v in data.items() if k not in ('version', *narrated, 'characters', 'dialogue', 'dialogue_texts', 'voices', 'image_style', 'music_style', 'places', 'movie_length', 'scenes', *volumes)})
         # one voice each, the first one of the file
         voices = list({voice['name']: voice for voice in reversed(voices)}.values())[::-1]
         styles = {field: ' '.join(str(data.get(field) or '').split()) for field in ('image_style', 'music_style')}
         dialogue.sort(key=lambda line: (line['chapter'], line['spans'][0][0]))
         digests = data.get('dialogue_texts') if isinstance(data.get('dialogue_texts'), dict) else {}
-        self.data.update({**narrated, "characters": characters, "dialogue": dialogue, "dialogue_texts": digests, "voices": voices, **styles, **volumes, "places": places, "scenes": scenes})
+        self.data.update({**narrated, "characters": characters, "dialogue": dialogue, "dialogue_texts": digests, "voices": voices, **styles, **volumes, "places": places, "movie_length": length, "scenes": scenes})
         self.tidy_scenes()
         return True
 
@@ -307,6 +311,18 @@ class Story:
         return volume
 
     @staticmethod
+    def movie_length(value:Any)->int:
+        # the minutes of the movie the user wants, 0 for the whole ebook. Raises ValueError
+        try:
+            minutes = round(float(value))
+        except (TypeError, ValueError, OverflowError):
+            minutes = -1
+        if isinstance(value, bool) or not 0 <= minutes <= story_length_max:
+            error = legends['error_story_value'].format(field='movie_length', value=value, values=f'0-{story_length_max}')
+            raise ValueError(error)
+        return minutes
+
+    @staticmethod
     def voice(item:Any, characters:list)->dict:
         # the voice of a character, of story_somebody, or of the off voice: the one without a name. sheet: what it was picked
         # for, None in a file written by hand
@@ -346,8 +362,16 @@ class Story:
             scene['chapter'] = max(1, int(item.get('chapter') or 1))
         except (TypeError, ValueError):
             scene['chapter'] = 1
-        for field in ('title', 'place', 'time', 'mood', 'staging'):
+        for field in ('title', 'summary', 'place', 'time', 'mood', 'staging'):
             scene[field] = ' '.join(str(item.get(field) or '').split())
+        for field, values, default in (('weight', ['', *story_weights], ''), ('outline', story_outlines, story_outlines[0])):
+            scene[field] = str(item.get(field) or default).strip().lower()
+            if scene[field] not in values:
+                error = legends['error_story_value'].format(field=field, value=item[field], values=', '.join(value for value in values if value))
+                raise ValueError(error)
+        scene['outline_locked'] = Story._flag(item, 'outline_locked', False)
+        if item.get('fitted') is not None:
+            scene['fitted'] = Story.movie_length(item['fitted'])
         scene['characters'] = Story._names(item.get('characters'), characters)
         scene['locked'] = Story._flag(item, 'locked', False)
         if isinstance(item.get('light'), dict):
@@ -402,8 +426,34 @@ class Story:
         prompt = {"seconds": Story._seconds(item, sentences)} if shot['kind'] == 'prompt' else {}
         if item.get('tag') is not None:
             prompt['tag'] = float(item['tag']) if isinstance(item['tag'], (int, float)) else 0.0
+        # only the ones that are not as most shots
+        flags = {field: value for field, value, default in (('keep', Story._flag(item, 'keep', True), True), ('draft', Story._flag(item, 'draft', False), False)) if value != default}
         # in this order in the file
-        return {**{field: shot[field] for field in ('id', 'kind')}, **prompt, **{field: shot[field] for field in ('speaker', 'spoken', 'characters', 'framing', 'action', 'sentences')}, **Story._picture_of(item), **({"motion": Story.motion(item['motion'])} if item.get('motion') else {})}
+        return {**{field: shot[field] for field in ('id', 'kind')}, **flags, **prompt, **{field: shot[field] for field in ('speaker', 'spoken', 'characters', 'framing', 'action', 'sentences')}, **Story._picture_of(item), **({"motion": Story.motion(item['motion'])} if item.get('motion') else {})}
+
+    @staticmethod
+    def is_shown(scene:dict, shot:dict)->bool:
+        # is this shot in the movie, or did the outline leave it out
+        return scene['outline'] == 'keep' or (scene['outline'] == 'shorten' and shot.get('keep', True))
+
+    @staticmethod
+    def shown(scene:dict)->list:
+        # the shots of a scene the movie has, none of a scene left out
+        return [shot for shot in scene['shots'] if Story.is_shown(scene, shot)]
+
+    @staticmethod
+    def pick(scene:dict, ids:list)->None:
+        # only these shots of a scene are in the movie
+        for shot in scene['shots']:
+            shot.pop('keep', None)
+            if shot['id'] not in ids:
+                shot['keep'] = False
+        kept = len([shot for shot in scene['shots'] if shot.get('keep', True)])
+        scene['outline'] = 'keep' if kept == len(scene['shots']) else 'shorten' if kept else 'leave_out'
+        if kept in (0, len(scene['shots'])):
+            # told by the scene
+            for shot in scene['shots']:
+                shot.pop('keep', None)
 
     @staticmethod
     def _seconds(item:dict, sentences:list)->float:

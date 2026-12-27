@@ -123,7 +123,7 @@ class Sounds(StoryFiles):
 
     def source(self, kind:str, scene:dict)->str:
         # what the LLM writes the text from, in the language of the ebook
-        shot = scene['shots'][0]
+        shot = Story.shown(scene)[0]
         story = scene['title'] or shot['action'] or ' '.join(shot['sentences'])[:200]
         if kind == 'music':
             return scene['mood'] or story

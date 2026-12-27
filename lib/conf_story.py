@@ -19,7 +19,9 @@ story_options = {
     "movie_motion": default_movie_motion,
     # what is heard under the voices of the movie, one of movie_sounds
     "movie_sound": default_movie_sound,
-    # given in headless mode: a name of music_styles or words of the user, and the volumes in percent, None: the ones of the storyboard
+    # given in headless mode: the minutes of the movie, None: the ones of the storyboard
+    "movie_length": None,
+    # given in headless mode too: a name of music_styles or words of the user, and the volumes in percent, None: the ones of the storyboard
     "music_style": "",
     "music_volume": None,
     "ambience_volume": None

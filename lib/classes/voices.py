@@ -121,7 +121,7 @@ class Voices:
         for scene in self.story.data['scenes']:
             if chapters is not None and scene['chapter'] not in chapters:
                 continue
-            for shot in scene['shots']:
+            for shot in Story.shown(scene):
                 if self.story.silence(shot) is not None:
                     continue
                 name = self.reader(shot)

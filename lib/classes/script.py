@@ -44,11 +44,12 @@ class Script:
 
     @staticmethod
     def fountain(story:Story, chapters:list, title:str, author:str='')->str:
-        # the scenes of these chapters, all in one text
+        # the scenes of these chapters the movie has, all in one text
         lines = [f'{name}: {Script._plain(value)}' for name, value in (('Title', title), ('Source', author)) if value]
         chapter = None
         for scene in story.data['scenes']:
-            if scene['chapter'] not in chapters:
+            shots = Story.shown(scene)
+            if scene['chapter'] not in chapters or not shots:
                 continue
             if scene['chapter'] != chapter:
                 chapter = scene['chapter']
@@ -60,7 +61,7 @@ class Script:
             if scene['staging']:
                 # the mark of an action: words in capitals would be a name, INT a heading
                 lines += ['', f"!{Script._plain(scene['staging'])}"]
-            for idx, shot in enumerate(scene['shots']):
+            for idx, shot in enumerate(shots):
                 lines += ['', '!' + Script._plain(': '.join(value for value in (f'{idx + 1}. {Script.framing(shot)}', Script.seen(shot)) if value))]
                 for speaker, words in Script.voices(shot):
                     # V.O., voice over: the lips do not move
