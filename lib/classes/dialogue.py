@@ -331,9 +331,12 @@ class Dialogue:
         pages = []
         for (text, _), found in zip(texts, Dialogue.pair([text for text, _ in made], [text for text, _ in texts])):
             group = {numbers[i] for i in found}
-            if pages and (not text or group & pages[-1][1]):
+            if not Story.letters(text):
+                # what is left of a line of stars
+                continue
+            if pages and group & pages[-1][1]:
                 pages[-1] = [Dialogue.join(pages[-1][0], text), pages[-1][1] | group]
-            elif text:
+            else:
                 pages.append([text, group])
         marks = lambda text: sum(text.count(mark) for mark in Dialogue.quotes)
         found = []

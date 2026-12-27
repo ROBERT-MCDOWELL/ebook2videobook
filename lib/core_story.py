@@ -609,7 +609,7 @@ def story_around(session_id:str, line:dict, size:int=350)->str:
     if line['chapter'] > len(blocks):
         return line['text']
     paragraphs = Dialogue.pieces(blocks[line['chapter'] - 1]['text'])
-    text, done = '\n'.join(paragraph for paragraph, _ in paragraphs if paragraph), 0
+    text, done = '\n'.join(paragraph for paragraph, _ in paragraphs if Story.letters(paragraph)), 0
     places = [i for i, char in enumerate(text) for _ in Story.letters(char)]
     spans = [(places[a], places[b - 1] + 1) for a, b in line['spans'] if b <= len(places)]
     if not spans:

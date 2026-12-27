@@ -150,6 +150,8 @@ ok('words quoted by the narrator are no turn', [x[0] for x in lines(story)] == [
 story, _ = read([paragraphs(*talk[:2], '“Well?”', '“Go.”')], Fake(answers))
 ok('two paragraphs, two speakers', [x[0] for x in lines(story)] == ['John', 'Mary', 'John', 'Mary'], lines(story))
 story, _ = read([paragraphs('“Fire!”', 'He read “The Times” there.', *talk[:2])], Fake(answers))
+starred, _ = read([chapter('[pause]'.join([*talk[:2], '* * *.', 'He left.']), 'Hello, mother.[pause]Good morning, John. [pause]. [pause]He left.')], Fake(answers))
+ok('a line of stars is nothing', lines(starred) == [('John', 'Hello, mother.'), ('Mary', 'Good morning, John.')], lines(starred))
 ok('a speech without a name is there, not a title', lines(story)[0] == ('', 'Fire!') and len(lines(story)) == 3, lines(story))
 # who tells the book
 told = '\n'.join(f'[break]"Good {i}," I said to them. I went home again that day.' for i in range(8))
