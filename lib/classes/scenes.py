@@ -485,6 +485,8 @@ class Scenes:
         # story_shot_seconds tells, cut rather where a voice or a paragraph ends, and not inside a sentence. By the text only: a small
         # LLM makes a shot of each sentence
         usual, longest = story_shot_seconds
+        # the title of the chapter is a shot of its own, or some
+        heading = self._heading(c) - start
         voices = [Dialogue.most(self.dialogue.said(c + 1, self.starts[c][i], self.starts[c][i + 1])) for i in range(start, end)]
         lengths = [Scenes.seconds(text) for text in self.texts[c][start:end]]
         # what a cut before each piece costs: a shot more, a sentence in two
@@ -498,7 +500,7 @@ class Scenes:
                 length += lengths[first]
                 if first + 1 < last:
                     cost += (0.3 if voices[first] != voices[first + 1] else 0) + (0.5 if '[pause' in self.pieces[c][start + first] else 0)
-                    if length > longest or (speaker and voices[first] and voices[first] != speaker):
+                    if length > longest or (speaker and voices[first] and voices[first] != speaker) or first < heading < last:
                         break
                 speaker = speaker or voices[first]
                 choices.append((best[first][0] + prices[first] + cost + ((length - usual) / usual) ** 2, first))

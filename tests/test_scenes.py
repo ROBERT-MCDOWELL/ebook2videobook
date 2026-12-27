@@ -505,4 +505,9 @@ s, llm, sc, _ = direct(told, [(False, [('Inn', ''), ('Bar', '')])], lambda i: {"
 ok('told once', s[0]['staging'] == 'They sit.', s[0]['staging'])
 s, llm, sc, _ = direct(['Come in! [pause]', 'He came.'], [(False, [('Inn', '')])], lambda i: {})
 ok('a text of short words has no title', '[2] ' in llm.prompts[0].split('"""')[1] or 'He came.' in llm.prompts[0])
+st = story()
+opening = ['CHAPTER one. [pause]', 'The Inn. [pause]', 'Come in! said Alice. [pause]', 'He came.']
+st.data['dialogue'] = [Dialogue.line(1, 'Alice', 'Come in', [[17, 23]])]
+sc = _Scenes(st, [{"keep": True, "sentences": opening}], '')
+ok('the title of a chapter is a shot of its own', sc.cut_shots(0, 0, 4) == [(0, 2), (2, 4)] and sc._heading(0) == 2, (sc._heading(0), sc.cut_shots(0, 0, 4)))
 finish()
