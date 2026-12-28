@@ -137,8 +137,8 @@ Both share the same git history, so everything E2A gets comes here with a merge.
    `lib/classes/{story,dialogue,scenes,outline,script,voices,pictures,movie,motion,sounds,soundtrack}.py` and `lib/classes/*_engine.py`. In a file of E2A, above all
    `lib/core.py` and `lib/gradio.py`, add only a line that calls them. Don't change a line of E2A when a new one can do it.
 
-**The sync.** The [Sync ebook2audiobook](.github/workflows/Sync-E2A.yml) workflow looks for new commits of E2A every day and
-opens a pull request with them. By hand:
+**The sync.** The [Sync ebook2audiobook](.github/workflows/Sync-E2A.yml) workflow looks for new commits of E2A every day, on
+the branch `v26` of [ROBERT-MCDOWELL/ebook2audiobook](https://github.com/ROBERT-MCDOWELL/ebook2audiobook), and opens a pull request with them. By hand:
 ```bash
 python tools/sync_e2a.py
 ```

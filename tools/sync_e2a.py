@@ -12,8 +12,8 @@ import os, re, sys, argparse, subprocess
 
 from typing import Optional
 
-e2a_url = 'https://github.com/DrewThomasson/ebook2audiobook'
-e2a_branch = 'main'
+e2a_url = 'https://github.com/ROBERT-MCDOWELL/ebook2audiobook'
+e2a_branch = 'v26'
 # written again by their own workflows or tools: never merged, ours stay
 generated = re.compile(r'readme/README_\w+\.md|tools/readme_i18n/(?:cache\.json|baseline_README\.md)|ebook2videobook\.egg-info/.*')
 # where "e2a" alone is read by the users. In the code, the comments that speak of e2a keep it
@@ -21,6 +21,8 @@ named = re.compile(r'app\.py|(?:lib/lang|tools/legends_i18n|dockerfiles)/.*|(?!\
 # what stays on ebook2audiobook because it is there: its datasets, its Space, its wiki, issues and discussions, older repos
 kept = re.compile(r'''ebook2audiobookXTTS|ebook2audiobook/E2A-|E2A-(?:Voices|SML|Test)|E2ADocker|E2A\ (?:Test|Team|Voices)|drewThomasson/ebook2audiobook
     |DrewThomasson/ebook2audiobook/(?:wiki|issues|discussions|pull)|github\.repository\ ==\ 'DrewThomasson/ebook2audiobook\'''', re.VERBOSE)
+# in the title of a commit of e2a it would reach the message of the merge, and stop the tests of the pull request
+skip_ci = re.compile(r'(?i) ?\[(?:skip ci|ci skip|no ci|skip actions|actions skip)\]')
 names = [
     (re.compile(r'DrewThomasson/ebook2audiobook'), 'ROBERT-MCDOWELL/ebook2videobook'),
     (re.compile(r'drewthomasson/ebook2audiobook'), 'robert-mcdowell/ebook2videobook'),
@@ -169,7 +171,7 @@ def main()->int:
         sys.exit('Commit or put aside your changes first: the merge would mix with them.')
     git('fetch', '--no-tags', args.url, args.branch)
     head = git('rev-parse', 'FETCH_HEAD').strip()
-    new = git('log', '--no-merges', '--format=- %s (%an, %h)', f'HEAD..{head}').splitlines()
+    new = skip_ci.sub('', git('log', '--no-merges', '--format=- %s (%an, %h)', f'HEAD..{head}')).splitlines()
     if not git('rev-list', '--max-count=1', f'HEAD..{head}'):
         print('Nothing new in ebook2audiobook.')
         return 0
