@@ -246,6 +246,10 @@ story_paragraph_bytes = 1500
 # scenes in one answer. A small model lists each paragraph: the ones after are asked again
 story_scenes_max = 20
 story_shots_max = 12
+# seconds of a scene: the longest one, about, then what is no scene of its own. One conversation may last half of the book: cut, its
+# parts are kept, shortened or left out one by one
+story_scene_longest = 240
+story_scene_shortest = 30
 # the paragraphs before the text of a chapter are its title, up to this many words each
 story_heading_words = 8
 # characters listed with a passage: the ones it names, then the most mentioned ones

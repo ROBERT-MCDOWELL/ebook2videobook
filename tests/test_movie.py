@@ -31,10 +31,13 @@ class P:
 
 m = Movie(P(), f'{work_dir}/clips', '480p')
 span = lambda clips: [((c['shot'] or {}).get('id'), round(c['start'], 2), round(c['end'], 2)) for c in clips]
-a, b, c = scene(1), scene(2), scene(3, 2)
+a, b, c = scene(1), scene(2, place='Street'), scene(3, 2)
 r = m.choose([shot(a, 1, 0, 5), shot(a, 2, 5, 6), shot(a, 3, 6, 9), shot(b, 4, 9, 15), shot(c, 5, 15, 16)], 20)
 ok('short one with the next', span(r) == [('h1', 0, 5), ('h3', 5, 9), ('h4', 9, 15), ('h5', 15, 20)], span(r))
 ok('fades', [(x['fade_in'], x['fade_out']) for x in r] == [(0, 0), (0, 0.4), (0.4, 0.8), (0.8, 1.5)], [(x['fade_in'], x['fade_out']) for x in r])
+fades = lambda a, b: [x['fade_out'] for x in m.choose([shot(a, 1, 0, 5), shot(b, 2, 5, 10)], 10)][0]
+ok('no black in the middle of a conversation cut in two scenes', fades(scene(1), scene(2)) == 0 and fades({**scene(1), "time": 'day'}, scene(2)) == 0)
+ok('but when time goes by, and between two chapters', fades({**scene(1), "time": 'day'}, {**scene(2), "time": 'night'}) == 0.4 and fades(scene(1), scene(2, 2)) == 0.8)
 a, b = scene(1), scene(2)
 r = m.choose([shot(a, 1, 0, 5), shot(a, 2, 5, 6), shot(b, 3, 6, 7), shot(b, 4, 7, 7.5)], 7.6)
 ok('last short one of a scene goes back, a short scene stays', span(r) == [('h1', 0, 6), ('h3', 6, 7.6)], span(r))

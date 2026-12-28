@@ -498,9 +498,21 @@ ok('one place after all', len(s) == 1 and s[0]['staging'] == 'S1 S2', s[0]['stag
 s, llm, sc, warned = direct(told, [(False, [('Inn', 'night'), ('Sea', '')])], None)
 ok('no sheet: the place and the time stay', [(x['place'], x['time'], bool(x['shots'])) for x in s] == [('Inn', 'night', True), ('Sea', '', True)] and len(warned) == 1, warned)
 long = [f'{w} [pause]' for w in ['Alice walked along the river and she did not see the time. ' * 100] * 2]
-s, llm, sc, _ = direct(long, [(False, [('River', '')]), (True, [('River', '')])], lambda i: {"place": 'River'})
-ok('it goes on in the next part', len(s) == 1 and s[0]['staging'] == 'S1 S2' and covered(sc), (len(s), s[0]['staging']))
+minutes = lambda sc: [round(sc._seconds(0, part['start'], part['end']) / 60, 1) for part in sc.parts[0]]
+s, llm, sc, _ = direct(long, [(False, [('River', 'day')]), (True, [('Bank', '')])], lambda i: {"place": 'River' if i % 2 else 'The bank', "look": 'water' if i % 2 else 'grass', "title": f'T{i}', "mood": f'M{i}'})
+ok('a long scene is cut, each part has its own sheet', len(s) == llm.scenes > 2 and [x['title'] for x in s] == [f'T{i + 1}' for i in range(len(s))] and covered(sc), [x['title'] for x in s])
+ok('about as long as each other, and not too long', max(minutes(sc)) <= 5 and min(minutes(sc)) > 1.5, minutes(sc))
+ok('it stays in the same place, whatever the LLM calls it', {(x['place'], x['time']) for x in s} == {('River', 'day')} or {x['place'] for x in s} == {'River'}, [(x['place'], x['time']) for x in s])
+ok('which has one sheet', [(x['name'], x['look']) for x in sc.story.data['places']] == [('River', 'water')], sc.story.data['places'])
 ok('a long paragraph is several', '[4] ' in llm.prompts[0].split('"""')[1], len(llm.prompts[0]))
+s, llm, sc, _ = direct(['Alice sat down and drank her tea near the big window. [pause]'] + long[:1], [(False, [('Inn', ''), ('River', '')])], lambda i: {"place": 'River', "title": f'T{i}', "mood": f'M{i}'})
+ok('a few seconds are no scene, the longest one gives its title', s[0]['title'] == 'T2' and s[0]['mood'] == 'M2' and s[0]['staging'] == 'S1 S2' and len(s) == llm.scenes - 1 and covered(sc), [(x['title'], x['staging']) for x in s])
+st = story()
+talk = [f'{"I will never go there again, said Alice, and neither will you." * 6} [pause]' if i % 3 else f'{"Alice stood up and went to the window of the room. " * 6} [pause]' for i in range(24)]
+sc = _Scenes(st, [{"keep": True, "sentences": talk}], '')
+sc.dialogue.said = lambda chapter, start, end: {} if 'stood up' in sc.texts[0][sc.starts[0].index(start)] else {"Alice": [[start, end]]}
+cuts = sc._cut_long(0, sc._paragraphs(0, 0, len(sc.texts[0])))
+ok('rather cut where the narrator tells something', len(cuts) > 2 and cuts[0] == 0 and all(i % 3 == 0 for i in cuts), (cuts, round(sc._seconds(0, 0, len(sc.texts[0])))))
 many = [f'Alice went to see all her friends of the village, number {i}. [pause]' for i in range(30)]
 s, llm, sc, _ = direct(many, [(False, [('Inn', '')] * 20), (False, [('Inn', '')] * 4 + [('Sea', '')] * 6)], lambda i: {"place": ('Inn', 'Inn', 'Sea')[i - 1]})
 ok('a full list: the rest is asked again', [(x['place'], len(x['shots'])) for x in s] == [('Inn', 24), ('Sea', 6)] and covered(sc), [(x['place'], len(x['shots'])) for x in s])

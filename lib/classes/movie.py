@@ -5,6 +5,7 @@ from collections import deque
 from concurrent.futures import ThreadPoolExecutor
 from typing import Callable, Optional
 from lib.classes.pictures import Pictures
+from lib.classes.story import Story
 from lib.conf_movie import (
     movie_sizes, movie_fps, movie_suffix, movie_shot_min, movie_motion_speed, movie_motion_range, movie_focus, movie_fades, movie_gap, movie_hold,
     movie_subtitle_line, movie_encoders
@@ -158,7 +159,8 @@ class Movie:
     def _fade(scene:dict, following:dict)->float:
         if scene['chapter'] != following['chapter']:
             return movie_fades['chapter']
-        return movie_fades['scene'] if scene['id'] != following['id'] else 0.0
+        # black tells that time goes by, or another place
+        return 0.0 if scene['id'] == following['id'] or Story.goes_on(scene, following) else movie_fades['scene']
 
     def files(self, clips:list, cover:Optional[str]=None)->list:
         # the picture of each clip. The one of a shot that could not be drawn is the one before in its scene, or its place. Before

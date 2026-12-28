@@ -121,6 +121,10 @@ ok('texts', data['s1']['music']['text'] == 'Slow merry' and data['s3']['ambience
 ok('same mood in a chapter: the same music, not in another one', sounds.name('music', data['s1'], 'audiocraft') == sounds.name('music', data['s3'], 'audiocraft') and sounds.name('music', data['s2'], 'audiocraft') != sounds.name('music', data['s4'], 'audiocraft'))
 ok('same place and time: the same ambience everywhere', sounds.name('ambience', data['s2'], 'audioldm2') == sounds.name('ambience', data['s4'], 'audioldm2'))
 ok('all written', sounds.is_written())
+old = {key: data['s2'][key] for key in ('place', 'time', 'mood')}
+data['s2'].update(place=data['s1']['place'], time='', mood='fear')
+ok('the story stays in a place: its ambience goes on, the music follows the mood', data['s1']['chapter'] == data['s2']['chapter'] and sounds.source('ambience', data['s2']) == sounds.source('ambience', data['s1']) and sounds.source('music', data['s2']) == 'fear')
+data['s2'].update(old)
 data['s2']['mood'] = 'calm'
 ok('another mood: written again', [Sounds.id_of(*item) for item in sounds.unwritten()] == ['music:s2', 'ambience:s2'])
 sounds.correct('music', data['s2'], 'my words')

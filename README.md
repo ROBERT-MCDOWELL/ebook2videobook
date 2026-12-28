@@ -326,8 +326,9 @@ From an ebook to a movie: an LLM reads the whole ebook and writes
    2. **its characters**, one sheet each: names, role, gender, age, appearance, personality, voice, and which one tells the story, if any.
       It starts from the ones who speak.
    3. **its outline**: the scenes, each one with what happens in it, its place and what it looks like, the time, the mood, who is there and how it is played:
-      where each one is, what they do. Say how many minutes the movie lasts: what the story needs least is left out, other scenes are shortened, as a
-      producer does with a novel. What stays is in the words of the ebook, nothing is rewritten. By default the whole ebook stays.
+      where each one is, what they do. A long conversation in one place is cut into scenes of about 4 minutes, the movie goes from one to the next without a
+      break. Say how many minutes the movie lasts: what the story needs least is left out, other scenes are shortened, as a producer does with a novel.
+      What stays is in the words of the ebook, nothing is rewritten. By default the whole ebook stays.
    4. **its script**: the shots of each scene that stays: who is seen, the framing and what we see while the words are heard. A shot lasts about 6 seconds,
       up to 10 unless one sentence is longer. The text is cut where a voice, a sentence or a paragraph ends, never by the LLM. Who speaks comes from the
       dialogue: each shot has one speaker at most, and its own audio.

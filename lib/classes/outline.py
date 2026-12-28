@@ -176,7 +176,7 @@ class Outline:
         shares = self._shares()
         todo = [scene for scene in self.scenes if Outline._is_uncut(scene)]
         total = sum(len(self._passages(scene)) for scene in todo)
-        done = 0
+        done, graded = 0, []
         for idx, scene in enumerate(todo):
             desc = legends['msg_outline_shortening'].format(idx=idx + 1, total=len(todo), title=scene['title'])
             grades = []
@@ -188,8 +188,44 @@ class Outline:
                 prompt = story_passages_prompt.format(title=title, scene=', '.join(text for text in (scene['title'], scene['place'], scene['time']) if text), summary=scene['summary'] or '-', count=len(some), passage='\n'.join(lines))
                 grades += self._ask(llm, cache, prompt, story_grades, len(some), lambda share: on_step((done + 0.5 * share * len(some)) / total, desc)) or [story_grades[1]] * len(some)
                 done += len(some)
-            share = shares.get(scene['id'], 0)
-            self._choose(scene, passages, grades, share if 0 < share < 1 else story_outline_half)
+            graded.append((scene, passages, grades))
+        shares = self._share_out(graded, shares)
+        for scene, passages, grades in graded:
+            self._choose(scene, passages, grades, shares.get(scene['id'], story_outline_half))
+
+    def _share_out(self, graded:list, shares:dict)->dict:
+        # {id: the share that stays} of the scenes _shares() shortens. The ones of one weight are shortened together, as long in all as it
+        # tells: the ones full of what is needed keep more. The same share for each would cut what is needed in one and keep what nobody
+        # misses in another. graded: [(scene, passages, grades)]
+        kept = {}
+        for weight in story_weights:
+            lengths, left = {}, 0.0
+            for scene, passages, grades in graded:
+                share = shares.get(scene['id'], 0)
+                if (scene['weight'] or story_weights[1]) != weight or not 0 < share < 1:
+                    continue
+                lengths[scene['id']] = dict.fromkeys(story_grades, 0.0)
+                for shots, grade in zip(passages, grades):
+                    lengths[scene['id']][grade] += sum(self._length(shot) for shot in shots)
+                left += share * sum(lengths[scene['id']].values())
+            wholes = {i: sum(length.values()) for i, length in lengths.items()}
+            seconds = dict.fromkeys(lengths, 0.0)
+            for i, length in lengths.items():
+                # some of each first, or it is not understood
+                least = story_outline_share * wholes[i]
+                for grade in story_grades:
+                    part = min(least - seconds[i], length[grade])
+                    seconds[i] += part
+                    length[grade] -= part
+                    left -= part
+            for grade in story_grades:
+                whole = sum(length[grade] for length in lengths.values())
+                part = min(1.0, max(0.0, left) / whole) if whole else 0.0
+                for i, length in lengths.items():
+                    seconds[i] += part * length[grade]
+                left -= part * whole
+            kept.update({i: seconds[i] / wholes[i] for i in lengths})
+        return kept
 
     def _passages(self, scene:dict)->list:
         # the shots of a scene that go or stay together, the ones of one sentence: [[shot]]

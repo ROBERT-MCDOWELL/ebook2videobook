@@ -189,6 +189,16 @@ o.fit()
 run(o.shorten, Fake(ValueError('no')))
 ok('shortened in the file, not locked: half of it', o.scenes[0]['outline'] == 'shorten' and round(o.total()) == 30, (o.scenes[0]['outline'], o.total()))
 
+st = story(('main', 10), ('main', 10), ('main', 10))
+o = fit(st, 2)
+o = Outline(st, [1], f'{work_dir}/o13.cache')
+answers = [['must'] * 10, ['cut'] * 10, ['must'] * 5 + ['cut'] * 5]
+llm = Fake(lambda count: answers.pop(0))
+run(o.shorten, llm)
+counts = [len(Story.shown(scene)) for scene in st.data['scenes']]
+ok('a scene full of what is needed keeps more', counts[0] == 10 and st.data['scenes'][0]['outline'] == 'keep' and counts[0] > counts[2] >= 5 > counts[1] >= 2, counts)
+ok('as long in all', abs(o.total() - 120) <= 6, o.total())
+
 ######## the file
 
 st = story(('main', 3))

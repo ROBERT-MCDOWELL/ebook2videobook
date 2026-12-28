@@ -122,7 +122,13 @@ class Sounds(StoryFiles):
         return {kind: {"file": scene[kind]['file'], "volume": self.story.data[f'{kind}_volume']} for kind in self.kinds if self.is_on(kind, scene) and scene.get(kind) and self.path(scene[kind]['file'])}
 
     def source(self, kind:str, scene:dict)->str:
-        # what the LLM writes the text from, in the language of the ebook
+        # what the LLM writes the text from, in the language of the ebook. The ambience does not change while the story stays in a place:
+        # the one of the first of these scenes
+        if kind == 'ambience':
+            i = next((i for i, other in enumerate(self.scenes) if other['id'] == scene['id']), 0)
+            while i and Story.goes_on(self.scenes[i - 1], self.scenes[i]):
+                i -= 1
+                scene = self.scenes[i]
         shot = Story.shown(scene)[0]
         story = scene['title'] or shot['action'] or ' '.join(shot['sentences'])[:200]
         if kind == 'music':

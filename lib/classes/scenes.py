@@ -1,4 +1,4 @@
-import uuid, hashlib, difflib
+import math, uuid, hashlib, difflib
 import regex as re
 
 from itertools import accumulate
@@ -7,7 +7,7 @@ from lib.classes.llm_engine import LLMEngine, LLMTruncated
 from lib.classes.dialogue import Dialogue
 from lib.classes.story import Story, AnswerCache
 from lib.conf_llm import (
-    story_scenes_bytes, story_paragraph_bytes, story_scenes_max, story_heading_words, story_shots_max, story_shot_seconds, story_shot_letters, story_cast_max, story_shot_pieces, story_framings, story_somebody, story_somebody_name, story_prompt_max,
+    story_scenes_bytes, story_paragraph_bytes, story_scenes_max, story_scene_longest, story_scene_shortest, story_heading_words, story_shots_max, story_shot_seconds, story_shot_letters, story_shot_silence, story_cast_max, story_shot_pieces, story_framings, story_somebody, story_somebody_name, story_prompt_max,
     story_scenes_system_prompt, story_scenes_text, story_scenes_prompt, story_scene_prompt, story_shots_prompt, story_scenes_schema, story_scene_schema, story_shots_schema
 )
 from lib.conf_image import image_framings
@@ -664,12 +664,16 @@ class Scenes:
         elif len(answer['scenes']) >= story_scenes_max and listed[-1]['first'] < len(paragraphs):
             # the list was full: what comes after its last paragraph is asked again
             rest, end = end, paragraphs[listed[-1]['first']][0]
-        items = []
+        places = []
         for item in listed:
-            if not items or not Scenes._is_same(items[-1], item):
-                items.append(item)
-            elif not items[-1].get('time'):
-                items[-1]['time'] = item.get('time')
+            if not places or not Story.goes_on(places[-1], item):
+                places.append(item)
+            elif not places[-1].get('time'):
+                places[-1]['time'] = item.get('time')
+        items = []
+        for idx, item in enumerate(places):
+            stop = places[idx + 1]['first'] - 1 if idx + 1 < len(places) else sum(1 for first, _ in paragraphs if first < end)
+            items += [{**item, "first": item['first'] + i, "goes_on": i > 0} for i in self._cut_long(c, paragraphs[item['first'] - 1:stop])]
         for idx, item in enumerate(items):
             first = paragraphs[item['first'] - 1][0]
             last = paragraphs[items[idx + 1]['first'] - 1][0] if idx + 1 < len(items) else end
@@ -684,9 +688,20 @@ class Scenes:
                 sheet = item
             present = [name for name in dict.fromkeys(sheet.get('characters') or []) if name in names]
             lines = {field: Scenes._line(sheet.get(field)) for field in ('title', 'summary', 'time', 'mood', 'staging')}
-            place = self._place(Scenes._line(sheet.get('place')), Scenes._line(sheet.get('look')))
-            if found and (Scenes._is_same(before, {"place": place, **lines}) or (idx == 0 and answer is not None and answer.get('goes_on') is True)):
+            place, look = Scenes._line(sheet.get('place')), Scenes._line(sheet.get('look'))
+            goes_on = bool(found) and (item['goes_on'] or (idx == 0 and answer is not None and answer.get('goes_on') is True))
+            if goes_on and before['place']:
+                # a small LLM gives another name to the same room
+                place, look = before['place'], look if Story.key(place) == Story.key(before['place']) else ''
+                lines['time'] = before['time'] or lines['time']
+            place = self._place(place, look)
+            length = self._seconds(c, first, last)
+            before_length = self._seconds(c, found[-1]['start'], found[-1]['end']) if found else 0
+            if found and (goes_on or Story.goes_on(before, {"chapter": c + 1, "place": place, **lines})) and (before_length + length <= story_scene_longest or min(before_length, length) < story_scene_shortest):
                 found[-1]['end'] = last
+                if length > before_length:
+                    before.update({field: lines[field] or before[field] for field in ('title', 'mood')})
+                before['time'] = before['time'] or lines['time']
                 before['characters'] = list(dict.fromkeys(before['characters'] + present))
                 before.update({field: Scenes._played(before[field], lines[field]) for field in ('summary', 'staging')})
                 continue
@@ -695,17 +710,30 @@ class Scenes:
         if rest is not None:
             self._read_scenes(ask, c, part, end, rest, title, language, on_progress)
 
+    def _seconds(self, c:int, start:int, end:int)->float:
+        # how long the pieces start..end last, about, with the silence after each of their shots
+        return Scenes.seconds(' '.join(self.texts[c][start:end])) * (1 + story_shot_silence / story_shot_seconds[0])
+
+    def _cut_long(self, c:int, paragraphs:list)->list:
+        # where the scenes of these paragraphs start, all in one place: [0] when they are short enough for one, else parts of about the same
+        # length. Rather where the narrator tells something than between two lines of a talk: somebody comes, leaves, stands up
+        times = [0.0]
+        for first, last in paragraphs:
+            times.append(times[-1] + self._seconds(c, first, last))
+        count = math.ceil(times[-1] / story_scene_longest)
+        talks = {i for i, (first, _) in enumerate(paragraphs) if self.dialogue.said(c + 1, self.starts[c][first], self.starts[c][first + 1])}
+        starts = [0]
+        for part in range(1, count):
+            after = range(starts[-1] + 1, len(paragraphs))
+            if after:
+                starts.append(min(after, key=lambda i: abs(times[i] - times[-1] * part / count) + (story_scene_shortest if i in talks else 0)))
+        return starts
+
     @staticmethod
     def _played(before:str, more:str)->str:
         # what happens in a scene that goes on, or its staging. A small LLM often tells the beginning again in other words: then only the longest one
         known, words = (set(Dialogue.word.findall(Story.key(text))) for text in (before, more))
         return max(before, more, key=len) if len(words & known) * 2 >= len(words) else f'{before} {more}'.strip()
-
-    @staticmethod
-    def _is_same(a:dict, b:dict)->bool:
-        # the same place at the same time is one scene, whoever comes and goes. A time that is not told is no other time
-        (place, time), (other_place, other_time) = ([Story.key(item.get(field) or '') for field in ('place', 'time')] for item in (a, b))
-        return bool(place) and place == other_place and (time == other_time or not time or not other_time)
 
     @staticmethod
     def _answer(ask:Callable, prompt:str, schema:dict, on_progress:Callable[[float], None])->Optional[dict]:

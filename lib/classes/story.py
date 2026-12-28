@@ -432,6 +432,12 @@ class Story:
         return {**{field: shot[field] for field in ('id', 'kind')}, **flags, **prompt, **{field: shot[field] for field in ('speaker', 'spoken', 'characters', 'framing', 'action', 'sentences')}, **Story._picture_of(item), **({"motion": Story.motion(item['motion'])} if item.get('motion') else {})}
 
     @staticmethod
+    def goes_on(before:dict, scene:dict)->bool:
+        # the same place at the same time, whoever comes and goes. A time that is not told is no other time
+        (place, time), (other_place, other_time) = ([Story.key(item.get(field) or '') for field in ('place', 'time')] for item in (before, scene))
+        return before.get('chapter') == scene.get('chapter') and bool(place) and place == other_place and (time == other_time or not time or not other_time)
+
+    @staticmethod
     def is_shown(scene:dict, shot:dict)->bool:
         # is this shot in the movie, or did the outline leave it out
         return scene['outline'] == 'keep' or (scene['outline'] == 'shorten' and shot.get('keep', True))

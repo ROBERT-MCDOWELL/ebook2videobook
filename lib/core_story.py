@@ -623,7 +623,7 @@ def story_owners(session_id:str, story:Story)->dict:
             if owner is not None:
                 scene, shot = owner
                 owners[(x, i)] = {
-                    "block": x, "sentence": i, "spoken": spoken, "scene": {**{key: scene[key] for key in ('id', 'chapter', 'place')}, "sounds": sounds.used(scene)},
+                    "block": x, "sentence": i, "spoken": spoken, "scene": {**{key: scene[key] for key in ('id', 'chapter', 'place', 'time')}, "sounds": sounds.used(scene)},
                     "shot": {"id": shot['id'], "speaker": shot['speaker'], "framing": shot['framing'], "picture": {"file": shot['picture']['file']} if shot.get('picture') else None, "motion": shot_motion(pictures, shot)}
                 }
     return owners
