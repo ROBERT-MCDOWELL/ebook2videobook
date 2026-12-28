@@ -25,7 +25,7 @@ def read(name:str)->str:
         return f.read()
 
 def sync(*args:str)->tuple:
-    done = subprocess.run([sys.executable, 'tools/sync_e2a.py', '--url', e2a_dir, *args], cwd=e2v_dir, env=env, capture_output=True, text=True, encoding='utf-8')
+    done = subprocess.run([sys.executable, 'tools/sync_e2a.py', '--url', e2a_dir, '--branch', 'main', *args], cwd=e2v_dir, env=env, capture_output=True, text=True, encoding='utf-8')
     return done.returncode, done.stdout + done.stderr
 
 lines = [f'line {i}' for i in range(20)]
@@ -56,12 +56,14 @@ write(e2a_dir, {
     "ebook2audiobook.command": '#!/bin/bash\necho ebook2audiobook\necho "e2a starts"\n',
     "lib/core.py": code("name = 'ebook2audiobook' # fixed in e2a", 'end = 1'),
     "lib/new.py": "folder = 'ebook2audiobook'\n"
-}, 'a fix')
+}, 'a fix [skip ci]')
 before = git(e2v_dir, 'rev-parse', 'HEAD')
 status, output = sync('--dry_run')
 ok('told only', status == 0 and '- a fix' in output and git(e2v_dir, 'rev-parse', 'HEAD') == before, output)
 status, output = sync()
 ok('merged and committed', status == 0 and not git(e2v_dir, 'status', '--porcelain') and len(git(e2v_dir, 'log', '-1', '--format=%P').split()) == 2, output)
+message = git(e2v_dir, 'log', '-1', '--format=%B')
+ok('the tests are not skipped', '- a fix (' in message and 'skip ci' not in message, message)
 ok('the fix, our name and our code', read('lib/core.py') == code("name = 'ebook2videobook' # fixed in e2a", 'end = 1\nmovie = True'), read('lib/core.py'))
 ok('the starter under our name', read('ebook2videobook.command').endswith('echo ebook2videobook\necho "e2v starts"\n') and not os.path.exists(f'{e2v_dir}/ebook2audiobook.command'), read('ebook2videobook.command'))
 ok('a link to our repository, the wiki is the one of e2a', 'ROBERT-MCDOWELL/ebook2videobook and' in read('README.md') and 'DrewThomasson/ebook2audiobook/wiki' in read('README.md'), read('README.md'))
