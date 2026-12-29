@@ -686,6 +686,7 @@ legends = {
     'msg_story_sheets': 'Characters: sheet {idx}/{total}',
     'msg_story_skipped': 'Characters: {count} of the {total} parts of the text could not be read by the LLM, some characters may be missing',
     'msg_story_created': 'Characters: {count} found',
+    'msg_story_extras': '{count} left out, they never speak and are hardly seen: {names}. ✚ adds a character',
     'msg_story_loaded': 'Characters: this text was read already, the {count} characters of the project file are used',
     'msg_story_saved': 'Project file: {file}',
     'error_story_place': 'a place needs a "name"',

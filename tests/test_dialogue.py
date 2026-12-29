@@ -204,6 +204,10 @@ ok('nor a character', 'Unknown' not in r, r)
 answers = {"Then": 'Miss Stoner', "Why": 'Anna', "My name": 'Helen Stoner'}
 r = speakers([*talk, '“Why?”', '“Then?”', '“Why?”', '“My name is Helen.”', '“Why?”'], Fake(answers, called={"My name": [('Miss Stoner', 'Helen Stoner')]}))
 ok('two names of one person', set(r) == {'Anna', 'Miss Stoner'}, r)
+answers = {"Then": 'Helen Stoner', "Why": 'Anna'}
+story, _ = read([paragraphs('“Why?”', '“Then?”')], Fake(answers, called={"Why": [('Miss Roylott', 'Helen Stoner'), ('the lady', 'Helen Stoner'), ('Anna', 'Anna'), ('Tom', 'Nobody Speaks')]}))
+r = {character['name']: character['aliases'] for character in story.data['characters']}
+ok('what the book calls them', r == {"Anna": [], "Helen Stoner": ['Miss Roylott']}, r)
 for stranger, want in (('the Invisible Man', {'Anna', 'Griffin'}), ('The old man', {'Anna', 'The old man', 'Griffin'})):
     # known by this name before the passages that tell the other one
     called = {"“Why 0": [(stranger, stranger)], "Griffin 1": [(stranger, 'Griffin')], "Griffin 2": [(stranger, 'Griffin')]}
@@ -363,7 +367,7 @@ class Cast(Fake):
 story, _ = read([chapter(printed, spoken)], llm)
 cast = Cast(names)
 story.cache_path = f'{work_dir}/cast.jsonl'
-story.read_characters(cast, ['Tom Brown came with Rex. Good morning, said Tom. And you, said Anna. Go away! cried the old man.'], 't', 'English', lambda share, desc: None, print)
+story.read_characters(cast, ['Tom Brown came with Rex. Good morning, said Tom. And you, said Anna. Go away! cried the old man to Rex.'], 't', 'English', lambda share, desc: None, print)
 r = {c['name']: (c['gender'], c['age'], c['appearance']) for c in story.data['characters']}
 ok('they are known from the start', '- Tom, male' in cast.prompts[0] and 'Anna' in cast.prompts[0], cast.prompts[0][:600])
 ok('nobody who speaks is lost', set(r) == {'Tom Brown', 'Anna', 'the old man', 'Rex'} and r['Tom Brown'] == ('male', 'teenager', 'tall'), r)

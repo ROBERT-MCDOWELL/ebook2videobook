@@ -324,7 +324,8 @@ From an ebook to a movie: an LLM reads the whole ebook and writes
    1. **its dialogue**: who says each line, and which words exactly. The lines are where the ebook has quotation marks or dashes, in any language and
       also when it is translated; the reader of [E2A-SML](https://github.com/DrewThomasson/E2A-SML) finds who says them. All the rest is narration (off voice).
    2. **its characters**, one sheet each: names, role, gender, age, appearance, personality, voice, and which one tells the story, if any.
-      It starts from the ones who speak.
+      It starts from the ones who speak. Who never speaks is there when the book often names him or her or shows him or her more than once. The names of the others
+      are told when the list is made: a picture can still show them, without a sheet nor a portrait.
    3. **its outline**: the scenes, each one with what happens in it, its place and what it looks like, the time, the mood, who is there and how it is played:
       where each one is, what they do. A long conversation in one place is cut into scenes of about 4 minutes, the movie goes from one to the next without a
       break. Say how many minutes the movie lasts: what the story needs least is left out, other scenes are shortened, as a producer does with a novel.

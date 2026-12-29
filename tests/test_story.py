@@ -1,5 +1,5 @@
 # The project file of the movie and its characters (lib/classes/story.py), without an LLM
-import os, json
+import json, os, re
 
 from typing import Any
 from check import error_of, finish, ok, work_dir, without_tts
@@ -77,12 +77,14 @@ class Fake:
     label = 'fake'
 
     def __init__(self, passages:Any, groups:Any)->None:
-        self.p, self.g, self.calls = passages, groups, 0
+        # known: the names given with each passage
+        self.p, self.g, self.calls, self.known = passages, groups, 0, []
 
     def ask(self, system:str, prompt:str, schema:dict, on_progress:Any=None)->Any:
         if 'Passage of the book' in prompt:
             self.calls += 1
             self.prompt = prompt
+            self.known.append(re.findall(r'^- ([^,(\n]+?)(?: \(.*\))?(?:, \w+)?$', prompt[prompt.index('already known:'):prompt.index('Passage of the book')], re.MULTILINE))
             return self.p[min(self.calls, len(self.p)) - 1]
         if 'groups' in schema['properties']:
             return {"groups": self.g}
@@ -142,7 +144,7 @@ ok(
 )
 ok('one narrator', sum(x['narrator'] for x in st.data['characters']) == 1)
 ok('known names given', 'Bob Stone (Bobby)' in llm.prompt)
-st, _ = run(['太郎は走った。花子は笑った。'], [{"characters": [c('太郎', 'male'), c('花子', 'female'), c('次郎', 'male')], "narrator": ''}])
+st, _ = run(['太郎は走った。花子は笑った。太郎と花子は帰った。'], [{"characters": [c('太郎', 'male'), c('花子', 'female'), c('次郎', 'male')], "narrator": ''}])
 ok('japanese, made-up name dropped', [x['name'] for x in st.data['characters']] == ['太郎', '花子'])
 st, _ = run(['Nobody is named here at all.'], [{"characters": [], "narrator": ''}])
 ok('no character', st.data['characters'] == [])
@@ -196,6 +198,78 @@ st.load()
 ok('narration back', st.data['narrate'] is True and [st.silence(x) for x in st.data['scenes'][0]['shots']] == [None, 4])
 json.dump({"narrate": 'maybe'}, open(f'{work_dir}/quiet.json', 'w'))
 ok('narrate is a yes or a no', 'narrate' in error_of(lambda: Story(f'{work_dir}/quiet.json', '').load()))
+# who is in the list: the ones who speak or act, the others are extras
+def cast(pages:list, passages:list, speakers:dict|None=None, groups:list|None=None, **options)->tuple:
+    # pages: the text of each passage, filled up to be one of its own. speakers: {name: what this one says}. groups: the same persons
+    path = f'{work_dir}/cast'
+    if os.path.exists(f'{path}.c'):
+        os.unlink(f'{path}.c')
+    st = Story(f'{path}.json', f'{path}.c')
+    st.data['characters'] = [Story.character({"name": name, **options.pop(name, {})}) for name in speakers or {}]
+    st.data['dialogue'] = [Dialogue.line(1, name, text, [[i * 90, i * 90 + 80]]) for i, (name, text) in enumerate((speakers or {}).items())]
+    reader = Fake(passages, groups or [])
+    texts = [page + ' It rained.' * ((11990 - len(page.encode('utf-8'))) // 11) for page in pages]
+    extras = st.read_characters(reader, texts, 't', 'English', lambda s, d: None, print, **options)
+    return st.data['characters'], extras, reader
+
+there = lambda *people: {"characters": [c(name, part=part, **k) for name, part, k in people], "narrator": ''}
+pages = [
+    'Tom Reed came with the butler. Ann Lee wore red. The baboon ran, the gipsies sang. They spoke of Percy, son of Lady Moor.',
+    'Tom Reed left. Ann Lee waved. Percy was in India.',
+    'Tom Reed slept. The dog Rex barked, Rex ran, Rex jumped, Rex sat and Rex slept. A cook came.'
+]
+found, extras, reader = cast(pages, [
+    there(('Tom Reed', 'acts', {}), ('Ann Lee', 'acts', {"appearance": 'red dress'}), ('the butler', 'acts', {}), ('the baboon', 'group', {}), ('the gipsies', 'group', {}), ('Percy', 'named', {}), ('Lady Moor', 'acts', {"appearance": 'red dress'})),
+    there(('Tom Reed', 'acts', {}), ('Percy', 'named', {"personality": 'faithful'}), ('the butler', 'named', {})),
+    there(('Tom Reed', 'acts', {}), ('Rex', 'acts', {}), ('A cook', 'acts', {"appearance": 'fat'}))
+])
+ok('no extras', sorted(x['name'] for x in found) == ['Ann Lee', 'Rex', 'Tom Reed'], [x['name'] for x in found])
+ok('told who they are', sorted(extras) == ['A cook', 'Lady Moor', 'Percy', 'the butler'], extras)
+ok('only the ones of the passage are given', [sorted(names) for names in reader.known] == [[], ['Ann Lee', 'Percy', 'Tom Reed'], ['Tom Reed']], reader.known)
+said = 'I shall wait for you in the garden tonight'
+found, extras, reader = cast([pages[0], f'“{said},” said the driver.', 'He drove. Tom Reed slept.'], [there(('Tom Reed', 'acts', {})), there(), there()], {"the driver": said, "I": 'So I told him everything about it'}, I={"narrator": True})
+ok('who speaks is never an extra', sorted(x['name'] for x in found) == ['I', 'the driver'] and extras == ['Tom Reed'], [x['name'] for x in found], extras)
+ok('known where they speak', [sorted(names) for names in reader.known] == [['I'], ['I', 'the driver'], ['I', 'Tom Reed']], reader.known)
+found, extras, _ = cast(['The Hatter had tea with a cook. They spoke of Percy.'], [there(('The Hatter', 'acts', {}), ('a cook', 'acts', {}), ('Percy', 'named', {}))])
+ok('a short text', [x['name'] for x in found] == ['The Hatter'] and extras == ['a cook', 'Percy'], [x['name'] for x in found], extras)
+found, _, _ = cast(['Oksana came. A hat.', 'He saw Oksanu.', 'Rain.'], [there(('Oksana', 'acts', {"appearance": 'tall'})), there(), there()])
+ok('declined names count', [x['name'] for x in found] == ['Oksana'], [x['name'] for x in found])
+found, extras, _ = cast(['Major Stoner is dead. The landlord came.', 'Rain.', 'Rain.'], [there(('Major Stoner', 'named', {}), ('The landlord', 'acts', {})), there(), there()], groups=[['Major Stoner', 'The landlord']])
+ok('a landlord is not the major', not found and sorted(extras) == ['Major Stoner', 'The landlord'], [x['name'] for x in found], extras)
+found, extras, _ = cast(['Major Stoner is dead. Old Bob Stoner came.', 'Rain.', 'Rain.'], [there(('Major Stoner', 'acts', {}), ('Old Bob', 'acts', {})), there(), there()], groups=[['Major Stoner', 'Old Bob']])
+ok('two names can be one person', [x['name'] for x in found] + extras == ['Major Stoner'], [x['name'] for x in found], extras)
+found, extras, _ = cast(['ანა მოვიდა. ანიკო იცინის.', 'წვიმს.', 'ანა წავიდა.'], [there(('ანა', 'acts', {"appearance": 'მაღალი', "aliases": ['ანიკო']})), there(), there()])
+ok('a script without capitals', [(x['name'], x['aliases']) for x in found] == [('ანა', ['ანიკო'])], [(x['name'], x['aliases']) for x in found], extras)
+# their other names
+found, _, _ = cast(['Helen Stoner wept for Julia Stoner, my sister Julia. I am no Miss Roylott, the last of one of the oldest Saxon families. Kit, Helen\'s aunt, met Kit.'], [there(
+    ('Helen Stoner', 'acts', {"aliases": ['my sister Julia', 'Miss Roylott', 'I', 'Kit', 'Helen, Miss Roylott', 'the last of one of the oldest Saxon families']}), ('Julia Stoner', 'acts', {"aliases": ['Kit', 'my sister Julia', "Helen's aunt"]})
+)])
+ok('names that are theirs', {x['name']: x['aliases'] for x in found} == {"Helen Stoner": ['Miss Roylott'], "Julia Stoner": ['my sister Julia']}, {x['name']: x['aliases'] for x in found})
+found, _, _ = cast(['Lady Oak saw Fannie Hill, Lady Hill.'], [there(('Fannie', 'acts', {"aliases": ['Lady Hill']}), ('Lady Oak', 'acts', {"aliases": ['Lady Hill']}), ('Lady Hill', 'acts', {}))], groups=[['Fannie', 'Lady Hill']])
+ok('the name of somebody else', {x['name']: x['aliases'] for x in found} == {"Lady Hill": ['Fannie'], "Lady Oak": []}, {x['name']: x['aliases'] for x in found})
+found, _, reader = cast(['Missus Hudson and Doctor Watson came. Mister Reed sat. Missus Hudson saw Mister Reed.'], [there(('Missus Hudson', 'acts', {}), ('Mister Reed', 'acts', {}))], {"Dr. Watson": said}, code='eng', printed='Mrs. Hudson and Dr. Watson came. Mister Reed sat. Mrs. Hudson saw Mister Reed.')
+r = sorted((x['name'], x['aliases']) for x in found)
+_, extras, _ = cast(['They spoke of Missus Moor, said the narrator.', 'Rain.', 'Rain.'], [there(('Missus Moor', 'named', {}), ('the narrator', 'acts', {})), there(), there()], code='eng', printed='They spoke of Mrs.[break]Moor, said the narrator.')
+ok('left out as the ebook prints them too', extras == ['Mrs. Moor'], extras)
+ok('as the ebook prints them, and as it is read', r == [('Dr. Watson', ['Doctor Watson']), ('Mister Reed', []), ('Mrs. Hudson', ['Missus Hudson'])] and reader.known == [['Dr. Watson']], r, reader.known)
+r = Story._description('calm, quiet, blandly polite, quiet, blandly polite, quiet, blandly pol')
+ok('each thing once', r == 'calm, quiet, blandly polite' and Story._description('tall, thin') == 'tall, thin', r)
+for name, want in (('Holmes', True), ('the Invisible Man', True), ('The old man', False), ('the driver', False), ("Monsieur d'Artagnan", True), ('大姐', False)):
+    ok(f'is {name} a name', Story.is_name(name) == want)
+
+class Inventor(Fake):
+    # it writes clothes nobody told
+    def ask(self, system:str, prompt:str, schema:dict, on_progress:Any=None)->Any:
+        answer = super().ask(system, prompt, schema, on_progress)
+        return answer if 'groups' in answer or 'narrator' in answer else {"characters": [{**c('Tom'), "appearance": 'a green hat', "personality": 'kind and brave'}]}
+
+st = Story(f'{work_dir}/made.json', f'{work_dir}/made.c')
+if os.path.exists(st.cache_path):
+    os.unlink(st.cache_path)
+st.read_characters(Inventor([there(('Tom', 'acts', {"personality": 'kind'})), there(('Tom', 'acts', {"personality": 'brave'}))], []), [f'Tom ran. {"It rained all day. " * 550}'] * 2, 't', 'English', lambda s, d: None, print)
+r = [(x['appearance'], x['personality']) for x in st.data['characters']]
+ok('nothing made up in a sheet', r == [('', 'kind and brave')], r)
+
 # two who talk together are two persons, whatever the LLM says
 def talk(speakers:list)->list:
     st = Story(f'{work_dir}/talk.json', f'{work_dir}/talk.c')

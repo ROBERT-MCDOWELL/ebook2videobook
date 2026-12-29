@@ -40,8 +40,9 @@ class BookReader(LLMReader):
         self.people = {}
         # the character who tells the book as "I", the names the passages give to "I", its speeches without a name
         self.teller, self.tellers, self.unnamed = '', Counter(), set()
-        # the ones without a name so far, "the old man". Two names the LLM gave to one person: [(name, name)]
-        self.strangers, self.same = set(), []
+        # the ones without a name so far, "the old man". Two names the LLM gave to one person: [(name, name)]. The other names of each
+        # speaker: {name: [name]}
+        self.strangers, self.same, self.aliases = set(), [], {}
         self.count, self.done = 0, 0
 
     def _passages(self)->list:
@@ -213,15 +214,14 @@ class BookReader(LLMReader):
             # Miss Stoner, Helen Stoner. The Invisible Man, Griffin: no word tells it, two passages have to. Never "the old man": the one
             # of another chapter is another one
             genders = {self.people[one]['gender'] for one in (called, name)} - {'unknown'}
-            words = called.split()
-            is_named = any(word[0].isupper() for word in words[1:] or words)
-            is_told = is_named and count > 1 and count * 2 > sum(votes for (other, _), votes in pairs.items() if other == called)
+            is_told = Story.is_name(called) and count > 1 and count * 2 > sum(votes for (other, _), votes in pairs.items() if other == called)
             if called == name or not (self._may_be_same(called, name) or is_told and len(genders) < 2):
                 continue
             # the one who speaks most keeps the name
             kept, other = sorted((replaced.get(one, one) for one in (called, name)), key=names.index)
             if kept != other:
                 replaced = {**{one: kept if to == other else to for one, to in replaced.items()}, other: kept}
+        self.aliases = self._find_aliases(spelled, replaced)
         votes = Counter()
         for name, count in self.tellers.items():
             votes[replaced.get(name, name)] += count
@@ -233,6 +233,21 @@ class BookReader(LLMReader):
             # what "I" says where the book does not tell the name
             self.speakers.update(dict.fromkeys(self.unnamed, self.teller))
         return replaced
+
+    def _find_aliases(self, spelled:dict, replaced:dict)->dict:
+        # what the book calls the speakers: Holmes, Miss Stoner. spelled: {plain(name): name} of the speakers
+        aliases = {name: [other for other, kept in replaced.items() if kept == name and Story.is_name(other)] for name in spelled.values() if name not in replaced}
+        votes = {}
+        for called, name in self.same:
+            # one who speaks under this name is somebody else
+            if plain(name) in spelled and plain(called) not in spelled and Story.is_name(called) and not self._is_first_person(called):
+                name = spelled[plain(name)]
+                votes.setdefault(called, Counter())[replaced.get(name, name)] += 1
+        for called, found in votes.items():
+            name, count = found.most_common(1)[0]
+            if count * 2 > sum(found.values()):
+                aliases[name].append(called)
+        return aliases
 
     def _teller(self, names:list)->Optional[str]:
         # E2A-SML gives the voice of the narrator to the speeches of the teller. The movie shows who speaks, Voices does the rest
@@ -564,7 +579,7 @@ class Dialogue:
             if character is None:
                 person = reader.people.get(name) or {}
                 character = Story.character({
-                    "name": name, "gender": person.get('gender'), "age": story_reader_ages.get(person.get('age')), "mentions": count,
+                    "name": name, "aliases": reader.aliases.get(name), "gender": person.get('gender'), "age": story_reader_ages.get(person.get('age')), "mentions": count,
                     "narrator": name == reader.teller and not any(c['narrator'] for c in story.data['characters'])
                 })
                 story.data['characters'].append(character)

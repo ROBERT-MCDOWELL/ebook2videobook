@@ -251,8 +251,12 @@ def create_story(session_id:str, steps:list)->str|None:
             if again:
                 story.forget()
             if again or story.data['text_hash'] != Story.text_hash(texts):
-                read(lambda llm, title, language, on_step, warn: story.read_characters(llm, texts, title, language, on_step, warn))
+                printed = '\n'.join(chapter['source'] or '' for chapter in story_pages(session_id) if chapter['keep'])
+                extras = []
+                read(lambda llm, title, language_name, on_step, warn: extras.extend(story.read_characters(llm, texts, title, language_name, on_step, warn, language, printed)))
                 msg = legends['msg_story_created'].format(count=len(story.data['characters']))
+                if extras:
+                    msg += '\n' + legends['msg_story_extras'].format(count=len(extras), names=', '.join(extras[:20]) + (', …' if len(extras) > 20 else ''))
             else:
                 msg = legends['msg_story_loaded'].format(count=len(story.data['characters']))
             alert(msg, 'info')

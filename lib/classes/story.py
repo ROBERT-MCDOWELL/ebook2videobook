@@ -7,9 +7,10 @@ from lib.classes.llm_engine import LLMEngine, LLMTruncated
 from lib.conf_llm import (
     story_passage_bytes, story_known_max, story_sheets_batch, story_role_share, story_roles, story_genders, story_ages, story_empty,
     story_kinds, story_framings, story_somebody, story_prompt_letters, story_prompt_seconds, story_prompt_max, story_weights, story_outlines, story_length_max,
-    story_system_prompt, story_passage_prompt, story_same_prompt, story_sheets_prompt, story_passage_schema, story_same_schema, story_sheets_schema
+    story_line_letters, story_parts, story_acts_min, story_mentions_min, story_mentions_often, story_passages_few, story_alias_words, story_first_person, story_system_prompt, story_passage_prompt, story_same_prompt, story_sheets_prompt, story_passage_schema, story_same_schema, story_sheets_schema
 )
 from lib.conf_image import image_texts_schema
+from lib.conf_lang import abbreviations_mapping
 from lib.conf_models import SML_TAG_PATTERN
 from lib.conf_motion import motion_modes
 from lib.conf_sound import sound_extensions, sound_volume_max, default_sound_volume
@@ -658,17 +659,28 @@ class Story:
         return Story.key(name) in folded
 
     @staticmethod
-    def mentions(character:dict, text:str)->int:
-        # how many times the text names the character: longest names first, "Anna Karenina" is one mention, not two
+    def is_name(text:str)->bool:
+        # written like a name, a capital letter after its first word: "The old man" is none. A script without capitals never tells
+        words = str(text).split()
+        return any(word != word.lower() for word in words[1:] or words)
+
+    @staticmethod
+    def is_small(word:str)->bool:
+        # without the capital it could have: the letters of Georgian are small ones and have none
+        return word.islower() and word.title() != word
+
+    @staticmethod
+    def mentions(character:dict, text:str, is_declined:bool=False)->int:
+        # how many times the text names the character: longest names first, "Anna Karenina" is one mention, not two. is_declined: "Anna
+        # Kareninoj" is one too, else only when there is no other
         names = sorted({character['name'], *character['aliases']}, key=len, reverse=True)
         # "the Hatter" also opens a sentence with its capital
         pattern = '|'.join(f'(?i:{re.escape(name)})' if name[0].islower() else re.escape(name) for name in names if name)
         spaced = not re.search(r'[\p{Han}\p{Hiragana}\p{Katakana}\p{Thai}\p{Lao}\p{Khmer}\p{Myanmar}]', pattern)
         count = len(re.findall(rf'(?<!\w)(?:{pattern})(?!\w)' if spaced else pattern, text))
-        if count == 0 and spaced:
-            # only met declined
+        if (count == 0 or is_declined) and spaced:
             stems = '|'.join(re.escape(name if len(name) < 5 else name[:-1]) for name in names if name)
-            count = len(re.findall(rf'(?<!\w)(?:{stems})\w{{0,3}}(?!\w)', text))
+            count = max(count, len(re.findall(rf'(?<!\w)(?:{stems})\w{{0,3}}(?!\w)', text)))
         return count
 
     @staticmethod
@@ -715,20 +727,42 @@ class Story:
         # what a new reading must not touch
         return [c for c in self.data['characters'] if c['locked'] or not c['keep']]
 
-    def read_characters(self, llm:LLMEngine, texts:list, title:str, language:str, on_step:Callable[[float, str], None], warn:Callable[[str], None])->None:
-        # the whole text passage by passage, each one with the characters known so far, then the same persons put together
-        # and one sheet written from the notes of each. The ones who speak in the dialogue are known from the start. on_step: progress
-        # (0..1) and what is being done
+    def read_characters(self, llm:LLMEngine, texts:list, title:str, language:str, on_step:Callable[[float, str], None], warn:Callable[[str], None], code:str='', printed:str='')->list:
+        # the whole text passage by passage, each one with its characters known so far, then the same persons put together and one
+        # sheet written from the notes of each. The ones who speak in the dialogue are known from the start. on_step: progress
+        # (0..1) and what is being done. code: ISO 639-3 of language, printed: the text as the ebook prints it, "Mrs. Hudson" where
+        # texts has "Missus Hudson". Returns the names left out: they never speak and are hardly seen
         passages = Story.passages(texts)
-        found = [{**c, 'fixed': True, 'notes': [], 'seen': 0} for c in self.fixed()]
+        text = '\n'.join(texts)
+        titles = [(short, word['spoken']) for short, word in abbreviations_mapping.get(code, {}).items() if isinstance(word, dict) and word.get('name') and word.get('spoken')]
+        found = [{**c, 'fixed': True, 'notes': [], 'seen': 0, 'acts': 0} for c in self.fixed()]
         lines = Counter(line['speaker'] for line in self.data['dialogue'])
         for character in self.data['characters']:
             if lines[character['name']] and character['keep'] and not character['locked']:
                 note = {**dict.fromkeys(sheet_fields, ''), **{field: character[field] for field in ('gender', 'age')}}
                 found.append({
                     **{field: character[field] for field in ('name', 'gender', 'age', 'narrator')}, 'aliases': list(character['aliases']), 'fixed': False,
-                    'notes': [note], 'seen': lines[character['name']], 'was': [character['name']]
+                    'notes': [note], 'seen': lines[character['name']], 'acts': 0, 'was': [character['name']]
                 })
+                for short, spoken in titles:
+                    # Dr. Watson, as texts has it
+                    for name in (character['name'], *character['aliases']):
+                        if name.startswith(f'{short} ') and f'{spoken}{name[len(short):]}' in text:
+                            found[-1]['aliases'].append(f'{spoken}{name[len(short):]}')
+        # a line can end between Mrs. and Hudson, with a [break]
+        printed = ' '.join(Story.text([{"text": printed}]))
+
+        def as_printed(name:str)->str:
+            names = (f'{short}{name[len(word):]}' for short, word in titles if name.startswith(f'{word} '))
+            return next((other for other in names if other in printed), name)
+
+        spoken = {}
+        for line in self.data['dialogue']:
+            words = Story.key(line['text'].split(' … ')[0])
+            if len(words) >= story_line_letters:
+                spoken.setdefault(line['speaker'], []).append(words)
+        # "I" is no other name: the text has it on every page
+        pronouns = [Story.key(word) for word in ('I', *story_first_person.get(code, []))]
         narrators = Counter()
         cache = AnswerCache(self.cache_path)
         skipped = 0
@@ -736,18 +770,26 @@ class Story:
             desc = legends['msg_story_reading'].format(idx=idx + 1, total=len(passages), count=len(found))
             share = 0.9 / len(passages)
             on_step(idx * share, desc)
-            key = hashlib.md5(f'{llm.label}\n{language}\n{passage}'.encode('utf-8')).hexdigest()
+            # another question, another answer
+            key = hashlib.md5(f'{llm.label}\n{language}\n{story_passage_prompt}\n{passage}'.encode('utf-8')).hexdigest()
             answer = cache.get(key)
             if answer is None:
+                words = Story.key(passage)
+                first_words = Counter(name.split()[0] for c in found for name in (c['name'], *c['aliases']) if len(name.split()) > 1)
+                # with the others too, a small LLM copies the whole list in each answer. Who tells the story is not always named
+                here = [
+                    c for c in found if c.get('narrator') or Story.key(c['name']) in narrators or Story._is_here(c, passage, [word for word, count in first_words.items() if count > 1])
+                    or any(line in words for name in c.get('was', []) for line in spoken.get(name, []))
+                ]
                 try:
-                    answer = self._read_passage(llm, passage, title, language, found, lambda fraction: on_step((idx + 0.5 * fraction) * share, desc))
+                    answer = self._read_passage(llm, passage, title, language, here, lambda fraction: on_step((idx + 0.5 * fraction) * share, desc))
                 except ValueError as e:
                     # no usable answer for this passage: the others still count
                     skipped += 1
                     print(f'Story.read_characters(): passage {idx + 1}: {e}')
                     continue
                 cache.put(key, answer)
-            self._add_passage(answer, passage, found, narrators)
+            self._add_passage(answer, passage, found, narrators, pronouns)
         if skipped == len(passages) and passages:
             error = legends['error_llm_answer'].format(model=llm.label)
             raise ValueError(error)
@@ -756,7 +798,8 @@ class Story:
         on_step(0.9, legends['msg_story_merging'].format(count=len(found)))
         found = self._merge_same(llm, found)
         self._set_narrator(found, narrators, len(passages))
-        text = '\n'.join(texts)
+        Story._clean_aliases(found)
+        found, extras = Story._without_extras(found, text, len(passages))
         for character in found:
             if not character['fixed'] and not Story.is_in(character['name'], text):
                 # "Narrator", a name of the LLM, until the text gave the real one: the longest one it uses
@@ -764,6 +807,11 @@ class Story:
                 if names:
                     character['name'] = max(names, key=len)
                     character['aliases'].remove(character['name'])
+            name = as_printed(character['name'])
+            if not character['fixed'] and name != character['name']:
+                # both: the next steps look for it in texts
+                character['aliases'].append(character['name'])
+                character['name'] = name
             # the ones without a name of their own ("I", the old fisherman) by the passages they are in
             character['mentions'] = max(Story.mentions(character, text), character['seen'])
         self._write_sheets(llm, found, title, language, on_step)
@@ -786,6 +834,60 @@ class Story:
         # who speaks is never lost, whatever the names became
         self.follow(characters, {old: name for old, name in ((old, c['name']) for c in found for old in c.get('was', [])) if Story._find(name, characters) is not None})
         self.data.update({"title": title, "model": llm.label, "text_hash": Story.text_hash(texts), "characters": characters})
+        # "the narrator" is no person of the book, only what the prompt calls him or her
+        return [as_printed(name) for name in extras if 'narrator' not in Story.key(name).split()]
+
+    @staticmethod
+    def _is_here(character:dict, passage:str, common:list)->bool:
+        # does this passage name the character, by the first or the last word of the name too: Dr. Grimesby Roylott, Roylott. common: the
+        # first words several names have, Miss
+        if Story.mentions(character, passage):
+            return True
+        words = [word for word in character['name'].split() if word != word.lower() and len(word) > 2 and not word.endswith('.') and word not in common]
+        return any(re.search(rf'(?<!\w){re.escape(word if len(word) < 5 else word[:-2])}', passage) for word in {*words[:1], *words[-1:]})
+
+    @staticmethod
+    def _has_name(character:dict)->bool:
+        # not only described (the landlord), always so in a script without capitals
+        return Story.is_name(character['name']) or not any(Story.is_small(word) for word in character['name'].split())
+
+    @staticmethod
+    def _without_extras(found:list, text:str, total:int)->tuple:
+        # (the characters of the movie, the names of the others): the ones who never speak are described in the picture they are in,
+        # they need no sheet nor portrait. total: passages of the text
+        def stays(character:dict)->bool:
+            has_name = Story._has_name(character)
+            if character['fixed'] or character['narrator'] or character.get('was') or has_name and character['acts'] and total <= story_passages_few:
+                return True
+            # the look a small LLM gives to a dead mother can be the one of her daughter: how often the text has the name is sure
+            mentions = Story.mentions(character, text, True)
+            if mentions < story_mentions_min:
+                return False
+            has_look = any(note['appearance'] for note in character['notes'])
+            return character['acts'] >= story_acts_min or has_name and has_look or character['acts'] > 0 and mentions >= story_mentions_often
+
+        kept = [(c, stays(c)) for c in found]
+        return [c for c, is_kept in kept if is_kept], [c['name'] for c, is_kept in kept if not is_kept]
+
+    @staticmethod
+    def _clean_aliases(found:list)->None:
+        # "my sister Julia" is Julia Stoner, not the sister who says it, a name two characters have is of neither, and the name of
+        # somebody else is no other name
+        words = {id(c): Story.key(c['name']).split() for c in found}
+        given = {id(c): set(words[id(c)][:-1] or words[id(c)]) for c in found}
+        owners = Counter(Story.key(alias) for c in found for alias in dict.fromkeys(c['aliases']))
+        for character in found:
+            if character['fixed']:
+                continue
+            kept = []
+            for alias in character['aliases']:
+                last = next((word for word in reversed(alias.split()) if word != word.lower()), '')
+                is_other = any(Story.key(last) in given[id(c)] for c in found if c is not character) and Story.key(last) not in words[id(character)]
+                is_shared = owners[Story.key(alias)] > 1 and not set(Story.key(alias).split()) & set(words[id(character)])
+                is_name_of = any(Story.key(alias) == Story.key(c['name']) for c in found if c is not character)
+                if not is_other and not is_shared and not is_name_of:
+                    kept.append(alias)
+            character['aliases'] = kept
 
     def _read_passage(self, llm:LLMEngine, passage:str, title:str, language:str, found:list, on_progress:Callable[[float], None])->dict:
         known = sorted((c for c in found), key=lambda c: (not c['fixed'], -c['seen']))[:story_known_max]
@@ -814,7 +916,7 @@ class Story:
         others = [c for c in found if any(Story.key(a) == key for a in c['aliases'])]
         return others[0] if len(others) == 1 else None
 
-    def _add_passage(self, answer:dict, passage:str, found:list, narrators:Counter)->None:
+    def _add_passage(self, answer:dict, passage:str, found:list, narrators:Counter, pronouns:list)->None:
         narrator_key = Story.key(answer['narrator'])
         seen = set()
         for item in answer['characters']:
@@ -826,17 +928,24 @@ class Story:
             if character is None and not Story.is_in(name, passage) and Story.key(name) != narrator_key:
                 continue
             aliases = item.get('aliases') if isinstance(item.get('aliases'), list) else []
+            part = item.get('part') if item.get('part') in story_parts else 'acts'
             if character is None:
-                character = {"name": name, "aliases": [], "gender": 'unknown', "age": 'unknown', "narrator": False, "fixed": False, "notes": [], "seen": 0}
+                if part == 'group':
+                    continue
+                character = {"name": name, "aliases": [], "gender": 'unknown', "age": 'unknown', "narrator": False, "fixed": False, "notes": [], "seen": 0, "acts": 0}
                 found.append(character)
-            if id(character) not in seen:
+            if part == 'acts' and id(character) not in seen:
                 seen.add(id(character))
                 character['seen'] += 1
+                character['acts'] += 1
             if character['fixed']:
                 continue
-            for alias in [name] + [' '.join(str(a).split()) for a in aliases]:
-                # without any capital it is no name (she, the thief), where the script has capitals
-                if alias and Story.key(alias) != Story.key(character['name']) and alias not in character['aliases'] and Story.is_in(alias, passage) and not alias.islower():
+            for alias in [name] + [' '.join(str(a).split()) for a in aliases if Story.key(a) not in pronouns]:
+                # ending without a capital it is no name (she, the thief, Tom's mother), where the script has capitals. Nor are two names
+                # in a row (Watson, Doctor Watson)
+                if not alias or Story.is_small(alias.split()[-1]) or len(alias.split()) > story_alias_words or re.search(r'[,،、，]', alias):
+                    continue
+                if Story.key(alias) != Story.key(character['name']) and alias not in character['aliases'] and Story.is_in(alias, passage):
                     if not any(c is not character and Story.key(c['name']) == Story.key(alias) for c in found):
                         character['aliases'].append(alias)
             note = {field: Story._description(item.get(field)) for field in sheet_fields}
@@ -853,6 +962,11 @@ class Story:
     @staticmethod
     def _description(value:Any)->str:
         text = ' '.join(str(value or '').split())
+        parts = [part.strip() for part in text.split(',')]
+        if len(set(parts)) < len(parts):
+            # a small model goes round in circles until its answer is full: each thing once, without the last one, cut in the middle
+            once = list(dict.fromkeys(parts))
+            text = ', '.join(part for part in once if part and not (part == parts[-1] and any(other != part and other.startswith(part) for other in once)))
         return '' if Story.key(text) in story_empty else text
 
     @staticmethod
@@ -882,6 +996,7 @@ class Story:
             a['gender'], a['age'] = Story._vote(a['notes'], 'gender'), Story._vote(a['notes'], 'age')
             a['narrator'] = bool(a.get('narrator') or b.get('narrator'))
         a['seen'] += b['seen']
+        a['acts'] += b['acts']
         a['was'] = a.get('was', []) + b.get('was', [])
 
     def _answers(self)->set:
@@ -925,7 +1040,9 @@ class Story:
                         members.append(character)
                 members.sort(key=lambda c: (not c['fixed'], -c['seen']))
                 for other in members[1:]:
-                    if not other['fixed'] and Story._may_be_same(members[0], other) and not is_apart(members[0], other):
+                    # the landlord is not the Major-General because a small LLM says so. Of the ones who speak, the dialogue knows the names
+                    is_guess = Story._has_name(members[0]) != Story._has_name(other) and not (members[0].get('was') and other.get('was'))
+                    if not other['fixed'] and not is_guess and Story._may_be_same(members[0], other) and not is_apart(members[0], other):
                         Story._join(members[0], other)
                         found = [c for c in found if c is not other]
         return found
@@ -954,12 +1071,14 @@ class Story:
                 # the longest note of each field stays
                 print(f'Story._write_sheets(): {type(e).__name__} {e}')
                 continue
-            for character, _ in batch:
+            for character, notes in batch:
                 sheet = next((s for s in sheets if isinstance(s, dict) and Story.key(s.get('name') or '') == Story.key(character['name'])), None)
                 if sheet is None:
                     continue
                 for field in sheet_fields:
-                    character[field] = Story._description(sheet.get(field)) or character[field]
+                    # without any note it is made up: the clothes of somebody nobody describes
+                    character[field] = Story._description(sheet.get(field)) if notes[field] else ''
+                    character[field] = character[field] or max(notes[field], key=len, default='')
                 if character['gender'] == 'unknown' and sheet.get('gender') in story_genders:
                     character['gender'] = sheet['gender']
                 if sheet.get('age') in story_ages and sheet['age'] != 'unknown':

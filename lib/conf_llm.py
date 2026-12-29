@@ -91,8 +91,20 @@ llm_timeout = 900
 # utf-8 bytes of one passage, cut between sentences: about 3 bytes per token whatever the script, so 4000 tokens at most.
 # Longer passages are faster but small models forget characters
 story_passage_bytes = 12000
-# characters already found that are given with each passage, the most mentioned ones: the LLM gives the same person the same name
+# characters already found that are given with a passage, the ones it names or lets speak: the LLM gives the same person the same name
 story_known_max = 60
+# letters and spaces of a line from which it tells that its speaker is in a passage: anybody says "Yes, of course"
+story_line_letters = 20
+# what a character does in a passage: is there, is only talked about, is no character of its own
+story_parts = ['acts', 'named', 'group']
+# who never speaks has a sheet when the text names him or her this many times at least, and one of: this many passages to act in, a name
+# the text has often, a name with a look. In a text of a few passages, a name that acts is enough
+story_mentions_min = 2
+story_acts_min = 2
+story_mentions_often = 5
+story_passages_few = 2
+# words of another name of a character, at most: "the last survivor of one of the oldest Saxon families" is none
+story_alias_words = 5
 # characters whose notes are put together in one request
 story_sheets_batch = 5
 # mentions of a character against the most mentioned one: main from main, secondary from secondary, else minor
@@ -184,7 +196,7 @@ Rules:
 # {language}, {title}, {known}, {passage}
 story_passage_prompt = '''Book: {title}
 
-Characters already known:
+Characters of this passage already known:
 {known}
 
 Passage of the book:
@@ -192,9 +204,10 @@ Passage of the book:
 {passage}
 """
 
-List every character who takes part in this passage.
+List the characters of this passage, each one once.
 - "name": the fullest name the book gives, written exactly as in the text, or the way the text calls this person when no name is given (e.g. "the old fisherman"). When this person is already known, use the known name.
 - "aliases": the other names, nicknames and titles this passage calls this person by. Never pronouns, never descriptions ("a sailor", "my uncle", "the beautiful girl").
+- "part": what this character does in the passage. "acts": is there, seen or heard, also in a story somebody tells. "named": is not there, others only talk or think about this person. "group": several people counted as one ("the neighbours", "the gipsies"), or an animal or a thing that is only there.
 - "gender", "age": as told or as understood from the text (he, she, Mr., Mrs., his daughter...), else "unknown".
 - "appearance": what the text says about the face, hair, body, clothes. At most 15 words, in {language}.
 - "personality": temper and manners shown in the passage. At most 10 words, in {language}.
@@ -237,13 +250,14 @@ story_passage_schema = {
                 "properties": {
                     "name": {"type": "string", "maxLength": 80},
                     "aliases": {"type": "array", "maxItems": 8, "items": {"type": "string", "maxLength": 80}},
+                    "part": {"type": "string", "enum": story_parts},
                     "gender": {"type": "string", "enum": story_genders},
                     "age": {"type": "string", "enum": story_ages},
                     "appearance": {"type": "string", "maxLength": 160},
                     "personality": {"type": "string", "maxLength": 160},
                     "voice": {"type": "string", "maxLength": 160}
                 },
-                "required": ["name", "aliases", "gender", "age", "appearance", "personality", "voice"],
+                "required": ["name", "aliases", "part", "gender", "age", "appearance", "personality", "voice"],
                 "additionalProperties": False
             }
         },
