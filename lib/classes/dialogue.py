@@ -5,11 +5,14 @@ from bisect import bisect_right
 from collections import Counter
 from itertools import accumulate
 from typing import Callable, Optional
-from lib.classes.e2a_sml.llm_config import narrator_name
-from lib.classes.e2a_sml.llm_reader import LLMReader, cut_told
+from lib.classes.e2a_sml.llm_config import known_max, narrator_name
+from lib.classes.e2a_sml.llm_reader import LLMReader, cut_told, dash_line, plain, shorten, size
 from lib.classes.llm_engine import LLMEngine, LLMTruncated
 from lib.classes.story import Story
-from lib.conf_llm import story_somebody, story_reader_ages, story_line_words
+from lib.conf_llm import (
+    story_somebody, story_reader_ages, story_line_words, story_speakers_before, story_speakers_after, story_speakers_turn, story_speakers_quiet, story_speakers_prompt,
+    story_nobody, story_first_person, story_empty
+)
 from lib.conf_models import SML_TAG_PATTERN
 from lib.lang import legends
 
@@ -29,12 +32,16 @@ class BookReader(LLMReader):
                 print(f'BookReader.ask(): {type(e).__name__} {e}')
                 return None
 
-    def __init__(self, llm:LLMEngine, cache_path:str, on_step:Callable[[float, str], None])->None:
+    def __init__(self, llm:LLMEngine, cache_path:str, on_step:Callable[[float, str], None], language:str='')->None:
         super().__init__(BookReader.Asker(llm), cache_path)
+        # "I" in English and in the language of the ebook
+        self.first_person = [plain(word) for word in ['I', *story_first_person.get(language, [])]]
         self.on_step = on_step
         self.people = {}
-        # the character who tells the book as "I"
-        self.teller = ''
+        # the character who tells the book as "I", the names the passages give to "I", its speeches without a name
+        self.teller, self.tellers, self.unnamed = '', Counter(), set()
+        # the ones without a name so far, "the old man". Two names the LLM gave to one person: [(name, name)]
+        self.strangers, self.same = set(), []
         self.count, self.done = 0, 0
 
     def _passages(self)->list:
@@ -45,7 +52,130 @@ class BookReader(LLMReader):
     def _read_passage(self, passage:list, before:str, known:Counter)->None:
         self.on_step(0.9 * self.done / self.count, legends['msg_dialogue_reading'].format(idx=self.done + 1, total=self.count, count=len(known)))
         self.done += 1
-        super()._read_passage(passage, before, known)
+        numbers, asked = {}, []
+        for p, i in self._keys(passage):
+            if i == 0 and self._goes_on(p):
+                last = (p - 1, len(self.speeches[p - 1]) - 1)
+                numbers[p, i] = numbers[last] if last in numbers else self.speakers[last]
+            else:
+                asked.append((p, i))
+                numbers[p, i] = str(len(asked))
+        label = lambda p, i: (f"[{'' if (p, i) in asked else 'still '}{numbers[p, i]}] ", '')
+        answer, name = {}, {"type": 'string', "maxLength": 60}
+        if asked:
+            text = '\n\n'.join(self._view(p, first, last, lambda i: label(p, i)) for p, first, last in passage)
+            prompt = story_speakers_prompt.format(
+                known=', '.join(name for name, _ in known.most_common(known_max)) or '(none yet)', before=before or '(start of the book)', text=text, after=self._after(passage) or '(end of the book)'
+            )
+            person = {"type": 'object', "properties": {"called": name, "name": name}, "required": ['called', 'name'], "additionalProperties": False}
+            fields = {"people": {"type": 'array', "maxItems": 8, "items": person}, **{numbers[key]: name for key in asked}}
+            answer = self._ask(prompt, {"type": 'object', "properties": fields, "required": list(fields), "additionalProperties": False})
+        names = self._people(passage, answer.get('people') or [], known)
+        seen = list(known)
+        for p, i in self._keys(passage):
+            if (p, i) in asked:
+                who = str(answer.get(numbers[p, i]) or '')
+                who = names.get(plain(who), who)
+                if self._is_first_person(who):
+                    self.unnamed.add((p, i))
+                if self._is_first_person(who) or Story.key(who) in story_empty:
+                    who = narrator_name
+                self.speakers[p, i] = self._name(who, seen)
+            else:
+                self.speakers[p, i] = self.speakers[p - 1, len(self.speeches[p - 1]) - 1]
+            seen.append(self.speakers[p, i])
+        for p, first, last in passage:
+            self._one_voice(p, first, last)
+
+    def _people(self, passage:list, people:list, known:Counter)->dict:
+        # {how the text calls somebody: his or her name}, of the ones who have one
+        names, nameless = {}, {}
+        for person in people:
+            called, name = (self._name(str(person.get(field) or ''), list(known)) for field in ('called', 'name'))
+            if called == narrator_name:
+                continue
+            is_empty = Story.key(name) in story_empty
+            if name == narrator_name or is_empty or self._is_first_person(name):
+                if not self._is_first_person(called) and called not in known:
+                    self.strangers.add(called)
+                if is_empty:
+                    # "unknown" said something: the detective, when nobody else has this name
+                    nameless.setdefault(plain(name), []).append(called)
+                continue
+            if names.setdefault(plain(called), name) != name:
+                continue
+            if self._is_first_person(called):
+                self.tellers[name] += 1
+            elif name == called:
+                self.strangers.discard(name)
+            elif called in self.strangers:
+                self._name_back(passage[0][0], called, name, known)
+            else:
+                self.same.append((called, name))
+        return {**{name: found[0] for name, found in nameless.items() if len(found) == 1}, **names}
+
+    def _name_back(self, start:int, called:str, name:str, known:Counter)->None:
+        # a stranger tells a name: the speeches of the conversation before this passage have it too. The old man of another chapter is
+        # another one
+        quiet = 0
+        for p in range(start, -1, -1):
+            # start: the first one of the passage, that may begin in the one before
+            keys = [(p, i) for i in range(len(self.speeches[p])) if self.speakers.get((p, i)) == called]
+            quiet = 0 if keys else quiet + 1
+            if quiet > story_speakers_quiet:
+                break
+            self.speakers.update(dict.fromkeys(keys, name))
+            known.update({name: len(keys), called: -len(keys)} if keys else {})
+        if known[called] <= 0:
+            del known[called]
+
+    def _is_first_person(self, name:str)->bool:
+        return plain(name) in self.first_person
+
+    def _goes_on(self, p:int)->bool:
+        # does this paragraph open again the speech the one before left open: somebody tells a long story. It is one speech
+        return p > 0 and bool(self.speeches[p]) and not self.paragraphs[p][:self.speeches[p][0][0]].strip() and self._is_open(p - 1) and not dash_line.match(self.paragraphs[p])
+
+    def _one_voice(self, p:int, first:int, last:int)->None:
+        # the speeches of a paragraph are said by the same one, 97 % of 13000 in 28 novels: a small LLM often makes the second one an
+        # answer. Not when the words between them name both
+        names = [self.speakers[p, i] for i in range(first, last)]
+        found = Counter(name for name in names if name != narrator_name)
+        if len(found) < 2:
+            return
+        told = plain(re.sub('<[^>]*>', '', self._told_line(p)))
+        named = [name for name in found if any(plain(word) in told for word in name.split() if len(plain(word)) > 2)]
+        if len(named) > 1:
+            return
+        name = names[0] if first == 0 and self._goes_on(p) else named[0] if named else found.most_common(1)[0][0]
+        self.speakers.update({(p, i): name for i in range(first, last) if self.speakers[p, i] != narrator_name})
+
+    def _after(self, passage:list)->str:
+        # the text after a passage
+        p, _, last = passage[-1]
+        text = self._view(p, last, len(self.speeches[p])) if last < len(self.speeches[p]) else ''
+        while size(text) < story_speakers_after and p + 1 < len(self.paragraphs):
+            p += 1
+            text += f'\n\n{shorten(self.paragraphs[p], story_speakers_after // 2)}'
+        return text.encode('utf-8')[:story_speakers_after].decode('utf-8', errors='ignore').strip()
+
+    def _tail(self, passage:list)->str:
+        # the last turns up to the end of a passage, with who said what
+        p, _, last = passage[-1]
+        turns = []
+        while p >= 0 and size('\n\n'.join(turns)) < story_speakers_before:
+            line, done = '', 0
+            for i, (a, b, _) in enumerate(self.speeches[p][:last]):
+                line += f'{shorten(self.paragraphs[p][done:a], story_speakers_turn)}{shorten(self.paragraphs[p][a:b], story_speakers_turn)} <{self.speakers.get((p, i), narrator_name)}>'
+                done = b
+            turns.insert(0, line + (shorten(self.paragraphs[p][done:], story_speakers_turn) if last == len(self.speeches[p]) else ''))
+            p -= 1
+            last = len(self.speeches[p]) if p >= 0 else 0
+        return '\n\n'.join(turns)
+
+    @staticmethod
+    def _name(name:str, known:list)->str:
+        return narrator_name if plain(name) in [plain(word) for word in story_nobody] else LLMReader._name(name, known)
 
     def _read_told(self, passage:list)->None:
         super()._read_told(passage)
@@ -77,12 +207,35 @@ class BookReader(LLMReader):
     def _merge(self, names:list)->dict:
         self.on_step(0.9, legends['msg_story_merging'].format(count=len(names)))
         replaced = super()._merge(names)
+        spelled = {plain(name): name for name in reversed(names)}
+        pairs = Counter((spelled[plain(called)], spelled[plain(name)]) for called, name in self.same if plain(called) in spelled and plain(name) in spelled)
+        for (called, name), count in pairs.items():
+            # Miss Stoner, Helen Stoner. The Invisible Man, Griffin: no word tells it, two passages have to. Never "the old man": the one
+            # of another chapter is another one
+            genders = {self.people[one]['gender'] for one in (called, name)} - {'unknown'}
+            words = called.split()
+            is_named = any(word[0].isupper() for word in words[1:] or words)
+            is_told = is_named and count > 1 and count * 2 > sum(votes for (other, _), votes in pairs.items() if other == called)
+            if called == name or not (self._may_be_same(called, name) or is_told and len(genders) < 2):
+                continue
+            # the one who speaks most keeps the name
+            kept, other = sorted((replaced.get(one, one) for one in (called, name)), key=names.index)
+            if kept != other:
+                replaced = {**{one: kept if to == other else to for one, to in replaced.items()}, other: kept}
+        votes = Counter()
+        for name, count in self.tellers.items():
+            votes[replaced.get(name, name)] += count
+        name, count = votes.most_common(1)[0] if votes else ('', 0)
+        # two passages at least, and most of them: somebody who tells a long story says "I" too
+        self.teller = name if count >= 2 and count * 2 > sum(votes.values()) and name in names else super()._teller(names) or ''
         self.teller = replaced.get(self.teller, self.teller)
+        if self.teller:
+            # what "I" says where the book does not tell the name
+            self.speakers.update(dict.fromkeys(self.unnamed, self.teller))
         return replaced
 
     def _teller(self, names:list)->Optional[str]:
         # E2A-SML gives the voice of the narrator to the speeches of the teller. The movie shows who speaks, Voices does the rest
-        self.teller = super()._teller(names) or ''
         return None
 
     def _language(self, text:str)->str:
@@ -288,8 +441,8 @@ class Dialogue:
         read = self.story.data['dialogue_texts']
         return any(chapter['keep'] and read.get(str(c + 1)) != Dialogue.digest(chapter['text']) for c, chapter in enumerate(chapters))
 
-    def read(self, llm:LLMEngine, chapters:list, cache_path:str, on_step:Callable[[float, str], None], warn:Callable[[str], None])->None:
-        # chapters: [{"keep", "text", "made", "source", "is_translated"}], all the ones of the ebook. source: its text before e2v prepared
+    def read(self, llm:LLMEngine, chapters:list, cache_path:str, on_step:Callable[[float, str], None], warn:Callable[[str], None], language:str='')->None:
+        # language: of the ebook, ISO 639-3. chapters: [{"keep", "text", "made", "source", "is_translated"}], all the ones of the ebook. source: its text before e2v prepared
         # it, None without, made: what e2v made of it, text: the same after the corrections of the user. The speakers the user
         # corrected stay
         pages = []
@@ -299,7 +452,7 @@ class Dialogue:
                 if Story.letters(source):
                     pages.append({"chapter": c + 1, "base": base, "text": text, "source": source})
                 base += len(Story.letters(text))
-        reader = BookReader(llm, cache_path, on_step)
+        reader = BookReader(llm, cache_path, on_step, language)
         reader.read('\n\n'.join(page['source'] for page in pages))
         lines = [line for p, page in enumerate(pages) for line in self._lines(reader, p, page)]
         if reader.failed:

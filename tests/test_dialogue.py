@@ -14,12 +14,14 @@ from lib.lang import legends
 cache = f'{work_dir}/dialogue.jsonl'
 
 class Fake:
-    # the speaker of a speech is the one told in names by its first words. people: what the LLM says of a character
+    # the speaker of a speech is the one told in names by its first words. people: what the LLM says of a character. called: {words of a
+    # passage: [(how the text calls somebody, the name)]}
     label = 'fake'
 
-    def __init__(self, names:dict, people:dict|None=None, teller:str='', told:dict|None=None, is_silent:bool=False)->None:
-        self.names, self.people, self.teller, self.told, self.is_silent = names, people or {}, teller, told or {}, is_silent
-        self.calls, self.prompts = 0, []
+    def __init__(self, names:dict, people:dict|None=None, teller:str='', told:dict|None=None, is_silent:bool=False, called:dict|None=None)->None:
+        self.names, self.people, self.teller, self.told, self.is_silent, self.called = names, people or {}, teller, told or {}, is_silent, called or {}
+        # asked: the numbers of the speeches of each passage
+        self.calls, self.prompts, self.asked = 0, [], []
 
     def ask(self, system:str, prompt:str, schema:dict, on_progress:Any=None)->Any:
         self.calls += 1
@@ -34,7 +36,9 @@ class Fake:
         if numbers and fields[numbers[0]]['type'] == 'array':
             return {number: [words for line, words in self.told.items() if f'[{number}] {line}' in prompt] for number in numbers}
         if numbers:
-            answer = {}
+            self.asked.append(numbers)
+            passage = prompt[prompt.index('Text, each'):prompt.index('What comes after')]
+            answer = {"people": [{"called": called, "name": name} for words, pairs in self.called.items() if words in passage for called, name in pairs]}
             for number in numbers:
                 speech = prompt[prompt.rindex(f'[{number}] ') + len(number) + 3:].lstrip('"“«„— ')
                 answer[number] = next((name for words, name in self.names.items() if speech.startswith(words)), 'Narrator')
@@ -46,12 +50,12 @@ class Fake:
 def chapter(source:str|None, made:str, text:str|None=None, keep:bool=True, is_translated:bool=False)->dict:
     return {"keep": keep, "text": made if text is None else text, "made": made, "source": source, "is_translated": is_translated}
 
-def read(chapters:list, llm:Fake, story:Story|None=None, is_again:bool=True)->tuple:
+def read(chapters:list, llm:Fake, story:Story|None=None, is_again:bool=True, language:str='eng')->tuple:
     story = story or Story(f'{work_dir}/d.json', '')
     if is_again and os.path.exists(cache):
         os.unlink(cache)
     warned = []
-    Dialogue(story).read(llm, chapters, cache, lambda share, desc: None, warned.append)
+    Dialogue(story).read(llm, chapters, cache, lambda share, desc: None, warned.append, language)
     return story, warned
 
 def lines(story:Story)->list:
@@ -157,6 +161,67 @@ ok('a speech without a name is there, not a title', lines(story)[0] == ('', 'Fir
 told = '\n'.join(f'[break]"Good {i}," I said to them. I went home again that day.' for i in range(8))
 story, _ = read([chapter(told, told.replace('"', ''))], Fake({"Good": 'Tom'}, teller='Tom'))
 ok('the one who tells the story', [(c['name'], c['narrator']) for c in story.data['characters']] == [('Tom', True)] and len(lines(story)) == 8, story.data['characters'])
+
+######## who speaks: long stories, strangers, "I"
+
+def speakers(texts:list, reader:Fake, language:str='eng')->list:
+    story, _ = read([paragraphs(*texts)], reader, language=language)
+    return [name for name, _ in lines(story)]
+
+# a paragraph that opens again the speech before is more of it
+answers = {"What": 'Holmes', "I was": 'Helen', "He cried": 'Watson', "So": 'Watson', "Thank": 'Holmes'}
+fake = Fake(answers)
+r = speakers(['“What brings you here?”', '“I was born in a far country.', '“He cried and fell.', '“So I came.”', '“Thank you.”'], fake)
+ok('a long story has one voice', r == ['Holmes', 'Helen', 'Helen', 'Helen', 'Holmes'], r)
+ok('asked once', fake.asked == [['1', '2', '3']] and '[still 2] “He cried' in fake.prompts[0], fake.asked)
+fake = Fake(answers)
+r = speakers(['“What brings you here?”', *(f'“{start} {"a long tale " * 150}.' for start in ('I was', *['He cried'] * 7)), '“So I came.”', '“Thank you.”'], fake)
+ok('over the end of a passage', r == ['Holmes', *['Helen'] * 9, 'Holmes'], r)
+ok('nothing to ask, no question', sum(len(numbers) for numbers in fake.asked) == 3 and any('[still Helen] “He cried' in prompt for prompt in fake.prompts), fake.asked)
+# one speaker in a paragraph
+answers = {"Come": 'Tom', "Sit": 'Anna', "Never": 'Anna', "Red": 'Narrator'}
+r = speakers(['“Come in,” said Tom. “Sit down.”', 'He left.', '“Come in,” said Tom. “Never!” cried Anna.', 'He left.', '“Come in,” said Tom, and “Red” was all he heard.'], Fake(answers))
+ok('two speeches of a paragraph', r == ['Tom', 'Tom', 'Anna', 'Tom'], r)
+# what is around a passage
+fake = Fake({"Line": 'Tom', "Reply": 'Anna'})
+speakers([f'“{"Reply" if number % 2 else "Line"} {number}.”' for number in range(30)], fake)
+ok('what comes after it', '“Reply 21.”' in fake.prompts[0] and '[21]' not in fake.prompts[0] and '(start of the book)' in fake.prompts[0])
+ok('who said what before it', '“Reply 19.” <Anna>' in fake.prompts[1] and '(end of the book)' in fake.prompts[1])
+r = speakers(['“Yes,” he said.', '“Exit” was on the door.'], Fake({"Yes": 'Tom', "Exit": 'nobody'}))
+ok('nobody is the narrator', r == ['Tom'], r)
+# a stranger who tells a name
+talk = [f'“{"Then" if number % 2 else "Why"} {number}?”' for number in range(18)]
+answers = {"Then": 'the old man', "Why": 'Anna', "My name": 'the old man', "Welcome": 'Anna'}
+called = {"“Why 0": [('the old man', ''), ('Anna', 'Anna')], "My name": [('the old man', 'Tom Reed'), ('Anna', 'Anna')]}
+r = speakers([*talk, '“Why?”', '“Then I fell.”', '“Why not?”', '“My name is Tom Reed.”', '“Welcome.”'], Fake(answers, called=called))
+ok('a stranger gets the name told later', set(r) == {'Anna', 'Tom Reed'} and r.count('Tom Reed') == 11, r)
+r = speakers([*talk, *['He walked on.'] * 45, '“Why?”', '“Why not?”', '“My name is Tom Reed.”', '“Welcome.”'], Fake(answers, called=called))
+ok('another old man', r.count('the old man') == 9 and r.count('Tom Reed') == 1, r)
+r = speakers(['“Then?”', '“Why?”', '“Then.”'], Fake({"Then": 'unknown', "Why": 'Anna'}, called={"Why": [('the detective', 'unknown'), ('Anna', 'Anna')]}))
+ok('unknown is no name', r == ['the detective', 'Anna', 'the detective'], r)
+r = speakers(['“Then?”', '“Why?”', '“Then.”'], Fake({"Then": 'Unknown', "Why": 'Anna'}))
+ok('nor a character', 'Unknown' not in r, r)
+answers = {"Then": 'Miss Stoner', "Why": 'Anna', "My name": 'Helen Stoner'}
+r = speakers([*talk, '“Why?”', '“Then?”', '“Why?”', '“My name is Helen.”', '“Why?”'], Fake(answers, called={"My name": [('Miss Stoner', 'Helen Stoner')]}))
+ok('two names of one person', set(r) == {'Anna', 'Miss Stoner'}, r)
+for stranger, want in (('the Invisible Man', {'Anna', 'Griffin'}), ('The old man', {'Anna', 'The old man', 'Griffin'})):
+    # known by this name before the passages that tell the other one
+    called = {"“Why 0": [(stranger, stranger)], "Griffin 1": [(stranger, 'Griffin')], "Griffin 2": [(stranger, 'Griffin')]}
+    answers = {"Then": stranger, "Why": 'Anna', "I am": 'Griffin'}
+    told = [f'“{"I am Griffin" if number % 2 else "Why"} {1 + number // 20}?”' for number in range(40)]
+    r = speakers([*talk, '“Why?”', '“Then?”', *told], Fake(answers, called=called))
+    ok(f'{stranger} has another name', set(r) == want, r)
+# the one who tells the book
+answers = {"Then": 'I', "Why": 'Anna', "My name": 'I'}
+called = {"“Why 0": [('I', 'Tom')], "My name": [('I', 'Tom')], "“Then 41": [('I', '')]}
+r = speakers([*talk, '“Why?”', '“Then?”', '“Why?”', '“My name is Tom.”', *(f'“{"Then" if number % 2 else "Why"} {number}?”' for number in range(30, 60))], Fake(answers, called=called))
+ok('"I" has a name', set(r) == {'Anna', 'Tom'}, r)
+r = speakers(['“Oui.”', '“Non.”'], Fake({"Oui": 'je', "Non": 'Paul'}), 'fra')
+ok('"je" is no name', r == ['Paul'] or r == ['', 'Paul'], r)
+r = speakers(['“Yes.”', '“No.”'], Fake({"Yes": 'Ben', "No": 'Paul'}))
+ok('Ben is one', r == ['Ben', 'Paul'], r)
+r = speakers(['“Yes.”', '“No.”'], Fake({"Yes": 'ben', "No": 'Paul'}), 'tur')
+ok('not in Turkish', 'ben' not in r, r)
 
 ######## a translation
 

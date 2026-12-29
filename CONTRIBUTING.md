@@ -147,7 +147,7 @@ others are left it lists them: settle them, then `git commit`.
 
 **The reader of the dialogue** in `lib/classes/e2a_sml/` is a copy of [E2A-SML](https://github.com/DrewThomasson/E2A-SML), its commit is in
 `source.json`. Never change these files here: fix them there, then take them again with the command below. What e2v needs in another way is in
-`lib/classes/dialogue.py`.
+`lib/classes/dialogue.py`, with its own question about who speaks (`story_speakers_prompt` in `lib/conf_llm.py`).
 ```bash
 python tools/sync_sml.py
 ```

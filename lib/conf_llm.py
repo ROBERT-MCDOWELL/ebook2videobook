@@ -122,10 +122,58 @@ story_empty = ['unknown', 'none', 'n a', 'not mentioned', 'not described', 'not 
 story_ages = ['child', 'teenager', 'young adult', 'adult', 'elderly', 'unknown']
 # age the reader of the dialogue gives -> the one of the sheet, none for adult: it is also what it answers when it does not know
 story_reader_ages = {"child": 'child', "teen": 'teenager', "elder": 'elderly'}
+# what comes with each passage of the dialogue, in utf-8 bytes: the turns before it with their speakers, the text after it, where a
+# stranger often tells a name. A long speech is given without its middle: one alone would hide who talks with whom
+story_speakers_before = 1800
+story_speakers_after = 2500
+story_speakers_turn = 240
+# paragraphs without a word of a stranger after which "the old man" may be another one
+story_speakers_quiet = 40
 # words of a quotation nobody was found for, from which it is a line the user can give to somebody
 story_line_words = 4
 # lines in one list of the page
 story_page_lines = 100
+
+# {known}, {before}, {text}, {after}. In place of the one of E2A-SML: a small model invents a name for a stranger who tells it a page later,
+# or makes two persons of them, and takes who tells a long story inside a speech for the one who tells the book
+story_speakers_prompt = '''Characters known so far: {known}
+
+Just before, <who said it> after each speech:
+"""
+{before}
+"""
+
+Text, each speech has its number in front of it:
+"""
+{text}
+"""
+
+What comes after this text:
+"""
+{after}
+"""
+
+First "people": who says something in the text, the numbered part. Each person once:
+- "called": how the text calls this person: a name, a few words like "the old man", or "I" for the one who tells the book.
+- "name": the name of this same person, wherever the book tells it, also later in the text or in what comes after it: he or she tells it ("My name is Tom"), or somebody calls him or her by it ("Come here, Tom"). A name already known stays the same. "" when the book does not tell it: never invent one.
+Then for each number, who of these people says this speech: the "name", or how he or she is "called" when there is no name.
+- Never "he", "she" or "I": find who it is.
+- "I" inside a speech is the one who speaks, hardly ever the one who tells the book. Somebody may tell a long story in many paragraphs, "[still 5]" is more of speech 5: this one says all of it, also the words of other people in it.
+- Two speeches in one paragraph are nearly always said by the same person. When a new paragraph starts with a speech and nobody is named, the two persons who talk usually answer each other.
+- The one a speech is said to ("Come here, Tom") is not the one who says it.
+- Words between quotation marks that nobody says (a title, a sign, a word the book quotes): "nobody".'''
+
+# what the LLM answers for a speech the narrator reads
+story_nobody = ['nobody', 'narrator', 'the narrator']
+# "I", the one who tells the book, as a small model writes it: in English, or in the language of the ebook. By language: Ben is also a name
+story_first_person = {
+    "afr": ['ek'], "amh": ['እኔ'], "ara": ['أنا'], "aze": ['mən'], "bel": ['я'], "ben": ['আমি'], "bos": ['ja'], "bul": ['аз'], "cat": ['jo'], "ces": ['já'], "cym": ['fi'], "dan": ['jeg'],
+    "deu": ['ich'], "ell": ['εγώ'], "epo": ['mi'], "est": ['mina', 'ma'], "eus": ['ni'], "fas": ['من'], "fin": ['minä'], "fra": ['je', 'moi'], "gle": ['mé'], "glg": ['eu'], "hat": ['mwen'],
+    "heb": ['אני'], "hin": ['मैं'], "hrv": ['ja'], "hun": ['én'], "hye": ['ես'], "ind": ['saya', 'aku'], "isl": ['ég'], "ita": ['io'], "jav": ['aku'], "jpn": ['私', '僕', '俺', 'わたし'], "kat": ['მე'],
+    "kaz": ['мен'], "kor": ['나', '저'], "lav": ['es'], "lit": ['aš'], "ltz": ['ech'], "mar": ['मी'], "mkd": ['јас'], "nld": ['ik'], "nno": ['eg'], "nob": ['jeg'], "nor": ['jeg'], "pol": ['ja'],
+    "por": ['eu'], "ron": ['eu'], "rus": ['я'], "slk": ['ja'], "slv": ['jaz'], "spa": ['yo'], "sqi": ['unë'], "srp": ['ја', 'ja'], "swe": ['jag'], "swh": ['mimi'], "tam": ['நான்'], "tel": ['నేను'],
+    "tgl": ['ako'], "tha": ['ฉัน', 'ผม'], "tur": ['ben'], "ukr": ['я'], "urd": ['میں'], "uzb": ['men'], "vie": ['tôi'], "yor": ['mo', 'emi'], "zho": ['我'], "zlm": ['saya', 'aku']
+}
 
 story_system_prompt = '''You are the casting director of a movie made from a book. You list the characters of the book for the actors, the costume designer and the voice director.
 Rules:

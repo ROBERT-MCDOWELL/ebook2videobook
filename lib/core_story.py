@@ -241,7 +241,7 @@ def create_story(session_id:str, steps:list)->str|None:
             if again:
                 Dialogue.forget(story_cache(session, 'dialogue'))
             if reading:
-                read(lambda llm, title, language, on_step, warn: dialogue.read(llm, chapters, story_cache(session, 'dialogue'), on_step, warn))
+                read(lambda llm, title, language_name, on_step, warn: dialogue.read(llm, chapters, story_cache(session, 'dialogue'), on_step, warn, language))
             kept = story_kept_chapters(session_id)
             speakers = Counter(line['speaker'] for line in story.data['dialogue'] if line['chapter'] in kept)
             alert(legends['msg_dialogue_created' if reading else 'msg_dialogue_loaded'].format(lines=sum(speakers.values()), count=sum(1 for name in speakers if name not in ('', story_somebody))), 'info')
