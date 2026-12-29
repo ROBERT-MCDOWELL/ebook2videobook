@@ -589,6 +589,56 @@ def story_words_schema(words:list, count:int)->dict:
     numbers = [str(i + 1) for i in range(count)]
     return {"type": "object", "properties": {number: {"type": "string", "enum": words} for number in numbers}, "required": numbers, "additionalProperties": False}
 
+# ---------------------------------------------------------------------
+# the summaries: what happens in each chapter, read in the language of the ebook and told in the one of the listener
+# ---------------------------------------------------------------------
+# sentences of a summary, and of the notes on one passage of a chapter longer than story_passage_bytes
+story_summary_sentences = 6
+story_summary_notes = 5
+# letters of a sentence at most: cut there, so well above the 30 words it is asked for
+story_summary_letters = 400
+# utf-8 bytes of a chapter without a summary: a title, a dedication
+story_summary_least = 600
+# one more try, less obvious, when the answer is in another language than asked
+story_summary_temperatures = [llm_temperature, 0.6]
+
+story_summary_system_prompt = '''You tell somebody what happens in the chapters of a book.
+Rules:
+- Only what the given text says. Never invent an event, a reason or an end, and never add what you know of this book from elsewhere.
+- Answer in JSON only, on one line, without indentation.'''
+
+# the text of the two requests below comes first: {title}, {cast}, {what}, {written}, {passage}
+story_summary_text = '''Book: {title}
+
+Characters:
+{cast}
+
+{what}, written in {written}:
+"""
+{passage}
+"""
+
+'''
+
+# {count}, {language}
+story_summary_notes_prompt = '''Write notes on this part, for somebody who will sum up the chapter without reading it. At most {count} sentences of at most 30 words, in the order of the text: who does what, where and why, what is found or decided, how this part ends. When it tells no story: what it explains.
+Write in {language}, never in another language.'''
+
+# {count}, {language}
+story_summary_prompt = '''Tell what happens in this chapter to somebody who did not read it. At most {count} sentences of at most 30 words, in the order of the text: what matters for the rest of the story, who decides, what is found, what changes, how the chapter ends. When it tells no story: what it explains.
+- Tell the story itself, never "this chapter", "the text", "the notes" or "the author".
+- Who says "I" is called by his or her name when the text or the list of characters tells it, else "the narrator".
+- The names of people and places are written as {language} writes them.
+Write in {language}, never in another language.'''
+
+def story_summary_schema(count:int)->dict:
+    return {
+        "type": "object",
+        "properties": {"sentences": {"type": "array", "minItems": 1, "maxItems": count, "items": {"type": "string", "maxLength": story_summary_letters}}},
+        "required": ["sentences"],
+        "additionalProperties": False
+    }
+
 def llm_external()->dict|None:
     # the external server set for this process, read at each use: app.py puts --llm_url and --llm_model there
     url = os.environ.get(llm_url_env, '').strip().rstrip('/')
