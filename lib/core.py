@@ -28,7 +28,7 @@ from multiprocessing import Pool, cpu_count
 from multiprocessing import Manager, Event
 from multiprocessing.managers import DictProxy, ListProxy, SyncManager
 from stanza.pipeline.core import Pipeline, DownloadMethod
-from num2words2 import num2words
+from num2words2 import num2words as num2words2
 from pathlib import Path
 from PIL import Image
 from pydub import AudioSegment
@@ -134,10 +134,13 @@ footnote_markup = {
 
 footnote_marker_re = re.compile(r'^[\[\(]?(?:\d{1,4}|[a-z]{1,2}|[ivxlc]{1,6}|[*†‡§¶#]{1,3})[\]\)]?\.?$', re.IGNORECASE)
 footnote_href_re = re.compile(r'#[^#]*(?:note|fn|ftn|edn)', re.IGNORECASE)
-# a number token: digits joined by "." or "," or by a space (or NBSP) only when a 3 digits group follows, i.e. 1 234
-number_token_pattern = r'\d+(?:(?:[.,]|[ \u00A0\u202F](?=\d{3}(?!\d)))\d+)*'
+# a number token: digits joined by "." or "," (arabic ٫ or ٬) or by a space (or NBSP) only when a 3 digits group follows, i.e. 1 234
+number_token_pattern = r'\d+(?:(?:[.,٫٬]|[ \u00A0\u202F](?=\d{3}(?!\d)))\d+)*'
 # word chars that cannot touch a number, CJK scripts excluded as they never put spaces around numbers
 number_glue_class = r'[^\W\p{Han}\p{Hiragana}\p{Katakana}\p{Hangul}]'
+# a number with separators is one behind letters too (Rp25.000, v2.0, و٢٬٥٠٠), its first digits were left otherwise: Rp25.zero.
+# Without them it may be a name (A4, MP3, Boeing747)
+number_glued_start = r'(?<=[\p{L}\p{M}])(?=\d+[.,٫٬]\d)'
 # letters of the scripts written without spaces: glued to a number they stay glued (10个, 3つ)
 no_space_script_re = re.compile(r'[\p{Han}\p{Hiragana}\p{Katakana}\p{Hangul}\p{Thai}\p{Lao}\p{Myanmar}\p{Khmer}\p{Tibetan}]')
 # a word counted by a title_key() of the TOC, before the number (canto 1) or behind it (1. canto), then its end or a punctuation
@@ -2070,7 +2073,8 @@ def get_blocks(session_id:str, epubBook:EpubBook)->list:
                     error = legends['error_stanza_init'].format(e=e)
                     print(error)
                     return []
-            is_num2words_compat = get_num2words_compat(session['language_iso1'])
+            lang_iso1 = get_num2words_lang(session['language'], session['language_iso1'])
+            is_num2words_compat = get_num2words_compat(lang_iso1)
             non_text_filter = NonTextFilter(sml_pattern=SML_TAG_PATTERN, lang=session['language'])
             try:
                 with zipfile.ZipFile(session['epub_path'], 'r') as zf:
@@ -2086,7 +2090,7 @@ def get_blocks(session_id:str, epubBook:EpubBook)->list:
                         if (text and not toc_title and blocks and blocks[-1][1]
                                 and spine_ids[doc.id] == spine_ids[all_docs[doc_idx - 1].id] + 1):
                             previous, previous_title = blocks[-1]
-                            joined = join_split_chapter(previous, previous_title, text, session['language'], session['language_iso1'], is_num2words_compat, tuple(toc_titles.values()))
+                            joined = join_split_chapter(previous, previous_title, text, session['language'], lang_iso1, is_num2words_compat, tuple(toc_titles.values()))
                             if joined:
                                 blocks[-1] = (joined, previous_title)
                                 continue
@@ -2218,6 +2222,7 @@ def filter_blocks(session_id:str, idx:int, doc:EpubHtml, stanza_nlp:Pipeline, is
             break_tags = ['br', 'p', 'span', 'li']
             pause_tags = ['div']
             proc_tags = heading_tags + break_tags + pause_tags
+            lang_iso1 = get_num2words_lang(lang, lang_iso1)
             doc_body = doc.get_body_content()
             raw_html = doc_body.decode('utf-8') if isinstance(doc_body, bytes) else doc_body
             soup = BeautifulSoup(raw_html, 'html.parser')
@@ -2533,6 +2538,7 @@ def sentence2words(sentence:str, lang:str, lang_iso1:str, tts_engine:str, block_
     try:
         text, sml_blocks = escape_sml(sentence)
         text = abbreviations2words(text, lang, block_text)
+        lang_iso1 = get_num2words_lang(lang, lang_iso1)
         stanza_loader = (lambda: load_stanza_nlp(lang_iso1, False)) if lang in year_to_decades_languages else None
         text = numbers2words(text, lang, lang_iso1, tts_engine, get_num2words_compat(lang_iso1), stanza_loader=stanza_loader)
         return ' '.join(restore_sml(text, sml_blocks).split())
@@ -2950,6 +2956,59 @@ def get_date_entities(text:str, stanza_nlp:Pipeline)->list[tuple[int,int,str]]|b
         print(error)
         return False
 
+def get_num2words_lang(lang:str, lang_iso1:str|None)->str:
+    # the code num2words() reads the numbers of a language with
+    return lang if lang in language_num2words else lang_iso1 or ''
+
+def num2words(number:Any, lang:str='en', **kwargs:Any)->str:
+    # num2words2 for every language, the ones it does not know read as language_num2words tells
+
+    def _own_words(n:int, table:str='numbers')->str:
+        # the rule of the highest number up to n, see language_num2words
+        first = max(value for value in rules[table] if value <= n)
+        rule, zeros = rules[table][first], len(str(first)) - 1
+        # 200 counts the hundreds, 2000 and 20000 both the thousands
+        count, rest = divmod(n, 10 ** (zeros if zeros < 3 else zeros - zeros % 3)) if re.search(r'[<#]', rule) else (1, n - first)
+        rule = re.sub(r'\[([^|\]]*)\|?([^\]]*)\]', r'\1' if rest else r'\2', rule)
+        parts = {'<': (count, table), '#': (count, 'counts'), '>': (rest, table), '&': (rest, 'rests'), '=': (n, 'numbers')}
+        return re.sub(r'[<#>&=]', lambda m: _own_words(*parts[m.group(0)]), rule)
+
+    def _joined(words:str)->str:
+        for pattern, replacement in rules.get('sandhi', []):
+            words = re.sub(pattern, replacement, words)
+        return words
+
+    rules = language_num2words.get(lang)
+    if rules is None:
+        return num2words2(number, lang=lang, **kwargs)
+    if 'numbers' not in rules:
+        whole, _, decimals = str(number).partition('.')
+        if 'point' in rules and decimals.strip('0') and decimals.isdecimal() and not kwargs:
+            return ' '.join([num2words2(int(whole), lang=rules['base']), rules['point'], *(num2words2(int(digit), lang=rules['base']) for digit in decimals)])
+        words, own_words = num2words2(number, lang=rules['base'], **kwargs), rules.get('words', {})
+        words = _joined(re.sub(r'[\p{L}\p{M}]+', lambda m: own_words.get(m.group(0), m.group(0)), words))
+        return words.translate(str.maketrans(*rules['letters'])) if 'letters' in rules else words
+    if kwargs.get('to', 'cardinal') != 'cardinal':
+        if kwargs['to'] == 'ordinal' and 'ordinals' in rules:
+            return _joined(_own_words(number, 'ordinals'))
+        if 'base' not in rules:
+            raise NotImplementedError(f"{lang}: {kwargs['to']}")
+        # the base's ordinal or price, its numbers as the language reads them: sepuluh loro dolar seket sen -> rolas dolar sèket sen
+        words, (whole, cents) = num2words2(number, lang=rules['base'], **kwargs), divmod(round(number * 100), 100)
+        before, found, after = words.partition(num2words2(whole, lang=rules['base']))
+        if cents:
+            after = _own_words(cents).join(after.rsplit(num2words2(cents, lang=rules['base']), 1))
+        return _joined(before + _own_words(whole) + after) if found else words
+    if number < 0:
+        raise OverflowError(number)
+    whole, _, decimals = (f'{number:.12f}'.rstrip('0') if isinstance(number, float) else str(number)).partition('.')
+    words = [_own_words(int(whole))] if int(whole) <= rules.get('max', int(whole)) else [_own_words(int(digit)) for digit in whole]
+    if len(decimals) in rules.get('decimals', {}):
+        words += [rules['decimals'][len(decimals)], _own_words(int(decimals))]
+    elif decimals:
+        words += [rules.get('point', ''), *(_own_words(int(digit)) for digit in decimals)]
+    return _joined(' '.join(filter(None, words)))
+
 def get_num2words_compat(lang_iso1:str)->bool:
     try:
         test = num2words(1, lang=lang_iso1.replace('zh', 'zh_CN'))
@@ -2963,7 +3022,21 @@ def parse_number(num_str:str, lang:str)->str|None:
     # locale number to a bare number using "." as decimal point, i.e. 1.234,5 (deu) or 1,234.5 (eng) -> 1234.5
     # thousands groups are exactly 3 digits; returns None when it is not a single number (date, version, list…)
     tok = unicodedata.normalize('NFKC', num_str)
-    if lang in language_decimal_comma:
+    if re.search(r'[٫٬]', tok):
+        # the arabic separators are the same in every language: 1٬234٫5
+        if not re.fullmatch(r'\d{1,3}(?:٬\d{3})+(?:٫\d{1,12})?|\d{1,18}(?:٫\d{1,12})?', tok):
+            return None
+        integer_part, _, decimal_part = tok.partition('٫')
+    elif lang in language_decimal_mixed:
+        # 1.234,5 or 1,234.5, never thousands of a 0 (0,125)
+        grouped = re.fullmatch(r'(\d{1,3}([., ])\d{3}(?:\2\d{3})*)(?:(?!\2)[.,](\d{1,12}))?', tok)
+        if grouped and int(tok[0]):
+            integer_part, decimal_part = grouped.group(1), grouped.group(3)
+        elif re.fullmatch(r'\d{1,18}(?:[.,]\d{1,12})?', tok):
+            integer_part, _, decimal_part = tok.replace(',', '.').partition('.')
+        else:
+            return None
+    elif lang in language_decimal_comma:
         if re.fullmatch(r'\d{1,3}(?:[. ]\d{3})+(?:,\d{1,12})?|\d{1,18}(?:,\d{1,12})?', tok):
             integer_part, _, decimal_part = tok.partition(',')
         elif re.fullmatch(r'\d{1,18}\.\d{1,12}', tok):
@@ -2982,7 +3055,7 @@ def set_formatted_number(text:str, lang:str, lang_iso1:str, is_num2words_compat:
     # separators follow the language locale (see parse_number), so lists like "1,2,3" are never merged
     # into a single number, and chains like dates or versions (12.03.2024, 1.2.3) are read part by part.
     # letters glued to a number are read apart from it, never "tenx" or "fivekm": see _glued_words()
-    number_re = re.compile(r'(?<!\w)(' + number_token_pattern + r')([^\W\d_]++(?!\d))?', re.UNICODE)
+    number_re = re.compile(r'(?:(?<!\w)|' + number_glued_start + r')(' + number_token_pattern + r')([^\W\d_]++(?!\d))?', re.UNICODE)
     number_suffix = language_number_suffixes.get(lang)
     times_word = language_number_words.get(lang, {}).get('times')
     phoneme_map = language_math_phonemes.get(lang, language_math_phonemes[default_language_code])
@@ -3014,8 +3087,8 @@ def set_formatted_number(text:str, lang:str, lang_iso1:str, is_num2words_compat:
         # not a number for this locale (date, version, list…): read each part on its own
         return ''.join(
             _to_words(part, part) if part.isdigit()
-            else ', ' if part == ','
-            else ' ' if part == '.'
+            else ', ' if part in (',', '٬')
+            else ' ' if part in ('.', '٫')
             else part
             for part in re.split(r'(\d+)', unicodedata.normalize('NFKC', num_str))
         )
@@ -3034,6 +3107,9 @@ def set_formatted_number(text:str, lang:str, lang_iso1:str, is_num2words_compat:
     def clean_match(match:re.Match)->str:
         words = _clean_single_num(match.group(1))
         letters = match.group(2)
+        before = re.search(r'[\p{L}\p{M}]$', match.string[:match.start()])
+        if before and words != match.group(1) and not no_space_script_re.match(before.group(0)):
+            words = f' {words}'
         if not letters or words == match.group(1):
             # not read as words (out of range): left as it was
             return words + (letters or '')
@@ -3221,7 +3297,7 @@ def range2words(text:str, lang:str)->str:
     # or a short pause when the language has none; a spaced hyphen (5 - 3) stays a minus for math2words
     range_word = language_number_words.get(lang, {}).get('range')
     range_re = re.compile(
-        r'(?<!' + number_glue_class + r')(?<![.,\-–—/])(' + number_token_pattern + r')([%٪％]?)'  # 15%-20% too
+        r'(?:(?<!' + number_glue_class + r')(?<![.,٫٬\-–—/])|' + number_glued_start + r')(' + number_token_pattern + r')([%٪％]?)'  # 15%-20% too
         r'(?:-|\s*[–—]\s*)'
         r'(' + number_token_pattern + r')(?!' + number_glue_class + r')(?![\-–—/])'
     )
@@ -3240,7 +3316,7 @@ def percent2words(text:str, lang:str)->str:
     if not percent_word or not re.search(r'[%٪％]', text):
         return text
     percent_re = re.compile(
-        r'(?<!' + number_glue_class + r')(' + number_token_pattern + r')\s?[%٪％]'
+        r'(?:(?<!' + number_glue_class + r')|' + number_glued_start + r')(' + number_token_pattern + r')\s?[%٪％]'
         r'|[%٪％]\s?(' + number_token_pattern + r')(?!' + number_glue_class + r')'
     )
 
@@ -3252,12 +3328,15 @@ def percent2words(text:str, lang:str)->str:
 
 def get_scale_words(lang_iso1:str)->dict:
     # scale words taken from num2words itself, i.e. {'million': 1000000, 'millions': 1000000, 'millionen': 1000000…}
+    # a language with its own numbers may say them otherwise before a scale (jav loro, rong yuta), its base does not
+    rules = language_num2words.get(lang_iso1, {})
+    read, lang_iso1 = (num2words2, rules['base']) if 'numbers' in rules and 'base' in rules else (num2words, lang_iso1)
     scale_words = {}
     for power in (3, 6, 9, 12):
         for n in (1, 2, 5):
             try:
-                words = num2words(n * 10 ** power, lang=lang_iso1).split()
-                if len(words) > 1 and ' '.join(words[:-1]) == num2words(n, lang=lang_iso1):
+                words = read(n * 10 ** power, lang=lang_iso1).split()
+                if len(words) > 1 and ' '.join(words[:-1]) == read(n, lang=lang_iso1):
                     scale_words[words[-1].lower()] = 10 ** power
             except Exception:
                 continue
@@ -3266,18 +3345,27 @@ def get_scale_words(lang_iso1:str)->dict:
 def currency2words(text:str, lang:str, lang_iso1:str, is_num2words_compat:bool)->str:
     # $1,000 / 1.000 € / $5 million -> amount with the currency name in the language (one thousand dollars, mille euros…)
     # left untouched when num2words has no such currency for the language
-    if not is_num2words_compat or not any(sym in text for sym in currency_symbols):
+    if not is_num2words_compat:
+        return text
+    for letters, symbol in language_currency_letters.get(lang, []):
+        text = re.sub(letters, symbol, text)
+    if not any(sym in text for sym in currency_symbols):
         return text
     new_lang_iso1 = lang_iso1.replace('zh', 'zh_CN')
-    scale_words = get_scale_words(new_lang_iso1)
-    sym_pat = '(?:' + '|'.join(re.escape(s) for s in sorted(currency_symbols, key=len, reverse=True)) + ')'
+    scale_words = get_scale_words(new_lang_iso1) | language_scale_words.get(lang, {})
+    # a symbol in letters is a word of its own, a dot may follow it: Rp25.000, Rp. 25.000
+    sym_pat = '(?:' + '|'.join(
+        r'(?<!\p{L})' + s + r'(?!\p{L})' if s.isalpha() else re.escape(s) for s in sorted(currency_symbols, key=len, reverse=True)
+    ) + ')'
     if scale_words:
-        scale_pat = r'(?:\s+(?i:(' + '|'.join(re.escape(w) for w in sorted(scale_words, key=len, reverse=True)) + r'))(?!\w))?'
+        # $5 million, $5-million
+        scale_pat = r'(?:(?:\s+|[-‑])(?i:(' + '|'.join(re.escape(w) for w in sorted(scale_words, key=len, reverse=True)) + r'))(?!\w))?'
     else:
         scale_pat = r'()'
     currency_re = re.compile(
-        r'(' + sym_pat + r')\s?(' + number_token_pattern + r')(?!' + number_glue_class + r')' + scale_pat  # $1,000 or $5 million
-        + r'|(?<!' + number_glue_class + r')(?<![.,])(' + number_token_pattern + r')' + scale_pat + r'\s?(' + sym_pat + r')'  # 1.000 € or 5 millions €
+        r'(' + sym_pat + r')(?:(?<=\p{L})\.)?\s?(' + number_token_pattern + r')(?!' + number_glue_class + r')' + scale_pat  # $1,000 or $5 million
+        + r'|(?:(?<!' + number_glue_class + r')(?<![.,٫٬])|' + number_glued_start + r')(' + number_token_pattern + r')' + scale_pat
+        + r'(?!\s' + sym_pat + r'(?:\d|(?<=\p{L})\.?\s?\d))\s?(' + sym_pat + r')'  # 1.000 € or 5 millions €, not 2019 $500
     )
 
     def _repl(m:re.Match)->str:
@@ -3363,11 +3451,27 @@ def ordinal2words(text:str, lang:str, lang_iso1:str, is_num2words_compat:bool)->
     # an ordinal with the language suffix (fra 1er, 2e, 1ᵉʳ, XIXe / spa 1.º, 1.ª, 2do, 3er / ita 1º, 1ª / por 1.º, 1.ª) read
     # with num2words to='ordinal' in the gender and number its suffix tells (language_ordinal_suffixes): premier, deuxième,
     # dix-neuvième / primero, primera, segundo, tercer / primo, prima / primeiro, primeira. Read as a cardinal it kept
-    # its letters (un er, dos do, uno a) and a roman one stayed written
-    ordinals = language_ordinal_suffixes.get(lang)
-    if not ordinals or not is_num2words_compat:
+    # its letters (un er, dos do, uno a) and a roman one stayed written. The mark is before the number in language_ordinal_prefixes
+    ordinals, prefixes = language_ordinal_suffixes.get(lang), language_ordinal_prefixes.get(lang, [])
+    if not (ordinals or prefixes) or not is_num2words_compat:
         return text
     new_lang_iso1 = (lang_iso1 or 'en').replace('zh', 'zh_CN')
+
+    def _repl_prefix(m:re.Match, spoken:dict|None)->str:
+        n = int(m.group(1))
+        if spoken is not None:
+            return spoken.get(n, m.group(0))
+        try:
+            return num2words(n, to='ordinal', lang=new_lang_iso1)
+        except Exception:
+            return m.group(0)
+
+    for entry in prefixes:
+        # not a decimal nor a range (kaping 2,5 / ka-1-3)
+        prefix_re = re.compile(r'(?<![\p{L}\p{M}\d-])' + entry['prefix'] + r'(\d++)(?![.,:/\-–—]?\d)', re.IGNORECASE)
+        text = prefix_re.sub(lambda m: _repl_prefix(m, entry.get('spoken')), text)
+    if not ordinals:
+        return text
     ordinal_re = re.compile(r'(?<!' + number_glue_class + r')(?<!\d[.,])(?:(\d+)|([IVXLCDM]+))(\.?[^\W\d_]++)(?!\d)')
 
     def _repl(m:re.Match)->str:
@@ -3677,7 +3781,7 @@ def get_title_romans(doc_bodies:list[str])->set:
     lookalikes = str.maketrans(roman_lookalikes)
     found = set()
     for body in doc_bodies:
-        headings = re.findall(r'<h[1-4]\b[^>]*>(.*?)</h[1-4]\s*>', body, flags=re.DOTALL | re.IGNORECASE)
+        headings = re.findall(r'<h[1-6]\b[^>]*>(.*?)</h[1-6]\s*>', body, flags=re.DOTALL | re.IGNORECASE)
         pieces = [(patterns['bare_first'], piece) for heading in headings for piece in re.split(r'<[^>]+>', heading)]
         pieces += [(patterns['bare_alone'], piece) for piece in re.split(r'<[^>]+>', body)]
         for pattern, piece in pieces:
@@ -4115,7 +4219,8 @@ def _normalize_text_tables(lang:str)->tuple:
     unicode_roman_pattern = re.compile(r'[\u2160-\u217F]+')
     # dotted letters like a., c.i.a., F.B.I., U.S.A, С.С.С.Р.: an acronym is always spelled, one letter per word
     # never the end of a word: don't. Bratt's. il l'a. İzmir'e. DON'T. (was: don'T, and no period). l'O.N.U. and d'A. Dumas are
-    acronym_pattern = re.compile(r'(?<![\p{L}\p{M}\p{N}])(?!(?<=[\p{L}\p{M}\p{N}][\'’])[a-zSTDM]\.(?![\p{L}\p{M}\p{N}]))(?:(?:[a-zA-Z]|\p{Lu})\.)+(?:[a-zA-Z]|\p{Lu})?(?![\p{L}\p{M}\p{N}])(?:\.(?![\p{L}\p{N}]))?')
+    # nor the one after a hyphen or a slash ending a sentence: allons-y. vê-o. personn-e. 90 km/h. (was: allons-Y)
+    acronym_pattern = re.compile(r'(?<![\p{L}\p{M}\p{N}])(?!(?<=[\p{L}\p{M}\p{N}][\'’])[a-zSTDM]\.(?![\p{L}\p{M}\p{N}]))(?!(?<=[\p{L}\p{M}][-‑/])[a-z]\.(?![\p{L}\p{M}\p{N}]|\s+[\p{Ll}\p{N}]))(?:(?:[a-zA-Z]|\p{Lu})\.)+(?:[a-zA-Z]|\p{Lu})?(?![\p{L}\p{M}\p{N}])(?:\.(?![\p{L}\p{N}]))?')
     # Replace multiple newlines ("\n\n", "\r\r", "\n\r", etc.) with a [pause] 1.4sec
     pause_pattern = re.compile(r'(?:\r\n|\r|\n){2,}')
     pause_repl = f" {sml_token('pause')} "
@@ -4145,21 +4250,29 @@ def _normalize_text_tables(lang:str)->tuple:
     # Replace special chars with words
     specialchars = specialchars_mapping.get(lang, specialchars_mapping.get(default_language_code, specialchars_mapping['eng']))
     specialchars_table = {ord(char): f" {word} " for char, word in specialchars.items()}
-    # a one letter dotted word: an initial right before it (J. K. Rowling), the word after it (Plan B. It)
+    # a one letter dotted word: an initial right before it (J. K. Rowling), the word after it (Plan B. It, "Plan B." It)
     initial_before_pattern = re.compile(r'(?<![\p{L}\p{M}\p{N}])\p{L}\.[ \u00A0]+$')
-    word_after_pattern = re.compile(r'\s*[\p{Ps}\p{Pi}"\']*(\S)([\p{L}\p{M}]*)')
+    word_after_pattern = re.compile(r'["\'\p{Pi}\p{Pf}]*+\s*+[\p{Ps}\p{Pi}\p{Pf}"\']*+(\S)([\p{L}\p{M}]*)')
+    # the one letter words a text writes in lowercase, alone (a man) or elided before a vowel (l'homme), and what follows one
+    # starting a sentence: a word (A man), the rest of an elided one (L'homme, I'm) or a space (E' vero), never a dot
+    # (A. Smith), a comma (t. I, p. 5) nor a capital (O'Brien)
+    vowel_class = r'[^\P{Ll}bcdfgjklmnpqrstvwxz]'
+    one_letter_pattern = re.compile(r'(?<![\p{L}\p{M}\p{N}\'’.-])\p{Ll}(?=\s+\p{L})|(?<![\p{L}\p{M}\p{N}])[bcdjlmnst][\'’](?=' + vowel_class + ')')
+    one_letter_after_pattern = re.compile(r'\s+(?=["\'\p{Pi}\p{Pf}\p{L}\p{N}])|([\'’])(?:(\s)|(' + vowel_class + r')|\p{Ll})')
     return (emoji_pattern, abbr_pattern, unicode_roman_pattern, acronym_pattern, pause_pattern, pause_repl,
             newline_pattern, switch_pattern, chars_remove_table, quote_norm_pattern, quote_comma_pattern,
             spaces_pattern, ok_pattern, hard_pattern, soft_pattern, letterdigit_pattern, specialchars_table,
-            soft_hard_pattern, initial_before_pattern, word_after_pattern)
+            soft_hard_pattern, initial_before_pattern, word_after_pattern, one_letter_pattern, one_letter_after_pattern)
 
 def normalize_text(text:str, lang:str, lang_iso1:str, tts_engine:str, known_words:set|None=None, known_abbrs:set|None=None)->str:
 
     (emoji_pattern, abbr_pattern, unicode_roman_pattern, acronym_pattern, pause_pattern, pause_repl,
      newline_pattern, switch_pattern, chars_remove_table, quote_norm_pattern, quote_comma_pattern,
      spaces_pattern, ok_pattern, hard_pattern, soft_pattern, letterdigit_pattern,
-     specialchars_table, soft_hard_pattern, initial_before_pattern, word_after_pattern) = _normalize_text_tables(lang)
+     specialchars_table, soft_hard_pattern, initial_before_pattern, word_after_pattern, one_letter_pattern,
+     one_letter_after_pattern) = _normalize_text_tables(lang)
     lowercase_words:set|None = None
+    one_letter_words:set|None = None
 
     def _abbr(match:re.Match)->str:
         # an abbreviation of the book without a spoken word loses its period, or it is read as the end of a sentence
@@ -4170,7 +4283,8 @@ def normalize_text(text:str, lang:str, lang_iso1:str, tts_engine:str, known_word
     def _ends_sentence(match:re.Match)->bool:
         # a one letter word ending a sentence (Plan B. It worked, vitamin C. The, 12 degrés E. Il) keeps its period, an
         # initial (J. Smith, John F. Kennedy, J. K. Rowling) does not: after it the end of the text, an escaped SML tag
-        # or a capitalized common word, one the text also writes all lowercase (it, the, il), never a name (Smith)
+        # or a capitalized common word, one the text also writes all lowercase (it, the, il), never a name (Smith). A one
+        # letter word too (vitamin C. A man, plan B. I go), for a one letter one only: vol. I of
         nonlocal lowercase_words
         source = match.string
         if initial_before_pattern.search(source[max(0, match.start() - 16):match.start()]):
@@ -4181,11 +4295,27 @@ def normalize_text(text:str, lang:str, lang_iso1:str, tts_engine:str, known_word
         first, rest = after.group(1), after.group(2)
         if unicodedata.category(first) == 'Co':
             return True
-        if not first.isupper() or not rest:
+        if not first.isupper():
             return False
+        if not rest:
+            return len(match.group()) == 2 and _is_one_letter_word(first, source, after.end())
         if lowercase_words is None:
             lowercase_words = {w for w in re.findall(r'[\p{L}\p{M}]+', source) if w.islower()}
         return (first + rest).lower() in lowercase_words
+
+    def _is_one_letter_word(letter:str, source:str, end:int)->bool:
+        # a capital letter starting a sentence as a word, not an initial (A. Smith) nor the one of a surname (N'Dour, Ó Riain)
+        nonlocal one_letter_words
+        after = one_letter_after_pattern.match(source, end)
+        if after is None or letter == 'Ó':
+            return False
+        if letter in language_capital_words.get(lang, []) or after.group(2):
+            return True
+        if one_letter_words is None:
+            one_letter_words = {w.replace('’', "'") for w in one_letter_pattern.findall(source)}
+        if after.group(1):
+            return after.group(3) is not None and f"{letter.lower()}'" in one_letter_words
+        return letter.lower() in one_letter_words
 
     def _hard_run(match:re.Match)->str:
         # one hard punctuation for the run, ? ! … before the period: (wow!). -> wow! (the last one was kept: wow.)
