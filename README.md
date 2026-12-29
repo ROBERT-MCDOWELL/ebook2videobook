@@ -323,6 +323,7 @@ Another way to install and launch ebook2videobook, without cloning the repo: pip
 From an ebook to a movie: an LLM reads the whole ebook and writes
    1. **its dialogue**: who says each line, and which words exactly. The lines are where the ebook has quotation marks or dashes, in any language and
       also when it is translated; the reader of [E2A-SML](https://github.com/DrewThomasson/E2A-SML) finds who says them. All the rest is narration (off voice).
+      The LLM does not read every language as well: you are told when it finds nobody for a third of the lines or more. It cannot tell when a name is wrong, look at some of them.
    2. **its characters**, one sheet each: names, role, gender, age, appearance, personality, voice, and which one tells the story, if any.
       It starts from the ones who speak. Who never speaks is there when the book often names him or her or shows him or her more than once. The names of the others
       are told when the list is made: a picture can still show them, without a sheet nor a portrait.

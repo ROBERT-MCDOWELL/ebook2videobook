@@ -9,6 +9,7 @@ without_tts()
 from lib.classes.dialogue import Dialogue, Source
 from lib.classes.scenes import Scenes
 from lib.classes.story import Story
+from lib.conf_llm import story_first_person_of
 from lib.lang import legends
 
 cache = f'{work_dir}/dialogue.jsonl'
@@ -136,6 +137,19 @@ story, _ = read([chapter('"This is a long letter to nobody." He read "a word" ag
 ok('the narrator reads it', lines(story) == [('', 'This is a long letter to nobody.')], lines(story))
 story, warned = read([chapter(printed, spoken)], Fake(names, is_silent=True))
 ok('no answer is told', any(legends['msg_dialogue_skipped'].split('{count}')[1] in text for text in warned), warned)
+# "I" in the language of the ebook, by the code it has in e2v: no character of its own
+r = [story_first_person_of(code) for code in ('sln', 'urd-script_arabic', 'urd-script_latin', 'uzb-script_cyrillic', 'azj-script_latin', 'quz', '')]
+ok('"I" by its code', r == [['jaz'], ['میں'], ['main', 'mein'], ['мен'], ['mən'], [], []], r)
+for code, word in (('sln', 'Jaz'), ('fil', 'ako'), ('urd-script_arabic', 'میں')):
+    story, _ = read([paragraphs('“Where are you from?” said Tom.', '“From far away, I think,” was the answer.')], Fake({"Where": 'Tom', "From": word}), language=code)
+    ok(f'"I" is nobody else: {code}', [x[0] for x in lines(story)] == ['Tom', ''] and [c['name'] for c in story.data['characters']] == ['Tom'], lines(story))
+# lines nobody was found for: told from a third of them on, and five
+for unknown, total, is_told in ((5, 15, True), (5, 16, False), (4, 4, False), (12, 12, True)):
+    said = [f'“{"Nobody" if i < unknown else "Somebody"} knows what number {i} is.”' for i in range(total)]
+    story, warned = read([paragraphs(*(f'{line} It was late.' for line in said))], Fake({"Somebody": 'Tom'}))
+    ok(f'{unknown} of {total} without a speaker', [x[0] for x in lines(story)].count('') == unknown and warned == ([legends['msg_dialogue_unknown'].format(count=unknown, total=total)] if is_told else []), warned, lines(story))
+story, warned = read([paragraphs(*(f'“Somebody knows what number {i} is.” It was late.' for i in range(9)))], Fake({"Somebody": 'I'}))
+ok('what "I" says is found', [x[0] for x in lines(story)] == [''] * 9 and warned == [], warned)
 # chapters left out keep their numbers
 story, _ = read([chapter(printed, spoken, keep=False), chapter('"And you?" she said.', 'And you? she said.')], llm)
 ok('chapters', [(line['chapter'], line['speaker']) for line in story.data['dialogue']] == [(2, 'Anna')])

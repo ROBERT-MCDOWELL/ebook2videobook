@@ -681,6 +681,7 @@ legends = {
     'msg_dialogue_created': 'Dialogue: {lines} lines, {count} characters speak',
     'msg_dialogue_loaded': 'Dialogue: this text was read already, the {lines} lines of the project file are used',
     'msg_dialogue_skipped': 'Dialogue: {count} questions without a usable answer from the LLM, check who speaks',
+    'msg_dialogue_unknown': 'Dialogue: nobody was found for {count} of the {total} lines, the narrator reads them. This LLM may not read this language well: check who speaks, the names it found too, or try another LLM',
     'msg_dialogue_none': 'Dialogue: nobody speaks, no quotation mark nor line starting with a dash was found. The narrator reads everything',
     'msg_story_reading': 'Looking for the characters: part {idx}/{total}, {count} found',
     'msg_story_merging': 'Characters: {count} found, putting together the ones with several names...',

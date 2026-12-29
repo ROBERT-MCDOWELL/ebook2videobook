@@ -152,6 +152,10 @@ story_speakers_turn = 240
 story_speakers_quiet = 40
 # words of a quotation nobody was found for, from which it is a line the user can give to somebody
 story_line_words = 4
+# share of the lines nobody was found for from which the user is told, and how many of them at least: a letter or a sign read by the narrator
+# is in every book, a third of the dialogue is an LLM that does not read this language well
+story_unknown_share = 1 / 3
+story_unknown_lines = 5
 # lines in one list of the page
 story_page_lines = 100
 
@@ -188,13 +192,22 @@ Then for each number, who of these people says this speech: the "name", or how h
 story_nobody = ['nobody', 'narrator', 'the narrator']
 # "I", the one who tells the book, as a small model writes it: in English, or in the language of the ebook. By language: Ben is also a name
 story_first_person = {
-    "afr": ['ek'], "amh": ['እኔ'], "ara": ['أنا'], "aze": ['mən'], "bel": ['я'], "ben": ['আমি'], "bos": ['ja'], "bul": ['аз'], "cat": ['jo'], "ces": ['já'], "cym": ['fi'], "dan": ['jeg'],
-    "deu": ['ich'], "ell": ['εγώ'], "epo": ['mi'], "est": ['mina', 'ma'], "eus": ['ni'], "fas": ['من'], "fin": ['minä'], "fra": ['je', 'moi'], "gle": ['mé'], "glg": ['eu'], "hat": ['mwen'],
-    "heb": ['אני'], "hin": ['मैं'], "hrv": ['ja'], "hun": ['én'], "hye": ['ես'], "ind": ['saya', 'aku'], "isl": ['ég'], "ita": ['io'], "jav": ['aku'], "jpn": ['私', '僕', '俺', 'わたし'], "kat": ['მე'],
-    "kaz": ['мен'], "kor": ['나', '저'], "lav": ['es'], "lit": ['aš'], "ltz": ['ech'], "mar": ['मी'], "mkd": ['јас'], "nld": ['ik'], "nno": ['eg'], "nob": ['jeg'], "nor": ['jeg'], "pol": ['ja'],
-    "por": ['eu'], "ron": ['eu'], "rus": ['я'], "slk": ['ja'], "slv": ['jaz'], "spa": ['yo'], "sqi": ['unë'], "srp": ['ја', 'ja'], "swe": ['jag'], "swh": ['mimi'], "tam": ['நான்'], "tel": ['నేను'],
-    "tgl": ['ako'], "tha": ['ฉัน', 'ผม'], "tur": ['ben'], "ukr": ['я'], "urd": ['میں'], "uzb": ['men'], "vie": ['tôi'], "yor": ['mo', 'emi'], "zho": ['我'], "zlm": ['saya', 'aku']
+    "afr": ['ek'], "amh": ['እኔ'], "ara": ['أنا'], "asm": ['মই'], "aze": ['mən'], "azj": ['mən'], "azj-script_cyrillic": ['мән'], "bel": ['я'], "ben": ['আমি'], "bho": ['हम'], "bos": ['ja'],
+    "brx": ['आं'], "bul": ['аз'], "cat": ['jo'], "ces": ['já'], "cym": ['fi'], "dan": ['jeg'], "deu": ['ich'], "dgo": ['मैं'], "ell": ['εγώ'], "epo": ['mi'], "est": ['mina', 'ma'],
+    "eus": ['ni'], "ewe": ['nye', 'me'], "fas": ['من'], "fil": ['ako'], "fin": ['minä'], "fra": ['je', 'moi'], "gle": ['mé'], "glg": ['eu'], "gom": ['हांव'], "guj": ['હું'], "hat": ['mwen'],
+    "hau": ['ni'], "heb": ['אני'], "hin": ['मैं'], "hne": ['मैं', 'मंय'], "hrv": ['ja'], "hun": ['én'], "hye": ['ես'], "ind": ['saya', 'aku'], "isl": ['ég'], "ita": ['io'], "jav": ['aku'],
+    "jpn": ['私', '僕', '俺', 'わたし'], "kan": ['ನಾನು'], "kas": ['بہٕ', 'बॖ'], "kat": ['მე'], "kaz": ['мен'], "khm": ['ខ្ញុំ'], "kor": ['나', '저'], "lao": ['ຂ້ອຍ'], "lav": ['es'],
+    "lin": ['ngai', 'ngáí'], "lit": ['aš'], "ltz": ['ech'], "mag": ['हम'], "mai": ['हम'], "mal": ['ഞാൻ', 'ഞാന്‍'], "mar": ['मी'], "mkd": ['јас'], "mlt": ['jien', 'jiena'],
+    "mni": ['ঐ', 'ꯑꯩ'], "mya": ['ကျွန်တော်', 'ကျွန်မ', 'ငါ'], "nld": ['ik'], "nno": ['eg'], "nob": ['jeg'], "nor": ['jeg'], "npi": ['म'], "ory": ['ମୁଁ'], "pan": ['ਮੈਂ'], "pol": ['ja'],
+    "por": ['eu'], "ron": ['eu'], "rus": ['я'], "san": ['अहम्', 'अहं'], "sat": ['ᱤᱧ'], "slk": ['ja'], "sln": ['jaz'], "slv": ['jaz'], "snd": ['آئون', 'آئُون', 'مان'], "spa": ['yo'],
+    "sqi": ['unë'], "srp": ['ја', 'ja'], "swe": ['jag'], "swh": ['mimi'], "tam": ['நான்'], "tel": ['నేను'], "tgl": ['ako'], "tha": ['ฉัน', 'ผม'], "tur": ['ben'], "tw_akuapem": ['me'],
+    "tw_asante": ['me'], "ukr": ['я'], "urd": ['میں'], "urd-script_devanagari": ['मैं'], "urd-script_latin": ['main', 'mein'], "uzb": ['men'], "uzb-script_cyrillic": ['мен'], "uzn": ['men'],
+    "vie": ['tôi'], "yor": ['mo', 'emi'], "yue": ['我'], "zho": ['我'], "zlm": ['saya', 'aku']
 }
+
+def story_first_person_of(language:str)->list:
+    # urd-script_arabic is urd, the other scripts of a language have their own words
+    return story_first_person.get(language) or story_first_person.get(language.split('-')[0], [])
 
 story_system_prompt = '''You are the casting director of a movie made from a book. You list the characters of the book for the actors, the costume designer and the voice director.
 Rules:

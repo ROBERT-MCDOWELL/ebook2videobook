@@ -7,7 +7,7 @@ from lib.classes.llm_engine import LLMEngine, LLMTruncated
 from lib.conf_llm import (
     story_passage_bytes, story_known_max, story_sheets_batch, story_role_share, story_roles, story_genders, story_ages, story_empty,
     story_kinds, story_framings, story_somebody, story_prompt_letters, story_prompt_seconds, story_prompt_max, story_weights, story_outlines, story_length_max,
-    story_line_letters, story_age_years, story_ages_batch, story_ages_bytes, story_extracts, story_extract_bytes, story_ages_prompt, story_ages_schema, story_parts, story_acts_min, story_mentions_min, story_mentions_often, story_passages_few, story_alias_words, story_first_person, story_system_prompt, story_passage_prompt, story_same_prompt, story_sheets_prompt, story_passage_schema, story_same_schema, story_sheets_schema
+    story_line_letters, story_age_years, story_ages_batch, story_ages_bytes, story_extracts, story_extract_bytes, story_ages_prompt, story_ages_schema, story_parts, story_acts_min, story_mentions_min, story_mentions_often, story_passages_few, story_alias_words, story_first_person_of, story_system_prompt, story_passage_prompt, story_same_prompt, story_sheets_prompt, story_passage_schema, story_same_schema, story_sheets_schema
 )
 from lib.conf_image import image_texts_schema
 from lib.conf_lang import abbreviations_mapping
@@ -776,7 +776,7 @@ class Story:
             if len(words) >= story_line_letters:
                 spoken.setdefault(line['speaker'], []).append(words)
         # "I" is no other name: the text has it on every page
-        pronouns = [Story.key(word) for word in ('I', *story_first_person.get(code, []))]
+        pronouns = [Story.key(word) for word in ('I', *story_first_person_of(code))]
         narrators = Counter()
         cache = AnswerCache(self.cache_path)
         skipped = 0

@@ -11,7 +11,7 @@ from lib.classes.llm_engine import LLMEngine, LLMTruncated
 from lib.classes.story import Story
 from lib.conf_llm import (
     story_somebody, story_reader_ages, story_line_words, story_speakers_before, story_speakers_after, story_speakers_turn, story_speakers_quiet, story_speakers_prompt,
-    story_nobody, story_first_person, story_empty
+    story_nobody, story_first_person_of, story_empty, story_unknown_share, story_unknown_lines
 )
 from lib.conf_models import SML_TAG_PATTERN
 from lib.lang import legends
@@ -35,7 +35,7 @@ class BookReader(LLMReader):
     def __init__(self, llm:LLMEngine, cache_path:str, on_step:Callable[[float, str], None], language:str='')->None:
         super().__init__(BookReader.Asker(llm), cache_path)
         # "I" in English and in the language of the ebook
-        self.first_person = [plain(word) for word in ['I', *story_first_person.get(language, [])]]
+        self.first_person = [plain(word) for word in ['I', *story_first_person_of(language)]]
         self.on_step = on_step
         self.people = {}
         # the character who tells the book as "I", the names the passages give to "I", its speeches without a name
@@ -469,12 +469,18 @@ class Dialogue:
                 base += len(Story.letters(text))
         reader = BookReader(llm, cache_path, on_step, language)
         reader.read('\n\n'.join(page['source'] for page in pages))
-        lines = [line for p, page in enumerate(pages) for line in self._lines(reader, p, page)]
+        found = [(p, line) for p, page in enumerate(pages) for line in self._lines(reader, p, page)]
+        lines = [line for _, line in found]
         if reader.failed:
             warn(legends['msg_dialogue_skipped'].format(count=reader.failed))
         if not lines:
             warn(legends['msg_dialogue_none'])
         self._cast(reader, lines)
+        # what "I" says is found, also when the book never tells the name
+        told = {p for p, _ in reader.unnamed}
+        unknown = sum(1 for p, line in found if not line['speaker'] and not line['locked'] and p not in told)
+        if unknown >= story_unknown_lines and unknown >= story_unknown_share * len(lines):
+            warn(legends['msg_dialogue_unknown'].format(count=unknown, total=len(lines)))
         self.story.data.update({"dialogue": lines, "dialogue_texts": {str(c + 1): Dialogue.digest(chapter['text']) for c, chapter in enumerate(chapters) if chapter['keep']}, "model": llm.label})
         self.follow_shots([scene for scene in self.story.data['scenes'] if scene['locked']])
         self.to_shots()
