@@ -23,7 +23,7 @@ class Fake:
         # asked: the numbers of the speeches of each passage
         self.calls, self.prompts, self.asked = 0, [], []
 
-    def ask(self, system:str, prompt:str, schema:dict, on_progress:Any=None)->Any:
+    def ask(self, system:str, prompt:str, schema:dict, on_progress:Any=None, temperature:float=0.2)->Any:
         self.calls += 1
         self.prompts.append(prompt)
         if self.is_silent:
@@ -356,7 +356,7 @@ ok('and back', shots()[2][1] == 'Anna' and lines(story)[-1][0] == 'Anna', (shots
 ######## the characters are read with the ones who speak
 
 class Cast(Fake):
-    def ask(self, system:str, prompt:str, schema:dict, on_progress:Any=None)->Any:
+    def ask(self, system:str, prompt:str, schema:dict, on_progress:Any=None, temperature:float=0.2)->Any:
         self.prompts.append(prompt)
         fields = schema['properties']
         if 'narrator' in fields:

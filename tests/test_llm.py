@@ -169,6 +169,8 @@ sent_picture = Image.open(io.BytesIO(base64.b64decode(content[0]['image_url']['u
 ok('small, before the question', sent_picture.size == (640, 480) and content[1]['text'].startswith('p'), sent_picture.size, content[1])
 llm.ask('s', 'p', {"type": 'object'})
 ok('without one: a text', isinstance(asked[-1]['messages'][1]['content'], str))
+llm.ask('s', 'p', {"type": 'object'}, temperature=0)
+ok('its most likely answer', [body['temperature'] for body in asked[-2:]] == [0.2, 0], [body['temperature'] for body in asked])
 llm.unload()
 asked.clear()
 os.environ['E2V_LLM_MODEL'] = 'blind'

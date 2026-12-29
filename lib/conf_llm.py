@@ -123,6 +123,7 @@ story_voice_ages = {
     "teenager": ['teen', 'adult', 'child', 'elder'],
     "young adult": ['adult', 'teen', 'elder', 'child'],
     "adult": ['adult', 'elder', 'teen', 'child'],
+    "middle-aged": ['adult', 'elder', 'teen', 'child'],
     "elderly": ['elder', 'adult', 'teen', 'child'],
     "unknown": ['adult', 'elder', 'teen', 'child']
 }
@@ -131,7 +132,15 @@ story_voice_corpora = ('Vctk', 'Libritts')
 story_genders = ['female', 'male', 'other', 'unknown']
 # what a model writes in a field it was asked to leave empty
 story_empty = ['unknown', 'none', 'n a', 'not mentioned', 'not described', 'not specified', 'not stated', 'empty', 'inconnu', 'inconnue', 'non précisé', 'non mentionné', 'unbekannt', 'nicht erwähnt', 'desconocido', 'desconocida', 'no mencionado', 'sconosciuto', 'sconosciuta', 'desconhecido', 'desconhecida', 'неизвестно', '未知', '不明']
-story_ages = ['child', 'teenager', 'young adult', 'adult', 'elderly', 'unknown']
+# the last year of each age: the LLM is asked for years, "adult" is its answer for everybody
+story_age_years = {"child": 12, "teenager": 19, "young adult": 34, "adult": 44, "middle-aged": 59, "elderly": 120}
+story_ages = [*story_age_years, 'unknown']
+# characters in one question on the ages. What it says of each one: what the passages told, at most so many utf-8 bytes, and the text
+# around so many places where it has the name, from so many bytes before the name to so many after
+story_ages_batch = 8
+story_ages_bytes = 200
+story_extracts = 3
+story_extract_bytes = (150, 250)
 # age the reader of the dialogue gives -> the one of the sheet, none for adult: it is also what it answers when it does not know
 story_reader_ages = {"child": 'child', "teen": 'teenager', "elder": 'elderly'}
 # what comes with each passage of the dialogue, in utf-8 bytes: the turns before it with their speakers, the text after it, where a
@@ -208,7 +217,8 @@ List the characters of this passage, each one once.
 - "name": the fullest name the book gives, written exactly as in the text, or the way the text calls this person when no name is given (e.g. "the old fisherman"). When this person is already known, use the known name.
 - "aliases": the other names, nicknames and titles this passage calls this person by. Never pronouns, never descriptions ("a sailor", "my uncle", "the beautiful girl").
 - "part": what this character does in the passage. "acts": is there, seen or heard, also in a story somebody tells. "named": is not there, others only talk or think about this person. "group": several people counted as one ("the neighbours", "the gipsies"), or an animal or a thing that is only there.
-- "gender", "age": as told or as understood from the text (he, she, Mr., Mrs., his daughter...), else "unknown".
+- "gender": as told or as understood from the text (he, she, Mr., Mrs., his daughter...), else "unknown".
+- "age": the words of the passage that tell how old this person is: a number of years, "a little girl", "old", "his grandmother", "just out of school". At most 8 words, an empty text "" when there are none.
 - "appearance": what the text says about the face, hair, body, clothes. At most 15 words, in {language}.
 - "personality": temper and manners shown in the passage. At most 10 words, in {language}.
 - "voice": how this person sounds: tone, accent, pace. At most 10 words, in {language}.
@@ -222,6 +232,17 @@ story_same_prompt = '''These characters were listed passage after passage, so th
 {names}
 
 Group the names that are certainly the same person (a first name and the full name, a nickname, a title). Two members of one family are two persons. When in doubt, leave them apart. Give only the groups of two names or more, an empty list when there is none.'''
+
+# {title}, {people}, {known}
+story_ages_prompt = '''Book: {title}
+
+Characters, with what the book says about the age and the looks of each one, and extracts of it:
+
+{people}{known}
+
+How old is each of them at this moment of the story? Look for what tells it: a number ("eight and forty" is 48), a child who plays or goes to school, somebody's mother or grandfather, a widow, a young lady, grey hair, a job, how the others speak to this person. Compare them with each other: a parent is at least 20 years older than a child. For an animal or a creature, the age of a person who behaves like it.
+- "clue": what the extracts tell about the age of this character, in at most 12 words. When they tell nothing, what is likely for such a person.
+- "years": the age in years, your best guess, a number.'''
 
 # {language}, {title}, {notes}
 story_sheets_prompt = '''Book: {title}
@@ -252,7 +273,7 @@ story_passage_schema = {
                     "aliases": {"type": "array", "maxItems": 8, "items": {"type": "string", "maxLength": 80}},
                     "part": {"type": "string", "enum": story_parts},
                     "gender": {"type": "string", "enum": story_genders},
-                    "age": {"type": "string", "enum": story_ages},
+                    "age": {"type": "string", "maxLength": 60},
                     "appearance": {"type": "string", "maxLength": 160},
                     "personality": {"type": "string", "maxLength": 160},
                     "voice": {"type": "string", "maxLength": 160}
@@ -266,6 +287,26 @@ story_passage_schema = {
     "required": ["characters", "narrator"],
     "additionalProperties": False
 }
+def story_ages_schema(names:list)->dict:
+    # one answer per name, in their order: the name in each one keeps a small model on the right person, the clue makes it think
+    return {
+        "type": "object",
+        "properties": {
+            str(idx): {
+                "type": "object",
+                "properties": {
+                    "name": {"type": "string", "enum": [name]},
+                    "clue": {"type": "string", "maxLength": 100},
+                    "years": {"type": "integer", "minimum": 1, "maximum": 100}
+                },
+                "required": ["name", "clue", "years"],
+                "additionalProperties": False
+            } for idx, name in enumerate(names, 1)
+        },
+        "required": [str(idx) for idx in range(1, len(names) + 1)],
+        "additionalProperties": False
+    }
+
 story_same_schema = {
     "type": "object",
     "properties": {

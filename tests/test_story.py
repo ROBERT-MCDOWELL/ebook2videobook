@@ -8,6 +8,8 @@ without_tts()
 
 from lib.classes.story import Story
 from lib.classes.dialogue import Dialogue
+from lib.conf_llm import story_ages, story_voice_ages
+from lib.lang import legends_all
 
 t = 'He said "Stop!" Then he left. ' * 1200
 p = Story.passages([t, 'Short one. Second.', 'Third chapter.'])
@@ -80,7 +82,7 @@ class Fake:
         # known: the names given with each passage
         self.p, self.g, self.calls, self.known = passages, groups, 0, []
 
-    def ask(self, system:str, prompt:str, schema:dict, on_progress:Any=None)->Any:
+    def ask(self, system:str, prompt:str, schema:dict, on_progress:Any=None, temperature:float=0.2)->Any:
         if 'Passage of the book' in prompt:
             self.calls += 1
             self.prompt = prompt
@@ -240,6 +242,8 @@ found, extras, _ = cast(['Major Stoner is dead. Old Bob Stoner came.', 'Rain.', 
 ok('two names can be one person', [x['name'] for x in found] + extras == ['Major Stoner'], [x['name'] for x in found], extras)
 found, extras, _ = cast(['ანა მოვიდა. ანიკო იცინის.', 'წვიმს.', 'ანა წავიდა.'], [there(('ანა', 'acts', {"appearance": 'მაღალი', "aliases": ['ანიკო']})), there(), there()])
 ok('a script without capitals', [(x['name'], x['aliases']) for x in found] == [('ანა', ['ანიკო'])], [(x['name'], x['aliases']) for x in found], extras)
+found, extras, _ = cast(['Tom Reed came, says the narrator.'], [there(('Tom Reed', 'acts', {}), ('the narrator', 'acts', {}))], {"Tom Reed": said})
+ok('the narrator is nobody', [x['name'] for x in found] == ['Tom Reed'] and not extras, [x['name'] for x in found], extras)
 # their other names
 found, _, _ = cast(['Helen Stoner wept for Julia Stoner, my sister Julia. I am no Miss Roylott, the last of one of the oldest Saxon families. Kit, Helen\'s aunt, met Kit.'], [there(
     ('Helen Stoner', 'acts', {"aliases": ['my sister Julia', 'Miss Roylott', 'I', 'Kit', 'Helen, Miss Roylott', 'the last of one of the oldest Saxon families']}), ('Julia Stoner', 'acts', {"aliases": ['Kit', 'my sister Julia', "Helen's aunt"]})
@@ -247,6 +251,8 @@ found, _, _ = cast(['Helen Stoner wept for Julia Stoner, my sister Julia. I am n
 ok('names that are theirs', {x['name']: x['aliases'] for x in found} == {"Helen Stoner": ['Miss Roylott'], "Julia Stoner": ['my sister Julia']}, {x['name']: x['aliases'] for x in found})
 found, _, _ = cast(['Lady Oak saw Fannie Hill, Lady Hill.'], [there(('Fannie', 'acts', {"aliases": ['Lady Hill']}), ('Lady Oak', 'acts', {"aliases": ['Lady Hill']}), ('Lady Hill', 'acts', {}))], groups=[['Fannie', 'Lady Hill']])
 ok('the name of somebody else', {x['name']: x['aliases'] for x in found} == {"Lady Hill": ['Fannie'], "Lady Oak": []}, {x['name']: x['aliases'] for x in found})
+found, _, _ = cast(['Julia ran. She fell, and she wept. I saw William, said Will. Will you come?'], [there(('Julia', 'acts', {"aliases": ['She']}), ('William', 'acts', {"aliases": ['Will']}))])
+ok('she is no name, Will is one', {x['name']: x['aliases'] for x in found} == {"Julia": [], "William": ['Will']}, {x['name']: x['aliases'] for x in found})
 found, _, reader = cast(['Missus Hudson and Doctor Watson came. Mister Reed sat. Missus Hudson saw Mister Reed.'], [there(('Missus Hudson', 'acts', {}), ('Mister Reed', 'acts', {}))], {"Dr. Watson": said}, code='eng', printed='Mrs. Hudson and Dr. Watson came. Mister Reed sat. Mrs. Hudson saw Mister Reed.')
 r = sorted((x['name'], x['aliases']) for x in found)
 _, extras, _ = cast(['They spoke of Missus Moor, said the narrator.', 'Rain.', 'Rain.'], [there(('Missus Moor', 'named', {}), ('the narrator', 'acts', {})), there(), there()], code='eng', printed='They spoke of Mrs.[break]Moor, said the narrator.')
@@ -257,9 +263,57 @@ ok('each thing once', r == 'calm, quiet, blandly polite' and Story._description(
 for name, want in (('Holmes', True), ('the Invisible Man', True), ('The old man', False), ('the driver', False), ("Monsieur d'Artagnan", True), ('大姐', False)):
     ok(f'is {name} a name', Story.is_name(name) == want)
 
+# how old they are: in years, one question for all of them
+class Aged(Fake):
+    def __init__(self, passages:list, years:dict)->None:
+        super().__init__(passages, [])
+        self.years, self.asked = years, []
+
+    def ask(self, system:str, prompt:str, schema:dict, on_progress:Any=None, temperature:float=0.2)->Any:
+        if 'How old is each' not in prompt:
+            answer = super().ask(system, prompt, schema, on_progress)
+            # the sheets tell another age
+            return answer if 'groups' in answer or 'narrator' in answer else {"characters": [{**c(name), "age": 'elderly'} for name in self.years]}
+        self.asked.append(prompt)
+        self.temperature = temperature
+        if not self.years:
+            raise ValueError('no answer')
+        names = {idx: item['properties']['name']['enum'][0] for idx, item in schema['properties'].items()}
+        return {idx: {"name": name, "clue": '', "years": self.years[name]} if name in self.years else None for idx, name in names.items()}
+
+def aged(years:dict, pages:list, people:list, locked:tuple=())->tuple:
+    path = f'{work_dir}/aged'
+    if os.path.exists(f'{path}.c'):
+        os.unlink(f'{path}.c')
+    st = Story(f'{path}.json', f'{path}.c')
+    st.data['characters'] = [Story.character({"name": name, "age": age, "locked": True}) for name, age in locked]
+    reader = Aged([there(*people)], years)
+    st.read_characters(reader, pages, 't', 'English', lambda s, d: None, print)
+    ok('its most likely answer', reader.temperature == 0)
+    return {x['name']: x['age'] for x in st.data['characters']}, reader.asked
+
+r = [Story.age(years) for years in (1, 12, 13, 19, 20, 34, 35, 44, 45, 59, 60, 100, 200)]
+ok('years to ages', r == ['child', 'child', 'teenager', 'teenager', 'young adult', 'young adult', 'adult', 'adult', 'middle-aged', 'middle-aged', 'elderly', 'elderly', 'elderly'], r)
+ok('each age has its label and its voices', all(f'story_{age}' in legends_all['eng'] and age in story_voice_ages for age in story_ages))
+people = [('Ann Lee', 'acts', {"personality": 'kind'}), ('Tom Lee', 'acts', {"age": 'her son'}), ('Old Bob', 'acts', {"age": 'old, sixty', "appearance": 'white beard'})]
+r, asked = aged({"Ann Lee": 47, "Tom Lee": 9}, ['Ann Lee called her son Tom Lee. Tom Lee ran to school. Old Bob slept.'], people, (('Lady Moor', 'elderly'), ('Rex', 'unknown')))
+ok('how old they are', r == {"Ann Lee": 'middle-aged', "Tom Lee": 'child', "Old Bob": 'unknown', "Lady Moor": 'elderly', "Rex": 'unknown'}, r)
+ok('one question, the locked ones known', len(asked) == 1 and 'known already: Lady Moor (elderly)\n' in asked[0] and '] Lady Moor' not in asked[0] and '- "…**Ann Lee** called her son Tom Lee.' in asked[0], asked)
+ok('what the passages told', '] Old Bob\n- age: old, sixty\n- appearance: white beard\n- "…' in asked[0] and asked[0].count('- age: ') == 2, asked)
+r, asked = aged({}, ['Ann Lee called her son Tom Lee. Tom Lee ran to school. Old Bob slept.'], people)
+ok('no answer, no age', r == {"Ann Lee": 'unknown', "Tom Lee": 'unknown', "Old Bob": 'unknown'}, r)
+names = [f'{first} Reed' for first in ('Ada', 'Ben', 'Cleo', 'Dan', 'Eva', 'Fred', 'Gus', 'Hal', 'Ida', 'Jim')]
+r, asked = aged({name: 30 + i for i, name in enumerate(names)}, [' '.join(f'{name} came.' for name in names)], [(name, 'acts', {}) for name in names])
+ok('a few at a time, the ages before known', len(asked) == 2 and 'known already' not in asked[0] and 'Ada Reed (30), Ben Reed (31)' in asked[1] and set(r.values()) == {'young adult', 'adult'}, r, asked[1:])
+text = ' '.join(f'{"Word " * 200}{i} Anna sat.' for i in range(20))
+r = Story._extracts({"name": 'Anna', "aliases": []}, text)
+ok('the first places, then the rest of the book', [re.search(r'\d+', extract)[0] for extract in r] == ['0', '5', '15'] and all('**Anna** sat.' in extract and len(extract) <= 404 and extract.startswith('Word') for extract in r), r)
+r = Story._extracts({"name": '大姐', "aliases": []}, f'{"雨下了很久。" * 100}大姐笑了。{"天黑了。" * 100}')
+ok('no spaces', len(r) == 1 and '。**大姐**笑了' in r[0] and 100 < len(r[0]) < 140, r)
+
 class Inventor(Fake):
     # it writes clothes nobody told
-    def ask(self, system:str, prompt:str, schema:dict, on_progress:Any=None)->Any:
+    def ask(self, system:str, prompt:str, schema:dict, on_progress:Any=None, temperature:float=0.2)->Any:
         answer = super().ask(system, prompt, schema, on_progress)
         return answer if 'groups' in answer or 'narrator' in answer else {"characters": [{**c('Tom'), "appearance": 'a green hat', "personality": 'kind and brave'}]}
 

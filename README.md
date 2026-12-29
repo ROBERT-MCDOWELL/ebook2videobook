@@ -326,6 +326,8 @@ From an ebook to a movie: an LLM reads the whole ebook and writes
    2. **its characters**, one sheet each: names, role, gender, age, appearance, personality, voice, and which one tells the story, if any.
       It starts from the ones who speak. Who never speaks is there when the book often names him or her or shows him or her more than once. The names of the others
       are told when the list is made: a picture can still show them, without a sheet nor a portrait.
+      The age is the one the book tells, else the most likely one from what it says: a boy at school, the mother of grown-up daughters. The voice and the portrait
+      are chosen with it: correct it on the sheet when it is wrong.
    3. **its outline**: the scenes, each one with what happens in it, its place and what it looks like, the time, the mood, who is there and how it is played:
       where each one is, what they do. A long conversation in one place is cut into scenes of about 4 minutes, the movie goes from one to the next without a
       break. Say how many minutes the movie lasts: what the story needs least is left out, other scenes are shortened, as a producer does with a novel.

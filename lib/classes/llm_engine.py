@@ -415,13 +415,13 @@ class LLMEngine:
     # ---------------------------------------------------------------------
     # requests
     # ---------------------------------------------------------------------
-    def ask(self, system:str, prompt:str, schema:dict, on_progress:Optional[Callable[[float], None]]=None, image:Optional[str]=None)->dict:
+    def ask(self, system:str, prompt:str, schema:dict, on_progress:Optional[Callable[[float], None]]=None, image:Optional[str]=None, temperature:float=llm_temperature)->dict:
         # one question, its answer as a dict following schema. An answer that is no JSON is asked again, twice.
         # on_progress: how much of the prompt was read (0..1), llama-server only. image: the file of a picture to look at, with
-        # has_eyes
+        # has_eyes. temperature: 0 for its most likely answer, the same one each time
         picture = LLMEngine.data_url(image) if image is not None else None
         for attempt in range(3):
-            text = self._request(system, prompt, schema, llm_temperature + 0.2 * attempt, on_progress, picture)
+            text = self._request(system, prompt, schema, temperature + 0.2 * attempt, on_progress, picture)
             data = LLMEngine.parse_json(text)
             if data is not None:
                 return data

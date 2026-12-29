@@ -7,7 +7,7 @@ from lib.classes.llm_engine import LLMEngine, LLMTruncated
 from lib.conf_llm import (
     story_passage_bytes, story_known_max, story_sheets_batch, story_role_share, story_roles, story_genders, story_ages, story_empty,
     story_kinds, story_framings, story_somebody, story_prompt_letters, story_prompt_seconds, story_prompt_max, story_weights, story_outlines, story_length_max,
-    story_line_letters, story_parts, story_acts_min, story_mentions_min, story_mentions_often, story_passages_few, story_alias_words, story_first_person, story_system_prompt, story_passage_prompt, story_same_prompt, story_sheets_prompt, story_passage_schema, story_same_schema, story_sheets_schema
+    story_line_letters, story_age_years, story_ages_batch, story_ages_bytes, story_extracts, story_extract_bytes, story_ages_prompt, story_ages_schema, story_parts, story_acts_min, story_mentions_min, story_mentions_often, story_passages_few, story_alias_words, story_first_person, story_system_prompt, story_passage_prompt, story_same_prompt, story_sheets_prompt, story_passage_schema, story_same_schema, story_sheets_schema
 )
 from lib.conf_image import image_texts_schema
 from lib.conf_lang import abbreviations_mapping
@@ -671,17 +671,26 @@ class Story:
 
     @staticmethod
     def mentions(character:dict, text:str, is_declined:bool=False)->int:
-        # how many times the text names the character: longest names first, "Anna Karenina" is one mention, not two. is_declined: "Anna
+        # how many times the text names the character
+        return len(Story._places(character, text, is_declined))
+
+    @staticmethod
+    def _places(character:dict, text:str, is_declined:bool=False)->list:
+        # where the text names the character, [(start, end)]: longest names first, "Anna Karenina" is one mention, not two. is_declined: "Anna
         # Kareninoj" is one too, else only when there is no other
         names = sorted({character['name'], *character['aliases']}, key=len, reverse=True)
         # "the Hatter" also opens a sentence with its capital
         pattern = '|'.join(f'(?i:{re.escape(name)})' if name[0].islower() else re.escape(name) for name in names if name)
         spaced = not re.search(r'[\p{Han}\p{Hiragana}\p{Katakana}\p{Thai}\p{Lao}\p{Khmer}\p{Myanmar}]', pattern)
-        count = len(re.findall(rf'(?<!\w)(?:{pattern})(?!\w)' if spaced else pattern, text))
-        if (count == 0 or is_declined) and spaced:
+        places = [match.span() for match in re.finditer(rf'(?<!\w)(?:{pattern})(?!\w)' if spaced else pattern, text)]
+        if (not places or is_declined) and spaced:
             stems = '|'.join(re.escape(name if len(name) < 5 else name[:-1]) for name in names if name)
-            count = max(count, len(re.findall(rf'(?<!\w)(?:{stems})\w{{0,3}}(?!\w)', text)))
-        return count
+            places = max(places, [match.span() for match in re.finditer(rf'(?<!\w)(?:{stems})\w{{0,3}}(?!\w)', text)], key=len)
+        return places
+
+    @staticmethod
+    def age(years:int|float)->str:
+        return next((age for age, last in story_age_years.items() if years < last + 1), 'elderly')
 
     @staticmethod
     def _spoken_parts(spoken:str, text:str)->tuple:
@@ -739,7 +748,7 @@ class Story:
         lines = Counter(line['speaker'] for line in self.data['dialogue'])
         for character in self.data['characters']:
             if lines[character['name']] and character['keep'] and not character['locked']:
-                note = {**dict.fromkeys(sheet_fields, ''), **{field: character[field] for field in ('gender', 'age')}}
+                note = {**dict.fromkeys(sheet_fields, ''), "gender": character['gender'], "age": '' if character['age'] == 'unknown' else character['age']}
                 found.append({
                     **{field: character[field] for field in ('name', 'gender', 'age', 'narrator')}, 'aliases': list(character['aliases']), 'fixed': False,
                     'notes': [note], 'seen': lines[character['name']], 'acts': 0, 'was': [character['name']]
@@ -798,7 +807,7 @@ class Story:
         on_step(0.9, legends['msg_story_merging'].format(count=len(found)))
         found = self._merge_same(llm, found)
         self._set_narrator(found, narrators, len(passages))
-        Story._clean_aliases(found)
+        Story._clean_aliases(found, text)
         found, extras = Story._without_extras(found, text, len(passages))
         for character in found:
             if not character['fixed'] and not Story.is_in(character['name'], text):
@@ -814,6 +823,7 @@ class Story:
                 character['name'] = name
             # the ones without a name of their own ("I", the old fisherman) by the passages they are in
             character['mentions'] = max(Story.mentions(character, text), character['seen'])
+        self._find_ages(llm, found, text, title, on_step)
         self._write_sheets(llm, found, title, language, on_step)
         self._set_roles(found)
         # the ids of the previous reading for the names it had already: the next steps refer to them
@@ -870,9 +880,16 @@ class Story:
         return [c for c, is_kept in kept if is_kept], [c['name'] for c, is_kept in kept if not is_kept]
 
     @staticmethod
-    def _clean_aliases(found:list)->None:
-        # "my sister Julia" is Julia Stoner, not the sister who says it, a name two characters have is of neither, and the name of
-        # somebody else is no other name
+    def _is_common(word:str, text:str)->bool:
+        # a word of the language with the capital of its sentence: "She came". Will is a name: "said Will"
+        if len(word.split()) > 1 or word == word.lower():
+            return False
+        return bool(re.search(rf'(?<!\w){re.escape(word.lower())}(?!\w)', text)) and not re.search(rf'(?<=\p{{Ll}} ){re.escape(word)}(?!\w)', text)
+
+    @staticmethod
+    def _clean_aliases(found:list, text:str)->None:
+        # "my sister Julia" is Julia Stoner, not the sister who says it, a name two characters have is of neither, the name of
+        # somebody else is no other name, nor is "She"
         words = {id(c): Story.key(c['name']).split() for c in found}
         given = {id(c): set(words[id(c)][:-1] or words[id(c)]) for c in found}
         owners = Counter(Story.key(alias) for c in found for alias in dict.fromkeys(c['aliases']))
@@ -885,7 +902,7 @@ class Story:
                 is_other = any(Story.key(last) in given[id(c)] for c in found if c is not character) and Story.key(last) not in words[id(character)]
                 is_shared = owners[Story.key(alias)] > 1 and not set(Story.key(alias).split()) & set(words[id(character)])
                 is_name_of = any(Story.key(alias) == Story.key(c['name']) for c in found if c is not character)
-                if not is_other and not is_shared and not is_name_of:
+                if not is_other and not is_shared and not is_name_of and not Story._is_common(alias, text):
                     kept.append(alias)
             character['aliases'] = kept
 
@@ -924,6 +941,9 @@ class Story:
             if not Story.key(name):
                 continue
             character = Story._find(name, found)
+            # the dialogue knows who tells the story, "the narrator" of the others is nobody
+            if character is None and self.data['dialogue'] and 'narrator' in Story.key(name).split():
+                continue
             # a name the passage does not have is made up, the one given to a nameless "I" aside
             if character is None and not Story.is_in(name, passage) and Story.key(name) != narrator_key:
                 continue
@@ -950,10 +970,9 @@ class Story:
                         character['aliases'].append(alias)
             note = {field: Story._description(item.get(field)) for field in sheet_fields}
             note['gender'] = item.get('gender') if item.get('gender') in story_genders else 'unknown'
-            note['age'] = item.get('age') if item.get('age') in story_ages else 'unknown'
+            note['age'] = Story._description(item.get('age'))
             character['notes'].append(note)
             character['gender'] = Story._vote(character['notes'], 'gender')
-            character['age'] = Story._vote(character['notes'], 'age')
         if narrator_key:
             narrator = Story._find(answer['narrator'], found)
             if narrator is not None:
@@ -993,7 +1012,7 @@ class Story:
                 a['name'] = b['name']
             a['aliases'] = [n for n in dict.fromkeys(names) if Story.key(n) != Story.key(a['name'])]
             a['notes'] += b['notes']
-            a['gender'], a['age'] = Story._vote(a['notes'], 'gender'), Story._vote(a['notes'], 'age')
+            a['gender'], a['age'] = Story._vote(a['notes'], 'gender'), b['age'] if a['age'] == 'unknown' else a['age']
             a['narrator'] = bool(a.get('narrator') or b.get('narrator'))
         a['seen'] += b['seen']
         a['acts'] += b['acts']
@@ -1047,6 +1066,69 @@ class Story:
                         found = [c for c in found if c is not other]
         return found
 
+    @staticmethod
+    def _extracts(character:dict, text:str)->list:
+        # the text around the name: the first times, where somebody is described, then some spread over the rest. The name is marked, a
+        # small LLM takes the little girl beside her aunt for the aunt
+        before, after = story_extract_bytes
+        # as many letters as these bytes are: a Chinese one is worth three
+        share = len(text) / max(1, len(text.encode('utf-8')))
+        before, after = int(before * share), int(after * share)
+        named = Story._places(character, text)
+        places = []
+        for place, _ in named:
+            if not places or place - places[-1] > before + after:
+                places.append(place)
+        if len(places) > story_extracts:
+            first = story_extracts // 2
+            rest, count = places[first:], story_extracts - first
+            places = places[:first] + [rest[int((i + 0.5) * len(rest) / count)] for i in range(count)]
+        extracts = []
+        for place in places:
+            start, end = max(0, place - before), min(len(text), place + after)
+            # whole words, in a script that has spaces
+            start = max(start, text.find(' ', start, place) + 1) if start else 0
+            space = text.rfind(' ', place, end)
+            end = space if space > 0 and end < len(text) else end
+            extract = ''
+            for first, last in named:
+                if start <= first and last <= end:
+                    extract += f'{text[start:first]}**{text[first:last]}**'
+                    start = last
+            extracts.append(' '.join(f'{extract}{text[start:end]}'.split()))
+        return extracts
+
+    def _find_ages(self, llm:LLMEngine, found:list, text:str, title:str, on_step:Callable[[float, str], None])->None:
+        # in years, for all of them together: passage after passage a small LLM answers "unknown", and a mother is older than her son
+        todo = sorted((c for c in found if not c['fixed']), key=lambda c: -c['mentions'])
+        known = [f"{c['name']} ({c['age']})" for c in found if c['fixed'] and c['age'] != 'unknown']
+        for start in range(0, len(todo), story_ages_batch):
+            batch = todo[start:start + story_ages_batch]
+            on_step(0.92 + 0.03 * start / len(todo), legends['msg_story_ages'].format(idx=min(start + story_ages_batch, len(todo)), total=len(todo)))
+            people = []
+            for idx, character in enumerate(batch, 1):
+                about = f" (also: {', '.join(character['aliases'][:5])})" if character['aliases'] else ''
+                about += f", {character['gender']}" if character['gender'] != 'unknown' else ''
+                lines = [f"[{idx}] {character['name']}{about}"]
+                for field in ('age', 'appearance'):
+                    told = Story._sample(list(dict.fromkeys(note[field] for note in character['notes'] if note[field])), story_ages_bytes)
+                    lines += [f"- {field}: {' / '.join(told)}"] if told else []
+                people.append('\n'.join([*lines, *(f'- "…{extract}…"' for extract in Story._extracts(character, text))]))
+            prompt = story_ages_prompt.format(title=title, people='\n\n'.join(people), known=f"\n\nAges known already: {', '.join(known[:story_ages_batch * 2])}" if known else '')
+            try:
+                # its most likely answer: asked at random, "for eight years" is once in a while the age of Sherlock Holmes
+                answer = llm.ask(story_system_prompt, prompt, story_ages_schema([c['name'] for c in batch]), temperature=0)
+            except (ValueError, LLMTruncated) as e:
+                # what the dialogue told stays
+                print(f'Story._find_ages(): {type(e).__name__} {e}')
+                continue
+            for idx, character in enumerate(batch, 1):
+                item = answer.get(str(idx))
+                years = item.get('years') if isinstance(item, dict) else None
+                if isinstance(years, (int, float)) and years > 0:
+                    character['age'] = Story.age(years)
+                    known.append(f"{character['name']} ({int(years)})")
+
     def _write_sheets(self, llm:LLMEngine, found:list, title:str, language:str, on_step:Callable[[float, str], None])->None:
         # one note is a sheet already, several are put together by the LLM
         todo = []
@@ -1060,7 +1142,7 @@ class Story:
                 todo.append((character, notes))
         for start in range(0, len(todo), story_sheets_batch):
             batch = todo[start:start + story_sheets_batch]
-            on_step(0.92 + 0.08 * start / len(todo), legends['msg_story_sheets'].format(idx=min(start + story_sheets_batch, len(todo)), total=len(todo)))
+            on_step(0.95 + 0.05 * start / len(todo), legends['msg_story_sheets'].format(idx=min(start + story_sheets_batch, len(todo)), total=len(todo)))
             lines = []
             for character, notes in batch:
                 lines.append(f"# {character['name']} (gender: {character['gender']}, age: {character['age']})")
@@ -1081,7 +1163,7 @@ class Story:
                     character[field] = character[field] or max(notes[field], key=len, default='')
                 if character['gender'] == 'unknown' and sheet.get('gender') in story_genders:
                     character['gender'] = sheet['gender']
-                if sheet.get('age') in story_ages and sheet['age'] != 'unknown':
+                if character['age'] == 'unknown' and sheet.get('age') in story_ages:
                     character['age'] = sheet['age']
 
     @staticmethod
