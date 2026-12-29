@@ -146,6 +146,20 @@ ok(
 )
 ok('one narrator', sum(x['narrator'] for x in st.data['characters']) == 1)
 ok('known names given', 'Bob Stone (Bobby)' in llm.prompt)
+# the user went on with the characters, then kept another chapter: the same ones, and the new one
+st, _ = run(['Ann saw Bob. Bob ran.'], [{"characters": [c('Ann', 'female', appearance='tall'), c('Bob', 'male')], "narrator": ''}])
+st.data['characters'][0]['keep'] = False
+before = [dict(x) for x in st.data['characters']]
+st.fix_characters()
+ok('gone on with: fixed, nothing else changed', st.data['characters'] == [{**x, "locked": True} for x in before] and st.fixed() == st.data['characters'], st.data['characters'])
+st, _ = run(
+    ['Ann saw Bob. Bob ran.', 'Annie met Bob. Cat slept. Cat ate.'],
+    [{"characters": [c('Ann', 'female', ['Annie'], appearance='short'), c('Bob', 'female', appearance='old'), c('Cat')], "narrator": 'Bob'}],
+    fixed=st.data['characters']
+)
+sheets = {x['id']: {field: value for field, value in x.items() if field != 'mentions'} for x in st.data['characters']}
+ok('another chapter: the same characters', all(sheets.get(x['id']) == {field: value for field, value in {**x, "locked": True}.items() if field != 'mentions'} for x in before), sheets)
+ok('and the new one', [(x['name'], x['locked']) for x in st.data['characters'] if x['id'] not in {y['id'] for y in before}] == [('Cat', False)], sheets)
 st, _ = run(['太郎は走った。花子は笑った。太郎と花子は帰った。'], [{"characters": [c('太郎', 'male'), c('花子', 'female'), c('次郎', 'male')], "narrator": ''}])
 ok('japanese, made-up name dropped', [x['name'] for x in st.data['characters']] == ['太郎', '花子'])
 st, _ = run(['Nobody is named here at all.'], [{"characters": [], "narrator": ''}])

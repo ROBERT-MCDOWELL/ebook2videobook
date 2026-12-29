@@ -17,7 +17,7 @@ from lib.classes.sounds import Sounds
 from lib.classes.movie import Movie
 
 # what the sheets of the pages show, in the order of StoryInterface.story_sheet, outline_sheet, scene_sheet and shot_sheet
-story_fields = ['name', 'aliases', 'role', 'gender', 'age', 'appearance', 'personality', 'voice', 'narrator', 'keep', 'locked']
+story_fields = ['name', 'aliases', 'role', 'gender', 'age', 'appearance', 'personality', 'voice', 'narrator', 'keep']
 outline_fields = ['summary', 'weight', 'outline', 'shots', 'outline_locked']
 scene_fields = ['title', 'place', 'look', 'look_of', 'time', 'mood', 'characters', 'staging', 'locked']
 shot_fields = ['keep', 'kind', 'seconds', 'speaker', 'framing', 'spoken', 'characters', 'action']
@@ -303,7 +303,7 @@ def _collect_story(story:Story, story_id:str, sheet:tuple)->None:
         return
     old = story.data['characters'][idx]
     new = Story.character({**old, **dict(zip(story_fields, sheet))})
-    if any(new[field] != old[field] for field in story_fields if field not in ('keep', 'locked')) and not old['locked']:
+    if any(new[field] != old[field] for field in story_fields if field != 'keep'):
         # corrected by hand: the LLM must not write it again
         new['locked'] = True
     if new == old:
@@ -785,7 +785,6 @@ class StoryInterface:
                     with gr.Row(elem_id='gr_row_story_flags'):
                         self.gr_story_narrator = gr.Checkbox(label=legends['gr_story_narrator'], info=legends['gr_story_narrator_info'], elem_id='gr_story_narrator', interactive=True, min_width=130)
                         self.gr_story_keep = gr.Checkbox(label=legends['gr_story_keep'], info=legends['gr_story_keep_info'], elem_id='gr_story_keep', interactive=True, min_width=130)
-                        self.gr_story_locked = gr.Checkbox(label=legends['gr_story_locked'], info=legends['gr_story_locked_info'], elem_id='gr_story_locked', interactive=True, min_width=130)
             with gr.Row(elem_id='gr_row_story_buttons'):
                 self.gr_story_cancel_btn = gr.Button('🡄', elem_id='gr_story_cancel_btn', elem_classes=['gr-blocks-buttons'], variant='stop', scale=0, size='md')
                 self.gr_story_confirm_btn = gr.Button('🡆', elem_id='gr_story_confirm_btn', elem_classes=['gr-blocks-buttons'], variant='primary', scale=0, size='md')
@@ -793,7 +792,7 @@ class StoryInterface:
             self.gr_story_modal = gr.HTML(elem_id='gr_story_modal', visible=False)
             self.gr_story_del_cancel_btn = gr.Button(elem_id='gr_story_del_cancel_btn', elem_classes=['hide-elem'], value='🡄', variant='secondary', visible=True, scale=0, size='sm', min_width=0)
             self.gr_story_del_confirm_btn = gr.Button(elem_id='gr_story_del_confirm_btn', elem_classes=['hide-elem'], value='🡆', variant='primary', visible=True, scale=0, size='sm', min_width=0)
-        self.story_sheet = [self.gr_story_name, self.gr_story_aliases, self.gr_story_role, self.gr_story_gender, self.gr_story_age, self.gr_story_appearance, self.gr_story_personality, self.gr_story_voice, self.gr_story_narrator, self.gr_story_keep, self.gr_story_locked]
+        self.story_sheet = [self.gr_story_name, self.gr_story_aliases, self.gr_story_role, self.gr_story_gender, self.gr_story_age, self.gr_story_appearance, self.gr_story_personality, self.gr_story_voice, self.gr_story_narrator, self.gr_story_keep]
 
     def _build_outline(self)->None:
         # what the movie has of the ebook: how long it is, the scenes on the left, what is kept of the selected one on the right
@@ -1016,7 +1015,6 @@ class StoryInterface:
         gr.update(label=legends['gr_story_voice']),
         gr.update(label=legends['gr_story_narrator'], info=legends['gr_story_narrator_info']),
         gr.update(label=legends['gr_story_keep'], info=legends['gr_story_keep_info']),
-        gr.update(label=legends['gr_story_locked'], info=legends['gr_story_locked_info']),
         gr.update(label=legends['gr_story_picture']),
         gr.update(label=legends['gr_outline_length']),
         gr.update(label=legends['gr_outline_total']),
@@ -1281,6 +1279,9 @@ class StoryInterface:
                 except ValueError as e:
                     show_alert(session_id, {'type': 'warning', 'msg': str(e)})
                     return tuple(gr.update() for _ in range(len(self.outputs_leave_story)))
+                if action == 'confirm':
+                    story.fix_characters()
+                    story.save()
                 session = context.get_session(session_id)
                 session['story_page'] = ''
                 session['story_step'] = {'cancel': 'dialogue', 'confirm': 'outline'}.get(action, 'characters')

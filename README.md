@@ -357,6 +357,8 @@ How to use it:
      tick the box under it to give the new name to all the lines of the old one. **Narrator** takes the line out of the dialogue. The list of the speakers shows
      only the lines of one of them. A line corrected here, or on the script page, is corrected in both.
      On the characters page ✚ adds a character and 🗑 deletes one. Another reading can find it again: untick **In the movie** instead to leave it out for good.
+     There is no box to lock a character: it is the same one for the whole ebook. ⇄ keeps the ones you corrected, and 🡆 locks them all (🔒): from then on, another reading or other
+     chapters only add new ones. You can still correct them. To have one read again, 🗑 then ⇄.
      Drop **your picture of a character** on its sheet, and it has this look in the whole movie: see **Your pictures** below.
      On the **outline** page type the **length of the movie**, then ✂: each scene is kept (✔), shortened (✂) or left out (✖), from what the story loses without
      it, the last one always counts. This is a proposal: change it for any scene, and tick what is read of one that is shortened. Your choices stay (🔒) with another length, ✂ makes up for them with

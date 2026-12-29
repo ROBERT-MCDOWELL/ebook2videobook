@@ -736,6 +736,11 @@ class Story:
         # what a new reading must not touch
         return [c for c in self.data['characters'] if c['locked'] or not c['keep']]
 
+    def fix_characters(self)->None:
+        # the user goes on with them: the same ones for the whole ebook from now on, also when other chapters are read
+        for character in self.data['characters']:
+            character['locked'] = True
+
     def read_characters(self, llm:LLMEngine, texts:list, title:str, language:str, on_step:Callable[[float, str], None], warn:Callable[[str], None], code:str='', printed:str='')->list:
         # the whole text passage by passage, each one with its characters known so far, then the same persons put together and one
         # sheet written from the notes of each. The ones who speak in the dialogue are known from the start. on_step: progress
