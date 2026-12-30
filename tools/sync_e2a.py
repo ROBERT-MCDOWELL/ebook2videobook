@@ -15,7 +15,7 @@ from typing import Optional
 e2a_url = 'https://github.com/ROBERT-MCDOWELL/ebook2audiobook'
 e2a_branch = 'v26'
 # written again by their own workflows or tools: never merged, ours stay
-generated = re.compile(r'readme/README_\w+\.md|tools/readme_i18n/(?:cache\.json|baseline_README\.md)|ebook2videobook\.egg-info/.*')
+generated = re.compile(r'readme/README_\w+\.md|tools/readme_i18n/(?:cache\.json|baseline_README\.md)')
 # where "e2a" alone is read by the users. In the code, the comments that speak of e2a keep it
 named = re.compile(r'app\.py|(?:lib/lang|tools/legends_i18n|dockerfiles)/.*|(?!\.github/).*\.(?:md|cmd|command|ya?ml|nix|ipynb)|Dockerfile')
 # what stays on ebook2audiobook because it is there: its datasets, its Space, its wiki, issues and discussions, older repos
@@ -112,10 +112,10 @@ def merge_moved(path:str, own:str)->None:
             os.remove(file)
 
 def settle(path:str)->int:
-    # one file in conflict, returns the conflicts left in it
+    # one file in conflict, returns the conflicts left in it. Added with --force: git refuses the files of a folder in .gitignore
     if generated.fullmatch(path):
         git('checkout', '--ours', '--', path)
-        git('add', '--', path)
+        git('add', '--force', '--', path)
         return 0
     own = rename(path, path)
     if own != path and os.path.isfile(own):
@@ -132,7 +132,7 @@ def settle(path:str)->int:
     text, left = resolve(read(own), own)
     write(own, text)
     if not left:
-        git('add', '--', own)
+        git('add', '--force', '--', own)
     return left
 
 def rename_added(conflicts:dict)->list:
@@ -153,7 +153,7 @@ def rename_added(conflicts:dict)->list:
         renamed = [rename(line, path) if i in added else line for i, line in enumerate(lines)]
         if renamed != lines:
             write(path, ''.join(renamed))
-            git('add', '--', path)
+            git('add', '--force', '--', path)
             changed.append(path)
     return changed
 

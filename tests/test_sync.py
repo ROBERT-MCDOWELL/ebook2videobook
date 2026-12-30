@@ -36,7 +36,9 @@ write(e2a_dir, {
     "README.md": '# ebook2audiobook\nStart e2a with ./ebook2audiobook.command\n',
     "ebook2audiobook.command": '#!/bin/bash\necho ebook2audiobook\n',
     "lib/core.py": code("name = 'ebook2audiobook'", 'end = 1'),
-    "lib/old.py": '# ebook2audiobook, no longer used\n'
+    "lib/old.py": '# ebook2audiobook, no longer used\n',
+    "build/ours.txt": 'ebook2audiobook 1\n',
+    "build/same.txt": 'version 1\n'
 }, 'start')
 git(work_dir, 'clone', '--quiet', e2a_dir, e2v_dir)
 os.makedirs(f'{e2v_dir}/tools')
@@ -46,7 +48,8 @@ write(e2v_dir, {
     "README.md": '# ebook2videobook\nStart e2v with ./ebook2videobook.command\n',
     "ebook2videobook.command": '#!/bin/bash\necho ebook2videobook\n',
     "lib/core.py": code("name = 'ebook2videobook'", 'end = 1\nmovie = True'),
-    "lib/old.py": '# ebook2videobook, no longer used\n'
+    "lib/old.py": '# ebook2videobook, no longer used\n',
+    "build/ours.txt": 'ebook2videobook 1\n'
 }, 'our name, and a movie')
 status, output = sync()
 ok('nothing new', status == 0 and 'Nothing new' in output, output)
@@ -55,7 +58,11 @@ write(e2a_dir, {
     "README.md": '# ebook2audiobook\nStart e2a with ./ebook2audiobook.command\nSee https://github.com/DrewThomasson/ebook2audiobook and its https://github.com/DrewThomasson/ebook2audiobook/wiki\n',
     "ebook2audiobook.command": '#!/bin/bash\necho ebook2audiobook\necho "e2a starts"\n',
     "lib/core.py": code("name = 'ebook2audiobook' # fixed in e2a", 'end = 1'),
-    "lib/new.py": "folder = 'ebook2audiobook'\n"
+    "lib/new.py": "folder = 'ebook2audiobook'\n",
+    # a folder with files in git that e2a ignores from now on, one in conflict and one not: git add refuses both without --force
+    ".gitignore": 'build/\n',
+    "build/ours.txt": 'ebook2audiobook 2\n',
+    "build/same.txt": 'version 2 of ebook2audiobook\n'
 }, 'a fix [skip ci]')
 before = git(e2v_dir, 'rev-parse', 'HEAD')
 status, output = sync('--dry_run')
@@ -68,6 +75,7 @@ ok('the fix, our name and our code', read('lib/core.py') == code("name = 'ebook2
 ok('the starter under our name', read('ebook2videobook.command').endswith('echo ebook2videobook\necho "e2v starts"\n') and not os.path.exists(f'{e2v_dir}/ebook2audiobook.command'), read('ebook2videobook.command'))
 ok('a link to our repository, the wiki is the one of e2a', 'ROBERT-MCDOWELL/ebook2videobook and' in read('README.md') and 'DrewThomasson/ebook2audiobook/wiki' in read('README.md'), read('README.md'))
 ok('a new file with our name', read('lib/new.py') == "folder = 'ebook2videobook'\n", read('lib/new.py'))
+ok('files in an ignored folder', read('build/ours.txt') == 'ebook2videobook 2\n' and read('build/same.txt') == 'version 2 of ebook2videobook\n', read('build/ours.txt'), read('build/same.txt'))
 ok('what e2a removed is gone', not os.path.exists(f'{e2v_dir}/lib/old.py'))
 status, output = sync()
 ok('once only', status == 0 and 'Nothing new' in output, output)
