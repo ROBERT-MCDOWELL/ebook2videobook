@@ -62,10 +62,13 @@ jobs:
             exit 0
           fi
           git commit -m 'i18n: sync legends translations with English source [skip ci]'
-          if ! git push origin "HEAD:${GITHUB_REF_NAME}"; then
-            echo "::error::${GITHUB_REF_NAME} moved during the run, translations not pushed. Re-run this workflow to sync."
-            exit 1
-          fi
+          # another commit came meanwhile (the other sync, a merge): it touches other files, this one goes on top of it
+          for attempt in 1 2 3; do
+            git push origin "HEAD:${GITHUB_REF_NAME}" && exit 0
+            git fetch origin "$GITHUB_REF_NAME" && git rebase FETCH_HEAD || break
+          done
+          echo "::error::${GITHUB_REF_NAME} moved during the run, translations not pushed. Re-run this workflow to sync."
+          exit 1
 
       - name: Report incomplete sync
         if: steps.sync.outputs.rc != '0'

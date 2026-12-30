@@ -1,11 +1,22 @@
-# .github/workflows/readme-i18n.yml
-# Syncs the 25 README_<iso3>.md translations with the English README.md, nothing to do when it did not change.
-# Runs in the chain of PR-Merged.yml, for each pull request merged into main, or by hand.
+# .github/workflows/Readme-i18n.yml
+# Syncs the 25 readme/README_<iso3>.md translations with the English README.md whenever it changes on main.
+# ebook2audiobook runs it in the chain of PR-Merged.yml. That chain is off in ebook2videobook, so it starts on main by itself:
+# take the push out when the chain is on here.
+# Loop-safe: triggers only on README.md, the bot commit touches readme/ and tools/readme_i18n/ only.
+# What the daily quota of MyMemory leaves undone is committed in English, and the run of the next day goes on with it, after
+# the legends. That is a warning, not a failure: a long new section takes days. With nothing waiting a run does nothing.
+# Secret MYMEMORY_EMAIL (optional): an email address, MyMemory translates more characters a day with it.
 # No marketplace actions used (repo policy restricts to owner-only actions).
 
 name: Sync README translations
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'README.md'
+  schedule:
+    - cron: '23 6 * * *'
   workflow_call:
     outputs:
       sha:
@@ -17,16 +28,18 @@ permissions:
   contents: write
 
 concurrency:
-  group: readme-i18n
+  group: readme-i18n-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
   translate:
+    if: github.repository == 'ROBERT-MCDOWELL/ebook2videobook'
     runs-on: ubuntu-latest
     outputs:
       sha: ${{ steps.synced.outputs.sha }}
     env:
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      MYMEMORY_EMAIL: ${{ secrets.MYMEMORY_EMAIL }}
     steps:
       # the tip, not GITHUB_SHA: in the chain the legends sync has just pushed its commit
       - name: Checkout branch tip (manual, no actions)
@@ -37,7 +50,14 @@ jobs:
           git checkout --force -B "$GITHUB_REF_NAME" FETCH_HEAD
 
       - name: Update translations
-        run: python3 tools/readme_i18n/update_translations.py
+        id: sync
+        run: |
+          set +e
+          python3 -u tools/readme_i18n/update_translations.py
+          rc=$?
+          echo "rc=$rc" >> "$GITHUB_OUTPUT"
+          # 2: MyMemory failed on some lines, the rest is worth a commit. Anything else is an error of the tool
+          if [ "$rc" != 0 ] && [ "$rc" != 2 ]; then exit "$rc"; fi
 
       - name: Commit and push
         run: |
@@ -49,8 +69,20 @@ jobs:
             exit 0
           fi
           git commit -m 'docs: sync README translations with English source [skip ci]'
-          git push origin "HEAD:${GITHUB_REF_NAME:-main}"
+          # another commit came meanwhile (the other sync, a merge): it touches other files, this one goes on top of it
+          for attempt in 1 2 3; do
+            git push origin "HEAD:${GITHUB_REF_NAME}" && exit 0
+            git fetch origin "$GITHUB_REF_NAME" && git rebase FETCH_HEAD || break
+          done
+          echo "::error::${GITHUB_REF_NAME} moved during the run, translations not pushed. Re-run this workflow to sync."
+          exit 1
 
       - name: Output the synced commit
         id: synced
         run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Report incomplete sync
+        if: steps.sync.outputs.rc != '0'
+        run: |
+          echo "::error::MyMemory failed on some lines (see the Update translations log), they stay in English. On main it resumes tomorrow, or re-run this workflow later."
+          exit 1

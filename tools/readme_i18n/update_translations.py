@@ -4,6 +4,7 @@ import os
 import re
 import sys
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
@@ -15,9 +16,11 @@ README = ROOT / 'README.md'
 BASELINE = HERE / 'baseline_README.md'
 CACHE_FILE = HERE / 'cache.json'
 I18N_DIR = ROOT / 'readme'
-EMAIL = ''
+EMAIL = os.environ.get('MYMEMORY_EMAIL', '')
 MAX_CHUNK = 450
 THROTTLE = 0.4
+# lines in a row MyMemory fails on before the run stops asking: the service is down, it is not the line
+MAX_FAILS = 3
 LANGS = {
     'ara': 'ar', 'zho': 'zh-CN', 'spa': 'es', 'fra': 'fr', 'deu': 'de',
     'ita': 'it', 'por': 'pt', 'pol': 'pl', 'tur': 'tr', 'rus': 'ru',
@@ -47,14 +50,20 @@ PREEDIT = [
     (re.compile(r'\brun(?= ⟦)'), 'execute'),
     (re.compile(r'\bRun(?= ⟦)'), 'Execute'),
 ]
-# lines MT could not translate with all their tokens, per MT language: kept in English and reported, never cached
+# lines MT could not translate with all their tokens, per MT language: kept in English and reported
 REVIEW:dict = {}
+# stop: why MyMemory is not asked anymore in this run, fails: the lines in a row it failed on, failed: all of them
+SERVICE:dict = {"stop": '', "fails": 0, "failed": 0}
 MARKER = re.compile(r'⟦\s*(\d+)\s*⟧')
 STRAY = re.compile(r'[⟦⟧]')
 LINE_PREFIX = re.compile(r'^(\s*(?:[-*+]\s+|\d+\.\s+|#{1,6}\s+|>\s+)?(?:\[[ x]\]\s+)?)')
 FENCE = re.compile(r'```[\s\S]*?```')
 
+class QuotaExceeded(Exception):
+    pass
+
 def load_cache()->dict:
+    # 'lang|English text' -> its translation, the English text when it is kept, None when it waits for the next run
     if CACHE_FILE.exists():
         return json.loads(CACHE_FILE.read_text(encoding='utf-8'))
     return {}
@@ -173,9 +182,18 @@ def mymemory(text:str, lang:str)->str:
         try:
             with urllib.request.urlopen(url, timeout=30) as resp:
                 data = json.loads(resp.read().decode('utf-8'))
-            if data.get('responseStatus') == 200:
-                return data['responseData']['translatedText']
+            translated:str = (data.get('responseData') or {}).get('translatedText') or ''
+            if data.get('quotaFinished') or str(data.get('responseStatus')) == '429' or translated.startswith('MYMEMORY WARNING'):
+                raise QuotaExceeded(data.get('responseDetails') or translated or 'MyMemory daily quota reached')
+            if str(data.get('responseStatus')) == '200' and translated:
+                return translated
             print(f'  status {data.get("responseStatus")} for {lang}, retry {attempt+1}', file=sys.stderr)
+        except QuotaExceeded:
+            raise
+        except urllib.error.HTTPError as e:
+            if e.code == 429:
+                raise QuotaExceeded('HTTP 429 from MyMemory') from e
+            print(f'  retry {attempt+1} for {lang}: {e}', file=sys.stderr)
         except Exception as e:
             print(f'  retry {attempt+1} for {lang}: {e}', file=sys.stderr)
         time.sleep(2*(attempt+1))
@@ -199,15 +217,7 @@ def machine_translate(text:str, lang:str)->str:
     time.sleep(THROTTLE)
     return translated
 
-def translate_text(text:str, lang:str, cache:dict)->str:
-    protected, tokens = protect(text)
-    # before the cache: an older run may hold the MT of a name that stands alone
-    if not re.search(r'[A-Za-z]', KEEP.sub('', protected)):
-        return text
-    key:str = f'{lang}|{text}'
-    if key in cache and faithful(cache[key], tokens):
-        return cache[key]
-    protected = preedit(protected)
+def translate_protected(protected:str, tokens:list, lang:str)->Optional[str]:
     # always the whole line in one MT call, never its prose cut at the tokens: a fragment sent alone ("The launchers in",
     # "run", "with") comes back with the wrong sense (Trägerraketen, 得分, második osztály) and in English word order
     # 1. tokens as markers: MT cannot alter them
@@ -219,12 +229,40 @@ def translate_text(text:str, lang:str, cache:dict)->str:
         result = realign_tokens(machine_translate(restore(protected, tokens), lang), tokens)
         if result is not None and not faithful(result, tokens, ordered=True):
             result = None
+    return result
+
+def translate_text(text:str, lang:str, cache:dict)->str:
+    protected, tokens = protect(text)
+    # before the cache: an older run may hold the MT of a name that stands alone
+    if not re.search(r'[A-Za-z]', KEEP.sub('', protected)):
+        return text
+    key:str = f'{lang}|{text}'
+    known:Optional[str] = cache.get(key)
+    if known is not None and faithful(known, tokens):
+        return known
+    # in English until a run gets its translation
+    cache[key] = None
+    if SERVICE['stop']:
+        return text
+    try:
+        result:Optional[str] = translate_protected(preedit(protected), tokens, lang)
+    except QuotaExceeded as e:
+        SERVICE['stop'] = str(e)
+        return text
+    except RuntimeError as e:
+        SERVICE['fails'] += 1
+        SERVICE['failed'] += 1
+        if SERVICE['fails'] >= MAX_FAILS:
+            SERVICE['stop'] = str(e)
+        return text
+    SERVICE['fails'] = 0
     if result is None:
-        # 3. no faithful translation: English kept, reported for a translation by hand, not cached so the next run tries again
+        # 3. no faithful translation: English kept, reported for a translation by hand. Cached as it is: asked again by each
+        # run, such lines would use the quota of the ones that wait
+        result = text
         pending:list = REVIEW.setdefault(lang, [])
         if text not in pending:
             pending.append(text)
-        return text
     cache[key] = result
     return result
 
@@ -235,6 +273,19 @@ def translate_line(line:str, lang:str, cache:dict)->str:
     if not body.strip():
         return line
     return prefix + translate_text(body, lang, cache)
+
+def take_waiting(lang:str, cache:dict)->set:
+    # the texts the runs before this one left in English, out of the cache: the ones still without translation go back in it
+    waiting:set = {key for key, value in cache.items() if value is None and key.startswith(f'{lang}|')}
+    for key in waiting:
+        del cache[key]
+    return waiting
+
+def resume_block(tr_block:list, eng_block:list, lang:str, cache:dict, waiting:set)->list:
+    # a line that is no longer the English one was translated by hand meanwhile: it stays
+    if len(tr_block) != len(eng_block):
+        return tr_block
+    return [translate_line(eng_line, lang, cache) if not frozen and tr_line == eng_line and f'{lang}|{LINE_PREFIX.sub("", eng_line, count=1)}' in waiting else tr_line for tr_line, eng_line, frozen in zip(tr_block, eng_block, frozen_lines(eng_block))]
 
 def translate_block(block:list, lang:str, cache:dict)->list:
     return [line if frozen else translate_line(line, lang, cache) for line, frozen in zip(block, frozen_lines(block))]
@@ -389,8 +440,10 @@ def main()->int:
     changed:int = sum(1 for tag, *_ in opcodes if tag != 'equal')
     print(f'{changed} changed region(s) detected in README.md')
     reviews:int = 0
+    waits:int = 0
     for iso3, mm_code in LANGS.items():
         target:Path = I18N_DIR / f'README_{iso3}.md'
+        waiting:set = take_waiting(mm_code, cache)
         if not target.exists():
             print(f'[{iso3}] missing, retranslating whole file')
             out_blocks:list = rebuild(new_blocks, mm_code, cache)
@@ -414,6 +467,8 @@ def main()->int:
         if len(out_blocks) != len(new_blocks):
             print(f'[{iso3}] block alignment lost, rebuilding from English')
             out_blocks = rebuild(new_blocks, mm_code, cache)
+        if waiting:
+            out_blocks = [resume_block(tr_block, eng_block, mm_code, cache, waiting) for tr_block, eng_block in zip(out_blocks, new_blocks)]
         out_blocks, notes = audit_and_repair(out_blocks, new_blocks, mm_code, cache)
         for note in notes:
             print(f'[{iso3}] {note}')
@@ -429,13 +484,20 @@ def main()->int:
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(out_text, encoding='utf-8', newline='\n')
         save_cache(cache)
-        print(f'[{iso3}] updated')
+        left:int = sum(1 for key, value in cache.items() if value is None and key.startswith(f'{mm_code}|'))
+        waits += left
+        print(f'[{iso3}] updated'+(f', {left} text(s) wait in English' if left else ''))
         reviews += report_review(target, out_text, mm_code)
     BASELINE.write_text(new_src, encoding='utf-8', newline='\n')
     print('baseline updated')
     if reviews:
         print(f'{reviews} line(s) kept in English: translate them by hand, the next runs keep them as they are')
-    return 0
+    if waits:
+        msg:str = f'{waits} text(s) wait in English, the next run goes on with them'+(f'. Stopped: {SERVICE["stop"]}' if SERVICE['stop'] else '')
+        print(f'::warning::{msg}' if os.environ.get('GITHUB_ACTIONS') == 'true' else msg)
+    # a quota reached is no failure, what is done is written and the rest comes later. 2: written too, but MyMemory failed on some
+    # lines. 1 is an error of python: the files may be half written, the workflow does not commit them
+    return 2 if SERVICE['failed'] else 0
 
 if __name__ == '__main__':
     sys.exit(main())
