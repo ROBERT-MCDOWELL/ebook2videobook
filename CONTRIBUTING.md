@@ -134,7 +134,7 @@ Both share the same git history, so everything E2A gets comes here with a merge.
    makes an audiobook: ebook extraction, sentences, languages, TTS engines, voices, installers, session, audio export.
    Fixed here only, it stays broken in E2A and conflicts the day E2A fixes it another way.
 2. **The movie stays in its own files**: `lib/*_story.py`, `lib/conf_{llm,image,movie,motion,sound}.py`,
-   `lib/classes/{story,dialogue,scenes,outline,script,voices,pictures,movie,motion,sounds,soundtrack}.py` and `lib/classes/*_engine.py`. In a file of E2A, above all
+   `lib/classes/{story,dialogue,scenes,outline,summaries,script,voices,pictures,movie,motion,sounds,soundtrack}.py` and `lib/classes/*_engine.py`. In a file of E2A, above all
    `lib/core.py` and `lib/gradio.py`, add only a line that calls them. Don't change a line of E2A when a new one can do it.
 
 **The sync.** The [Sync ebook2audiobook](.github/workflows/Sync-E2A.yml) workflow looks for new commits of E2A every day, on
