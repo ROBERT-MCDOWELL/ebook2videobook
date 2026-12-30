@@ -697,6 +697,7 @@ legends = {
     'error_story_narrators': 'yalnızca bir karakterde "narrator": true olabilir',
     'error_story_option': '--story_step, --ebook_type ve --llm_model için --story gerekir',
     'error_story_folder': '--ebooks_dir ile --story var olan bir klasör ister: {path}',
+    'error_story_format': '--story ile birlikte, video taşıyan --output_format \'dir, {ext} değil. {formats} arasından birini seçin',
     'msg_dialogue_reading': 'Kimin konuştuğu aranıyor: bölüm {idx}/{total}, {count} karakter bulundu',
     'msg_dialogue_created': 'Diyalog: {lines} replik, {count} karakter konuşuyor',
     'msg_dialogue_loaded': 'Diyalog: bu metin daha önce okundu, proje dosyasındaki {lines} replik kullanılıyor',

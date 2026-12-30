@@ -697,6 +697,7 @@ legends = {
     'error_story_narrators': 'hanya satu tokoh yang boleh memiliki "narrator": true',
     'error_story_option': '--story_step, --ebook_type dan --llm_model memerlukan --story',
     'error_story_folder': 'Dengan --ebooks_dir, --story memerlukan folder yang ada: {path}',
+    'error_story_format': 'Dengan --story, --output_format adalah yang membawa video, bukan {ext}. Pilih salah satu dari {formats}',
     'msg_dialogue_reading': 'Mencari siapa yang berbicara: bagian {idx}/{total}, {count} tokoh ditemukan',
     'msg_dialogue_created': 'Dialog: {lines} baris, {count} tokoh berbicara',
     'msg_dialogue_loaded': 'Dialog: teks ini sudah pernah dibaca, {lines} baris dari berkas proyek dipakai',

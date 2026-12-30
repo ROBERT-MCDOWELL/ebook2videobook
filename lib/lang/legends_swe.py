@@ -697,6 +697,7 @@ legends = {
     'error_story_narrators': 'bara en figur kan ha "narrator": true',
     'error_story_option': '--story_step, --ebook_type och --llm_model kräver --story',
     'error_story_folder': 'Med --ebooks_dir kräver --story en befintlig mapp: {path}',
+    'error_story_format': 'Med --story är det --output_format som överför video, inte {ext}. Välj en av {formats}',
     'msg_dialogue_reading': 'Letar efter vem som talar: del {idx}/{total}, {count} figurer hittade',
     'msg_dialogue_created': 'Dialog: {lines} repliker, {count} figurer talar',
     'msg_dialogue_loaded': 'Dialog: den här texten har redan lästs, projektfilens {lines} repliker används',

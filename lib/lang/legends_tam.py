@@ -697,6 +697,7 @@ legends = {
     'error_story_narrators': 'ஒரு கதாபாத்திரத்திற்கு மட்டுமே "narrator": true இருக்க முடியும்',
     'error_story_option': '--story_step, --ebook_type மற்றும் --llm_model ஆகியவற்றுக்கு --story தேவை',
     'error_story_folder': '--ebooks_dir உடன், --story க்கு ஏற்கனவே உள்ள கோப்புறை தேவை: {path}',
+    'error_story_format': '--story உடன், --output_format என்பது வீடியோவைக் கொண்ட ஒன்று, {ext} அல்ல. {formats} இல் ஒன்றைத் தேர்வுசெய்க',
     'msg_dialogue_reading': 'யார் பேசுகிறார் என்று தேடுகிறது: பகுதி {idx}/{total}, {count} கதாபாத்திரங்கள் கண்டறியப்பட்டன',
     'msg_dialogue_created': 'உரையாடல்: {lines} வரிகள், {count} கதாபாத்திரங்கள் பேசுகின்றன',
     'msg_dialogue_loaded': 'உரையாடல்: இந்த உரை ஏற்கனவே வாசிக்கப்பட்டது, திட்டக் கோப்பின் {lines} வரிகள் பயன்படுத்தப்படுகின்றன',

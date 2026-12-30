@@ -697,6 +697,7 @@ legends = {
     'error_story_narrators': 'केवल एक पात्र में "narrator": true हो सकता है',
     'error_story_option': '--story_step, --ebook_type और --llm_model के लिए --story ज़रूरी है',
     'error_story_folder': '--ebooks_dir के साथ --story के लिए मौजूदा फ़ोल्डर ज़रूरी है: {path}',
+    'error_story_format': '--story के साथ, --output_format वह है जो वीडियो कैरी करता है, {ext} नहीं। {formats} में से कोई एक चुनें',
     'msg_dialogue_reading': 'कौन बोलता है, यह खोजा जा रहा है: भाग {idx}/{total}, {count} पात्र मिले',
     'msg_dialogue_created': 'संवाद: {lines} पंक्तियाँ, {count} पात्र बोलते हैं',
     'msg_dialogue_loaded': 'संवाद: यह पाठ पहले ही पढ़ा जा चुका है, प्रोजेक्ट फ़ाइल की {lines} पंक्तियाँ इस्तेमाल हो रही हैं',

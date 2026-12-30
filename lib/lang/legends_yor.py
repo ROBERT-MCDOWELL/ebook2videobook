@@ -697,6 +697,7 @@ legends = {
     'error_story_narrators': 'ẹ̀dá ìtàn kan ṣoṣo ló lè ní "narrator": true',
     'error_story_option': '--story_step, --ebook_type àti --llm_model nílò --story',
     'error_story_folder': 'Pẹ̀lú --ebooks_dir, --story nílò fódà tó wà: {path}',
+    'error_story_format': 'Pẹ̀lú --story, --output_format ni ó ń gbé fídíò lọ, kì í ṣe {ext}. Yan ọkan ninu {formats}',
     'msg_dialogue_reading': 'A ń wá ẹni tó ń sọ̀rọ̀: apá {idx}/{total}, a rí ẹ̀dá ìtàn {count}',
     'msg_dialogue_created': 'Ìjíròrò: ìlà {lines}, ẹ̀dá ìtàn {count} ló ń sọ̀rọ̀',
     'msg_dialogue_loaded': 'Ìjíròrò: a ti ka ọ̀rọ̀ yìí tẹ́lẹ̀, ìlà {lines} inú fáìlì iṣẹ́ ni a ń lò',

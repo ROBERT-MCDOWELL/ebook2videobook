@@ -697,6 +697,7 @@ legends = {
     'error_story_narrators': 'فقط یک شخصیت می‌تواند "narrator": true داشته باشد',
     'error_story_option': 'گزینه‌های --story_step، --ebook_type و --llm_model به --story نیاز دارند',
     'error_story_folder': 'همراه با --ebooks_dir، گزینه --story به یک پوشه موجود نیاز دارد: {path}',
+    'error_story_format': 'با --story، --output_format آن است که ویدئو را منتقل می‌کند، نه {ext}. یکی از {formats} را انتخاب کنید',
     'msg_dialogue_reading': 'جستجوی گوینده‌ها: بخش {idx}/{total}، {count} شخصیت پیدا شد',
     'msg_dialogue_created': 'گفتگو: {lines} جمله، {count} شخصیت حرف می‌زنند',
     'msg_dialogue_loaded': 'گفتگو: این متن قبلاً خوانده شده، از {lines} جمله فایل پروژه استفاده می‌شود',
