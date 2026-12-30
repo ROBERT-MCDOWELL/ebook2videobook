@@ -105,8 +105,8 @@ The GUI: `./result/bin/ebook2videobook` then http://localhost:7860.
 cannot hold the hash of its own content, so the copy in this repository always points at the previous
 release: the copy in nixpkgs is the one that counts.
 
-1. Release first: bump `VERSION.txt` and the other version files, merge into `ROBERT-MCDOWELL/ebook2videobook`
-   `main` and tag it there (`v<version>`).
+1. Release first: bump `VERSION.txt` and `APP_VERSION` in the `Dockerfile` and `dockerfiles/HuggingfaceDockerfile`,
+   merge into `ROBERT-MCDOWELL/ebook2videobook` `main` and tag it there (`v<version>`).
 2. In `package.nix`, set the new version and empty the hash:
    ```nix
      version = "26.11.17";
