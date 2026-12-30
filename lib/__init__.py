@@ -62,7 +62,9 @@ from .conf_llm import (
     story_steps, story_first_steps, story_image_steps, story_sound_step, story_roles, story_genders, story_ages, story_kinds, story_framings, story_outlines, story_weights, story_length_max, story_somebody, story_page_lines
 )
 
-from .conf_image import image_models, image_model_auto, image_model_none, default_image_model, image_styles
+from .conf_ebook import ebook_types, ebook_type_auto
+
+from .conf_image import image_models, image_model_auto, image_model_none, default_image_model, image_styles, image_style_auto
 
 from .conf_movie import movie_sizes, movie_size_none, default_movie_size
 
@@ -115,7 +117,8 @@ __all__ = [
     "story_steps", "story_first_steps", "story_image_steps", "story_sound_step", "story_roles", "story_genders", "story_ages", "story_kinds", "story_framings", "story_outlines", "story_weights", "story_length_max", "story_somebody", "story_page_lines",
 
     # from conf_image
-    "image_models", "image_model_auto", "image_model_none", "default_image_model", "image_styles",
+    "ebook_types", "ebook_type_auto",
+    "image_models", "image_model_auto", "image_model_none", "default_image_model", "image_styles", "image_style_auto",
 
     # from conf_movie
     "movie_sizes", "movie_size_none", "default_movie_size",

@@ -1,5 +1,6 @@
 from lib.conf_llm import default_llm_model
-from lib.conf_image import default_image_model
+from lib.conf_ebook import ebook_type_auto
+from lib.conf_image import default_image_model, image_style_auto
 from lib.conf_movie import default_movie_size
 from lib.conf_motion import default_movie_motion
 from lib.conf_sound import default_movie_sound
@@ -9,10 +10,12 @@ from lib.conf_sound import default_movie_sound
 # the options of the user
 story_options = {
     "story_enabled": False,
+    # how the LLM reads the ebook, one of ebook_types or ebook_type_auto
+    "ebook_type": ebook_type_auto,
     "llm_model": default_llm_model,
     "image_model": default_image_model,
-    # the style of the pictures given in headless mode, a name of image_styles or words of the user
-    "image_style": "",
+    # the style of the movie, a name of image_styles, words of the user or image_style_auto
+    "image_style": image_style_auto,
     # the movie made with the audiobook, a name of movie_sizes or movie_size_none
     "movie_size": default_movie_size,
     # its shots set in motion by a video model, one of movie_motions
@@ -26,6 +29,11 @@ story_options = {
     "music_volume": None,
     "ambience_volume": None
 }
+
+# the ones a chapter may have of its own, on its page or in the project file ("chapter_options"). Without it, or chapter_auto: the one of
+# the movie. The others are for the whole ebook: it has one type, the LLM reads all of it, the same model draws a character everywhere, a movie has one size
+chapter_options = ['image_style', 'movie_motion', 'movie_sound']
+chapter_auto = 'auto'
 
 # where its storyboard is, emptied for another ebook. Never sent to the browser nor taken back from it: a path restored from the
 # browser would be written to

@@ -6,7 +6,8 @@ from lib.conf_lang import default_language_code, language_mapping, install_info
 from lib.conf_models import TTS_ENGINES, default_fine_tuned, default_engine_settings
 from lib.conf_interlude import interlude_music_models, default_interlude_model
 from lib.conf_llm import llm_models, llm_model_auto, llm_url_env, llm_model_env, llm_api_key_env, llm_external, story_steps, story_image_steps, story_sound_step, story_length_max
-from lib.conf_image import image_models, image_model_auto, image_model_none, default_image_model, image_styles
+from lib.conf_ebook import ebook_types, ebook_type_auto
+from lib.conf_image import image_models, image_model_auto, image_model_none, default_image_model, image_styles, image_style_auto
 from lib.conf_movie import movie_sizes, movie_size_none, default_movie_size
 from lib.conf_motion import movie_motions, motion_none, motion_models, default_movie_motion
 from lib.conf_sound import movie_sounds, sound_none, sound_models, music_styles, sound_volume_max, default_movie_sound, default_sound_model
@@ -468,6 +469,8 @@ Alone: <ebook name>.story.json in the output directory. When the file exists, th
 are never changed, and a text already read is not read again.''')
     headless_optional_group.add_argument(cli_options[43], type=str, default=None, choices=story_steps, help='''(with --story, optional) Stop after this step, before any speech, to edit the project file.
 Then run the same command without this option.''')
+    headless_optional_group.add_argument(cli_options[55], type=str, default=None, choices=[ebook_type_auto, *ebook_types], help=f'''(with --story, optional) Type of the ebook, how the LLM reads it: {', '.join(name for name, cfg in ebook_types.items() if cfg['has_people'])} with who speaks and its characters,
+{', '.join(name for name, cfg in ebook_types.items() if not cfg['has_people'])} for what they explain, the narrator reads all of them. Default is {ebook_type_auto}: told by the LLM the first time.''')
     headless_optional_group.add_argument(cli_options[44], type=str, default=None, metavar='LLM_MODEL', help=f'''(with --story, optional) LLM reading the ebook: {', '.join([llm_model_auto] + list(llm_models))},
 or the path of a .gguf file. Default is {llm_model_auto}, the best one for the free memory. With --llm_url: a model name of that server,
 its first one by default (GUI mode too).''')
@@ -477,7 +480,7 @@ environment, its API key only there: {llm_api_key_env}.''')
     headless_optional_group.add_argument(cli_options[46], type=str, default=None, choices=[image_model_auto, *image_models, image_model_none], help=f'''(with --story, optional) Model drawing the pictures. Default is {default_image_model}: {next(iter(image_models))} on a GPU of {next(iter(image_models.values()))['memory_gb']} GB or more,
 else the lighter one. {image_model_none}: no pictures, only the storyboard and the audiobook.''')
     headless_optional_group.add_argument(cli_options[47], type=str, default=None, metavar='STYLE', help=f'''(with --story, optional) Style of the pictures: {', '.join(image_styles)},
-or your own words in English. By default the LLM picks the one that suits the book.''')
+or your own words in English. By default ({image_style_auto}) the LLM picks the one that suits the book. "chapter_options" in the project file: the one of a chapter.''')
     headless_optional_group.add_argument(cli_options[48], type=str, default=None, choices=[*movie_sizes, movie_size_none], help=f'''(with --story, optional) Size of the movie made with the audiobook, beside it: the pictures of the shots,
 the audio, the chapters and the subtitles (default: {default_movie_size}). {movie_size_none}: only the audiobook.''')
     headless_optional_group.add_argument(cli_options[49], type=str, default=None, choices=movie_motions, help=f'''(with --story, optional) Shots a video model sets in motion, on a GPU of {motion_models['speaks']['memory_gb']} GB or more: speech, the characters
@@ -668,7 +671,7 @@ in the words of the ebook. Default is 0, the whole ebook. "outline" of a scene i
                 args['story'] = os.path.abspath(args['story'])
             # told before the ebook is converted, not after
             error = ''
-            if not args['story_enabled'] and (args.get('story_step') or args.get('llm_model')):
+            if not args['story_enabled'] and (args.get('story_step') or args.get('ebook_type') or args.get('llm_model')):
                 error = legends['error_story_option']
             elif (not args['story_enabled'] and (args.get('image_model') or args.get('image_style'))) or (args.get('image_model') == image_model_none and (args.get('image_style') or args.get('story_step') in story_image_steps)):
                 error = legends['error_image_option'].format(steps='|'.join(story_image_steps))

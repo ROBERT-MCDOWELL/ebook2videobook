@@ -368,6 +368,8 @@ story_shots_max = 12
 # parts are kept, shortened or left out one by one
 story_scene_longest = 240
 story_scene_shortest = 30
+# letters of the first words of a scene, to tell which one is asked
+story_begins_letters = 80
 # the paragraphs before the text of a chapter are its title, up to this many words each
 story_heading_words = 8
 # characters listed with a passage: the ones it names, then the most mentioned ones

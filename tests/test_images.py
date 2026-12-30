@@ -602,12 +602,12 @@ draw(p, e)
 ok('the movie first', len(e.drawn) == 11 and p.todo() == [])
 one_style = json.dumps(s.data)
 before = {Pictures.id_of(kind, item): item['picture']['file'] for kind, item in p.items()}
-s.data['chapter_styles'] = {"2": cartoon}
+s.data['chapter_options'] = {"2": {"image_style": cartoon}}
 p = Pictures(s, [1, 2])
 todo = [Pictures.id_of(kind, item) for kind, item in p.todo()]
 girl, last = p.characters['Anna'], s.data['scenes'][2]['shots'][0]
 ok('only what is seen there, and its shot', todo == [f"character:{girl['id']}|{cartoon}", f'place:Shop|{cartoon}', f"shot:{last['id']}"], todo)
-ok('looking changes nothing in the file', {**json.loads(one_style), "chapter_styles": {"2": cartoon}} == s.data)
+ok('looking changes nothing in the file', {**json.loads(one_style), "chapter_options": {"2": {"image_style": cartoon}}} == s.data)
 ok('one text for both', p.is_written() and p.unwritten() == [])
 e = Engine()
 ok('3 drawn', draw(p, e)[0] == 3 and all(d[0].startswith(cartoon) for d in e.drawn), [d[0][:60] for d in e.drawn])
@@ -633,9 +633,9 @@ write(p, llm)
 ok('asked once', len(llm.asked) == 1 and girl['picture']['text'] == 'kind Anna, look of Anna', len(llm.asked))
 ok('not in the movie: not drawn', all('|' not in Pictures.id_of(kind, item) for kind, item in Pictures(s, [1]).items()))
 draw(p, Engine())
-s.data['chapter_styles'] = {}
+s.data['chapter_options'] = {}
 ok('back to the one of the movie: nothing to draw', draw(Pictures(s, [1, 2]), Engine())[1] == 0 and Pictures(s, [1, 2]).todo() == [])
-s.data['chapter_styles'] = {"2": cartoon}
+s.data['chapter_options'] = {"2": {"image_style": cartoon}}
 e = Engine()
 draw(Pictures(s, [1, 2]), e)
 ok('and forth: the files are still there', e.drawn == [], e.drawn)
@@ -652,7 +652,7 @@ e = Engine()
 write(p, LLM())
 draw(p, e)
 ok('in the shot too', os.path.basename(girl['picture']['file']) in [d for d in e.drawn if d[0].startswith(cartoon)][0][3], [d[3] for d in e.drawn])
-faces = Pictures(story(image_style='x', chapter_styles={"2": 'cartoon'}), [1, 2], 'dreamshaper-lcm')
+faces = Pictures(story(image_style='x', chapter_options={"2": {"image_style": 'cartoon'}}), [1, 2], 'dreamshaper-lcm')
 write(faces, LLM())
 e = Engine('dreamshaper-lcm')
 draw(faces, e)

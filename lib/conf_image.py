@@ -69,9 +69,13 @@ image_styles = {
     "cartoon": '2D cartoon film still, clean outlines, bright flat colors',
     "3d": 'animated 3D family film still, soft global light',
     "fantasy": 'epic fantasy concept art, dramatic light, painterly',
-    "scifi": 'science fiction film still, cool light, detailed sets'
+    "scifi": 'science fiction film still, cool light, detailed sets',
+    "documentary": 'documentary photograph, natural light, sharp detail',
+    "technical": 'clean technical illustration, precise lines, soft colors, plain light background'
 }
 default_image_style = 'cinematic'
+# picked by the LLM
+image_style_auto = 'auto'
 # what the LLM is told of them
 image_style_hints = {
     "cinematic": 'novels of any period for adults, romance, adventure, history',
@@ -85,7 +89,9 @@ image_style_hints = {
     "cartoon": 'comedy and light adventures for children',
     "3d": 'funny stories with talking animals',
     "fantasy": 'magic, dragons, other worlds',
-    "scifi": 'space, robots, the future'
+    "scifi": 'space, robots, the future',
+    "documentary": 'true stories, history, nature, ideas, crafts, cooking',
+    "technical": 'manuals, machines, science, computing'
 }
 
 # what the image model reads of a framing

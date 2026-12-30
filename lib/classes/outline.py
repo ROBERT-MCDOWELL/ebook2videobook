@@ -7,7 +7,7 @@ from lib.classes.scenes import Scenes
 from lib.classes.story import Story, AnswerCache
 from lib.conf_llm import (
     story_weights, story_shot_silence, story_outline_batch, story_outline_steps, story_outline_share, story_outline_least, story_outline_half,
-    story_passage_longest, story_passage_unmarked, story_cut_least, story_somebody, story_somebody_name, story_outline_system_prompt, story_weights_prompt, story_passages_prompt, story_words_schema, story_grades
+    story_passage_longest, story_passage_unmarked, story_cut_least, story_somebody, story_somebody_name, story_words_schema, story_grades
 )
 from lib.lang import legends
 
@@ -138,11 +138,11 @@ class Outline:
 
     def _ask(self, llm:LLMEngine, cache:AnswerCache, prompt:str, words:list, count:int, on_progress:Callable[[float], None])->Optional[list]:
         # one of words for each number of the prompt, None when the LLM has no usable answer
-        key = hashlib.md5(f'{llm.label}\n{prompt}'.encode('utf-8')).hexdigest()
+        key = hashlib.md5(f"{llm.label}\n{self.story.kind['guide']}{prompt}".encode('utf-8')).hexdigest()
         answer = cache.get(key)
         if answer is None:
             try:
-                answer = llm.ask(story_outline_system_prompt, prompt, story_words_schema(words, count), on_progress)
+                answer = llm.ask(self.story.prompt('outline_system'), prompt, story_words_schema(words, count), on_progress)
             except (ValueError, LLMTruncated) as e:
                 print(f'Outline: {e}')
                 return None
@@ -165,10 +165,10 @@ class Outline:
             on_step(i / count, desc)
             lines = [f"[{n + 1}] {scene['title'] or scene['place']}: {scene['summary'] or scene['staging'] or ' '.join(scene['shots'][0]['sentences'])[:200]}" for n, scene in enumerate(some)]
             part = f' (part {i + 1} of {count})' if count > 1 else ''
-            words = self._ask(llm, cache, story_weights_prompt.format(title=f'{title}{part}', scenes='\n'.join(lines)), story_weights, len(some), lambda share: on_step((i + 0.5 * share) / count, desc))
+            words = self._ask(llm, cache, self.story.prompt('weights').format(title=f'{title}{part}', scenes='\n'.join(lines)), story_weights, len(some), lambda share: on_step((i + 0.5 * share) / count, desc))
             for scene, word in zip(some, words or [story_weights[1]] * len(some)):
-                # no movie without its end, a small LLM takes the explanations for something told already
-                scene['weight'] = scene['weight'] or (story_weights[0] if scene is self.scenes[-1] else word)
+                # no story without its end, a small LLM takes the explanations for something told already
+                scene['weight'] = scene['weight'] or (story_weights[0] if scene is self.scenes[-1] and self.story.kind['prompts'] == 'story' else word)
 
     def shorten(self, llm:LLMEngine, title:str, language:str, on_step:Callable[[float, str], None], warn:Callable[[str], None])->None:
         # the passages that stay of the scenes to shorten
@@ -185,7 +185,7 @@ class Outline:
                 some = passages[first:first + story_outline_batch]
                 on_step(done / total, desc)
                 lines = [f'[{n + 1}] {Outline._line(shots)}' for n, shots in enumerate(some)]
-                prompt = story_passages_prompt.format(title=title, scene=', '.join(text for text in (scene['title'], scene['place'], scene['time']) if text), summary=scene['summary'] or '-', count=len(some), passage='\n'.join(lines))
+                prompt = self.story.prompt('passages').format(title=title, scene=', '.join(text for text in (scene['title'], scene['place'], scene['time']) if text), summary=scene['summary'] or '-', count=len(some), passage='\n'.join(lines))
                 grades += self._ask(llm, cache, prompt, story_grades, len(some), lambda share: on_step((done + 0.5 * share * len(some)) / total, desc)) or [story_grades[1]] * len(some)
                 done += len(some)
             graded.append((scene, passages, grades))

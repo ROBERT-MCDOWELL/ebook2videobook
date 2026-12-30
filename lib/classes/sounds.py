@@ -7,7 +7,7 @@ from lib.classes.pictures import Pictures
 from lib.classes.story import Story, StoryFiles, sound_fields
 from lib.conf_interlude import interlude_music_models
 from lib.conf_sound import (
-    movie_sounds, sound_none, sound_models, sound_seconds, sound_own_seconds, sound_formats, sound_loudness, sound_llm_batch, sound_system_prompt,
+    movie_sounds, sound_models, sound_seconds, sound_own_seconds, sound_formats, sound_loudness, sound_llm_batch, sound_system_prompt,
     music_styles, music_suffix, default_music_style, music_style_prompt, music_prompt, ambience_prompt, music_style_schema
 )
 from lib.lang import legends
@@ -20,10 +20,16 @@ class Sounds(StoryFiles):
     made = re.compile(r'(?:music|ambience)_[0-9a-f]{16}\.mp3')
     models = {"music": interlude_music_models, "ambience": sound_models}
 
-    def __init__(self, story:Story, chapters:list, option:str=sound_none, is_gui_process:bool=False)->None:
-        # option: which ones the movie has, one of movie_sounds
+    def __init__(self, story:Story, chapters:list, option:Optional[str]=None, is_gui_process:bool=False)->None:
+        # option: which ones the movie has, one of movie_sounds, None without a movie: see kinds_of()
         super().__init__(story, 'sounds', chapters, is_gui_process)
-        self.kinds = movie_sounds[option]
+        self.option = option
+        # the ones of a chapter at least
+        self.kinds = [kind for kind in sound_fields if any(kind in self.kinds_of(scene) for scene in self.scenes)]
+
+    def kinds_of(self, scene:dict)->list:
+        # the ones of its chapter
+        return movie_sounds[self.story.option(scene['chapter'], 'movie_sound') or self.option] if self.option is not None else []
 
     # ---------------------------------------------------------------------
     # files
@@ -115,7 +121,7 @@ class Sounds(StoryFiles):
         return scene.setdefault(kind, Story.sound({}))
 
     def is_on(self, kind:str, scene:dict)->bool:
-        return kind in self.kinds and self.story.data[f'{kind}_volume'] > 0 and (scene.get(kind) or {}).get('on', True)
+        return kind in self.kinds_of(scene) and self.story.data[f'{kind}_volume'] > 0 and (scene.get(kind) or {}).get('on', True)
 
     def used(self, scene:dict)->dict:
         # what the movie needs of a scene: {kind: {"file", "volume"}} (lib/classes/soundtrack.py)
@@ -207,7 +213,7 @@ class Sounds(StoryFiles):
             on_step(0.0, legends['msg_music_style'])
             styles = '\n'.join(f'- {name}: {instruments}' for name, instruments in music_styles.items())
             try:
-                style = llm.ask(sound_system_prompt, music_style_prompt.format(title=title, moments=self._moments(), styles=styles), music_style_schema()).get('style')
+                style = llm.ask(sound_system_prompt, music_style_prompt.format(title=self.story.about(title), moments=self._moments(), styles=styles), music_style_schema()).get('style')
             except (ValueError, LLMTruncated):
                 style = default_music_style
             self.story.data['music_style'] = music_styles.get(style, music_styles[default_music_style])

@@ -337,6 +337,22 @@ From an ebook to a movie: an LLM reads the whole ebook and writes
       up to 10 unless one sentence is longer. The text is cut where a voice, a sentence or a paragraph ends, never by the LLM. Who speaks comes from the
       dialogue: each shot has one speaker at most, and its own audio.
 
+**The type of the ebook** says how it is read: the list beside **Storyboard**, or `--ebook_type`. A manual has no characters, a novel has no steps to follow.
+
+| Type | `--ebook_type` | How it is read |
+|---|---|---|
+| Automatic | `auto` | The LLM tells the type once, from a few extracts. You are told which one, and the title of the chapters page has it |
+| Novel | `novel` | An invented story: who says each line, its characters, its scenes as actors play them |
+| Children's story | `children` | The same, with simple actions and big gestures, nothing more frightening than the text |
+| Narrative | `narrative` | A true story (biography, memoir, history, travel): the same, its people, places and dates as they were, nothing made more dramatic |
+| Essay, advice | `essay` | Ideas: no dialogue nor characters, the narrator reads all of it. An idea is shown by its example, or by ordinary people who do something of every day |
+| Technical, science | `technical` | How something works or is done: no dialogue nor characters. A scene is one subject, a shot is the very thing the text speaks of, an object, a tool, the hands that do the step |
+| Poetry | `poetry` | One poem is one scene: what its verses speak of, and their feeling |
+
+An essay and a technical ebook have no speeches, also when they quote somebody. You can still add a character with ✚. Their pictures show nothing to read: an image model writes no
+right word, number or formula. The type is for the whole ebook, not for a chapter: its characters and its places are the same everywhere. The list keeps your choice for the next ebook. With another type the ebook is read
+again, only what is locked stays; in an essay or a technical ebook the characters of before are left out of the movie, they come back with a type that has some. A project made before there were types is a novel, it is not read again.
+
 Then, without the LLM, each character who speaks gets **a voice** of `voices/` of its age and gender, for its own words only: `said Alice`
 stays with the off voice, which has the voice of the audiobook. The character telling the story and the off voice are the same person: it
 gets one of its age and gender when you gave none. All TTS engines work, the ones that clone a voice give the best result.
@@ -354,8 +370,11 @@ How to use it:
    - **Web interface**: tick **Storyboard** and convert. After the preview of the chapters, if it is enabled, the LLM reads the dialogue, the characters and the scenes: this takes a while.
      Then the chapters are shown, the script, the voices, the pictures and the sounds, before any speech. Only the chapters you kept are read. Correct what you want, 🡆 goes on, 🡄 goes back.
      What you corrected is **locked** (🔒), the box is ticked by itself: reading the ebook again (⇄) keeps it and replaces only the rest. Untick it to let ⇄ replace it too.
-     The **chapters** page shows one chapter at a time, or the whole movie: its style, the characters who are there, its scenes and their places. 🡆 goes on with all the chapters.
-     The **style** is the one of the movie, picked by the LLM or by you, unless a chapter has its own: cartoon, 3D animation, cinematic, any other one of the list, or your own words in English.
+     The **chapters** page shows one chapter at a time, picked in its list, or the whole movie: the characters who are there, its scenes and their places. 🡆 goes on with all the chapters.
+     The lists beside **Storyboard**, on the main page, are for the whole movie: the type of the ebook, the LLM, the pictures and their **style**, the size of the movie, its motion and its sound.
+     The style is cinematic, 3D animation, cartoon, any other one of the list, or your own words in English. Automatic: the LLM picks the one that suits the book.
+     On the chapters page, each chapter has its own style, motion and sound, all on **Auto**: as the main page says, also when you change it there later. Pick another one, and only this chapter has it.
+     The LLM, the image model and the size are the same for all of them: the LLM reads the whole ebook, a character is drawn by one model, and a movie has one size.
      A character or a place has one picture for each style it is seen in, with the same look and the same words. Your own pictures stay as they are in every style.
      A character is the same one in every chapter, and a place too: a correction changes it everywhere.
      ✚ adds a character and 🗑 deletes one. Another reading can find it again: untick **In the movie** instead to leave it out for good.
@@ -382,7 +401,7 @@ How to use it:
      The button 🎬 of a scene does it for all its narration, and unticking **The off voice reads the narration** on the voices page leaves it out of the whole movie: only the
      characters are heard. The audiobook has the same silences, the subtitles have nothing there.
      On the voices page you hear a sample of each voice, ⇄ picks another one, and the list also has the voices you uploaded on the main page.
-     The pictures have two pages. **Looks**: the characters, the places and the style of the movie, once more for each other style a chapter has. **Pictures**: the shots, scene by scene;
+     The pictures have two pages. **Looks**: the characters and the places in the style of the movie, once more for each other style a chapter has. **Pictures**: the shots, scene by scene;
      only the first scene is drawn when it opens, as a sample. Correct the English text or the light, ⇄ beside the text draws this one again, ⇄ under
      the list what is missing in the scene, or all of it another way. Drop a picture of your own on the one shown to replace it. 🡆 draws all the
      missing ones, then makes the audiobook and its movie. The lists of **Storyboard** pick the image model, or no pictures at all, and the size of
@@ -439,7 +458,8 @@ How to use it:
      ```bash
      ./ebook2videobook.command --headless --ebook '/path/to/file' --language eng --story --story_step looks --image_style watercolor
      ```
-        `"chapter_styles"` gives another one to some chapters, a name or your own words: `{"2": "cartoon", "5": "3d"}`. The numbers are the `"chapter"` of the scenes.
+        `"chapter_options"` gives something else to some chapters: `{"2": {"image_style": "cartoon"}, "5": {"image_style": "3d", "movie_motion": "speech", "movie_sound": "music"}}`.
+        The numbers are the `"chapter"` of the scenes, the values the ones of `--image_style`, `--movie_motion` and `--movie_sound`. What is not there is as the movie.
         A character or a place has its picture in these styles in its `"styled"`.
      9. The pictures are beside the project file, in `<ebook name>.story_pictures/`. Each character, place and shot has its `"picture"`:
         `"text"` is what the image model reads of it (the style, the looks, the place and the `"light"` of the scene are added to a shot), `"seed"`
@@ -526,6 +546,7 @@ usage: app.py [-h] [--session SESSION] [--share] [--headless] [--ebook EBOOK] [-
               [--num_beams NUM_BEAMS] [--repetition_penalty REPETITION_PENALTY] [--top_k TOP_K] [--top_p TOP_P]
               [--speed SPEED] [--enable_text_splitting] [--text_temp TEXT_TEMP] [--waveform_temp WAVEFORM_TEMP]
               [--output_dir OUTPUT_DIR] [--story [FILE]] [--story_step {dialogue,characters,outline,scenes,voices,looks,images,sounds}]
+              [--ebook_type {auto,novel,children,narrative,essay,technical,poetry}]
               [--llm_model LLM_MODEL] [--llm_url LLM_URL] [--image_model {auto,flux2-klein,dreamshaper-lcm,none}]
               [--image_style STYLE] [--movie_size {480p,720p,1080p,none}]
               [--movie_motion {none,speech,all}] [--movie_sound {none,music,ambience,all}]
@@ -625,6 +646,9 @@ optional parameters:
   --story_step {dialogue,characters,outline,scenes,voices,looks,images,sounds}
                         (with --story, optional) Stop after this step, before any speech, to edit the project file.
                         Then run the same command without this option.
+  --ebook_type {auto,novel,children,narrative,essay,technical,poetry}
+                        (with --story, optional) Type of the ebook, how the LLM reads it: novel, children, narrative, poetry with who speaks and its characters,
+                        essay, technical for what they explain, the narrator reads all of them. Default is auto: told by the LLM the first time.
   --llm_model LLM_MODEL
                         (with --story, optional) LLM reading the ebook: auto, qwen3.5-4b, qwen3.5-9b, gemma-4-26b, qwen3.8-27b, qwen4-35b,
                         or the path of a .gguf file. Default is auto, the best one for the free memory. With --llm_url: a model name of that server,
@@ -635,8 +659,8 @@ optional parameters:
   --image_model {auto,flux2-klein,dreamshaper-lcm,none}
                         (with --story, optional) Model drawing the pictures. Default is auto: flux2-klein on a GPU of 12 GB or more,
                         else the lighter one. none: no pictures, only the storyboard and the audiobook.
-  --image_style STYLE   (with --story, optional) Style of the pictures: cinematic, noir, storybook, watercolor, oil, engraving, comic, manga, cartoon, 3d, fantasy, scifi,
-                        or your own words in English. By default the LLM picks the one that suits the book.
+  --image_style STYLE   (with --story, optional) Style of the pictures: cinematic, noir, storybook, watercolor, oil, engraving, comic, manga, cartoon, 3d, fantasy, scifi, documentary, technical,
+                        or your own words in English. By default (auto) the LLM picks the one that suits the book. "chapter_options" in the project file: the one of a chapter.
   --movie_size {480p,720p,1080p,none}
                         (with --story, optional) Size of the movie made with the audiobook, beside it: the pictures of the shots,
                         the audio, the chapters and the subtitles (default: 720p). none: only the audiobook.

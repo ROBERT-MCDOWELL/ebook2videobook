@@ -112,7 +112,7 @@ Never commit them, nor any generated audio.**
 | `lib/core.py` | Conversion pipeline (extraction, sentence splitting, TTS, assembly) |
 | `lib/gradio.py`, `lib/header.css`, `lib/header.js` | Web GUI |
 | `lib/core_story.py`, `lib/gradio_story.py`, `lib/conf_story.py` | The storyboard and the movie: their part of the pipeline, of the GUI and of the session |
-| `lib/conf_llm.py`, `lib/conf_image.py`, `lib/conf_movie.py`, `lib/conf_motion.py`, `lib/conf_sound.py` | Settings of the LLM, of the pictures, of the movie, of its clips and of its sounds |
+| `lib/conf_llm.py`, `lib/conf_ebook.py`, `lib/conf_image.py`, `lib/conf_movie.py`, `lib/conf_motion.py`, `lib/conf_sound.py` | Settings of the LLM, of the types of ebook, of the pictures, of the movie, of its clips and of its sounds |
 | `lib/lang/` | GUI/CLI strings (`legends_<iso3>.py`) |
 | `lib/classes/` | Shared classes (TTS manager, device detection, translation, voice extraction, etc.) |
 | `lib/classes/e2a_sml/` | The reader that finds who speaks, a copy of E2A-SML |

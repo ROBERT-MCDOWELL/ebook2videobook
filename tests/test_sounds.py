@@ -314,6 +314,19 @@ try:
 except MovieCancelled:
     ok('cancelled, nothing left', os.listdir(f'{work_dir}/track2') == [], os.listdir(f'{work_dir}/track2'))
 
+# a sound for a chapter
+s = story(chapter_options={"2": {"movie_sound": 'none'}, "3": {"movie_sound": 'ambience'}})
+some = Sounds(s, [1, 2, 3], 'music')
+ok('each chapter its own', [some.kinds_of(scene) for scene in s.data['scenes'][2:]] == [['music'], [], ['ambience']] and some.kinds == ['music', 'ambience'], some.kinds)
+ok('what is made', [(kind, scene['id']) for kind, scene in some.items()] == [('music', 's1'), ('music', 's2'), ('music', 's3'), ('ambience', 's5')], [(kind, scene['id']) for kind, scene in some.items()])
+llm = LLM()
+write(some, llm)
+ok('what is asked', all(('music' in scene and bool(scene['music']['text'])) == (scene['chapter'] == 1) and ('ambience' in scene and bool(scene['ambience']['text'])) == (scene['chapter'] == 3) for scene in s.data['scenes']), s.data['scenes'])
+one = Sounds(s, [1, 2, 3], 'none')
+ok('the only one with a sound', one.kinds == ['ambience'] and [(kind, scene['id']) for kind, scene in one.items()] == [('ambience', 's5')], one.kinds)
+ok('not when it is left out', Sounds(s, [1, 2], 'none').kinds == [])
+ok('none without a movie', Sounds(s, [1, 2, 3]).kinds == [] and Sounds(s, [1, 2, 3]).items() == [])
+
 # in the movie
 class Pics:
     folder = work_dir

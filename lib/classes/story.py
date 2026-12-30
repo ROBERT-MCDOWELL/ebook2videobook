@@ -7,13 +7,15 @@ from lib.classes.llm_engine import LLMEngine, LLMTruncated
 from lib.conf_llm import (
     story_passage_bytes, story_known_max, story_sheets_batch, story_role_share, story_roles, story_genders, story_ages, story_empty,
     story_kinds, story_framings, story_somebody, story_prompt_letters, story_prompt_seconds, story_prompt_max, story_weights, story_outlines, story_length_max,
-    story_line_letters, story_age_years, story_ages_batch, story_ages_bytes, story_extracts, story_extract_bytes, story_ages_prompt, story_ages_schema, story_parts, story_acts_min, story_mentions_min, story_mentions_often, story_passages_few, story_alias_words, story_first_person_of, story_system_prompt, story_passage_prompt, story_same_prompt, story_sheets_prompt, story_passage_schema, story_same_schema, story_sheets_schema
+    story_line_letters, story_age_years, story_ages_batch, story_ages_bytes, story_extracts, story_extract_bytes, story_ages_prompt, story_ages_schema, story_parts, story_acts_min, story_mentions_min, story_mentions_often, story_passages_few, story_alias_words, story_first_person_of, story_passage_prompt, story_same_prompt, story_sheets_prompt, story_passage_schema, story_same_schema, story_sheets_schema
 )
-from lib.conf_image import image_styles, image_texts_schema
+from lib.conf_ebook import ebook_types, ebook_type_auto, default_ebook_type, ebook_prompts, ebook_type_extract, ebook_type_places, ebook_type_system_prompt, ebook_type_prompt, ebook_type_schema
+from lib.conf_image import image_styles, image_style_auto, image_texts_schema
 from lib.conf_lang import abbreviations_mapping
 from lib.conf_models import SML_TAG_PATTERN
-from lib.conf_motion import motion_modes
-from lib.conf_sound import sound_extensions, sound_volume_max, default_sound_volume
+from lib.conf_motion import motion_modes, movie_motions
+from lib.conf_sound import movie_sounds, sound_extensions, sound_volume_max, default_sound_volume
+from lib.conf_story import chapter_options, chapter_auto
 from lib.lang import legends
 
 # text fields of a character sheet, written by the LLM in the language of the ebook
@@ -129,7 +131,10 @@ class Story:
     # voices: who reads with which file (lib/classes/voices.py). narrate_speeches false: only the words of the speaker are read.
     # A shot of the kind "prompt" is shown for its "seconds" and nobody reads it: its text is what the image model and the video
     # model are told. "tag": the seconds of the [prompt] its text is in, in the ebook, 0 without. narrate false: no narration is read.
-    # image_style: the one of the movie. chapter_styles: {"2": the one of the second chapter}, the others have the one of the movie.
+    # ebook_type: how it was read, one of ebook_types (lib/conf_ebook.py). "ebook_type_auto": what the LLM told, see type_of(). "left_characters":
+    # the ids of the ones a type without characters has left out, see set_type().
+    # image_style: the one of the movie. "image_style_auto", when the user gave it: the one it took the place of, see set_style().
+    # chapter_options: {"2": {"image_style", "movie_motion", "movie_sound"}}, what the second chapter has of its own, the rest is as the movie.
     # Once drawn, a character, a place and a shot also have their "picture": {"text", "source", "seed", "model", "file", "locked"}.
     # The one of a character or of a place is in the style of the movie, "styled" has the ones in the style of a chapter: {style: {"seed", "model",
     # "file", "locked"}}, their text is the one of "picture". A scene has its "light": {"text", "source"} (lib/classes/pictures.py). "motion": {"mode", "text", "source", "seed"} is how a
@@ -144,7 +149,7 @@ class Story:
     def __init__(self, path:str, cache_path:str)->None:
         self.path = path
         self.cache_path = cache_path
-        self.data = {"version": Story.version, "title": "", "language": "", "model": "", "text_hash": "", "narrate": True, "narrate_speeches": True, "characters": [], "dialogue": [], "dialogue_texts": {}, "dialogue_hash": "", "voices": [], "image_style": "", "chapter_styles": {}, "music_style": "", "music_volume": default_sound_volume, "ambience_volume": default_sound_volume, "places": [], "movie_length": 0, "scenes": []}
+        self.data = {"version": Story.version, "title": "", "language": "", "model": "", "text_hash": "", "narrate": True, "narrate_speeches": True, "characters": [], "dialogue": [], "dialogue_texts": {}, "dialogue_hash": "", "voices": [], "ebook_type": "", "image_style": "", "chapter_options": {}, "music_style": "", "music_volume": default_sound_volume, "ambience_volume": default_sound_volume, "places": [], "movie_length": 0, "scenes": []}
 
     # ---------------------------------------------------------------------
     # file
@@ -178,7 +183,8 @@ class Story:
             narrated = {field: Story._flag(data, field, True) for field in ('narrate', 'narrate_speeches')}
             volumes = {f'{field}_volume': Story._volume(data, f'{field}_volume') for field in sound_fields}
             length = Story.movie_length(data.get('movie_length') or 0)
-            chapter_styles = Story.chapter_styles(data.get('chapter_styles') or {})
+            options = Story.chapter_options(data.get('chapter_options') or {})
+            ebook_type = Story.ebook_type(data.get('ebook_type'))
         except ValueError as e:
             error = legends['error_story_file'].format(file=self.path, error=e)
             raise ValueError(error) from e
@@ -195,13 +201,13 @@ class Story:
                     error = legends['error_story_file'].format(file=self.path, error=f'{field}[{idx}]{"." if str(e).startswith("shots[") else ": "}{e}')
                     raise ValueError(error) from e
         # what a newer version added to the file is kept
-        self.data.update({k: v for k, v in data.items() if k not in ('version', *narrated, 'characters', 'dialogue', 'dialogue_texts', 'voices', 'image_style', 'chapter_styles', 'music_style', 'places', 'movie_length', 'scenes', *volumes)})
+        self.data.update({k: v for k, v in data.items() if k not in ('version', *narrated, 'characters', 'dialogue', 'dialogue_texts', 'voices', 'ebook_type', 'image_style', 'chapter_options', 'music_style', 'places', 'movie_length', 'scenes', *volumes)})
         # one voice each, the first one of the file
         voices = list({voice['name']: voice for voice in reversed(voices)}.values())[::-1]
         styles = {"image_style": Story.style(data.get('image_style')), "music_style": ' '.join(str(data.get('music_style') or '').split())}
         dialogue.sort(key=lambda line: (line['chapter'], line['spans'][0][0]))
         digests = data.get('dialogue_texts') if isinstance(data.get('dialogue_texts'), dict) else {}
-        self.data.update({**narrated, "characters": characters, "dialogue": dialogue, "dialogue_texts": digests, "voices": voices, **styles, "chapter_styles": chapter_styles, **volumes, "places": places, "movie_length": length, "scenes": scenes})
+        self.data.update({**narrated, "characters": characters, "dialogue": dialogue, "dialogue_texts": digests, "voices": voices, "ebook_type": ebook_type, **styles, "chapter_options": options, **volumes, "places": places, "movie_length": length, "scenes": scenes})
         self.tidy_scenes()
         return True
 
@@ -291,21 +297,142 @@ class Story:
         styled = {Story.style(style): Story.styled(picture) for style, picture in styled.items() if Story.style(style) and picture}
         return {"styled": styled} if styled else {}
 
+    # ---------------------------------------------------------------------
+    # the type of the ebook
+    # ---------------------------------------------------------------------
     @staticmethod
-    def style(value:Any)->str:
-        # the words of a style, given by its name or by the user
-        value = ' '.join(str(value or '').split())
-        return image_styles.get(value.lower(), value)
+    def ebook_type(value:Any)->str:
+        # empty: not known yet. Raises ValueError
+        value = str(value or '').strip().lower()
+        if value not in ('', ebook_type_auto, *ebook_types):
+            error = legends['error_story_value'].format(field='ebook_type', value=value, values=', '.join((ebook_type_auto, *ebook_types)))
+            raise ValueError(error)
+        return '' if value == ebook_type_auto else value
+
+    @property
+    def kind(self)->dict:
+        return ebook_types[self.data['ebook_type'] or default_ebook_type]
+
+    def prompt(self, name:str)->str:
+        # what a request asks for this type of ebook, one of ebook_prompts. The rule of the type is before the last one of its system prompt
+        prompt, guide = ebook_prompts[self.kind['prompts']][name], self.kind['guide']
+        if not guide or not name.endswith('_system'):
+            return prompt
+        head, answer, tail = prompt.rpartition('- Answer in JSON')
+        return f'{head}- {guide}\n{answer}{tail}' if answer else f'{prompt} {guide}'
+
+    def about(self, title:str)->str:
+        # the title for the LLM that picks a style, with the type of the ebook
+        return f"{title} ({self.kind['hint']})" if self.kind['guide'] else title
+
+    def type_of(self, value:str, is_auto_back:bool)->str:
+        # the type to read it as, value: the one of the user. Automatic: what the LLM told, empty when it has to be asked. Without the option
+        # (not is_auto_back) the project file has it
+        value, known = Story.ebook_type(value), self.data['ebook_type']
+        if value or (known and not is_auto_back):
+            return value or known
+        if 'ebook_type_auto' not in self.data and not known and (self.data['scenes'] or self.data['dialogue'] or self.data['text_hash']):
+            # read before there were types
+            self.data['ebook_type_auto'] = default_ebook_type
+        return Story.ebook_type(self.data.get('ebook_type_auto'))
+
+    def read_type(self, llm:LLMEngine, texts:list, title:str, on_step:Callable[[float, str], None])->None:
+        # what the LLM tells of a few extracts
+        on_step(0.0, legends['msg_ebook_type_reading'])
+        text = ' '.join(texts)
+        extracts = [text]
+        if len(text) > ebook_type_extract * 5:
+            # from a whole word on, where there are spaces
+            starts = [round(len(text) * place) for place in ebook_type_places]
+            extracts = [text[max(start, text.find(' ', start, start + 40) + 1):start + ebook_type_extract] for start in starts]
+        prompt = ebook_type_prompt.format(title=title, extracts='\n\n'.join(f'"""\n{extract}\n"""' for extract in extracts), types='\n'.join(f"- {name}: {cfg['hint']}" for name, cfg in ebook_types.items()))
+        try:
+            found = llm.ask(ebook_type_system_prompt, prompt, ebook_type_schema()).get('type')
+        except (ValueError, LLMTruncated) as e:
+            print(f'Story.read_type(): {e}')
+            found = None
+        self.data['ebook_type_auto'] = found if found in ebook_types else default_ebook_type
+
+    def set_type(self, value:str)->bool:
+        # returns whether it was read as another type: its dialogue, its characters and its scenes are read again then, but the ones the user locked
+        known, self.data['ebook_type'] = self.data['ebook_type'] or (default_ebook_type if self.data['scenes'] or self.data['dialogue'] or self.data['text_hash'] else value), value
+        if known == value:
+            return False
+        self.data.update({"text_hash": '', "dialogue_texts": {}, "scenes": [scene for scene in self.data['scenes'] if scene['locked'] or scene['outline_locked']]})
+        self.tidy_scenes()
+        # 🡆 has locked every character: in a type without any they are out of the movie, and back in it with a type that has some
+        left = self.data.pop('left_characters', [])
+        if self.kind['has_people']:
+            for character in self.data['characters']:
+                character['keep'] = character['keep'] or character['id'] in left
+        else:
+            speakers = {line['speaker'] for line in self.data['dialogue'] if line['locked']}
+            for character in [c for c in self.data['characters'] if c['locked'] and c['keep'] and c['name'] not in speakers]:
+                character['keep'] = False
+                left.append(character['id'])
+            self.data['left_characters'] = left
+        return True
+
+    def leave_people(self, texts:list, title:str)->None:
+        # nobody speaks nor plays in this type of ebook: only who the user wants there stays
+        self.data['dialogue'] = [line for line in self.data['dialogue'] if line['locked']]
+        names = {line['speaker'] for line in self.data['dialogue']} | {c['name'] for c in self.fixed()}
+        for character in [c for c in self.data['characters'] if c['name'] not in names]:
+            self.remove(character['id'])
+        self.data.update({"title": title, "text_hash": Story.text_hash(texts), "dialogue_texts": {}})
 
     @staticmethod
-    def chapter_styles(value:Any)->dict:
-        # {"2": words of a style}, only the chapters with a style of their own. Raises ValueError
-        numbers = [str(number).strip() for number in value] if isinstance(value, dict) else ['']
-        if not all(number.isdecimal() and int(number) for number in numbers):
-            error = legends['error_story_value'].format(field='chapter_styles', value=value, values='{"1": "cartoon", "2": "3d"}')
-            raise ValueError(error)
-        styles = {str(int(number)): Story.style(style) for number, style in zip(numbers, value.values())}
-        return {number: styles[number] for number in sorted(styles, key=int) if styles[number]}
+    def style(value:Any)->str:
+        # the words of a style, given by its name or by the user. Empty: automatic
+        value = ' '.join(str(value or '').split())
+        return '' if value.lower() == image_style_auto else image_styles.get(value.lower(), value)
+
+    def set_style(self, value:str, is_auto_back:bool)->bool:
+        # the style the user gives to the movie. Automatic again (is_auto_back), the one it took the place of comes back: picked by the
+        # LLM, or still to pick. Returns whether it changes
+        style = Story.style(value)
+        if style and style != self.data['image_style']:
+            self.data.setdefault('image_style_auto', self.data['image_style'])
+            self.data['image_style'] = style
+            return True
+        if not style and is_auto_back and 'image_style_auto' in self.data:
+            self.data['image_style'] = Story.style(self.data.pop('image_style_auto'))
+            return True
+        return False
+
+    @staticmethod
+    def chapter_options(value:Any)->dict:
+        # {"2": {option: value}}, only the chapters with something of their own. Raises ValueError
+        def check(is_right:bool, field:str, value:Any, values:str)->None:
+            if not is_right:
+                error = legends['error_story_value'].format(field=field, value=value, values=values)
+                raise ValueError(error)
+
+        example = '{"2": {"image_style": "cartoon", "movie_motion": "speech"}}'
+        check(isinstance(value, dict), 'chapter_options', value, example)
+        found = {}
+        for number, options in value.items():
+            check(str(number).strip().isdecimal() and int(number) > 0 and isinstance(options or {}, dict), 'chapter_options', {number: options}, example)
+            own = {}
+            for option, given in (options or {}).items():
+                check(option in chapter_options, 'chapter_options', option, ', '.join(chapter_options))
+                known = {"movie_motion": movie_motions, "movie_sound": list(movie_sounds)}.get(option)
+                given = Story.style(given) if known is None else '' if given in (None, '', chapter_auto) else given
+                check(known is None or given in ('', *known), option, given, ', '.join((chapter_auto, *(known or []))))
+                if given:
+                    own[option] = given
+            if own:
+                found[str(int(number))] = own
+        return {number: found[number] for number in sorted(found, key=int)}
+
+    def option(self, chapter:int, option:str)->str:
+        # what a chapter has of its own, one of chapter_options, empty: as the movie
+        return self.data['chapter_options'].get(str(chapter), {}).get(option, '')
+
+    def set_option(self, chapter:int, option:str, value:str|None)->None:
+        # chapter_auto or empty: as the movie again. Raises ValueError
+        options = self.data['chapter_options']
+        self.data['chapter_options'] = Story.chapter_options({**options, str(chapter): {**options.get(str(chapter), {}), option: value}})
 
     @staticmethod
     def motion(item:Any)->dict:
@@ -820,7 +947,7 @@ class Story:
             share = 0.9 / len(passages)
             on_step(idx * share, desc)
             # another question, another answer
-            key = hashlib.md5(f'{llm.label}\n{language}\n{story_passage_prompt}\n{passage}'.encode('utf-8')).hexdigest()
+            key = hashlib.md5(f"{llm.label}\n{language}\n{story_passage_prompt}{self.kind['guide']}\n{passage}".encode('utf-8')).hexdigest()
             answer = cache.get(key)
             if answer is None:
                 words = Story.key(passage)
@@ -951,7 +1078,7 @@ class Story:
         known_lines = '\n'.join(f"- {c['name']}" + (f" ({', '.join(c['aliases'][:6])})" if c['aliases'] else '') + (f", {c['gender']}" if c['gender'] != 'unknown' else '') for c in known) or '- (none yet)'
         prompt = story_passage_prompt.format(title=title, known=known_lines, passage=passage, language=language)
         try:
-            answer = llm.ask(story_system_prompt, prompt, story_passage_schema, on_progress)
+            answer = llm.ask(self.prompt('cast_system'), prompt, story_passage_schema, on_progress)
         except LLMTruncated:
             # more characters than an answer holds: its two halves
             size = len(passage.encode('utf-8'))
@@ -1087,7 +1214,7 @@ class Story:
             listed = sorted(found, key=lambda c: -c['seen'])[:150]
             names = '\n'.join(f"- {c['name']}" + (f" (also: {', '.join(c['aliases'][:6])})" if c['aliases'] else '') + (f", {c['gender']}" if c['gender'] != 'unknown' else '') for c in listed)
             try:
-                groups = llm.ask(story_system_prompt, story_same_prompt.format(names=names), story_same_schema).get('groups') or []
+                groups = llm.ask(self.prompt('cast_system'), story_same_prompt.format(names=names), story_same_schema).get('groups') or []
             except (ValueError, LLMTruncated) as e:
                 print(f'Story._merge_same(): {type(e).__name__} {e}')
                 groups = []
@@ -1157,7 +1284,7 @@ class Story:
             prompt = story_ages_prompt.format(title=title, people='\n\n'.join(people), known=f"\n\nAges known already: {', '.join(known[:story_ages_batch * 2])}" if known else '')
             try:
                 # its most likely answer: asked at random, "for eight years" is once in a while the age of Sherlock Holmes
-                answer = llm.ask(story_system_prompt, prompt, story_ages_schema([c['name'] for c in batch]), temperature=0)
+                answer = llm.ask(self.prompt('cast_system'), prompt, story_ages_schema([c['name'] for c in batch]), temperature=0)
             except (ValueError, LLMTruncated) as e:
                 # what the dialogue told stays
                 print(f'Story._find_ages(): {type(e).__name__} {e}')
@@ -1188,7 +1315,7 @@ class Story:
                 lines.append(f"# {character['name']} (gender: {character['gender']}, age: {character['age']})")
                 lines += [f'{field}: ' + ' / '.join(Story._sample(notes[field])) for field in sheet_fields if notes[field]]
             try:
-                sheets = llm.ask(story_system_prompt, story_sheets_prompt.format(title=title, notes='\n'.join(lines), language=language), story_sheets_schema).get('characters') or []
+                sheets = llm.ask(self.prompt('cast_system'), story_sheets_prompt.format(title=title, notes='\n'.join(lines), language=language), story_sheets_schema).get('characters') or []
             except (ValueError, LLMTruncated) as e:
                 # the longest note of each field stays
                 print(f'Story._write_sheets(): {type(e).__name__} {e}')

@@ -8,7 +8,7 @@ from lib.classes.dialogue import Dialogue
 from lib.classes.story import Story, AnswerCache
 from lib.conf_llm import (
     story_scenes_bytes, story_paragraph_bytes, story_scenes_max, story_scene_longest, story_scene_shortest, story_heading_words, story_shots_max, story_shot_seconds, story_shot_letters, story_shot_silence, story_cast_max, story_shot_pieces, story_framings, story_somebody, story_somebody_name, story_prompt_max,
-    story_scenes_system_prompt, story_scenes_text, story_scenes_prompt, story_scene_prompt, story_shots_prompt, story_scenes_schema, story_scene_schema, story_shots_schema
+    story_begins_letters, story_scenes_text, story_scenes_schema, story_scene_schema, story_shots_schema
 )
 from lib.conf_image import image_framings
 from lib.conf_models import TTS_SML, SML_TAG_PATTERN, SML_PROMPT_PATTERN
@@ -425,11 +425,11 @@ class Scenes:
 
         def ask(prompt:str, schema:dict, on_progress:Callable[[float], None])->Optional[dict]:
             # None when the LLM has no usable answer for this part of the text
-            key = hashlib.md5(f'{llm.label}\n{prompt}'.encode('utf-8')).hexdigest()
+            key = hashlib.md5(f"{llm.label}\n{self.story.kind['guide']}{prompt}".encode('utf-8')).hexdigest()
             answer = cache.get(key)
             if answer is None:
                 try:
-                    answer = llm.ask(story_scenes_system_prompt, prompt, schema, on_progress)
+                    answer = llm.ask(self.story.prompt('scenes_system'), prompt, schema, on_progress)
                 except ValueError as e:
                     print(f'Scenes.read(): {e}')
                     return None
@@ -654,7 +654,7 @@ class Scenes:
         names, cast = self._cast(' '.join(texts), before['characters'] if before is not None else [], False)
         passage = story_scenes_text.format(title=title, cast=cast, passage='\n'.join(f'[{i + 1}] {text}' for i, text in enumerate(texts)))
         just_before = lambda: ', '.join(before[field] for field in ('title', 'place', 'time', 'staging') if before[field]) if before is not None else '(none, a chapter starts here)'
-        prompt = passage + story_scenes_prompt.format(language=language, before=just_before())
+        prompt = passage + self.story.prompt('scenes').format(language=language, before=just_before())
         answer = Scenes._answer(ask, prompt, story_scenes_schema, lambda fraction: on_progress(0.3 * fraction))
         listed = Scenes._items(answer, 'scenes', texts)
         rest = None
@@ -666,7 +666,7 @@ class Scenes:
             rest, end = end, paragraphs[listed[-1]['first']][0]
         places = []
         for item in listed:
-            if not places or not Story.goes_on(places[-1], item):
+            if not places or not self._goes_on(places[-1], item):
                 places.append(item)
             elif not places[-1].get('time'):
                 places[-1]['time'] = item.get('time')
@@ -677,8 +677,8 @@ class Scenes:
         for idx, item in enumerate(items):
             first = paragraphs[item['first'] - 1][0]
             last = paragraphs[items[idx + 1]['first'] - 1][0] if idx + 1 < len(items) else end
-            prompt = passage + story_scene_prompt.format(
-                language=language, before=just_before(), first=item['first'], last=sum(1 for start_of, _ in paragraphs if start_of < last),
+            prompt = passage + self.story.prompt('scene').format(
+                language=language, before=just_before(), first=item['first'], last=sum(1 for start_of, _ in paragraphs if start_of < last), begins=texts[item['first'] - 1][:story_begins_letters].strip(),
                 places='\n'.join(f"- {place['name']}" for place in self.story.data['places'][-60:]) or '- (none yet)'
             )
             sheet = Scenes._answer(ask, prompt, story_scene_schema(names), lambda fraction: on_progress(0.3 + 0.7 * (idx + fraction) / len(items)))
@@ -697,7 +697,7 @@ class Scenes:
             place = self._place(place, look)
             length = self._seconds(c, first, last)
             before_length = self._seconds(c, found[-1]['start'], found[-1]['end']) if found else 0
-            if found and (goes_on or Story.goes_on(before, {"chapter": c + 1, "place": place, **lines})) and (before_length + length <= story_scene_longest or min(before_length, length) < story_scene_shortest):
+            if found and (goes_on or self._goes_on(before, {"chapter": c + 1, "place": place, **lines})) and (before_length + length <= story_scene_longest or min(before_length, length) < story_scene_shortest):
                 found[-1]['end'] = last
                 if length > before_length:
                     before.update({field: lines[field] or before[field] for field in ('title', 'mood')})
@@ -709,6 +709,10 @@ class Scenes:
             found.append({"scene": before, "start": first if idx else start, "end": last})
         if rest is not None:
             self._read_scenes(ask, c, part, end, rest, title, language, on_progress)
+
+    def _goes_on(self, before:dict, scene:dict)->bool:
+        # several subjects are explained in one place
+        return self.story.kind['prompts'] == 'story' and Story.goes_on(before, scene)
 
     def _seconds(self, c:int, start:int, end:int)->float:
         # how long the pieces start..end last, about, with the silence after each of their shots
@@ -762,7 +766,7 @@ class Scenes:
             names, cast = self._cast(' '.join(sentence for shot in some for sentence in shot['sentences']), scene['characters'], True)
             last = shots[done - 1] if done else None
             before = '(none, the scene starts here)' if last is None else ', '.join(value for value in (', '.join(last['characters']), last['framing'], last['action']) if value)
-            prompt = story_shots_prompt.format(
+            prompt = self.story.prompt('shots').format(
                 title=title, language=language, cast=cast, before=before, count=len(some), staging=scene['staging'] or '-',
                 part=f'{done + 1}-{done + len(some)} of the {len(shots)}',
                 passage='\n'.join(f"[{i + 1}] {texts[shot['id']]}" for i, shot in enumerate(some)),

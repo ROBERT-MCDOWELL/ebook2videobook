@@ -8,7 +8,7 @@ from lib.classes.llm_engine import LLMEngine, LLMTruncated
 from lib.classes.story import Story, StoryFiles, sound_fields
 from lib.conf_image import (
     image_models, image_model_auto, image_batch, image_styles, image_style_hints, default_image_style, image_framings, image_place_crops, image_face_strengths, image_characters_max, image_llm_batch,
-    image_system_prompt, image_style_prompt, image_characters_prompt, image_places_prompt, image_lights_prompt, image_shots_prompt, image_prompts_prompt, image_style_schema,
+    image_style_prompt, image_characters_prompt, image_places_prompt, image_lights_prompt, image_prompts_prompt, image_style_schema,
     image_look_character_prompt, image_look_place_prompt, image_look_schema
 )
 from lib.conf_motion import motion_none, motion_prompt, motion_speech_framings
@@ -24,8 +24,9 @@ class Pictures(StoryFiles):
     # the name of a drawn one, any other name is a file of the user
     drawn = re.compile(r'(?:character|place|shot)_[0-9a-f]{16}\.jpg')
 
-    def __init__(self, story:Story, chapters:list, model:str=image_model_auto, is_gui_process:bool=False, motion:str=motion_none)->None:
-        # model: the one of ImageEngine, or image_model_auto when nothing is drawn. motion: which shots move, one of movie_motions
+    def __init__(self, story:Story, chapters:list, model:str=image_model_auto, is_gui_process:bool=False, motion:Optional[str]=None)->None:
+        # model: the one of ImageEngine, or image_model_auto when nothing is drawn. motion: which shots move, one of movie_motions, None
+        # without a movie: see motion_of()
         super().__init__(story, 'pictures', chapters, is_gui_process)
         self.is_auto = model == image_model_auto
         self.model = model
@@ -55,7 +56,7 @@ class Pictures(StoryFiles):
 
     def style_of(self, scene:dict)->str:
         # the one of its chapter. A scene of a movie already made has the one it was made with
-        return scene.get('style') or self.story.data['chapter_styles'].get(str(scene['chapter'])) or self.style
+        return scene.get('style') or self.story.option(scene['chapter'], 'image_style') or self.style
 
     def in_style(self, kind:str, item:dict, style:str)->dict:
         # a character or a place as this style draws it: itself in the style of the movie, else a copy of its sheet with the picture it has
@@ -341,10 +342,15 @@ class Pictures(StoryFiles):
                 rest.append(f'In the picture: {described}')
         return action, rest
 
-    def movement(self, shot:dict)->str:
-        # how a shot moves: "speaks", "moves" or "still"
+    def motion_of(self, scene:dict)->str:
+        # which shots of its chapter move, none without a movie
+        return motion_none if self.motion is None else self.story.option(scene['chapter'], 'movie_motion') or self.motion
+
+    def movement(self, shot:dict, motion:str='')->str:
+        # how a shot moves: "speaks", "moves" or "still". motion: the one its movie was made with, when it is not the one of now
+        motion = motion or self.motion_of(self.scene_of[shot['id']])
         mode = shot.get('motion', {}).get('mode', 'auto')
-        if self.motion == motion_none:
+        if motion == motion_none:
             return 'still'
         if mode == 'speaks' and not shot['speaker']:
             return 'moves'
@@ -352,18 +358,18 @@ class Pictures(StoryFiles):
             return mode
         if shot['kind'] == 'speech' and shot['speaker'] in self._shown(shot) and shot['framing'] in motion_speech_framings:
             return 'speaks'
-        return 'moves' if self.motion == 'all' else 'still'
+        return 'moves' if motion == 'all' else 'still'
 
-    def motion_prompt(self, shot:dict, style:str='')->str:
+    def motion_prompt(self, shot:dict, style:str='', motion:str='')->str:
         # all the video model reads: what happens, not what the picture shows. Told of somebody the image model left out, it
-        # brings them in. No name either. style: the one its picture was drawn in, when it is not the one of now
+        # brings them in. No name either. style, motion: the ones its movie was made with, when they are not the ones of now
         shown = self._shown(shot)
         action = shot.get('motion', {}).get('text', '').strip(' .') or 'Small natural movements'
         for character, _, pattern in self.names:
             who = f"the {self._look(character).split(',')[0].strip()}"
             action = pattern.sub(lambda m: who, action)
         action = action[:1].upper() + action[1:]
-        is_speaking = self.movement(shot) == 'speaks'
+        is_speaking = self.movement(shot, motion) == 'speaks'
         if is_speaking:
             # "the old man", the same words as in the action
             speaker = f"The {self._look(self.characters[shot['speaker']]).split(',')[0].strip()}" if shot['speaker'] in shown else 'The person'
@@ -515,7 +521,7 @@ class Pictures(StoryFiles):
             else:
                 prompt = image_look_place_prompt.format(name=item['name'])
             try:
-                answer = llm.ask(image_system_prompt, prompt, image_look_schema(), image=self.path(item['picture']['file']))
+                answer = llm.ask(self.story.prompt('image_system'), prompt, image_look_schema(), image=self.path(item['picture']['file']))
             except (ValueError, LLMTruncated, RuntimeError) as e:
                 # RuntimeError: a server whose model has no eyes
                 print(f"Pictures.look(): {item['name']}: {e}")
@@ -536,7 +542,7 @@ class Pictures(StoryFiles):
             on_step(0.0, legends['msg_image_style'])
             styles = '\n'.join(f'- {name}: {hint}' for name, hint in image_style_hints.items())
             try:
-                style = llm.ask(image_system_prompt, image_style_prompt.format(title=title, moments=moments, styles=styles), image_style_schema()).get('style')
+                style = llm.ask(self.story.prompt('image_system'), image_style_prompt.format(title=self.story.about(title), moments=moments, styles=styles), image_style_schema()).get('style')
             except (ValueError, LLMTruncated):
                 style = default_image_style
             self.story.data['image_style'] = image_styles.get(style, image_styles[default_image_style])
@@ -568,7 +574,7 @@ class Pictures(StoryFiles):
                     text = ' '.join(keys)
                     names = dict.fromkeys(name for key in keys for item in sources[key] for name in item['characters'])
                     names.update(dict.fromkeys(character['name'] for character, called, _ in self.names if any(word in text for word in called)))
-                    asked = {'motion': motion_prompt, 'prompt': image_prompts_prompt}.get(step, image_shots_prompt)
+                    asked = {'motion': motion_prompt, 'prompt': image_prompts_prompt}.get(step, self.story.prompt('image_shots'))
                     prompt = lambda items, names=', '.join(names) or '(nobody)', asked=asked: asked.format(names=names, items=items)
 
                 def is_usable(key:str, answer:dict, kind:str=step, sources:dict=sources)->bool:
@@ -582,7 +588,7 @@ class Pictures(StoryFiles):
                     there = {name for item in sources[key] for name in self._shown(item)} if kind == 'motion' else set()
                     return kind == 'shot' or all(character['name'] in there or any(word in key for word in called) for character, called, _ in self.names if any(word in answer['text'] for word in called))
 
-                answers = self._ask(llm, image_system_prompt, prompt, fields, keys, is_usable)
+                answers = self._ask(llm, self.story.prompt('image_system'), prompt, fields, keys, is_usable)
                 for key in keys:
                     answer = answers.get(key)
                     if answer is None:

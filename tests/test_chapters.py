@@ -13,6 +13,7 @@ from PIL import Image
 from lib import core, core_story, gradio_story
 from lib.classes.pictures import Pictures
 from lib.classes.story import Story
+from lib.conf_ebook import ebook_types
 from lib.conf_image import image_styles
 from lib.conf_llm import story_first_steps
 from lib.lang import legends
@@ -49,7 +50,7 @@ def fresh(**k)->Any:
     # three chapters, the second one is not in the movie: Ann in the first one, Bea in the last one, Cy in none
     session = Session(
         id='x', status=core.status_tags['EDIT'], story_page='outline', story_json=path, story_step='', story_again=False, story_scope='', process_dir=work_dir, filename_noext='book',
-        cancellation_requested=False, is_gui_process=True, image_model='auto', movie_size='720p', movie_motion='none', movie_sound='none', metadata={"title": 'Book'}, ebook='book.epub',
+        cancellation_requested=False, is_gui_process=True, image_model='auto', movie_size='720p', movie_motion='none', movie_sound='none', ebook_type='auto', image_style='auto', metadata={"title": 'Book'}, ebook='book.epub',
         blocks_current={"blocks": [
             {"id": 'a', "keep": True, "title": 'The door', "text": 'Ann opens it. “Come in!”'}, {"id": 'n', "keep": False, "text": 'Not this one.'}, {"id": 'e', "keep": True, "text": ' '},
             {"id": 'b', "keep": True, "text": '[pause]It rains on the harbour and Bea waits for the boat that never comes back.'}
@@ -122,13 +123,16 @@ ok('who is there, and who is nowhere', p.choices('gr_story_list') == ['Ann', 'Cy
 ok('its scenes', len(p.choices('gr_outline_list')) == 1 and '1.1 Door' in p.choices('gr_outline_list')[0], p.choices('gr_outline_list'))
 ok('its place', p['gr_outline_look'] == 'a red house' and p.shown['gr_outline_look']['label'] == 'Place: House' and '2 (1.1, 2.2)' in p.shown['gr_outline_look']['info'], p.shown['gr_outline_look'])
 styles = p.shown['gr_story_style']['choices']
-ok('cartoon, 3D and cinematic first', [label for label, _ in styles[:4]] == ['As the movie: picked by the LLM', 'Cartoon', '3D animation', 'Cinematic'] and len(styles) == len(image_styles) + 1 and p['gr_story_style'] == '', styles)
+ok('auto, then cinematic, 3D and cartoon', [label for label, _ in styles[:4]] == ['Auto (Style: automatic)', 'Style: Cinematic', 'Style: 3D animation', 'Style: Cartoon'] and len(styles) == len(image_styles) + 1, styles)
+options = ('gr_story_style', 'gr_story_motion', 'gr_story_sound')
+ok('auto for all of them, what it is told', all(p[i] == 'auto' and p.shown[i]['visible'] for i in options) and [p.choices(i)[0] for i in options[1:]] == ['Auto (Motion: slow zoom)', 'Auto (Sound: voices only)'], [p.choices(i)[0] for i in options])
 ok('how long both are', len(p['gr_outline_total'].split('\n')) == 2 and '1 of 1 scenes' in p['gr_outline_total'] and '3 of 3 scenes' in p['gr_outline_total'], p['gr_outline_total'])
 p.do('chapter', 3)
 ok('the last one', p.page == {"chapter": 3, "character": 'b', "scene": 's2'} and p.choices('gr_story_list') == ['Bea', 'Cy'] and len(p.choices('gr_outline_list')) == 2, p.page)
 p.do('chapter', 0)
 ok('the whole movie', p.choices('gr_story_list') == ['Ann', 'Bea', 'Cy'] and len(p.choices('gr_outline_list')) == 3 and p.page['character'] == 'b' and len(p['gr_outline_total'].split('\n')) == 1, p.page)
-ok('nothing changed by looking', data()['characters'][0].get('locked') is None and 'chapter_styles' not in data())
+ok('its options are on the main page', not any(p.shown[i]['visible'] for i in options))
+ok('nothing changed by looking', data()['characters'][0].get('locked') is None and 'chapter_options' not in data())
 p = Page()
 p.take(ui.outputs_edit_story, ui.edit_story('x', json.dumps({"chapter": 3, "character": 'zz', "scene": 's3'})))
 ok('back on the chapter shown before', p.page == {"chapter": 3, "character": 'b', "scene": 's3'}, p.page)
@@ -140,17 +144,20 @@ ok('another page is shown', all(update == gr.update() for update in ui.edit_stor
 
 s = fresh()
 p = Page()
-p.do('save', gr_story_style=image_styles['cartoon'])
-ok('the style of a chapter', data()['chapter_styles'] == {"1": image_styles['cartoon']} and data()['image_style'] == '' and p['gr_story_style'] == image_styles['cartoon'], data()['chapter_styles'])
-p.do('chapter', 3, gr_story_style='3d')
-ok('its name typed, and not the one of the next chapter', data()['chapter_styles'] == {"1": image_styles['3d']} and p['gr_story_style'] == '', data()['chapter_styles'])
-p.do('chapter', 0)
+p.do('save', gr_story_style='cartoon', gr_story_motion='all')
+ok('its own style and motion', data()['chapter_options'] == {"1": {"image_style": image_styles['cartoon'], "movie_motion": 'all'}} and data()['image_style'] == '' and (p['gr_story_style'], p['gr_story_motion'], p['gr_story_sound']) == ('cartoon', 'all', 'auto'), data()['chapter_options'])
+p.do('chapter', 3, gr_story_style='3D', gr_story_sound='music')
+ok('a name typed, and nothing for the next chapter', data()['chapter_options'] == {"1": {"image_style": image_styles['3d'], "movie_motion": 'all', "movie_sound": 'music'}} and all(p[i] == 'auto' for i in options), data()['chapter_options'])
+s.update(movie_motion='speech', movie_sound='all')
 p.do('save', gr_story_style='paper cut-out, warm light')
-p.do('chapter', 3)
-ok('the one of the movie', data()['image_style'] == 'paper cut-out, warm light' and p.choices('gr_story_style')[0] == 'As the movie: paper cut-out, warm light', p.choices('gr_story_style')[0])
+ok('the main page changes: the others follow it', p.choices('gr_story_motion')[0] == 'Auto (Motion: who speaks)' and p.choices('gr_story_sound')[0] == 'Auto (Sound: music and ambience)' and p['gr_story_style'] == 'paper cut-out, warm light')
 p.do('chapter', 1)
-p.do('save', gr_story_style='')
-ok('as the movie again', data()['chapter_styles'] == {}, data()['chapter_styles'])
+ok('the first one keeps its own', (p['gr_story_style'], p['gr_story_motion'], p['gr_story_sound']) == ('3d', 'all', 'music'))
+p.do('chapter', 0)
+p.do('chapter', 1, gr_story_style='noir')
+ok('the whole movie changes nothing', set(data()['chapter_options']) == {'1', '3'} and data()['image_style'] == '' and p['gr_story_style'] == '3d', data()['chapter_options'])
+p.do('save', gr_story_style='', gr_story_motion='auto', gr_story_sound='auto')
+ok('as the movie again', set(data()['chapter_options']) == {'3'} and p['gr_story_style'] == 'auto', data()['chapter_options'])
 p.do('scene', 's1', gr_outline_look='a blue house', gr_story_appearance='Ann is small', gr_outline_summary='She lets him in')
 d = data()
 ok('all the sheets at once', d['places'][0]['look'] == 'a blue house' and d['places'][0]['locked'] and d['characters'][0]['appearance'] == 'Ann is small' and d['characters'][0]['locked'] and d['scenes'][0]['summary'] == 'She lets him in', d['places'])
@@ -190,14 +197,28 @@ p.do('character', 'a')
 p.do('own', photo)
 ok('and of a character', p['gr_story_picture'] and data()['characters'][0]['picture']['locked'])
 other = f'{work_dir}/other.json'
-json.dump({"characters": [{"id": 'z', "name": 'Zoe'}], "chapter_styles": {"3": 'cartoon'}}, open(other, 'w'))
+s['ebook_type'] = 'technical'
+json.dump({"characters": [{"id": 'z', "name": 'Zoe'}], "chapter_options": {"3": {"image_style": 'cartoon'}}, "image_style": 'ink', "scenes": [{"chapter": 1, "title": 'New', "shots": [shot('n1', 'Ann opens it.')]}]}, open(other, 'w'))
 p.do('upload', other)
-ok('a project file', [c['name'] for c in data()['characters']] == ['Zoe'] and data()['chapter_styles'] == {"3": image_styles['cartoon']} and p.page['chapter'] == 1 and p['gr_story_name'] == 'Zoe', p.page)
+ok('a project file', [c['name'] for c in data()['characters']] == ['Zoe'] and data()['chapter_options'] == {"3": {"image_style": image_styles['cartoon']}} and p.page['chapter'] == 1 and p['gr_story_name'] == 'Zoe', p.page)
+ok('its type and its style on the main page: not read again', (s['ebook_type'], s['image_style'], data()['ebook_type'], data()['image_style']) == ('novel', 'ink', 'novel', 'ink') and p.choices('gr_story_style')[0] == 'Auto (Style: ink)', (s['ebook_type'], s['image_style']))
 alerts.clear()
 json.dump({"characters": [{"name": ''}]}, open(other, 'w'))
 p.do('upload', other)
 ok('not a good one', len(alerts) == 1 and [c['name'] for c in data()['characters']] == ['Zoe'], alerts)
-ok('without pictures: no style', fresh(image_model='none') and Page().shown['gr_story_style']['visible'] is False)
+ok('without pictures: none of them', fresh(image_model='none') and not any(Page().shown[i]['visible'] for i in options))
+ok('without a movie: the style only', fresh(movie_size='none') and [Page().shown[i]['visible'] for i in options] == [True, False, False])
+
+######## the options of the main page
+
+s = fresh(movie_motion='all', movie_sound='music', image_style='Cartoon')
+updates = {component.elem_id: update for component, update in ui.update_options('x').items()}
+ok('its components in their order', list(updates) == names(ui.options) and names(ui.options)[:5] == ['gr_story_enabled', 'gr_ebook_type', 'gr_llm_model', 'gr_image_model', 'gr_image_style'], list(updates))
+ok('the types', [label for label, _ in updates['gr_ebook_type']['choices']][:2] == ['Ebook type: automatic', 'Ebook type: Novel'] and len(updates['gr_ebook_type']['choices']) == len(ebook_types) + 1 and updates['gr_ebook_type']['value'] == 'auto', updates['gr_ebook_type'])
+ok('the styles', [label for label, _ in updates['gr_image_style']['choices']][:4] == ['Style: automatic', 'Style: Cinematic', 'Style: 3D animation', 'Style: Cartoon'] and updates['gr_image_style']['value'] == 'cartoon' and updates['gr_image_style']['visible'], updates['gr_image_style'])
+ok('a legend for each', all(f'image_style_{name}' in legends for name in image_styles) and all(f'ebook_type_{name}' in legends for name in ebook_types))
+ok('a wrong type is automatic', fresh(ebook_type='nothing') and ui.update_options('x')[ui.gr_ebook_type]['value'] == 'auto')
+ok('no pictures: no style', all(update.get('visible') is False for update in gradio_story._change_gr_image_model('x', 'none')) and ui.update_options('x')[ui.gr_image_style]['visible'] is False)
 
 ######## where it goes
 
@@ -221,7 +242,7 @@ for action, step, again, steps in (
     ok(f'{action}: the characters are fixed when it goes on', all(c['locked'] for c in data()['characters']) == (action == 'confirm'))
 s = fresh()
 event = Page().leave('cancel', gr_story_style=image_styles['3d'])
-ok('back to the main page, saved', event == 5 and s['status'] == core.status_tags['READY'] and data()['chapter_styles'] == {"1": image_styles['3d']}, (event, s['status']))
+ok('back to the main page, saved', event == 5 and s['status'] == core.status_tags['READY'] and data()['chapter_options'] == {"1": {"image_style": image_styles['3d']}}, (event, s['status']))
 s = fresh()
 Page().leave('confirm', gr_outline_length=1)
 ok('another length: seen first', s['story_step'] == 'outline' and data()['movie_length'] == 1)

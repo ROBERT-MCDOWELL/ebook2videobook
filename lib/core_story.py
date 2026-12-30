@@ -40,10 +40,11 @@ from lib.classes.soundtrack import Soundtrack
 def set_story_options(session:DictProxy, args:dict)->None:
     # the options of the storyboard given to convert_ebook(), and its first step to do
     session['story_enabled'] = bool(args.get('story_enabled', False))
+    session['ebook_type'] = args.get('ebook_type') if args.get('ebook_type') in ebook_types else ebook_type_auto
     # a .gguf file of the user in headless mode only: the interface would let any browser name a file of this machine
     session['llm_model'] = str(args['llm_model']) if args.get('llm_model') in llm_models or (args.get('llm_model') and not args['is_gui_process']) else default_llm_model
     session['image_model'] = args.get('image_model') if args.get('image_model') in [image_model_auto, image_model_none, *image_models] else default_image_model
-    session['image_style'] = str(args.get('image_style') or '')
+    session['image_style'] = ' '.join(str(args.get('image_style') or image_style_auto).split())
     session['movie_size'] = args.get('movie_size') if args.get('movie_size') in [movie_size_none, *movie_sizes] else default_movie_size
     session['movie_motion'] = args.get('movie_motion') if args.get('movie_motion') in movie_motions else default_movie_motion
     session['movie_sound'] = args.get('movie_sound') if args.get('movie_sound') in movie_sounds else default_movie_sound
@@ -151,10 +152,22 @@ def finalize_movies(session_id:str, audiobooks:list)->str|None:
 def has_movie(session:DictProxy)->bool:
     return session['image_model'] != image_model_none and session['movie_size'] != movie_size_none
 
+def has_sounds(session:DictProxy)->bool:
+    # is something heard under the voices of a chapter at least
+    if not has_movie(session):
+        return False
+    story = Story(session['story_json'], '')
+    try:
+        story.load()
+    except ValueError:
+        # create_story() tells what is wrong in the file
+        return session['movie_sound'] != sound_none
+    return any((story.option(chapter, 'movie_sound') or session['movie_sound']) != sound_none for chapter in story_kept_chapters(session['id']))
+
 def story_steps_of(session:DictProxy)->list:
     # the steps with these options
     left_out = [] if session['image_model'] != image_model_none else story_image_steps
-    return [step for step in story_steps if step not in left_out and (step != story_sound_step or (has_movie(session) and session['movie_sound'] != sound_none))]
+    return [step for step in story_steps if step not in left_out and (step != story_sound_step or has_sounds(session))]
 
 def story_file(session:DictProxy)->str:
     # the project file of the movie of a session of the interface
@@ -268,12 +281,30 @@ def create_story(session_id:str, steps:list)->str|None:
             return error
         story = Story(session['story_json'], story_cache(session, 'cache'))
         story.load()
+        before = json.dumps(story.data)
+        # the headless mode without --image_style nor --ebook_type keeps the ones of the project file
+        story.set_style(session['image_style'], session['is_gui_process'])
         language = session['translate'] if session['translate_enabled'] and session['translate'] else session['language']
+        # a page of the interface goes on with the type its ebook was read as, the one of the main page counts when all of it starts
+        is_page = session['is_gui_process'] and steps != story_first_steps
+        ebook_type = story.type_of(ebook_type_auto if is_page else session['ebook_type'], session['is_gui_process'] and not is_page)
+        if not ebook_type:
+            read(lambda llm, title, language_name, on_step, warn: story.read_type(llm, texts, title, on_step))
+            ebook_type = story.data['ebook_type_auto']
+            alert(legends['msg_ebook_type'].format(type=legends[f'ebook_type_{ebook_type}']), 'info')
+        if story.set_type(ebook_type):
+            alert(legends['msg_ebook_type_changed'].format(type=legends[f'ebook_type_{ebook_type}']), 'info')
+        if json.dumps(story.data) != before:
+            story.save()
         # ⇄ is for the step of its page, not for the ones done with it
         again_step = session['story_step'] if session.get('story_step') in steps else steps[-1]
         again_of = lambda *names, again=session['story_again']: again if again_step in names else False
         session['story_again'] = False
-        if 'dialogue' in steps:
+        has_people = story.kind['has_people']
+        if not has_people and ('dialogue' in steps or 'characters' in steps):
+            story.leave_people(texts, str(session['metadata']['title'] or ''))
+            alert(legends['msg_story_nobody'].format(type=legends[f'ebook_type_{ebook_type}']), 'info')
+        if 'dialogue' in steps and has_people:
             again = again_of('dialogue')
             dialogue = Dialogue(story)
             chapters = story_pages(session_id)
@@ -287,7 +318,7 @@ def create_story(session_id:str, steps:list)->str|None:
             alert(legends['msg_dialogue_created' if reading else 'msg_dialogue_loaded'].format(lines=sum(speakers.values()), count=sum(1 for name in speakers if name not in ('', story_somebody))), 'info')
             for name, count in speakers.most_common():
                 print(f"  {legends['story_narrator'] if name == '' else legends['story_somebody'] if name == story_somebody else name} ({count})")
-        if 'characters' in steps:
+        if 'characters' in steps and has_people:
             again = again_of('characters')
             if again:
                 story.forget()
@@ -386,8 +417,6 @@ def create_story(session_id:str, steps:list)->str|None:
             kinds = None if 'images' in steps else ['character', 'place']
             scope = session['story_scope']
             session['story_scope'] = ''
-            if session['image_style']:
-                story.data['image_style'] = image_styles.get(session['image_style'], session['image_style'])
             pictures = story_pictures(session_id, story)
             for kind, item in pictures.lost():
                 error = legends['error_story_picture_file'].format(name=item.get('name') or Pictures.id_of(kind, item), file=item['picture']['file'])
@@ -639,7 +668,7 @@ def change_motion(session_id:str, block:int, sentence:int, mode:str, text:str)->
     story, shot, option = movie_shot(session_id, block, sentence)
     if shot is None:
         return False
-    pictures = Pictures(story, story_kept_chapters(session_id), session['image_model'], session['is_gui_process'], option)
+    pictures = story_pictures(session_id, story)
     motion = shot.setdefault('motion', Story.motion({}))
     if (mode, text) == (motion['mode'], motion['text']):
         motion['seed'] += 1
@@ -651,15 +680,16 @@ def change_motion(session_id:str, block:int, sentence:int, mode:str, text:str)->
         owners = json.load(f)
     for owner in owners:
         if owner['shot']['id'] == shot['id']:
-            owner['shot']['motion'] = shot_motion(pictures, shot, owner['scene'].get('style', ''))
+            owner['shot']['motion'] = shot_motion(pictures, shot, owner['scene'].get('style', ''), option)
     with open(shots_json, 'w', encoding='utf-8') as f:
         json.dump(owners, f, ensure_ascii=False)
     return True
 
-def shot_motion(pictures:Pictures, shot:dict, style:str='')->dict:
-    # what Motion needs of a shot. style: the one its movie was made with
-    mode = pictures.movement(shot)
-    return {"option": pictures.motion, "mode": mode, "prompt": pictures.motion_prompt(shot, style) if mode != 'still' else '', "seed": shot.get('motion', {}).get('seed', 0)}
+def shot_motion(pictures:Pictures, shot:dict, style:str='', option:str='')->dict:
+    # what Motion needs of a shot. style, option: the ones its movie was made with, else the ones of its chapter
+    option = option or pictures.motion_of(pictures.scene_of[shot['id']])
+    mode = pictures.movement(shot, option)
+    return {"option": option, "mode": mode, "prompt": pictures.motion_prompt(shot, style, option) if mode != 'still' else '', "seed": shot.get('motion', {}).get('seed', 0)}
 
 def story_owners(session_id:str, story:Story)->dict:
     # the shot of each sentence of the audiobook, (block, sentence) as its subtitles number them, with what a movie needs of it
@@ -683,12 +713,11 @@ def story_owners(session_id:str, story:Story)->dict:
 
 def story_pictures(session_id:str, story:Story)->Pictures:
     session = core.context.get_session(session_id)
-    motion = session['movie_motion'] if session['movie_size'] != movie_size_none else motion_none
-    return Pictures(story, story_kept_chapters(session_id), session['image_model'], session['is_gui_process'], motion)
+    return Pictures(story, story_kept_chapters(session_id), session['image_model'], session['is_gui_process'], session['movie_motion'] if has_movie(session) else None)
 
 def story_sounds(session_id:str, story:Story)->Sounds:
     session = core.context.get_session(session_id)
-    return Sounds(story, story_kept_chapters(session_id), session['movie_sound'] if has_movie(session) else sound_none, session['is_gui_process'])
+    return Sounds(story, story_kept_chapters(session_id), session['movie_sound'] if has_movie(session) else None, session['is_gui_process'])
 
 def close_prompts(sentences:list)->list:
     # a [prompt] over many sentences in each of them: an audio file has one sentence, and reads it without the next one. Its

@@ -354,7 +354,7 @@ r = talk(['Watson', 'Holmes', 'Watson', 'Holmes'])
 ok('Holmes and Watson stay two', r == ([('Sherlock Holmes', False), ('Watson', True)], ['Watson', 'Sherlock Holmes'] * 2), r)
 r = talk(['Watson', 'Holmes'])
 ok('side by side once: the LLM decides', len(r[0]) == 1, r)
-######## the styles
+######## the styles, and what a chapter has of its own
 
 def styled(**k)->Any:
     path = f'{work_dir}/styled.story.json'
@@ -363,11 +363,23 @@ def styled(**k)->Any:
     s.load()
     return s.data
 
-d = styled(image_style='Noir', chapter_styles={"10": '3D', "2": ' paper   cut-out ', "3": ''}, styled={"cartoon": 'mine.png', "ink": {"file": 'a.jpg', "text": 'x', "seed": 3}})
-ok('names or words', d['image_style'] == image_styles['noir'] and list(d['chapter_styles'].items()) == [('2', 'paper cut-out'), ('10', image_styles['3d'])], d['chapter_styles'])
+d = styled(image_style='Noir', chapter_options={"10": {"image_style": '3D', "movie_sound": 'music'}, "2": {"image_style": ' paper   cut-out ', "movie_motion": 'auto'}, "3": {"image_style": 'auto', "movie_sound": ''}, "4": None}, styled={"cartoon": 'mine.png', "ink": {"file": 'a.jpg', "text": 'x', "seed": 3}})
+ok('names or words', d['image_style'] == image_styles['noir'] and list(d['chapter_options'].items()) == [('2', {"image_style": 'paper cut-out'}), ('10', {"image_style": image_styles['3d'], "movie_sound": 'music'})], d['chapter_options'])
 ok('the pictures of the styles', d['characters'][0]['styled'] == {image_styles['cartoon']: {"seed": 0, "model": '', "file": 'mine.png', "locked": False}, "ink": {"seed": 3, "model": '', "file": 'a.jpg', "locked": False}}, d['characters'][0]['styled'])
-ok('none by default', styled()['chapter_styles'] == {} and 'styled' not in styled()['characters'][0])
-for wrong in ({"one": 'noir'}, {"0": 'noir'}, ['noir'], 'noir'):
-    ok(f'wrong: {wrong}', 'chapter_styles' in error_of(lambda: styled(chapter_styles=wrong)))
+ok('none by default', styled()['chapter_options'] == {} and styled(image_style='Auto')['image_style'] == '' and 'styled' not in styled()['characters'][0])
+for wrong, field in (({"one": {}}, 'chapter_options'), ({"0": {}}, 'chapter_options'), ({"2": 'noir'}, 'chapter_options'), (['noir'], 'chapter_options'), ({"2": {"movie_size": '480p'}}, 'chapter_options'), ({"2": {"movie_motion": 'fast'}}, 'movie_motion'), ({"2": {"movie_sound": 3}}, 'movie_sound')):
+    ok(f'wrong: {wrong}', f'"{field}"' in error_of(lambda: styled(chapter_options=wrong)), error_of(lambda: styled(chapter_options=wrong)))
 ok('wrong pictures', 'styled' in error_of(lambda: styled(styled=['a.jpg'])) and 'picture' in error_of(lambda: styled(styled={"ink": 5})))
+s = Story(f'{work_dir}/none.json', '')
+s.set_option(2, 'movie_motion', 'all')
+s.set_option(2, 'image_style', '3d')
+s.set_option(5, 'movie_sound', 'none')
+ok('one chapter only', s.data['chapter_options'] == {"2": {"movie_motion": 'all', "image_style": image_styles['3d']}, "5": {"movie_sound": 'none'}} and s.option(2, 'movie_motion') == 'all' and s.option(3, 'movie_motion') == '' and s.option(2, 'movie_sound') == '', s.data['chapter_options'])
+s.set_option(2, 'movie_motion', 'auto')
+s.set_option(2, 'image_style', '')
+ok('as the movie again', s.data['chapter_options'] == {"5": {"movie_sound": 'none'}}, s.data['chapter_options'])
+s.data['image_style'] = 'picked by the LLM'
+ok('a style of the user', s.set_style('cartoon', True) and s.data['image_style'] == image_styles['cartoon'] and not s.set_style('Cartoon', True) and s.set_style('ink on paper', True))
+ok('automatic in a command line: the one of the file', not s.set_style('auto', False) and s.data['image_style'] == 'ink on paper')
+ok('in the interface: the one of the LLM comes back', s.set_style('auto', True) and s.data['image_style'] == 'picked by the LLM' and not s.set_style('auto', True) and 'image_style_auto' not in s.data, s.data['image_style'])
 finish()

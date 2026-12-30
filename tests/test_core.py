@@ -52,6 +52,8 @@ def session(voice:Any=KD, engine:str='xtts', gui:bool=False, narrator:bool=False
         cancellation_requested=False,
         story_again=False,
         story_enabled=True,
+        ebook_type='auto',
+        image_style='auto',
         story_page='',
         process_dir=work_dir,
         filename_noext='b',
@@ -308,7 +310,7 @@ def engine(session_id:str, kind:str)->Maker:
 core_story.LLMEngine, core_story.sound_engine = Writer, engine
 core.cleanup_models_cache = lambda *_: None
 made, failing = [], {}
-options = {"image_model": 'auto', "movie_size": '480p', "movie_motion": 'none', "movie_sound": 'all', "image_style": '', "music_style": '', "music_volume": None, "ambience_volume": None, "story_scope": '', "llm_model": 'auto', "script_mode": 'native', "interlude_model": 'audiocraft'}
+options = {"image_model": 'auto', "movie_size": '480p', "movie_motion": 'none', "movie_sound": 'all', "image_style": 'auto', "music_style": '', "music_volume": None, "ambience_volume": None, "story_scope": '', "llm_model": 'auto', "script_mode": 'native', "interlude_model": 'audiocraft'}
 s = session(**options)
 ok('steps of the options', core_story.story_steps_of(s)[-1] == 'sounds' and core_story.story_steps_of({**s, "movie_sound": 'none'})[-1] == 'images' and core_story.story_steps_of({**s, "movie_size": 'none'})[-1] == 'images' and core_story.story_steps_of({**s, "image_model": 'none'})[-1] == 'voices')
 alerts.clear()
@@ -436,6 +438,70 @@ ok('an audiobook without the storyboard has none', core_story.use_settings('x', 
 s['story_enabled'] = False
 core_story.keep_settings('x', a)
 ok('nor keeps any', not os.path.exists(core_story.story_cache(s, 'settings')))
+
+######## the type of the ebook
+
+class Reader(Writer):
+    # tells the type, then a part for each passage
+    label = 'fake'
+    type = 'technical'
+
+    def ask(self, system:str, prompt:str, schema:dict, on_progress:Any=None, **k)->dict:
+        fields = schema['properties']
+        kinds.append('type' if 'clue' in fields else 'scenes' if 'scenes' in fields else 'scene' if 'staging' in fields else 'people' if 'characters' in fields else 'weights')
+        if cancel and kinds[-1] in cancel:
+            raise core_story.LLMCancelled()
+        if kinds[-1] == 'type':
+            return {"clue": 'x', "type": Reader.type}
+        if kinds[-1] == 'scenes':
+            return {"goes_on": False, "scenes": [{"first": 1, "begins": '', "place": 'Workshop', "time": ''}]}
+        if kinds[-1] == 'scene':
+            return {"title": 'Part', "summary": 's', "place": 'Workshop', "look": 'a bench', "time": '', "mood": '', "characters": [], "staging": 'hands'}
+        return {"characters": []} if kinds[-1] == 'people' else {number: 'main' for number in schema['required']}
+
+    def unload(self)->None:
+        pass
+
+def typed(steps:list=core_story.story_first_steps, **k)->Any:
+    kinds.clear()
+    alerts.clear()
+    s.update(status='', story_again=False, story_step='outline', story_page='', **k)
+    return core_story.create_story('x', steps)
+
+kinds, cancel = [], []
+core_story.LLMEngine = Reader
+s = session(gui=True, story_step='outline', movie_length=None, **{**options, "image_model": 'none', "movie_size": 'none'})
+os.unlink(s['story_json'])
+e = typed()
+d = data()
+ok('automatic: asked first, once', e is None and kinds[0] == 'type' and kinds.count('type') == 1 and d['ebook_type'] == d['ebook_type_auto'] == 'technical', (e, kinds, alerts))
+ok('nobody is looked for', 'people' not in kinds and d['characters'] == [] and d['dialogue'] == [] and len(d['scenes']) == 2, (kinds, d['characters']))
+ok('the user is told', any(core.legends['ebook_type_technical'] in alert for alert in alerts), alerts)
+e = typed()
+ok('read already: nothing is asked', e is None and kinds == [] and data()['scenes'] == d['scenes'], kinds)
+d['scenes'][1].update(locked=True, title='Mine')
+json.dump(d, open(s['story_json'], 'w'))
+cancel.append('scene')
+e = typed(ebook_type='novel')
+ok('another type, cancelled', e == core.legends['msg_conversion_cancelled'] and 'people' in kinds and data()['ebook_type'] == 'novel', (e, kinds))
+cancel.clear()
+e = typed()
+ok('it goes on where it was, what is locked stays', e is None and [scene['title'] for scene in data()['scenes']] == ['Part', 'Mine'] and 'type' not in kinds, (e, kinds, data()['scenes']))
+e = typed(ebook_type='auto')
+ok('automatic again: the type told before', e is None and 'type' not in kinds and data()['ebook_type'] == 'technical' and any('technical' in alert.lower() for alert in alerts), (e, kinds))
+e = typed(['outline'], ebook_type='novel')
+ok('a page goes on with the type it has', e is None and kinds == [] and data()['ebook_type'] == 'technical', (e, kinds))
+s['is_gui_process'] = False
+e = typed(ebook_type='auto')
+ok('the command line without --ebook_type', e is None and kinds == [] and data()['ebook_type'] == 'technical', (e, kinds))
+d = {key: value for key, value in data().items() if key not in ('ebook_type', 'ebook_type_auto')}
+json.dump(d, open(s['story_json'], 'w'))
+s['is_gui_process'] = True
+e = typed(['outline'], ebook_type='auto')
+ok('a project made before there were types: as it was', e is None and kinds == [] and data()['ebook_type'] == 'novel' and data()['scenes'] == d['scenes'], (e, kinds))
+json.dump({"scenes": 3}, open(s['story_json'], 'w'))
+ok('a file that is wrong is told, not raised', isinstance(core_story.story_steps_of({**s, "image_model": 'auto', "movie_size": '480p'}), list) and 'b.story.json' in str(typed()))
+core_story.LLMEngine = Writer
 
 ######## the first page of the interface
 
