@@ -1,10 +1,10 @@
 <a id="ebook2videobook"></a>
 # 📚 电子书转有声书 (E2V)
 > [!NOTE]
-**Early development: ebook2videobook turns an ebook into a movie, see [Storyboard of the movie](#storyboard).**<br>
-It starts from [ebook2audiobook](https://github.com/DrewThomasson/ebook2audiobook) v26.12.24, by Drew Thomasson and its contributors (Apache 2.0),<br>
-and still does all that ebook2audiobook does: ebook to audiobook. Most of what is below describes that.<br>
-Not on PyPI nor Docker Hub yet: install it from this repo and build the Docker image locally.
+**早期开发：ebook2videobook 将电子书转换为电影，请参阅[Storyboard of the movie](#storyboard)。**<br>
+它始于[ebook2audiobook](https://github.com/DrewThomasson/ebook2audiobook) v26.12.24，由 Drew Thomasson 及其贡献者开发（Apache 2.0），<br>
+并且仍然具备ebook2audiobook的所有功能：将电子书转换为有声书。以下内容大多对此进行了描述。<br>
+尚未在PyPI或Docker Hub上发布：请从此代码仓库安装，并在本地构建Docker镜像。
 
 CPU/GPU转换器从电子书转换为带有章节和元数据的有声读物<br/>
 使用高级TTS引擎等等。<br/>
@@ -131,8 +131,8 @@ https://github.com/user-attachments/assets/81c4baad-117e-4db5-ac86-efc2b7fea921
 - 🌐 **支持1696种语言** ([supported languages list](https://dl.fbaipublicfiles.com/mms/tts/all-tts-languages.html))
 - 💻 **低资源友好** —运行于**2 GB RAM/1 GB VRAM （最低）**
 - 🎵 **有声读物输出格式** ：单声道或立体声 `aac`, `flac`, `mp3`, `m4b`, `m4a`, `mp4`, `mov`, `ogg`, `wav`, `webm`
-- 🎭 **Storyboard of the ebook** made by an LLM, on this machine or on your own server: who says each line, characters, scenes and shots, then one voice per character, one picture per shot and the music and the ambience of each scene, to correct and lock before the movie ([see below](#storyboard))
-- 🎬 **Movie of the ebook** (`mp4`), made with the audiobook: the pictures of the shots in slow motion, or set in motion by a video model with the lips on the voice (GPU), the voices, the chapters and the subtitles ([see below](#storyboard))
+- 🎭 **电子书分镜脚本**由 LLM 在此机器或您的自有服务器上制作：谁说出每一句台词、角色、场景和镜头，然后是每个角色的一个声音、每个镜头的一张图片以及每个场景的音乐和氛围，在电影开始前进行校正和锁定（[see below](#storyboard)）
+- 🎬 **电子书的电影**（`mp4`），由有声读物制作而成：慢动作镜头画面，或由视频模型通过嘴唇发声（GPU）、语音、章节和字幕（[see below](#storyboard)）来呈现动态效果
 - 🧠 **支持SML标签** —精细控制中断、暂停、语音切换等([see below](#sml-tags-available))
 - 🧩 **可选的自定义模型**使用您自己的训练模型（ XTTSv2、VITS、FAIRSEQ、PIPER等）
 - 🎛️ **由 E2V 团队训练的微调预设模型**<br/>
@@ -171,8 +171,8 @@ https://github.com/user-attachments/assets/81c4baad-117e-4db5-ac86-efc2b7fea921
 - `[break]` —静音（随机范围**0.3–0.6秒** ）
 - `[pause]` —静音（随机范围**1.0–1.6秒** ）
 - `[pause:N]` —固定暂停（ **N秒** ）
-- `[voice:/path/to/voice/file]...[/voice]` — switch voice from default or selected voice from GUI/CLI. `[voice:none]...[/voice]` — the built-in voice of the model, if any
-- `[prompt]...[/prompt]` — the text is not read, it is the prompt of a picture of the movie, and of its motion. `[prompt:N]...[/prompt]` — the same, on screen for **N sec.**
+- `[voice:/path/to/voice/file]...[/voice]` — 从 GUI/CLI 将语音切换为默认语音或所选语音。`[voice:none]...[/voice]` — 模型的内置语音（如有）
+- `[prompt]...[/prompt]` — 不朗读文本，而是提示电影的画面及其动作。`[prompt:N]...[/prompt]` — 同上，在屏幕上显示**N 秒**。
 - `[emotion:sadness]...[/emotion]` — 仅限 Zonos2 和 Zonos3：对一段文字的情感（快乐、悲伤、厌恶、恐惧、惊讶、愤怒、其他、中性；Zonos3 还有平静、困惑）或混合情感，如`[emotion:sadness=0.7,neutral=0.3]`；其他引擎会忽略它
 
 **查看我们的另一个专门用于在您的电子书中自动添加SML的存储库- > [E2A-SML](https://github.com/DrewThomasson/E2A-SML)**
@@ -230,7 +230,7 @@ https://github.com/user-attachments/assets/81c4baad-117e-4db5-ac86-efc2b7fea921
 另一种安装和启动 ebook2videobook 的方法，无需克隆仓库：使用 pip 安装 `ebook2videobook` 命令<br>
 （所有操作系统，任何 Python 3.8+）。包含上述启动脚本的克隆仓库仍以相同的方式运行。
 
-1. **Install the command** from this repo (not on PyPI yet)
+1. **安装命令**，来自此代码仓库（尚未在PyPI上发布）
    ```bash
    pipx install git+https://github.com/ROBERT-MCDOWELL/ebook2videobook.git
    ```
@@ -319,22 +319,22 @@ https://github.com/user-attachments/assets/81c4baad-117e-4db5-ac86-efc2b7fea921
       （参见./lib/models.py ）。
 
 <a id="storyboard"></a>
-### Storyboard of the movie
-From an ebook to a movie: an LLM reads the whole ebook and writes
-   1. **its dialogue**: who says each line, and which words exactly. The lines are where the ebook has quotation marks or dashes, in any language and also when it is translated; the reader of [E2A-SML](https://github.com/DrewThomasson/E2A-SML) finds who says them.
-      All the rest is narration (off voice).
-      The LLM does not read every language as well: you are told when it finds nobody for a third of the lines or more. It cannot tell when a name is wrong, look at some of them.
-   2. **its characters**, one sheet each: names, role, gender, age, appearance, personality, voice, and which one tells the story, if any.
-      It starts from the ones who speak. Who never speaks is there when the book often names him or her or shows him or her more than once. The names of the others are told when the list is made: a picture can still show them, without a sheet nor a portrait.
-      The age is the one the book tells, else the most likely one from what it says: a boy at school, the mother of grown-up daughters. The voice and the portrait are chosen with it: correct it on the sheet when it is wrong.
-   3. **its outline**: the scenes, each one with what happens in it, its place and what it looks like, the time, the mood, who is there and how it is played:
-      where each one is, what they do. A long conversation in one place is cut into scenes of about 4 minutes, the movie goes from one to the next without a break.
-      Say how many minutes the movie lasts: what the story needs least is left out, other scenes are shortened, as a producer does with a novel.
-      What stays is in the words of the ebook, nothing is rewritten. By default the whole ebook stays.
-   4. **its script**: the shots of each scene that stays: who is seen, the framing and what we see while the words are heard. A shot lasts about 6 seconds, up to 10 unless one sentence is longer.
-      The text is cut where a voice, a sentence or a paragraph ends, never by the LLM. Who speaks comes from the dialogue: each shot has one speaker at most, and its own audio.
+### 电影分镜脚本
+从电子书到电影：LLM 阅读整本电子书并撰写
+   1. **其对话**：每句话是谁说的，具体说了哪些话。台词是指电子书中带有引号或破折号的部分，无论是什么语言，翻译后也是如此；[E2A-SML](https://github.com/DrewThomasson/E2A-SML)的读者可以找到是谁说的这些台词。
+      其余均为旁白（画外音）。
+      LLM 也不能很好地读取每种语言：当它在三分之一或更多的行中找不到任何人时，系统会告知您。它无法判断名字是否错误，请看其中一些例子。
+   2. **其角色**，每人一张：姓名、角色、性别、年龄、外貌、性格、声音，以及谁来讲述故事（如有）。
+      它始于那些开口说话的人。当书中经常提到某人或不止一次地展示某人时，这个人从未开口说话。在列出名单时会提及其他人的名字：即使没有说明文字或肖像，照片仍然可以展示他们。
+      年龄是书中所述的年龄，否则就是根据书中所述最有可能的年龄：一个在校的男孩，几个成年女儿的母亲。声音和肖像也是随之选定的：如果选错了，请在表格上更正。
+   3. **其大纲**：各个场景，每个场景中发生的事情、地点和外观、时间、氛围、在场的人物以及如何演绎：
+      每个人在哪里，他们在做什么。在一个地方进行的长时间对话被剪辑成大约4分钟的场景，电影从一个场景到下一个场景，中间没有停顿。
+      说一下电影的时长：最不必要的情节被舍弃，其他场景被缩短，就像制片人对待小说那样。
+      保留的是电子书中的文字，没有任何内容被改写。默认情况下，整本电子书都会保留。
+   4. **其脚本**：每个场景的固定镜头：看到谁、构图以及在听到台词时我们看到的内容。一个镜头持续约6秒，最长10秒，除非一句台词更长。
+      文本在语音、句子或段落结束处截断，绝不会由 LLM 截断。说话者来自对话：每个镜头最多有一个说话者，并有其对应的音频。
 
-**The type of the ebook** says how it is read: the list beside **Storyboard**, or `--ebook_type`. A manual has no characters, a novel has no steps to follow.
+**电子书的类型**说明了其阅读方式：**故事板**旁边的列表，或`--ebook_type`。手册没有角色，小说没有需要遵循的步骤。
 
 | Type | `--ebook_type` | How it is read |
 |---|---|---|
@@ -346,35 +346,35 @@ From an ebook to a movie: an LLM reads the whole ebook and writes
 | Technical, science | `technical` | How something works or is done: no dialogue nor characters. A scene is one subject, a shot is the very thing the text speaks of, an object, a tool, the hands that do the step |
 | Poetry | `poetry` | One poem is one scene: what its verses speak of, and their feeling |
 
-An essay and a technical ebook have no speeches, also when they quote somebody. You can still add a character with ✚. Their pictures show nothing to read: an image model writes no right word, number or formula.
-The type is for the whole ebook, not for a chapter: its characters and its places are the same everywhere. The list keeps your choice for the next ebook. With another type the ebook is read again, only what is locked stays; in an essay or a technical ebook the characters of before are left out of the movie, they come back with a type that has some.
-A project made before there were types is a novel, it is not read again.
+即使在引用某人的话时，论文和技术电子书也没有发言。您仍然可以使用 ✚ 添加角色。他们的图片中没有任何可读内容：图像模型不会写出正确的单词、数字或公式。
+类型适用于整本电子书，而非单个章节：其角色和地点在所有地方都相同。该列表会保留您为下一本电子书所做的选择。使用另一种类型，电子书将被再次阅读，只有被锁定的内容才会保留；在散文或技术类电子书中，之前的角色将从电影中消失，它们将以包含角色的类型回归。
+在有字体之前创作的作品是一部小说，不会再被阅读。
 
-Then, without the LLM, each character who speaks gets **a voice** of `voices/` of its age and gender, for its own words only: `said Alice` stays with the off voice, which has the voice of the audiobook.
-The character telling the story and the off voice are the same person: it gets one of its age and gender when you gave none.
-All TTS engines work, the ones that clone a voice give the best result.
+然后，如果没有 LLM，每个说话的角色都会获得一个与其年龄和性别相符的`voices/`**声音**，仅用于其自己的话语：`said Alice`保持旁白声音，即有声读物的声音。
+讲述故事的角色和画外音是同一个人：当您没有提供年龄和性别时，它会获得其中一个。
+所有TTS引擎都有效，其中克隆声音的引擎效果最佳。
 
-Then an image model draws **its pictures**, on this machine: one of each character and place, and from them one of each shot, so a face, clothes and a room stay the same from one shot to the next, seen from as near as the framing says.
-The LLM writes in English what the image model reads.
+然后，图像模型在这台机器上绘制**其图像**：每个角色和场景各一张，并从中绘制每个镜头的图像，因此从一个镜头到下一个镜头，面部、衣着和房间保持不变，从构图所指示的最近距离观看。
+LLM 以英语写下图像模型所读到的内容。
 
-At last **the movie** is made with the audiobook, `<audiobook name>.movie.mp4` beside it: the picture of each shot while its words are read, with a slow zoom or pan, the audio, the chapters and the subtitles, which are also in `<audiobook name>.movie.vtt`.
-It needs no GPU.
+最后，**电影**与有声读物一起制作完成，旁边是`<audiobook name>.movie.mp4`：每个镜头的画面，同时朗读其文字，并伴有缓慢的缩放或平移、音频、章节和字幕，这些内容也在`<audiobook name>.movie.vtt`中。
+它不需要 GPU。
 
-With a GPU of 12 GB or more, a video model can **set the shots in motion**, each one from its picture: the character seen speaking says its words, its lips on its voice, still while the narrator goes on (`said Alice`), and the other shots move as the LLM wrote it: a gesture, leaves, light.
+如果配备 12 GB 或更大的 GPU，视频模型可以**让镜头动起来**，每个镜头都从其图片开始：看到的说话角色会说出其话语，嘴唇与声音同步，而旁白仍在继续（`said Alice`），其他镜头则会按照 LLM 的描述动起来：一个手势、一片树叶、一道光。
 
-How to use it:
-   - **Web interface**: tick **Storyboard** and convert. After the preview of the chapters, if it is enabled, the LLM reads the dialogue, the characters and the scenes: this takes a while.
-     Then the chapters are shown, the script, the voices, the pictures and the sounds, before any speech. Only the chapters you kept are read. Correct what you want, 🡆 goes on, 🡄 goes back.
-     What you corrected is **locked** (🔒), the box is ticked by itself: reading the ebook again (⇄) keeps it and replaces only the rest. Untick it to let ⇄ replace it too.
-     The **chapters** page shows one chapter at a time, picked in its list, or the whole movie: the characters who are there, its scenes and their places. 🡆 goes on with all the chapters.
-     The lists beside **Storyboard**, on the main page, are for the whole movie: the type of the ebook, the LLM, the pictures and their **style**, the size of the movie, its motion and its sound.
-     The style is cinematic, 3D animation, cartoon, any other one of the list, or your own words in English. Automatic: the LLM picks the one that suits the book.
-     On the chapters page, each chapter has its own style, motion and sound, all on **Auto**: as the main page says, also when you change it there later. Pick another one, and only this chapter has it.
-     A chapter with music or ambience also has its own style of the music and its own volumes, on **Auto** too: as the page of the sounds says for the whole movie. Pick or type them.
-     The LLM, the image model and the size are the same for all of them: the LLM reads the whole ebook, a character is drawn by one model, and a movie has one size.
-     A character or a place has one picture for each style it is seen in, with the same look and the same words. Your own pictures stay as they are in every style.
-     A character is the same one in every chapter, and a place too: a correction changes it everywhere.
-     ✚ adds a character and 🗑 deletes one. Another reading can find it again: untick **In the movie** instead to leave it out for good.
+使用说明
+   - **Web界面**：勾选**Storyboard**并转换。预览章节后，如果已启用，LLM 将读取对话、角色和场景：这需要一段时间。
+     然后，在任何语音之前，会显示章节、脚本、声音、图片和音效。只会朗读您保留的章节。您可以根据需要进行更正，🡆 表示前进，🡄 表示后退。
+     您已更正的内容已被**锁定** (🔒)，该复选框会自动勾选：再次阅读电子书 (⇄) 将保留该内容，仅替换其余部分。取消勾选，以便⇄也将其替换。
+     **章节**页面一次显示一个章节（从列表中选择）或整部电影：其中的角色、场景及其地点。🡆 继续浏览所有章节。
+     主页上**分镜脚本**旁边的列表适用于整部电影：电子书的类型、LLM、图片及其**风格**、电影的大小、动作和声音。
+     风格可以是电影、3D 动画、卡通、列表中的任何其他风格，也可以用您自己的英文描述。自动：LLM 会选择适合该书的风格。
+     在章节页面上，每个章节都有自己的样式、动作和声音，全部设置为**自动**：正如主页所说，当您稍后在那里更改时也是如此。选择另一个样式，则只有此章节会应用该样式。
+     包含音乐或氛围的章节也有其独特的音乐风格和音量，在**自动**模式下也是如此：正如声音页面对整部电影的描述。选择或输入它们。
+     LLM、图像模型和尺寸对于所有这些产品都是一样的：LLM 读取整本电子书，一个模型绘制一个角色，一部电影有一个尺寸。
+     对于一个角色或一个地点，其所出现的每个风格都有一张图片，外观和文字都相同。您自己的图片在每种风格中都保持原样。
+     每个章节中的人物和地点都是相同的：一次更正会将其在所有地方都更改。
+     ✚ 添加一个字符，🗑 删除一个字符。在另一次阅读中可以再次找到它：取消勾选**在电影中**，即可永久将其排除在外。
      There is no box to lock a character: it is the same one for the whole ebook. ⇄ keeps the ones you corrected, and 🡆 locks them all (🔒): from then on, another reading or other chapters only add new ones.
      You can still correct them. To have one read again, 🗑 then ⇄.
      Drop **your picture of a character** on its sheet, and it has this look in the whole movie: see **Your pictures** below.

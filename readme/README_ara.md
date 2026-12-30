@@ -456,54 +456,54 @@ https://github.com/user-attachments/assets/81c4baad-117e-4db5-ac86-efc2b7fea921
         ما ليس موجودًا هو الفيلم.
         توجد صورة لشخصية أو مكان بهذه الأنماط في `"styled"`.
      9. توجد الصور بجانب ملف المشروع، في `<ebook name>.story_pictures/`. لكل شخصية ومكان ولقطة `"picture"` خاص بها:
-        `"text"` is what the image model reads of it (the style, the looks, the place and the `"light"` of the scene are added to a shot), `"seed"` another number for another picture, `"file"` can be a picture of your own, `"locked": true` keeps the one it has.
-        Only what a correction changes is drawn again: a new look of Alice, and the shots where she is seen.
-        To give your picture of a character or of a place before that, a path is enough: `"picture": "alice.jpg"`, beside the project file.
-     10. Run it again without `--story_step` for the audiobook and its movie, or for all the steps at once. `--movie_size` is `480p`, `720p`, `1080p` or `none` for the audiobook alone, `--image_model none` leaves the pictures out, and so the movie:
+        `"text"` هو ما يقرأه نموذج الصورة منها (يتم إضافة الأسلوب والمظهر والمكان و`"light"` المشهد إلى اللقطة)، `"seed"` رقم آخر لصورة أخرى، `"file"` قد تكون صورة من اختيارك، `"locked": true` يحتفظ بالصورة الموجودة لديه.
+        يتم رسم ما تغير بسبب التصحيح فقط مرة أخرى: مظهر جديد لأليس، والمشاهد التي تظهر فيها.
+        لإعطاء صورتك لشخصية أو لمكان قبل ذلك، يكفي المسار: `"picture": "alice.jpg"`، بجانب ملف المشروع.
+     10. قم بتشغيله مرة أخرى بدون `--story_step` للكتاب الصوتي والفلم الخاص به، أو لجميع الخطوات دفعة واحدة. `--movie_size` هو `480p` أو `720p` أو `1080p` أو `none` للكتاب الصوتي وحده، `--image_model none` يستبعد الصور، وبالتالي الفلم:
      ```bash
      ./ebook2videobook.command --headless --ebook '/path/to/file' --language eng --story --movie_size 1080p
      ```
-     11. `--movie_motion speech` sets in motion the shots where a character is seen speaking, `all` the other ones too. Each shot has its `"motion"`:
-         `"mode"` is `auto`, `speaks`, `moves` or `still`, `"text"` what moves, in English (empty: the LLM writes it), `"seed"` another number for another take.
-         Give it to `--story_step images` too, to read and correct these texts before the movie. Only what changed is made again:
+     11. `--movie_motion speech` يبدأ تشغيل اللقطات التي يظهر فيها أحد الشخصيات وهو يتحدث، `all` واللقطات الأخرى أيضًا. لكل لقطة `"motion"` خاص بها:
+         `"mode"` هو `auto` أو `speaks` أو `moves` أو `still`، `"text"` ما يتحرك، باللغة الإنجليزية (فارغ: يكتبه النموذج اللغوي الكبير)، `"seed"` رقم آخر لمحاولة أخرى.
+         أعطه إلى `--story_step images` أيضًا، لقراءة هذه النصوص وتصحيحها قبل الفيلم. يتم إعادة إنشاء ما تغير فقط:
      ```bash
      ./ebook2videobook.command --headless --ebook '/path/to/file' --language eng --story --movie_motion speech
      ```
-     12. `--movie_sound music` puts music under the voices, `ambience` the sounds of the place, `all` both. Give it to `--story_step sounds` to write and make them, then stop there.
-         Each scene has its `"music"` and its `"ambience"`: `"text"` is what the sound model reads, in English, `"seed"` another number for another one, `"file"` can be a file of your own, `"on": false`, or just `"music": false`, leaves it out.
-         `"music_style"`, `"music_volume"` and `"ambience_volume"` (percent) are for the whole movie, as `--music_style`, `--music_volume` and `--ambience_volume`, `"chapter_options"` gives other ones to a chapter: `{"3": {"music_style": "horror", "music_volume": 60}}`:
+     12. `--movie_sound music` يضع الموسيقى تحت الأصوات، `ambience` أصوات المكان، `all` كلاهما. أعطه إلى `--story_step sounds` لكتابتها وصنعها، ثم توقف عند هذا الحد.
+         يحتوي كل مشهد على `"music"` و`"ambience"`: `"text"` هو ما يقرأه نموذج الصوت، باللغة الإنجليزية، `"seed"` رقم آخر لرقم آخر، `"file"` يمكن أن يكون ملفًا خاصًا بك، `"on": false`، أو فقط `"music": false`، يتركه خارجًا.
+         `"music_style"` و`"music_volume"` و`"ambience_volume"` (بالنسبة المئوية) هي للفيلم بأكمله، حيث إن `--music_style` و`--music_volume` و`--ambience_volume` و`"chapter_options"` تعطي قيمًا أخرى لفصل: `{"3": {"music_style": "horror", "music_volume": 60}}`:
      ```bash
      ./ebook2videobook.command --headless --ebook '/path/to/file' --language eng --story --movie_sound all --music_volume 80
      ```
-     The interface takes the same file (🡅 and ↧ on the chapters page), or a zip of it with its pictures and sounds (↧ on their pages).
-   - **LLM**: downloaded on first use (2.7 GB for the smallest one) and run by llama.cpp on your GPU, or slowly on the CPU. `--llm_model` picks another one, also any `.gguf` file.
-     On a Mac with an Intel CPU llama.cpp has no package: it is compiled the first time, 5 to 30 minutes, with the `cmake` that e2v installs and the compiler of macOS (`xcode-select --install`).
-     An LLM is slow on these machines, with 8 GB of RAM above all: another computer can be its server, see below.
-   - **Your pictures** of characters and places, JPEG, PNG or WebP: the LLM looks at each one and writes what it sees, and these words, not the ones of the sheet, are in the prompt of every shot with this character or this place.
-     You can correct them on the page of the looks. `flux2-klein` also draws from the picture itself: same face, same clothes.
-     `dreamshaper-lcm` takes the face and the hair of your picture of a character, and has only the words for the clothes and the places.
-     One face looking at the camera, not too far, works best. To see, the LLM needs one more file, downloaded the first time (0.7 GB for the smallest one). A `.gguf` file of yours needs its `mmproj` file beside it, your own server a model that reads pictures: without, the words of the sheet are used and you are told.
-   - **Your own LLM server** (Ollama, LM Studio, vLLM, a cloud API...): `--llm_url`, for the web interface too. The text of the ebook, and your pictures of characters and places, are sent to that server.
-     Its first model is used, `--llm_model` picks another one. An API key goes in the environment only, never on the command line nor in the interface: `E2V_LLM_API_KEY`
+     تأخذ الواجهة نفس الملف (🡅 و↧ في صفحة الفصول)، أو ملف مضغوط منه مع صوره وأصواته (↧ في صفحاتها).
+   - **النموذج اللغوي الكبير**: يتم تنزيله عند الاستخدام لأول مرة (2.7 غيغابايت لأصغر نموذج) ويتم تشغيله بواسطة llama.cpp على وحدة معالجة الرسومات (GPU) لديك، أو ببطء على وحدة المعالجة المركزية (CPU). يختار `--llm_model` نموذجًا آخر، وأيضًا أي ملف `.gguf`.
+     على جهاز Mac مزود بوحدة معالجة مركزية من Intel، لا يحتوي llama.cpp على حزمة: يتم تجميعه لأول مرة، من 5 إلى 30 دقيقة، باستخدام `cmake` الذي تثبته e2v ومجمّع macOS (`xcode-select --install`).
+     يعمل النموذج اللغوي الكبير ببطء على هذه الأجهزة، مع 8 غيغابايت من ذاكرة الوصول العشوائي قبل كل شيء: يمكن أن يكون جهاز كمبيوتر آخر خادمًا له، انظر أدناه.
+   - **صورك** للشخصيات والأماكن، بصيغة JPEG أو PNG أو WebP: ينظر النموذج اللغوي الكبير إلى كل منها ويكتب ما يراه، وهذه الكلمات، وليس كلمات الورقة، هي الموجودة في موجه كل لقطة مع هذه الشخصية أو هذا المكان.
+     يمكنك تصحيحها في صفحة الإطلالات. يستمد `flux2-klein` أيضًا من الصورة نفسها: الوجه نفسه والملابس نفسها.
+     يأخذ `dreamshaper-lcm` وجه وشعر الصورة الخاصة بك لشخصية، ولا يحتوي إلا على الكلمات الخاصة بالملابس والأماكن.
+     من الأفضل أن يكون هناك وجه واحد ينظر إلى الكاميرا، وليس بعيدًا جدًا. للرؤية، يحتاج النموذج اللغوي الكبير إلى ملف آخر، يتم تنزيله في المرة الأولى (0.7 غيغابايت لأصغر ملف). يحتاج ملف `.gguf` الخاص بك إلى ملف `mmproj` بجانبه، وخادمك الخاص إلى نموذج يقرأ الصور: وبدونه، تُستخدم كلمات الورقة ويتم إخبارك بها.
+   - **خادم LLM الخاص بك** (Ollama أو LM Studio أو vLLM أو واجهة برمجة تطبيقات سحابية...): `--llm_url`، لواجهة الويب أيضًا. يتم إرسال نص الكتاب الإلكتروني وصورك للشخصيات والأماكن إلى هذا الخادم.
+     يتم استخدام نموذجها الأول، ويختار `--llm_model` نموذجًا آخر. يتم إدخال مفتاح واجهة برمجة التطبيقات (API) في البيئة فقط، ولا يتم إدخاله أبدًا في سطر الأوامر أو في الواجهة: `E2V_LLM_API_KEY`
      ```bash
      ./ebook2videobook.command --llm_url http://localhost:11434/v1
      ```
-   - **Image model**: `--image_model`, downloaded on first use. `flux2-klein` ([FLUX.2 klein 4B](https://huggingface.co/black-forest-labs/FLUX.2-klein-4B), 16 GB) for a GPU of 12 GB or more keeps the faces, the clothes and the places.
-     `dreamshaper-lcm` ([DreamShaper 8 LCM](https://huggingface.co/Lykon/dreamshaper-8-lcm), 5.5 GB) for a smaller GPU or a CPU is plainer.
-     It keeps the face and the hair of each character, from the portrait it drew or from your picture, with [IP-Adapter](https://huggingface.co/h94/IP-Adapter) (2.6 GB more): draw a portrait again until you like it, all the shots follow it.
-     The clothes and the places only follow the written looks, and so do two people seen from far, and three or more in a shot: their faces would be mixed up.
-     A laugh or a cry is softer with a kept face. On a 4-core CPU a picture takes about 30 seconds with it and 1.5 to 4 minutes with `flux2-klein`: use a GPU for a whole novel.
-   - **Movie**: `--movie_size`, 720p by default. On a 4-core CPU it is made about 6 times faster than it lasts, `1080p` half as fast. An hour is about 0.5 GB, and as much in the folder of the conversion, to correct a sentence without making it all again.
-     A plain border left around a painting is cut off. The pictures are about 1024 pixels wide: `1080p` is a smoother movie, not a sharper one. Shots of a scene shorter than 2 seconds share a picture.
-   - **Motion**: `--movie_motion`, none by default. [Kandinsky S2V Lite](https://huggingface.co/kandinskylab/Kandinsky-S2V-1.0-Lite-distill-Diffusers) (24 GB to download) for the characters who speak, [Kandinsky 6 Lite](https://huggingface.co/kandinskylab/Kandinsky-6.0-Lite-distill-5s-Diffusers) (25 GB) for the other shots, on a GPU of 12 GB or more, and 32 GB of RAM: they read the voices and the texts with a model of 18 GB, which goes to the disk when the memory is short.
-     On a CPU it works but takes about an hour per second of movie.
-     Their clips are 864x480, made larger for `720p` and `1080p`, and stay in `<ebook name>.story_pictures/`: a conversion that was stopped goes on from there. The zip of the interface leaves them out.
-     A speech lasts at least 4.7 seconds for the model, even a single word. A shot that cannot be made keeps its slow zoom, the movie never stops for it.
-     It speaks best with one person in the picture: with two, the other one may move its lips too, choose `still` or `moves` for this shot.
-   - **Sound**: `--movie_sound`, none by default. The music comes from the model of the interludes (`--interlude_model`), from the mood of the scene: the scenes of a chapter with the same mood share one.
-     The ambience comes from [AudioLDM 2](https://huggingface.co/cvssp/audioldm2) (4.5 GB to download), from its place and its time. Both go down before somebody speaks and come back after, and leave the place to an interlude.
-     In a long scene the music rests now and then. On a 4-core CPU count about 2 minutes for each of them, the same one is made once.
-     Only the movie has them, the audiobook stays as it is. They are in `<ebook name>.story_sounds/`. A sound that cannot be made is left out, the movie never stops for it.
+   - **نموذج الصورة**: `--image_model`، يتم تنزيله عند الاستخدام لأول مرة. `flux2-klein` ([FLUX.2 klein 4B](https://huggingface.co/black-forest-labs/FLUX.2-klein-4B)، 16 غيغابايت) لوحدة معالجة رسومات (GPU) بسعة 12 غيغابايت أو أكثر يحتفظ بالوجوه والملابس والأماكن.
+     `dreamshaper-lcm` ([DreamShaper 8 LCM](https://huggingface.co/Lykon/dreamshaper-8-lcm)، 5.5 جيجابايت) لوحدة معالجة رسومات أصغر أو وحدة معالجة مركزية أكثر بساطة.
+     يحافظ على وجه وشعر كل شخصية، من الصورة التي رسمها أو من صورتك، مع [IP-Adapter](https://huggingface.co/h94/IP-Adapter) (2.6 غيغابايت إضافية): ارسم صورة مرة أخرى حتى تعجبك، وستتبعها جميع اللقطات.
+     لا تتبع الملابس والأماكن سوى المظهر المكتوب، وكذلك شخصان يُنظر إليهما من بعيد، وثلاثة أشخاص أو أكثر في لقطة واحدة: فستختلط وجوههم.
+     تكون الضحكة أو البكاء ألطف مع وجه ثابت. على وحدة معالجة مركزية رباعية النوى، تستغرق الصورة حوالي 30 ثانية معها ومن 1.5 إلى 4 دقائق مع `flux2-klein`: استخدم وحدة معالجة رسومات لرواية كاملة.
+   - **الفيديو**: `--movie_size`، 720 بكسل افتراضيًا. على وحدة معالجة مركزية رباعية النوى، تتم العملية بسرعة أكبر بنحو 6 مرات من مدتها، `1080p` وبسرعة أقل بمقدار النصف. تبلغ مساحة ساعة واحدة حوالي 0.5 جيجابايت، وبالمثل في مجلد التحويل، لتصحيح جملة دون إعادة إنشاء كل شيء مرة أخرى.
+     يتم قص الإطار البسيط المتبقي حول اللوحة. يبلغ عرض الصور حوالي 1024 بكسل: `1080p` هو فيلم أكثر سلاسة، وليس أكثر وضوحًا. تشارك اللقطات من مشهد أقصر من ثانيتين صورة واحدة.
+   - **الحركة**: `--movie_motion`، لا شيء بشكل افتراضي. [Kandinsky S2V Lite](https://huggingface.co/kandinskylab/Kandinsky-S2V-1.0-Lite-distill-Diffusers) (24 غيغابايت للتنزيل) للشخصيات التي تتحدث، [Kandinsky 6 Lite](https://huggingface.co/kandinskylab/Kandinsky-6.0-Lite-distill-5s-Diffusers) (25 غيغابايت) للقطات الأخرى، على وحدة معالجة رسومات بسعة 12 غيغابايت أو أكثر، وذاكرة وصول عشوائي بسعة 32 غيغابايت: تقرأ الأصوات والنصوص باستخدام نموذج بسعة 18 غيغابايت، والذي ينتقل إلى القرص عندما تكون الذاكرة غير كافية.
+     تعمل العملية على وحدة المعالجة المركزية، ولكنها تستغرق حوالي ساعة لكل ثانية من الفيلم.
+     تبلغ دقة مقاطع الفيديو الخاصة بهم 864 × 480، ويتم تكبيرها من أجل `720p` و`1080p`، وتبقى في `<ebook name>.story_pictures/`: يستمر التحويل الذي تم إيقافه من هناك. يستبعدها ملف مضغوط للواجهة.
+     يستغرق الكلام 4.7 ثانية على الأقل بالنسبة للنموذج، حتى لو كانت كلمة واحدة. تحافظ اللقطة التي لا يمكن التقاطها على تكبيرها البطيء، ولا يتوقف الفيلم أبدًا من أجلها.
+     من الأفضل أن يكون هناك شخص واحد في الصورة: ففي حال وجود شخصين، قد يحرك الشخص الآخر شفتيه أيضًا، اختر `still` أو `moves` لهذه اللقطة.
+   - **الصوت**: `--movie_sound`، لا يوجد أي صوت بشكل افتراضي. تأتي الموسيقى من نموذج الفواصل (`--interlude_model`)، من أجواء المشهد: تشترك مشاهد الفصل التي لها نفس الأجواء في موسيقى واحدة.
+     تأتي الأجواء من [AudioLDM 2](https://huggingface.co/cvssp/audioldm2) (4.5 جيجابايت للتنزيل)، من مكانها وزمانها. كلاهما يتوقف قبل أن يتكلم أحد ويعود بعد ذلك، ويترك المكان لفترة فاصلة.
+     في مشهد طويل، تتوقف الموسيقى بين الحين والآخر. على وحدة معالجة مركزية رباعية النوى، استغرق الأمر حوالي دقيقتين لكل منها، وتم إنشاء نفس الصورة مرة واحدة.
+     يحتوي الفيلم فقط عليها، ويظل الكتاب الصوتي كما هو. إنها في `<ebook name>.story_sounds/`. يتم حذف الصوت الذي لا يمكن إنتاجه، ولا يتوقف الفيلم أبدًا من أجله.
 
 ### دليل مفصل مع قائمة بجميع المعاملات المتاحة
    - **Linux/MacOS**
@@ -778,7 +778,7 @@ Podman Compose (i.e. cuda 12.8:
 <a id="preload-models"></a>
 ### التحميل المسبق للنماذج للتثبيت دون اتصال: `tools/preload_models.py`
 ينزّل كل النماذج التي يستخدمها e2v (محركات TTS ونسخها المضبوطة، تحويل الصوت، stanza، pyannote، demucs،
-voice isolator, music interludes, the LLM, the image model and the video models of the storyboard, argos-translate packages, tesseract data, jieba, and the voices) into one folder laid out
+عازل الصوت، والمقاطع الموسيقية، والنموذج اللغوي الكبير (LLM)، ونموذج الصورة ونماذج الفيديو للوحة القصة المصورة، وحزم Argos-Translate، وبيانات Tesseract، وJieba، والأصوات) في مجلد واحد مرتب
 تمامًا مثل `./models`، أي مفتاح USB. على الجهاز غير المتصل، انسخ هذا المجلد إلى `./models` في e2v
 والمجلد `voices` المكتوب بجانبه إلى `./voices` في e2v.
 تُسجَّل كل مهمة مكتملة في `<models_dir>/.e2a_downloads.json`: إعادة التشغيل تتخطى ما اكتمل وتعيد بدء
@@ -1002,13 +1002,13 @@ examples:
 ```
 
 <a id="chapter2video"></a>
-### Turn a chapter of the storyboard into a video: `tools/chapter2video/chapter2video.py` (prototype)
-Makes the movie of one chapter of the [storyboard](#storyboard) without converting the whole ebook, to try voices and pictures on it: one voice per character, one picture per shot with a slow zoom or pan, soft subtitles.
-It reads `<ebook name>.story.json`, corrected or not: who speaks, the shots and what they show come from there.
-Models and packages are downloaded on first use.
-   1. Each character who speaks has the voice picked for it in the storyboard (`--story_step voices` or the voices page), else it gets one of `voices/` of its age and gender, for the words it says only: "said Anna" stays in the narrator's voice. e2v speaks the chapter with the engine of `--tts_engine` (tried with XTTS only), the options this tool does not know (`--speed`, `--temperature`...) are given to it.
-   2. The shots have the pictures of the storyboard (`--story_step images` or the pictures page). The missing ones are drawn the same way, beside the storyboard, with the LLM (`--llm_model`, `--llm_url`) and the image model (`--image_model`) of e2v.
-   3. It is put together as the movie of a whole ebook is, each picture changing when its shot starts.
+### حوّل فصلًا من لوحة القصة إلى فيديو: `tools/chapter2video/chapter2video.py` (نموذج أولي)
+يُنشئ فيلمًا لفصل واحد من [storyboard](#storyboard) دون تحويل الكتاب الإلكتروني بأكمله، لتجربة الأصوات والصور فيه: صوت واحد لكل شخصية، وصورة واحدة لكل لقطة مع تكبير/تصغير بطيء أو حركة بانورامية، وترجمات ناعمة.
+يقرأ `<ebook name>.story.json`، سواء كان مصححًا أم لا: من يتحدث، واللقطات وما تُظهره تأتي من هناك.
+يتم تنزيل النماذج والحزم عند الاستخدام لأول مرة.
+   1. لكل شخصية تتحدث الصوت الذي تم اختياره لها في لوحة القصة المصورة (`--story_step voices` أو صفحة الأصوات)، وإلا فسيتم تخصيص أحد الأصوات البالغ عددها `voices/` لها حسب عمرها وجنسها، وبالنسبة للكلمات التي تقولها: "قالت آنا" فقط تظل بصوت الراوي. يقرأ e2v الفصل باستخدام محرك `--tts_engine` (تمت التجربة باستخدام XTTS فقط)، ويتم تزويده بالخيارات التي لا يعرفها هذه الأداة (`--speed`، `--temperature`...).
+   2. تحتوي اللقطات على صور لوحة القصة المصورة (`--story_step images` أو صفحة الصور). يتم رسم الصور المفقودة بنفس الطريقة، بجانب لوحة القصة المصورة، باستخدام النموذج اللغوي الكبير (`--llm_model`، `--llm_url`) ونموذج الصورة (`--image_model`) من e2v.
+   3. يتم تجميعها مثل فيلم كتاب إلكتروني كامل، حيث تتغير كل صورة عند بدء التقاطها.
 
    - **Linux/MacOS**
      ```bash
@@ -1018,16 +1018,16 @@ Models and packages are downloaded on first use.
      ```bash
      python_env\Scripts\python.exe tools\chapter2video\chapter2video.py "C:\path\to\book.story.json" --chapter 3
      ```
-   - In one go: given an ebook instead of the storyboard, it has e2v write the storyboard first (the whole ebook is read).
-   - To correct a speaker, a shot or a look, edit the storyboard in the web interface or by hand, also what the image model reads (`"picture"`).
-     The voices are in `voices.json`, in the work folder (`audiobooks/videobooks/<ebook>_chapter<number>/`).
-     `--prepare` writes both and stops. Start the same command again and only what follows a correction is redone.
-   - A corrected picture is drawn again alone. A corrected voice, speaker or sentence has the whole chapter spoken again.
-   - A voice or an English text you corrected stays until the sheet or the shot it comes from changes in the storyboard.
-   - A character with `"keep": false` is neither drawn nor given a voice. Somebody the storyboard does not name (`?`) is read by the narrator.
-   - Shots shorter than `--min_shot` seconds share the picture of their neighbours in the scene.
-   - **Speed**: on 4 CPU cores, a chapter of 110 words (a video of 1 minute) took 8 minutes for the storyboard, 2 to 3 for the English texts, 5 for the voices (XTTS) and 20 to 30 seconds per picture with `dreamshaper-lcm`; `flux2-klein` needs 1.5 to 4 minutes for each.
-     A GPU is the way for a real chapter.
+   - في خطوة واحدة: عند إعطائه كتابًا إلكترونيًا بدلاً من لوحة القصة المصورة، فإنه يجعل e2v يكتب لوحة القصة المصورة أولاً (يتم قراءة الكتاب الإلكتروني بأكمله).
+   - لتصحيح المتحدث أو اللقطة أو النظرة، قم بتعديل لوحة القصة في واجهة الويب أو يدويًا، وكذلك ما يقرأه نموذج الصورة (`"picture"`).
+     الأصوات موجودة في `voices.json`، في مجلد العمل (`audiobooks/videobooks/<ebook>_chapter<number>/`).
+     يكتب `--prepare` كليهما ويتوقف. ابدأ الأمر نفسه مرة أخرى وسيتم إعادة تنفيذ ما يلي التصحيح فقط.
+   - يتم رسم الصورة المصححة مرة أخرى بمفردها. يتم نطق الفصل بأكمله مرة أخرى في حالة تصحيح صوت أو متحدث أو جملة.
+   - يبقى الصوت أو النص الإنجليزي الذي قمت بتصحيحه حتى يتغير الورقة أو اللقطة التي جاء منها في لوحة القصة.
+   - الشخصية التي تحمل `"keep": false` غير مرسومة ولا تُعطى صوتًا. يقرأ الراوي شخصًا لا يذكر اسمه في لوحة القصة (`?`).
+   - تشارك اللقطات التي تقل مدتها عن `--min_shot` ثوانٍ صورة جيرانها في المشهد.
+   - **السرعة**: على 4 أنوية معالج، استغرق فصل من 110 كلمة (فيديو مدته دقيقة واحدة) 8 دقائق للوحة القصة المصورة، ومن دقيقتين إلى 3 دقائق للنصوص الإنجليزية، و5 دقائق للأصوات (XTTS) ومن 20 إلى 30 ثانية لكل صورة مع `dreamshaper-lcm`؛ ويحتاج `flux2-klein` من 1.5 إلى 4 دقائق لكل منها.
+     وحدة معالجة الرسومات هي السبيل إلى فصل حقيقي.
 ```bash
 usage: chapter2video.py [-h] [-c CHAPTER] [--list_chapters] [--prepare] [-l LANGUAGE] [--voice VOICE]
                         [--tts_engine TTS_ENGINE] [--device DEVICE] [--llm_model LLM_MODEL]
