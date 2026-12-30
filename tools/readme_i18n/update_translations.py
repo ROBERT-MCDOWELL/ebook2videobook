@@ -28,8 +28,10 @@ LANGS = {
     'hun': 'hu', 'kor': 'ko', 'vie': 'vi', 'swe': 'sv', 'fas': 'fa',
     'yor': 'yo', 'swa': 'sw', 'ind': 'id', 'slk': 'sk', 'hrv': 'hr',
 }
+# [!NOTE]: the boxes of GitHub, a translated one is no box anymore
 PROTECT = re.compile(
     r'(`[^`\n]+`'
+    r'|\[![A-Z]+\]'
     r'|!\[[^\]]+\]\([^)]+\)'
     r'|\[[^\]]+\]\([^)]+\)'
     r'|https?://\S+'

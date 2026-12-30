@@ -9,7 +9,7 @@ Not on PyPI nor Docker Hub yet: install it from this repo and build the Docker i
 Kibadilishaji cha CPU/GPU kutoka E-Kitabu hadi kitabu cha sauti chenye sura na metadata<br/>
 kwa kutumia injini za hali ya juu za TTS na mengi zaidi.<br/>
 Inasaidia kupiga picha za sauti na lugha 1696!
-> Muhimu
+> [!IMPORTANT]
 **Zana hii imekusudiwa kutumika tu na vitabu pepe visivyo na DRM, vilivyopatikana kihalali.** <br>
 Waandishi hawawajibikii matumizi mabaya yoyote ya programu hii au matokeo yoyote ya kisheria yanayotokana nayo. <br>
 Tumia zana hii kwa uwajibikaji na kwa kufuata sheria zote zinazotumika.
@@ -177,11 +177,11 @@ https://github.com/user-attachments/assets/81c4baad-117e-4db5-ac86-efc2b7fea921
 
 **Angalia repo yetu nyingine iliyojikita katika kuongeza SML kiotomatiki katika eBook yako -> [E2A-SML](https://github.com/DrewThomasson/E2A-SML)**
 
-> Muhimu
+> [!IMPORTANT]
 **Kabla ya kutuma tatizo la usakinishaji au hitilafu, tafuta kwa makini katika KICHUPO cha matatizo yaliyofunguliwa na yaliyofungwa<br>
 ili kuhakikisha tatizo lako halipo tayari.**
 
-Kidokezo
+>[!NOTE]
 **Muundo wa EPUB hauna muundo wowote wa kawaida kama vile sura ni nini, aya, dibaji n.k.<br>
 Kwa hivyo unapaswa kwanza kuondoa kwa mkono maandishi yoyote ambayo hutaki kubadilishwa kuwa sauti.**
 
@@ -221,7 +221,7 @@ Kwa hivyo unapaswa kwanza kuondoa kwa mkono maandishi yoyote ambayo hutaki kubad
    `ebook2videobook.cmd --share` (Windows)
    `python app.py --share` (OS zote, mara moja tu baada ya kufungwa na kwa kutumia python ya folda yake ya python_env)
 
-> Muhimu
+> [!IMPORTANT]
 **Ikiwa hati itasimamishwa na kuendeshwa tena, unahitaji kuonyesha upya kiolesura chako cha GUI cha gradio<br>
 ili kuruhusu ukurasa wa wavuti uunganishe upya kwa soketi mpya ya muunganisho.**
 

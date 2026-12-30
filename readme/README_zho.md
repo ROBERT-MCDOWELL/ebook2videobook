@@ -9,7 +9,7 @@ Not on PyPI nor Docker Hub yet: install it from this repo and build the Docker i
 CPU/GPU转换器从电子书转换为带有章节和元数据的有声读物<br/>
 使用高级TTS引擎等等。<br/>
 支持语音克隆和1696种语言！
-> 重要
+> [!IMPORTANT]
 **此工具仅适用于非DRM、合法获得的电子书。** <br>
 作者对本软件的任何滥用或由此产生的任何法律后果概不负责。<br>
 请负责任地使用此工具，并遵守所有适用法律。
@@ -177,11 +177,11 @@ https://github.com/user-attachments/assets/81c4baad-117e-4db5-ac86-efc2b7fea921
 
 **查看我们的另一个专门用于在您的电子书中自动添加SML的存储库- > [E2A-SML](https://github.com/DrewThomasson/E2A-SML)**
 
-> 重要
+> [!IMPORTANT]
 **在发布安装或错误问题之前，请仔细搜索已打开和已关闭的问题选项卡<br>
 以确保您的问题不存在。**
 
-注
+>[!NOTE]
 **EPUB格式缺少任何标准结构，如章节、段落、前言等。<br>
 因此，您应该首先手动删除任何不想在音频中转换的文本。**
 
@@ -221,7 +221,7 @@ https://github.com/user-attachments/assets/81c4baad-117e-4db5-ac86-efc2b7fea921
    `ebook2videobook.cmd --share` (Windows)
    `python app.py --share`（所有操作系统，仅安装一次，并使用其 python_env 文件夹中的 Python）
 
-> 重要
+> [!IMPORTANT]
 **如果脚本停止并再次运行，则需要刷新gradio GUI界面<br>
 让网页重新连接到新的连接套接字。**
 

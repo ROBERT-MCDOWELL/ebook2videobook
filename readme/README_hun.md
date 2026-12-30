@@ -9,7 +9,7 @@ Not on PyPI nor Docker Hub yet: install it from this repo and build the Docker i
 CPU/GPU átalakító e-könyvből hangoskönyvvé fejezetekkel és metaadatokkal<br/>
 fejlett TTS-motorok használatával és még sok mással.<br/>
 Támogatja a hangklónozást és az 1696 nyelvet!
-> FONTOS
+> [!IMPORTANT]
 **Ez az eszköz kizárólag DRM-mentes, legálisan beszerzett e-könyvekhez használható.** <br>
 A szerzők nem felelősek a szoftver bárminemű visszaéléséért, sem az ebből eredő jogi következményekért. <br>
 Használd ezt az eszközt felelősségteljesen, az összes vonatkozó törvénnyel összhangban.
@@ -177,11 +177,11 @@ https://github.com/user-attachments/assets/81c4baad-117e-4db5-ac86-efc2b7fea921
 
 **Nézd meg másik repónkat, amely az SML automatikus hozzáadásának szentelt az e-könyvedhez -> [E2A-SML](https://github.com/DrewThomasson/E2A-SML)**
 
-> FONTOS
+> [!IMPORTANT]
 **Mielőtt telepítési vagy hibajegyet nyitnál, gondosan keress rá a nyitott és lezárt jegyek fülön<br>
 hogy biztos legyél benne, hogy a problémád még nem létezik.**
 
-Megjegyzés
+>[!NOTE]
 **Az EPUB formátum nem rendelkezik semmilyen szabványos struktúrával arra nézve, hogy mi a fejezet, bekezdés, előszó stb.<br>
 Ezért először manuálisan el kell távolítanod minden olyan szöveget, amelyet nem szeretnél hanggá alakítani.**
 
@@ -221,7 +221,7 @@ Ezért először manuálisan el kell távolítanod minden olyan szöveget, amely
    `ebook2videobook.cmd --share` (Windows)
    `python app.py --share` (minden operációs rendszer, csak egyszer telepítve és a python_env mappájában található Pythonnal)
 
-> FONTOS
+> [!IMPORTANT]
 **Ha a szkriptet leállítják és újra futtatják, frissítened kell a Gradio GUI felületedet<br>
 hogy a weboldal újra tudjon csatlakozni az új kapcsolati sockethez.**
 

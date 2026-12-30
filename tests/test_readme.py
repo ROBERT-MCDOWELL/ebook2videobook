@@ -1,7 +1,7 @@
 # The 25 translations of README.md, and tools/readme_i18n/update_translations.py on a made-up README: what is new or changed
 # is translated, the rest stays, and what the quota leaves undone is in English until the next runs translate it.
 # A line in English is no failure, code that is not the one of English is one
-import contextlib, io, json, sys
+import contextlib, io, json, re, sys
 
 from pathlib import Path
 from check import finish, ok, root_dir, work_dir
@@ -11,15 +11,19 @@ sys.path.insert(0, f'{root_dir}/tools/readme_i18n')
 import update_translations as sync
 
 baseline = sync.BASELINE.read_text(encoding='utf-8')
+boxes = re.compile(r'^> *\[![A-Z]+\]', re.M)
 ok('a file for each language', sorted(path.stem for path in sync.I18N_DIR.glob('*.md')) == sorted(f'README_{iso3}' for iso3 in sync.LANGS))
 for iso3 in sync.LANGS:
     text = (sync.I18N_DIR / f'README_{iso3}.md').read_text(encoding='utf-8')
     problems = sync.verify(text, baseline)
     ok(f'{iso3}: same code and same parts as English', not problems and not sync.STRAY.search(text), problems)
+    ok(f'{iso3}: same boxes', boxes.findall(text) == boxes.findall(baseline), boxes.findall(text))
 
 # a made-up README, and a translator that puts the language before the text
 folder = Path(work_dir)
 readme = '''# Movies
+> [!NOTE]
+**Read this first.**
 
 Drop an ebook here.
 It keeps `{name}` and [the docs](docs.md).
@@ -72,8 +76,8 @@ def waiting()->list:
 
 sync.BASELINE.write_text(readme, encoding='utf-8')
 code, output, texts = run(readme)
-ok('no file yet: the whole README is translated', code == 0 and len(texts) == 10 and 'fr Drop an ebook here.' in read('fra') and 'de The end.' in read('deu'), output)
-ok('code, names and links stay', './install.sh --all' in read('fra') and '`{name}`' in read('fra') and '[the docs](docs.md)' in read('fra') and not sync.STRAY.search(read('fra')), read('fra'))
+ok('no file yet: the whole README is translated', code == 0 and len(texts) == 12 and 'fr Drop an ebook here.' in read('fra') and 'de The end.' in read('deu'), output)
+ok('code, names, links and boxes stay', '\n> [!NOTE]\nfr **Read' in read('fra') and './install.sh --all' in read('fra') and '`{name}`' in read('fra') and '[the docs](docs.md)' in read('fra') and not sync.STRAY.search(read('fra')), read('fra'))
 code, output, texts = run()
 ok('nothing new: nothing is asked', code == 0 and not texts and not waiting(), output)
 

@@ -9,7 +9,7 @@ Not on PyPI nor Docker Hub yet: install it from this repo and build the Docker i
 CPU/GPU převodník z e-knihy na audioknihu s kapitolami a metadaty<br/>
 s využitím pokročilých TTS enginů a mnoha dalšího.<br/>
 Podporuje klonování hlasu a 1696 jazyků!
-> DŮLEŽITÉ
+> [!IMPORTANT]
 **Tento nástroj je určen pouze pro použití s e-knihami bez DRM, získanými legálně.** <br>
 Autoři nenesou odpovědnost za jakékoli zneužití tohoto softwaru ani za případné právní následky. <br>
 Používejte tento nástroj zodpovědně a v souladu se všemi platnými zákony.
@@ -177,11 +177,11 @@ https://github.com/user-attachments/assets/81c4baad-117e-4db5-ac86-efc2b7fea921
 
 **Podívejte se na náš další repozitář věnovaný automatickému přidávání SML do vaší e-knihy -> [E2A-SML](https://github.com/DrewThomasson/E2A-SML)**
 
-> DŮLEŽITÉ
+> [!IMPORTANT]
 **Než nahlásíte problém s instalací nebo chybu, pečlivě prohledejte záložku otevřených a uzavřených issues<br>
 abyste se ujistili, že váš problém ještě neexistuje.**
 
-POZNÁMKA
+>[!NOTE]
 **Formát EPUB postrádá jakoukoli standardní strukturu definující, co je kapitola, odstavec, předmluva atd.<br>
 Proto byste měli nejprve ručně odstranit veškerý text, který nechcete převádět na zvuk.**
 
@@ -221,7 +221,7 @@ Proto byste měli nejprve ručně odstranit veškerý text, který nechcete pře
    `ebook2videobook.cmd --share` (Windows)
    `python app.py --share` (všechny OS, pouze jednou nainstalováno a s pythonem ze složky python_env)
 
-> DŮLEŽITÉ
+> [!IMPORTANT]
 **Pokud je skript zastaven a znovu spuštěn, musíte obnovit své grafické rozhraní Gradio<br>
 aby se webová stránka mohla znovu připojit k novému připojovacímu socketu.**
 

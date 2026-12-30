@@ -9,7 +9,7 @@ Not on PyPI nor Docker Hub yet: install it from this repo and build the Docker i
 CPU/GPU pretvarač iz e-knjige u audioknjigu s poglavljima i metapodacima<br/>
 uz napredne TTS pogone i još mnogo toga.<br/>
 Podržava kloniranje glasa i 1696 jezika!
-> VAŽNO
+> [!IMPORTANT]
 **Ovaj alat namijenjen je isključivo za upotrebu s e-knjigama bez DRM-a, legalno nabavljenima.** <br>
 Autori nisu odgovorni ni za kakvu zlouporabu ovog softvera niti za eventualne pravne posljedice. <br>
 Koristite ovaj alat odgovorno i u skladu sa svim primjenjivim zakonima.

@@ -9,7 +9,7 @@ Not on PyPI nor Docker Hub yet: install it from this repo and build the Docker i
 電子書籍から章とメタデータ付きのオーディオブックへのCPU/GPUコンバーター<br/>
 高度なTTSエンジンなどを使用。<br/>
 音声クローニングと1696言語をサポート！
-> 重要
+> [!IMPORTANT]
 **このツールは、DRMフリーで合法的に取得された電子書籍でのみ使用することを目的としています。** <br>
 作者は、このソフトウェアのいかなる誤用、またはそれに起因する法的結果について責任を負いません。 <br>
 このツールは責任を持って、適用されるすべての法律に従って使用してください。
@@ -177,11 +177,11 @@ https://github.com/user-attachments/assets/81c4baad-117e-4db5-ac86-efc2b7fea921
 
 **電子書籍にSMLを自動的に追加することに特化した別のリポジトリをご覧ください -> [E2A-SML](https://github.com/DrewThomasson/E2A-SML)**
 
-> 重要
+> [!IMPORTANT]
 **インストールやバグの問題を投稿する前に、未解決および解決済みの課題タブを注意深く検索してください<br>
 あなたの問題がまだ存在しないことを確認するためです。**
 
-注
+>[!NOTE]
 **EPUB形式には、章、段落、序文などが何であるかを定義する標準的な構造がありません。<br>
 そのため、まず音声に変換したくないテキストを手動で削除する必要があります。**
 
@@ -221,7 +221,7 @@ https://github.com/user-attachments/assets/81c4baad-117e-4db5-ac86-efc2b7fea921
    `ebook2videobook.cmd --share` (Windows)
    `python app.py --share`（すべてのOS、インストール後1回のみ、python_envフォルダーのPythonを使用）
 
-> 重要
+> [!IMPORTANT]
 **スクリプトを停止して再実行した場合、Gradio GUIインターフェースを更新する必要があります<br>
 Webページが新しい接続ソケットに再接続できるようにするためです。**
 

@@ -9,7 +9,7 @@ Not on PyPI nor Docker Hub yet: install it from this repo and build the Docker i
 Konwerter CPU/GPU z e-booka na audiobook z rozdziałami i metadanymi<br/>
 z wykorzystaniem zaawansowanych silników TTS i nie tylko.<br/>
 Obsługuje klonowanie głosu i 1696 języków!
-> WAŻNE
+> [!IMPORTANT]
 **To narzędzie jest przeznaczone wyłącznie do użytku z e-bookami bez DRM, nabytymi legalnie.** <br>
 Autorzy nie ponoszą odpowiedzialności za jakiekolwiek niewłaściwe użycie tego oprogramowania ani za wynikające z tego konsekwencje prawne. <br>
 Korzystaj z tego narzędzia odpowiedzialnie i zgodnie ze wszystkimi obowiązującymi przepisami.
@@ -177,11 +177,11 @@ https://github.com/user-attachments/assets/81c4baad-117e-4db5-ac86-efc2b7fea921
 
 **Sprawdź nasze inne repozytorium poświęcone automatycznemu dodawaniu SML w Twoim e-booku -> [E2A-SML](https://github.com/DrewThomasson/E2A-SML)**
 
-> WAŻNE
+> [!IMPORTANT]
 **Zanim zgłosisz problem z instalacją lub błąd, przeszukaj dokładnie zakładkę z otwartymi i zamkniętymi zgłoszeniami<br>
 aby upewnić się, że Twój problem jeszcze nie istnieje.**
 
-Uwaga
+>[!NOTE]
 **Format EPUB nie posiada żadnej standardowej struktury określającej, czym jest rozdział, akapit, przedmowa itd.<br>
 Dlatego najpierw należy ręcznie usunąć wszelki tekst, którego nie chcesz konwertować na audio.**
 
@@ -221,7 +221,7 @@ Dlatego najpierw należy ręcznie usunąć wszelki tekst, którego nie chcesz ko
    `ebook2videobook.cmd --share` (Windows)
    `python app.py --share` (wszystkie systemy operacyjne, tylko po zainstalowaniu i z Pythonem z folderu python_env)
 
-> WAŻNE
+> [!IMPORTANT]
 **Jeśli skrypt zostanie zatrzymany i uruchomiony ponownie, musisz odświeżyć swój interfejs graficzny Gradio<br>
 aby strona internetowa mogła ponownie połączyć się z nowym gniazdem połączenia.**
 
