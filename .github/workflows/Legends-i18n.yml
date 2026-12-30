@@ -1,21 +1,25 @@
 # .github/workflows/Legends-i18n.yml
 # Syncs lib/lang/legends_<iso3>.py with lib/lang/legends_eng.py whenever the English
-# legends or the language list (legends_iso1 in lib/lang/__init__.py) change on a v* branch.
-# On main it runs in the chain of PR-Merged.yml, for each merged pull request.
+# legends or the language list (legends_iso1 in lib/lang/__init__.py) change on main or on a v* branch.
+# ebook2audiobook runs it on main in the chain of PR-Merged.yml. That chain is off in ebook2videobook, so main is in the
+# branches below: take it out when the chain is on here, it starts this workflow itself.
 # Loop-safe: triggers only on legends_eng.py and __init__.py; the bot commit touches
 # the other legends_<iso3>.py files and tools/legends_i18n/* only, so it never re-triggers itself.
 # Partial progress (MyMemory quota reached) is committed before the job is marked failed;
-# re-running the workflow resumes from the keys still missing.
+# the run of the next day resumes from the keys still missing on main, or re-run it by hand. With nothing missing it does nothing.
+# Secret MYMEMORY_EMAIL (optional): an email address, MyMemory translates more characters a day with it.
 # No marketplace actions used (repo policy restricts to owner-only actions).
 
 name: Sync legends translations
 
 on:
   push:
-    branches: ['v*']
+    branches: [main, 'v*']
     paths:
       - 'lib/lang/legends_eng.py'
       - 'lib/lang/__init__.py'
+  schedule:
+    - cron: '47 5 * * *'
   workflow_call:
   workflow_dispatch:
 
@@ -28,6 +32,7 @@ concurrency:
 
 jobs:
   translate:
+    if: github.repository == 'ROBERT-MCDOWELL/ebook2videobook'
     runs-on: ubuntu-latest
     env:
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -65,5 +70,5 @@ jobs:
       - name: Report incomplete sync
         if: steps.sync.outputs.rc != '0'
         run: |
-          echo "::error::update_legends.py exited with ${{ steps.sync.outputs.rc }}: some keys are still missing (see the Update translations log). Re-run this workflow later to resume."
+          echo "::error::update_legends.py exited with ${{ steps.sync.outputs.rc }}: some keys are still missing (see the Update translations log). On main it resumes tomorrow, or re-run this workflow later."
           exit 1

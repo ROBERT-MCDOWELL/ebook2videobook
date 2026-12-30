@@ -245,7 +245,8 @@ error = legends['error_invalid_fine_tuned'].format(model=fine_tuned, models=list
 
 - Add or change keys **only in `lib/lang/legends_eng.py`**.
 - The [Sync legends translations](.github/workflows/Legends-i18n.yml) workflow translates the new or changed keys
-  into the other `legends_<iso3>.py` files automatically once your pull request is merged into `main`.
+  into the other `legends_<iso3>.py` files automatically once your pull request is merged into `main`. What the daily
+  quota of the translator leaves undone is done the next day; until then these texts show in English.
 - Keep `{placeholders}`, `--options`, file names and HTML tags intact: the translator protects them as is.
 - Native speakers are welcome to fix a translated legend directly in its `legends_<iso3>.py`.
 
