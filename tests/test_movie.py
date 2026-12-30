@@ -111,7 +111,7 @@ def info(f:Any)->Any:
     return d
 
 steps = []
-for ext, o in (('m4b', []), ('mp3', []), ('flac', []), ('ogg', ['-c:a', 'libopus']), ('wav', []), ('aac', []), ('webm', ['-c:a', 'libopus'])):
+for ext, o in (('m4b', []), ('mp4', []), ('mov', []), ('mp3', []), ('flac', []), ('ogg', ['-c:a', 'libopus']), ('wav', []), ('aac', []), ('webm', ['-c:a', 'libopus'])):
     au = audio(f'{work_dir}/my book v1.2.{ext}', 17.5, *o)
     out = Movie.file(au)
     t = time.time()

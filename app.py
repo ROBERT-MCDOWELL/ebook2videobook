@@ -8,7 +8,7 @@ from lib.conf_interlude import interlude_music_models, default_interlude_model
 from lib.conf_llm import llm_models, llm_model_auto, llm_url_env, llm_model_env, llm_api_key_env, llm_external, story_steps, story_image_steps, story_sound_step, story_length_max
 from lib.conf_ebook import ebook_types, ebook_type_auto
 from lib.conf_image import image_models, image_model_auto, image_model_none, default_image_model, image_styles, image_style_auto
-from lib.conf_movie import movie_sizes, movie_size_none, default_movie_size
+from lib.conf_movie import movie_sizes, movie_size_none, default_movie_size, video_formats
 from lib.conf_motion import movie_motions, motion_none, motion_models, default_movie_motion
 from lib.conf_sound import movie_sounds, sound_none, sound_models, music_styles, sound_volume_max, default_movie_sound, default_sound_model
 from lib.lang import legends
@@ -463,10 +463,11 @@ valence, arousal (-1 to 1).""")
     headless_optional_group.add_argument(cli_options[32], action='store_true', help='Add music before the first chapter, between chapters, and at the end of the audiobook. Settings are in ./lib/conf_interlude.py')
     headless_optional_group.add_argument(cli_options[41], type=str, default=default_interlude_model, choices=list(interlude_music_models.keys()), help=f"""(with --enable_interlude, optional) Music model of the interludes: audiocraft (MusicGen) or magenta (Magenta RealTime 3).
 Default is {default_interlude_model}, the only one used on CPU. When magenta cannot run on this machine, a warning says why and audiocraft takes over.""")
-    headless_optional_group.add_argument(cli_options[42], type=str, nargs='?', const=True, default=None, metavar='FILE', help='''Read the ebook with an LLM and write who says each line, its characters, its scenes and their shots in the project file of the movie, a json to edit by hand. Then pick a voice for each character, draw a picture of each character, place and shot beside that file, and make the movie with the audiobook.
+    headless_optional_group.add_argument(cli_options[42], type=str, nargs='?', const=True, default=None, metavar='FILE', help=f'''Read the ebook with an LLM and write who says each line, its characters, its scenes and their shots in the project file of the movie, a json to edit by hand. Then pick a voice for each character, draw a picture of each character, place and shot beside that file, and make the movie with the audiobook.
 FILE is that file, or an existing folder (required with --ebooks_dir) for one <ebook name>.story.json per ebook.
 Alone: <ebook name>.story.json in the output directory. When the file exists, the characters and scenes with "locked": true
-are never changed, and a text already read is not read again.''')
+are never changed, and a text already read is not read again.
+With it --output_format is one that carries video: {', '.join(video_formats)}. Default is then {video_formats[0]}.''')
     headless_optional_group.add_argument(cli_options[43], type=str, default=None, choices=story_steps, help='''(with --story, optional) Stop after this step, before any speech, to edit the project file.
 Then run the same command without this option.''')
     headless_optional_group.add_argument(cli_options[55], type=str, default=None, choices=[ebook_type_auto, *ebook_types], help=f'''(with --story, optional) Type of the ebook, how the LLM reads it: {', '.join(name for name, cfg in ebook_types.items() if cfg['has_people'])} with who speaks and its characters,
@@ -669,6 +670,9 @@ in the words of the ebook. Default is 0, the whole ebook. "outline" of a scene i
             args['story_enabled'] = args.get('story') is not None
             if isinstance(args.get('story'), str):
                 args['story'] = os.path.abspath(args['story'])
+            if args['story_enabled'] and args['output_format'] not in video_formats and cli_options[16] not in sys.argv:
+                # the default of an audiobook, not a choice of the user
+                args['output_format'] = video_formats[0]
             # told before the ebook is converted, not after
             error = ''
             if not args['story_enabled'] and (args.get('story_step') or args.get('ebook_type') or args.get('llm_model')):
@@ -691,6 +695,8 @@ in the words of the ebook. Default is 0, the whole ebook. "outline" of a scene i
                 error = legends['error_llm_model'].format(model=args['llm_model'], models=', '.join([llm_model_auto] + list(llm_models)))
             elif isinstance(args.get('story'), str) and args.get('ebooks_dir') is not None and not os.path.isdir(args['story']):
                 error = legends['error_story_folder'].format(path=args['story'])
+            elif args['story_enabled'] and args['output_format'] not in video_formats:
+                error = legends['error_story_format'].format(ext=args['output_format'], formats=', '.join(video_formats))
             if error:
                 print(error)
                 sys.exit(1)

@@ -87,7 +87,7 @@ def _update_gr_output_format_list(session_id:str)->dict:
     if session and session.get('id', False):
         formats = output_formats
         if session.get('story_enabled', False):
-            formats = [name for name in output_formats if name in video_formats]
+            formats = [name for name in video_formats if name in output_formats]
             if session['output_format'] not in formats:
                 session['audio_format'] = session['output_format']
                 session['output_format'] = formats[0]
