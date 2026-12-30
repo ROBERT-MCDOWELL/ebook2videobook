@@ -2225,6 +2225,7 @@ def build_interface(args:dict)->gr.Blocks:
                             session['tts_engine'] = block.get('tts_engine') or session['tts_engine']
                             session['fine_tuned'] = block.get('fine_tuned') or session['fine_tuned']
                             session['model_cache'] = f"{session['tts_engine']}-{session['fine_tuned']}"
+                            settings_backup = core_story.use_settings(session_id, block)
                             _take_lock(session_id)
                             session['cancellation_requested'] = False
                             tts_manager = None
@@ -2249,6 +2250,7 @@ def build_interface(args:dict)->gr.Blocks:
                                 if not converted:
                                     unload_tts_manager(tts_manager)
                                 session['tts_engine'], session['fine_tuned'], session['model_cache'] = engine_backup
+                                session.update(settings_backup)
                                 _release_lock(session_id)
                         if error is not None:
                             show_alert(session_id, {"type": "warning", "msg": error})

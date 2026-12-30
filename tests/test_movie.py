@@ -29,6 +29,9 @@ class P:
     def path(self, f:Any)->Any:
         return f if f and os.path.isfile(f) else None
 
+    def place_of(self, scene:dict)->Any:
+        return self.places.get(scene['place'])
+
 m = Movie(P(), f'{work_dir}/clips', '480p')
 span = lambda clips: [((c['shot'] or {}).get('id'), round(c['start'], 2), round(c['end'], 2)) for c in clips]
 a, b, c = scene(1), scene(2, place='Street'), scene(3, 2)

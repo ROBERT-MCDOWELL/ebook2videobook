@@ -412,4 +412,41 @@ s['blocks_current']['blocks'][0]['text'] = 'It was cold. [pause]No, said Alice.'
 around = core_story.story_around('x', {"chapter": 1, "spans": [[9, 11]], "text": 'No'})
 ok('a line in its text', around == 'It was cold.\n“No”, said Alice.', around)
 ok('a line of a chapter that is gone', core_story.story_around('x', {"chapter": 9, "spans": [[9, 11]], "text": 'No'}) == 'No')
+######## the settings of a chapter for the editor of a sentence
+
+s = session(xtts_speed=1.2, xtts_top_k=50, bark_text_temp=0.5, zonos_speaking_rate=15)
+a, b = s['blocks_current']['blocks']
+core_story.keep_settings('x', a)
+s.update(xtts_speed=0.8, bark_text_temp=0.9, voice='other.wav')
+before = core_story.use_settings('x', a)
+ok('the ones it was read with', (s['xtts_speed'], s['voice'], s['bark_text_temp']) == (1.2, KD, 0.9), s)
+s.update(before)
+kept = json.load(open(core_story.story_cache(s, 'settings')))
+json.dump({**kept, a['id']: {**kept[a['id']], "voice": 'gone.wav'}}, open(core_story.story_cache(s, 'settings'), 'w'))
+ok('a voice deleted since: the one of the page', 'voice' not in core_story.use_settings('x', a) and s['voice'] == 'other.wav' and s['xtts_speed'] == 1.2)
+s.update(before)
+ok('put back after', (s['xtts_speed'], s['voice'], s['bark_text_temp']) == (0.8, 'other.wav', 0.9), before)
+ok('a chapter not read yet: the ones of the page', core_story.use_settings('x', b) == {} and s['xtts_speed'] == 0.8)
+core_story.keep_settings('x', {**b, "tts_engine": 'zonos3'})
+s['zonos_speaking_rate'] = 9
+before = core_story.use_settings('x', {**b, "tts_engine": 'zonos3'})
+ok('of its own engine', before == {"zonos_speaking_rate": 9} and s['zonos_speaking_rate'] == 15, before)
+core_story.drop_story_voices('x')
+ok('an audiobook without the storyboard has none', core_story.use_settings('x', a) == {} and not os.path.exists(core_story.story_cache(s, 'settings')))
+s['story_enabled'] = False
+core_story.keep_settings('x', a)
+ok('nor keeps any', not os.path.exists(core_story.story_cache(s, 'settings')))
+
+######## the first page of the interface
+
+s = session(gui=True, story_step='outline', movie_length=None, image_model='none', movie_size='none', **{key: options[key] for key in ('image_style', 'music_style', 'llm_model', 'script_mode')})
+d = data()
+for scene in d['scenes']:
+    scene.update(outline='leave_out', outline_locked=True, weight='main')
+json.dump(d, open(s['story_json'], 'w'))
+alerts.clear()
+e = core_story.create_story('x', ['outline'])
+ok('nothing left in the movie: told, its page opens', e is None and core.legends['error_outline_empty'] in alerts and s['story_page'] == 'outline' and s['status'] == core.status_tags['EDIT'], (e, alerts))
+s['is_gui_process'] = False
+ok('headless: it stops', core_story.create_story('x', ['outline']) == core.legends['error_outline_empty'])
 finish()

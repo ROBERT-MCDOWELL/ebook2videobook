@@ -317,7 +317,7 @@ except MovieCancelled:
 # in the movie
 class Pics:
     folder = work_dir
-    places = {}
+    place_of = staticmethod(lambda scene: None)
     path = staticmethod(lambda file: file if os.path.isfile(file) else None)
 
 Image.new('RGB', (320, 180), 'green').save(f'{work_dir}/p.jpg')

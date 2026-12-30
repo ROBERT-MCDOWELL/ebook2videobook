@@ -170,7 +170,7 @@ class Movie:
 
         files = []
         for i, clip in enumerate(clips):
-            place = of(self.pictures.places.get(clip['scene']['place']))
+            place = of(self.pictures.place_of(clip['scene']))
             before = files[-1] if files and clips[i - 1]['scene']['id'] == clip['scene']['id'] else None
             if clip['shot'] is None:
                 file = (self._cover(cover) if cover and not i else None) or place

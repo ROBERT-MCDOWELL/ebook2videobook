@@ -264,7 +264,7 @@ ok('read by 4', [x[2] for x in count('encode')] == [4, 4, 1])
 mv = Movie(Pics(), f'{work_dir}/work', '480p')
 subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-f', 'lavfi', '-i', 'sine=300:d=12', f'{work_dir}/a.wav'], check=True)
 P = Pics()
-P.places = {}
+P.place_of = lambda scene: None
 mv = Movie(P, f'{work_dir}/movie', '480p')
 base = [{"shot": {**c['shot'], "framing": 'medium'}, "scene": {"id": 's', "chapter": 1, "place": 'x'}, "start": c['start'], "end": c['end']} for c in clips[:4]]
 cues = [{"block": 0, "sentence": i, "start": c['start'], "end": c['end'], "text": 'x'} for i, c in enumerate(base)]

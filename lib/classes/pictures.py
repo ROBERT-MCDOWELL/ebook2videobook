@@ -19,7 +19,8 @@ class Pictures(StoryFiles):
     # them. Each one is the "picture" of its character, place or shot: "text" what the image model reads of it, in English,
     # written by the LLM from "source", "seed", "model" and "file". They are drawn in the folder <story file>_pictures and named
     # after all that made them: what is corrected is drawn again, with everything drawn from it, the rest stays. A locked one
-    # stays as it is, and so does a file of the user
+    # stays as it is, and so does a file of the user.
+    # A chapter may have a style of its own: a character and a place seen there have another picture in it, see in_style()
     # the name of a drawn one, any other name is a file of the user
     drawn = re.compile(r'(?:character|place|shot)_[0-9a-f]{16}\.jpg')
 
@@ -40,8 +41,36 @@ class Pictures(StoryFiles):
         places = {place['name']: place for place in story.data['places']}
         self.places = {name: places[name] for name, _ in places_seen.most_common() if name in places}
         self.names = self._patterns(kept)
+        self.styled = {}
         # what gives the characters their faces cannot be used on this machine: drawn from their looks, and again once it can
         self.is_faceless = False
+
+    # ---------------------------------------------------------------------
+    # styles
+    # ---------------------------------------------------------------------
+    @property
+    def style(self)->str:
+        # the one of the movie
+        return self.story.data['image_style'] or image_styles[default_image_style]
+
+    def style_of(self, scene:dict)->str:
+        # the one of its chapter. A scene of a movie already made has the one it was made with
+        return scene.get('style') or self.story.data['chapter_styles'].get(str(scene['chapter'])) or self.style
+
+    def in_style(self, kind:str, item:dict, style:str)->dict:
+        # a character or a place as this style draws it: itself in the style of the movie, else a copy of its sheet with the picture it has
+        # in "styled". "of": itself, what the image model reads of it is there. The one the user gave a picture of is the same in all of them
+        if style == self.style or Pictures.is_own(item.get('picture') or {"file": ''}):
+            return item
+        key = (kind, item['name'], style)
+        if key not in self.styled:
+            picture = item.get('styled', {}).get(style)
+            self.styled[key] = {**{field: value for field, value in item.items() if field not in ('picture', 'styled')}, "of": item, "style": style, **({"picture": picture} if picture else {})}
+        return self.styled[key]
+
+    def place_of(self, scene:dict)->Optional[dict]:
+        place = self.places.get(scene['place'])
+        return self.in_style('place', place, self.style_of(scene)) if place is not None else None
 
     # ---------------------------------------------------------------------
     # files
@@ -56,7 +85,8 @@ class Pictures(StoryFiles):
         return [(kind, item) for kind, item in self.items() if (picture := item.get('picture')) and picture['file'] and (picture['locked'] or Pictures.is_own(picture)) and self.path(picture['file']) is None]
 
     def own(self, item:dict, path:str)->None:
-        # a picture of the user, from the interface
+        # a picture of the user, from the interface: in every style
+        item = item.get('of', item)
         self.picture(item).update({"file": self.relative(self.imported(path)), "model": '', "locked": True})
         if 'sentences' not in item:
             # a character or a place: the LLM looks at it, again when it is the same one
@@ -117,7 +147,8 @@ class Pictures(StoryFiles):
 
     @staticmethod
     def _pictures_of(data:dict)->list:
-        return [item['picture'] for item in (*data['characters'], *data['places'], *(shot for scene in data['scenes'] for shot in scene['shots'])) if item.get('picture')]
+        items = (*data['characters'], *data['places'], *(shot for scene in data['scenes'] for shot in scene['shots']))
+        return [picture for item in items for picture in (item.get('picture'), *item.get('styled', {}).values()) if picture]
 
     @staticmethod
     def _sounds_of(data:dict)->list:
@@ -157,17 +188,20 @@ class Pictures(StoryFiles):
     def items(self, scope:str|list='', kinds:Optional[list]=None)->list:
         # [(kind, item)] in the order they are drawn: the shots need the pictures of the others. scope: everything, the shots
         # of one scene id with who and where they show, or one id_of(), a shot with the same. 'character:' and 'place:': all
-        # of them. A list of scene ids and of id_of() of shots too
+        # of them. A list of scene ids and of id_of() of shots too. A character or a place is there once for each style it is seen in
         wanted = scope if isinstance(scope, list) else [scope]
         if wanted[:1] and wanted[0].startswith(('character:', 'place:')):
             return [(kind, item) for kind, item in self.items() if scope in (f'{kind}:', Pictures.id_of(kind, item))]
         shots = [shot for scene in self.scenes for shot in Story.shown(scene) if not scope or scene['id'] in wanted or f"shot:{shot['id']}" in wanted]
-        names = {name for shot in shots for name in shot['characters']}
-        places = {self.scene_of[shot['id']]['place'] for shot in shots}
-        found = [('character', c) for name, c in self.characters.items() if name in names]
-        found += [('place', p) for name, p in self.places.items() if name in places]
-        found += [('shot', shot) for shot in shots]
-        return [(kind, item) for kind, item in found if kinds is None or kind in kinds]
+        seen = {(kind, name, self.style_of(scene)) for shot in shots for scene in [self.scene_of[shot['id']]] for kind, name in (('place', scene['place']), *(('character', name) for name in shot['characters']))}
+        # the one of the movie first
+        styles = sorted({style for _, _, style in seen}, key=lambda style: (style != self.style, style))
+        found = {}
+        for kind, sheets in (('character', self.characters), ('place', self.places)):
+            for name, item in sheets.items():
+                for style in (style for style in styles if (kind, name, style) in seen):
+                    found.setdefault(Pictures.id_of(kind, self.in_style(kind, item, style)), (kind, self.in_style(kind, item, style)))
+        return [(kind, item) for kind, item in (*found.values(), *(('shot', shot) for shot in shots)) if kinds is None or kind in kinds]
 
     def find(self, item_id:str)->tuple:
         # (kind, item) of an id_of()
@@ -179,21 +213,38 @@ class Pictures(StoryFiles):
 
     @staticmethod
     def id_of(kind:str, item:dict)->str:
-        return f"{kind}:{item['name'] if kind == 'place' else item['id']}"
+        return f"{kind}:{item['name'] if kind == 'place' else item['id']}" + (f"|{item['style']}" if 'of' in item else '')
 
     @staticmethod
     def picture(item:dict)->dict:
+        if 'of' in item and 'picture' not in item:
+            item['picture'] = item['of'].setdefault('styled', {}).setdefault(item['style'], Story.styled({}))
         return item.setdefault('picture', Story.picture({}))
 
     @staticmethod
+    def written(item:dict)->str:
+        # what the image model reads of it, empty before the LLM or the user writes it
+        return (item.get('of', item).get('picture') or {"text": ''})['text']
+
+    @staticmethod
+    def seed(item:dict)->int:
+        # in another style, the first one is drawn from the same seed: about the same pose
+        picture = Pictures.picture(item)
+        if 'of' in item and not picture['seed']:
+            picture['seed'] = Pictures.picture(item['of'])['seed']
+        return picture['seed']
+
+    @staticmethod
     def _field(kind:str, item:dict)->dict:
-        # where its text is
+        # where its text is, the same in every style
+        item = item.get('of', item)
         if kind == 'light':
             return item.setdefault('light', {"text": '', "source": ''})
         return item.setdefault('motion', Story.motion({})) if kind == 'motion' else Pictures.picture(item)
 
     def source(self, kind:str, item:dict)->str:
         # what the LLM writes the text from, in the language of the ebook
+        item = item.get('of', item)
         if kind == 'character':
             return f"{item['name']}. {item['gender']}, {item['age']}. {item['appearance']}".strip()
         if kind == 'place':
@@ -210,6 +261,7 @@ class Pictures(StoryFiles):
 
     def is_looked(self, kind:str, item:dict)->bool:
         # a character or a place the user gave a picture of: its look is the one of the picture, whatever its sheet says
+        item = item.get('of', item)
         return kind in ('character', 'place') and Pictures.is_own(item.get('picture') or {"file": ''}) and self.path(item['picture']['file']) is not None
 
     def _origin(self, kind:str, item:dict)->str:
@@ -221,7 +273,7 @@ class Pictures(StoryFiles):
 
     def text(self, kind:str, item:dict)->str:
         # what is written already, else what the storyboard says in its own language
-        field = item.get(kind if kind in ('light', 'motion') else 'picture')
+        field = item.get('of', item).get(kind if kind in ('light', 'motion') else 'picture')
         return (field['text'] if field and field['text'] else self.source(kind, item)).strip(' .')
 
     def _patterns(self, kept:dict)->list:
@@ -244,7 +296,7 @@ class Pictures(StoryFiles):
     def prompt(self, kind:str, item:dict, model:str)->str:
         # all the image model reads. The looks are put in here, the same words in each picture: left to the LLM, they change
         # every time. They take the place of the names: the model does not know who Thomas is, and paints his name as a signature
-        style = self.story.data['image_style'] or image_styles[default_image_style]
+        style = self.style_of(self.scene_of[item['id']]) if kind == 'shot' else item['style'] if 'of' in item else self.style
         if kind == 'character':
             return f"{style}. Portrait of the {self._look(item)}, waist up, facing the viewer, mouth closed, plain neutral background"
         if kind == 'place':
@@ -302,9 +354,9 @@ class Pictures(StoryFiles):
             return 'speaks'
         return 'moves' if self.motion == 'all' else 'still'
 
-    def motion_prompt(self, shot:dict)->str:
+    def motion_prompt(self, shot:dict, style:str='')->str:
         # all the video model reads: what happens, not what the picture shows. Told of somebody the image model left out, it
-        # brings them in. No name either
+        # brings them in. No name either. style: the one its picture was drawn in, when it is not the one of now
         shown = self._shown(shot)
         action = shot.get('motion', {}).get('text', '').strip(' .') or 'Small natural movements'
         for character, _, pattern in self.names:
@@ -321,7 +373,7 @@ class Pictures(StoryFiles):
         else:
             voice = 'Nobody talks, mouths closed' if shown else ''
         parts = [
-            self.story.data['image_style'] or image_styles[default_image_style], image_framings[shot['framing']], action, voice, self.text('light', self.scene_of[shot['id']]),
+            style or self.style_of(self.scene_of[shot['id']]), image_framings[shot['framing']], action, voice, self.text('light', self.scene_of[shot['id']]),
             'The same people and things from the beginning to the end, nobody else comes in', 'The camera does not move' if is_speaking else 'Slow and natural motion, the camera barely moves'
         ]
         # "The March Hare": the look that takes the place of the name has its own article
@@ -334,8 +386,9 @@ class Pictures(StoryFiles):
             return self._faces(item)
         if not share or not image_models[model]['references']:
             return []
-        found = [(self.characters[name], None) for name in self._shown(item)]
-        place = self.places.get(self.scene_of[item['id']]['place'])
+        scene = self.scene_of[item['id']]
+        found = [(self.in_style('character', self.characters[name], self.style_of(scene)), None) for name in self._shown(item)]
+        place = self.place_of(scene)
         if place is not None:
             # a little on the left or on the right from one shot to the next, and near the ground, where people are
             left, top = (1 - share) * (0.3, 0.5, 0.7)[item['picture']['seed'] % 3], (1 - share) * 0.75
@@ -352,14 +405,14 @@ class Pictures(StoryFiles):
         strength, start = image_face_strengths.get(len(shown), {}).get(shot['framing'], (0, 0))
         if self.is_faceless or not strength:
             return []
-        files = [self.path(picture['file']) if (picture := self.characters[name].get('picture')) else None for name in shown]
+        style = self.style_of(self.scene_of[shot['id']])
+        files = [self.path(picture['file']) if (picture := self.in_style('character', self.characters[name], style).get('picture')) else None for name in shown]
         return [{
             "file": file, "crop": None, "part": [round(i / len(shown), 3), round((i + 1) / len(shown), 3)], "strength": strength, "start": start
         } for i, file in enumerate(files) if file is not None]
 
     def name(self, kind:str, item:dict, model:str)->str:
-        picture = self.picture(item)
-        parts = [model, self.prompt(kind, item, model), picture['seed']]
+        parts = [model, self.prompt(kind, item, model), Pictures.seed(item)]
         for reference in self.references(kind, item, model):
             name = os.path.basename(reference['file'])
             # a file of the user may change under the same name
@@ -400,9 +453,9 @@ class Pictures(StoryFiles):
     # texts, written by the LLM
     # ---------------------------------------------------------------------
     def unwritten(self, scope:str='', kinds:Optional[list]=None)->list:
-        # [(kind, item)] whose text is not written yet, or from another sheet than the one it has now
+        # [(kind, item)] whose text is not written yet, or from another sheet than the one it has now. One text for all the styles
         found = []
-        items = self.items(scope, kinds)
+        items = list({id(sheet): (kind, sheet) for kind, item in self.items(scope, kinds) for sheet in [item.get('of', item)]}.values())
         if kinds is None or 'shot' in kinds:
             lights = {self.scene_of[item['id']]['id']: self.scene_of[item['id']] for kind, item in items if kind == 'shot'}
             items = [('light', scene) for scene in lights.values()] + items
@@ -555,14 +608,17 @@ class Pictures(StoryFiles):
     def todo(self, scope:str='', kinds:Optional[list]=None)->list:
         # [(kind, item)] to draw. A shot follows the pictures it is drawn from, so it is also one when they are drawn again
         items = [(kind, item, self.is_done(kind, item)) for kind, item in self.items(scope, kinds)]
-        changed = {item['name'] for kind, item, is_done in items if kind != 'shot' and not is_done}
+        changed = {Pictures.id_of(kind, item) for kind, item, is_done in items if kind != 'shot' and not is_done}
 
         def is_changed(shot:dict)->bool:
             picture, cfg = shot['picture'], image_models.get(shot['picture']['model'])
             if picture['locked'] or Pictures.is_own(picture) or cfg is None:
                 return False
+            scene = self.scene_of[shot['id']]
+            shown = [('character', self.in_style('character', self.characters[name], self.style_of(scene))) for name in self._shown(shot)] if cfg['references'] or cfg['faces'] else []
             # a model that takes the faces only does not see the place
-            return bool(changed & {*(self._shown(shot) if cfg['references'] or cfg['faces'] else []), *([self.scene_of[shot['id']]['place']] if cfg['references'] else [])})
+            place = self.place_of(scene) if cfg['references'] else None
+            return any(Pictures.id_of(kind, item) in changed for kind, item in (*shown, *([('place', place)] if place is not None else [])))
 
         return [(kind, item) for kind, item, is_done in items if not is_done or (kind == 'shot' and changed and is_changed(item))]
 
@@ -610,7 +666,7 @@ class Pictures(StoryFiles):
                             batch = todo[idx:idx + image_batch]
                             engine.encode([self.prompt(k, x, engine.model) for k, x in batch])
                             encoded = idx + len(batch)
-                        seconds += engine.draw(self.prompt(kind, item, engine.model), path, picture['seed'], self.references(kind, item, engine.model), lambda share: on_step((idx + share) / len(todo), desc))
+                        seconds += engine.draw(self.prompt(kind, item, engine.model), path, Pictures.seed(item), self.references(kind, item, engine.model), lambda share: on_step((idx + share) / len(todo), desc))
                         drawn += 1
                     picture.update({"file": self.relative(name), "model": engine.model})
                 except ImageMemory as e:

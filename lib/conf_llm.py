@@ -112,6 +112,8 @@ story_role_share = {"main": 0.25, "secondary": 0.04}
 
 # the steps in their order, --story_step stops after one of them
 story_steps = ['dialogue', 'characters', 'outline', 'scenes', 'voices', 'looks', 'images', 'sounds']
+# the ones the interface does before it shows its first page, the one of the chapters
+story_first_steps = ['dialogue', 'characters', 'outline']
 # the ones with pictures (lib/conf_image.py), left out with --image_model none
 story_image_steps = ['looks', 'images']
 # the one of the music and the ambience (lib/conf_sound.py), left out without --movie_sound

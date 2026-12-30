@@ -9,7 +9,7 @@ from lib.conf_llm import (
     story_kinds, story_framings, story_somebody, story_prompt_letters, story_prompt_seconds, story_prompt_max, story_weights, story_outlines, story_length_max,
     story_line_letters, story_age_years, story_ages_batch, story_ages_bytes, story_extracts, story_extract_bytes, story_ages_prompt, story_ages_schema, story_parts, story_acts_min, story_mentions_min, story_mentions_often, story_passages_few, story_alias_words, story_first_person_of, story_system_prompt, story_passage_prompt, story_same_prompt, story_sheets_prompt, story_passage_schema, story_same_schema, story_sheets_schema
 )
-from lib.conf_image import image_texts_schema
+from lib.conf_image import image_styles, image_texts_schema
 from lib.conf_lang import abbreviations_mapping
 from lib.conf_models import SML_TAG_PATTERN
 from lib.conf_motion import motion_modes
@@ -129,8 +129,10 @@ class Story:
     # voices: who reads with which file (lib/classes/voices.py). narrate_speeches false: only the words of the speaker are read.
     # A shot of the kind "prompt" is shown for its "seconds" and nobody reads it: its text is what the image model and the video
     # model are told. "tag": the seconds of the [prompt] its text is in, in the ebook, 0 without. narrate false: no narration is read.
-    # Once drawn, a character, a place and a shot also have their "picture": {"text", "source", "seed", "model", "file", "locked"},
-    # and a scene its "light": {"text", "source"} (lib/classes/pictures.py). "motion": {"mode", "text", "source", "seed"} is how a
+    # image_style: the one of the movie. chapter_styles: {"2": the one of the second chapter}, the others have the one of the movie.
+    # Once drawn, a character, a place and a shot also have their "picture": {"text", "source", "seed", "model", "file", "locked"}.
+    # The one of a character or of a place is in the style of the movie, "styled" has the ones in the style of a chapter: {style: {"seed", "model",
+    # "file", "locked"}}, their text is the one of "picture". A scene has its "light": {"text", "source"} (lib/classes/pictures.py). "motion": {"mode", "text", "source", "seed"} is how a
     # shot moves in the movie, and what the video model reads of it (lib/classes/motion.py). "music" and "ambience" are what is heard
     # under the voices of a scene, like a picture, "on" false: nothing. "music_style", "music_volume" and "ambience_volume" (percent)
     # are for the whole movie (lib/classes/sounds.py).
@@ -142,7 +144,7 @@ class Story:
     def __init__(self, path:str, cache_path:str)->None:
         self.path = path
         self.cache_path = cache_path
-        self.data = {"version": Story.version, "title": "", "language": "", "model": "", "text_hash": "", "narrate": True, "narrate_speeches": True, "characters": [], "dialogue": [], "dialogue_texts": {}, "dialogue_hash": "", "voices": [], "image_style": "", "music_style": "", "music_volume": default_sound_volume, "ambience_volume": default_sound_volume, "places": [], "movie_length": 0, "scenes": []}
+        self.data = {"version": Story.version, "title": "", "language": "", "model": "", "text_hash": "", "narrate": True, "narrate_speeches": True, "characters": [], "dialogue": [], "dialogue_texts": {}, "dialogue_hash": "", "voices": [], "image_style": "", "chapter_styles": {}, "music_style": "", "music_volume": default_sound_volume, "ambience_volume": default_sound_volume, "places": [], "movie_length": 0, "scenes": []}
 
     # ---------------------------------------------------------------------
     # file
@@ -176,6 +178,7 @@ class Story:
             narrated = {field: Story._flag(data, field, True) for field in ('narrate', 'narrate_speeches')}
             volumes = {f'{field}_volume': Story._volume(data, f'{field}_volume') for field in sound_fields}
             length = Story.movie_length(data.get('movie_length') or 0)
+            chapter_styles = Story.chapter_styles(data.get('chapter_styles') or {})
         except ValueError as e:
             error = legends['error_story_file'].format(file=self.path, error=e)
             raise ValueError(error) from e
@@ -192,13 +195,13 @@ class Story:
                     error = legends['error_story_file'].format(file=self.path, error=f'{field}[{idx}]{"." if str(e).startswith("shots[") else ": "}{e}')
                     raise ValueError(error) from e
         # what a newer version added to the file is kept
-        self.data.update({k: v for k, v in data.items() if k not in ('version', *narrated, 'characters', 'dialogue', 'dialogue_texts', 'voices', 'image_style', 'music_style', 'places', 'movie_length', 'scenes', *volumes)})
+        self.data.update({k: v for k, v in data.items() if k not in ('version', *narrated, 'characters', 'dialogue', 'dialogue_texts', 'voices', 'image_style', 'chapter_styles', 'music_style', 'places', 'movie_length', 'scenes', *volumes)})
         # one voice each, the first one of the file
         voices = list({voice['name']: voice for voice in reversed(voices)}.values())[::-1]
-        styles = {field: ' '.join(str(data.get(field) or '').split()) for field in ('image_style', 'music_style')}
+        styles = {"image_style": Story.style(data.get('image_style')), "music_style": ' '.join(str(data.get('music_style') or '').split())}
         dialogue.sort(key=lambda line: (line['chapter'], line['spans'][0][0]))
         digests = data.get('dialogue_texts') if isinstance(data.get('dialogue_texts'), dict) else {}
-        self.data.update({**narrated, "characters": characters, "dialogue": dialogue, "dialogue_texts": digests, "voices": voices, **styles, **volumes, "places": places, "movie_length": length, "scenes": scenes})
+        self.data.update({**narrated, "characters": characters, "dialogue": dialogue, "dialogue_texts": digests, "voices": voices, **styles, "chapter_styles": chapter_styles, **volumes, "places": places, "movie_length": length, "scenes": scenes})
         self.tidy_scenes()
         return True
 
@@ -238,14 +241,14 @@ class Story:
             character['mentions'] = max(0, int(item.get('mentions') or 0))
         except (TypeError, ValueError):
             character['mentions'] = 0
-        return {**character, **Story._picture_of(item)}
+        return {**character, **Story._picture_of(item), **Story._styled_of(item)}
 
     @staticmethod
     def place(item:Any)->dict:
         if not isinstance(item, dict) or not str(item.get('name') or '').strip():
             error = legends['error_story_place']
             raise ValueError(error)
-        return {"name": ' '.join(str(item['name']).split()), "look": ' '.join(str(item.get('look') or '').split()), "locked": Story._flag(item, 'locked', False), **Story._picture_of(item)}
+        return {"name": ' '.join(str(item['name']).split()), "look": ' '.join(str(item.get('look') or '').split()), "locked": Story._flag(item, 'locked', False), **Story._picture_of(item), **Story._styled_of(item)}
 
     @staticmethod
     def picture(item:Any)->dict:
@@ -271,6 +274,38 @@ class Story:
     def _picture_of(item:dict)->dict:
         # the field of a character, a place or a shot, none before the first picture
         return {"picture": Story.picture(item['picture'])} if item.get('picture') else {}
+
+    @staticmethod
+    def styled(item:Any)->dict:
+        # the picture of a character or of a place in the style of a chapter: no text, it is the one of its "picture"
+        picture = Story.picture(item)
+        return {field: picture[field] for field in ('seed', 'model', 'file', 'locked')}
+
+    @staticmethod
+    def _styled_of(item:dict)->dict:
+        # the field of a character or of a place, none while every chapter has the style of the movie
+        styled = item.get('styled') or {}
+        if not isinstance(styled, dict):
+            error = legends['error_story_value'].format(field='styled', value=styled, values='{"...": {"file": "..."}}')
+            raise ValueError(error)
+        styled = {Story.style(style): Story.styled(picture) for style, picture in styled.items() if Story.style(style) and picture}
+        return {"styled": styled} if styled else {}
+
+    @staticmethod
+    def style(value:Any)->str:
+        # the words of a style, given by its name or by the user
+        value = ' '.join(str(value or '').split())
+        return image_styles.get(value.lower(), value)
+
+    @staticmethod
+    def chapter_styles(value:Any)->dict:
+        # {"2": words of a style}, only the chapters with a style of their own. Raises ValueError
+        numbers = [str(number).strip() for number in value] if isinstance(value, dict) else ['']
+        if not all(number.isdecimal() and int(number) for number in numbers):
+            error = legends['error_story_value'].format(field='chapter_styles', value=value, values='{"1": "cartoon", "2": "3d"}')
+            raise ValueError(error)
+        styles = {str(int(number)): Story.style(style) for number, style in zip(numbers, value.values())}
+        return {number: styles[number] for number in sorted(styles, key=int) if styles[number]}
 
     @staticmethod
     def motion(item:Any)->dict:
@@ -833,7 +868,7 @@ class Story:
         self._set_roles(found)
         # the ids of the previous reading for the names it had already: the next steps refer to them
         ids = {Story.key(c['name']): c['id'] for c in self.data['characters']}
-        pictures = {Story.key(c['name']): c['picture'] for c in self.data['characters'] if c.get('picture')}
+        pictures = {Story.key(c['name']): {field: c[field] for field in ('picture', 'styled') if c.get(field)} for c in self.data['characters']}
         taken = {c['id'] for c in found if c.get('fixed')}
         characters = {}
         for character in sorted(found, key=lambda c: (not c['fixed'], -c['mentions'])):
@@ -844,7 +879,7 @@ class Story:
             if not character['fixed'] and ids.get(key) not in taken:
                 character['id'] = ids.get(key)
                 taken.add(character['id'])
-            characters[key] = Story.character({"picture": pictures.get(key), **character})
+            characters[key] = Story.character({**pictures.get(key, {}), **character})
         characters = sorted(characters.values(), key=lambda c: -c['mentions'])
         # who speaks is never lost, whatever the names became
         self.follow(characters, {old: name for old, name in ((old, c['name']) for c in found for old in c.get('was', [])) if Story._find(name, characters) is not None})

@@ -66,6 +66,7 @@ image_styles = {
     "engraving": 'antique book engraving, fine black ink lines, cross-hatching',
     "comic": 'comic book art, clean ink lines, flat colors',
     "manga": 'anime film still, hand-painted background, soft light',
+    "cartoon": '2D cartoon film still, clean outlines, bright flat colors',
     "3d": 'animated 3D family film still, soft global light',
     "fantasy": 'epic fantasy concept art, dramatic light, painterly',
     "scifi": 'science fiction film still, cool light, detailed sets'
@@ -81,6 +82,7 @@ image_style_hints = {
     "engraving": 'gothic tales, old travels and voyages',
     "comic": 'action, superheroes, humour',
     "manga": 'light novels, japanese stories, teenagers',
+    "cartoon": 'comedy and light adventures for children',
     "3d": 'funny stories with talking animals',
     "fantasy": 'magic, dragons, other worlds',
     "scifi": 'space, robots, the future'

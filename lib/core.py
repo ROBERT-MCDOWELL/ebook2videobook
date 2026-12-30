@@ -5278,6 +5278,7 @@ def convert_chapters2audio(session_id:str)->bool:
                     session['blocks_current'] = blocks_current
                     save_db_stamp(session_id)
                     last_save_time = time.monotonic()
+                    core_story.keep_settings(session_id, block)
                     if not combine_audio_sentences(session_id, chapter_audio_file, block_id, block_len):
                         show_alert(session_id, {'type': 'warning', 'msg': 'combine_audio_sentences() failed!'})
                         return False

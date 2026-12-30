@@ -591,4 +591,71 @@ for language, count in (('French', 1), ('English', 0)):
     warns.clear()
     told, p, llm = prompts('fra', lambda items, props: {k: {field: 'k' if field in ('kind', 'look') else language if field == 'language' else v if 'language' in props else f'EN {v}' for field in props} for k, v in items.items()})
     ok(f'{language}, given back: {count} told', len(warns) == count and p.text('shot', told) == words, (warns, told))
+######## a style for a chapter
+
+cartoon = image_styles['cartoon']
+s = story(image_style=image_styles['noir'])
+p = Pictures(s, [1, 2])
+write(p, LLM())
+e = Engine()
+draw(p, e)
+ok('the movie first', len(e.drawn) == 11 and p.todo() == [])
+one_style = json.dumps(s.data)
+before = {Pictures.id_of(kind, item): item['picture']['file'] for kind, item in p.items()}
+s.data['chapter_styles'] = {"2": cartoon}
+p = Pictures(s, [1, 2])
+todo = [Pictures.id_of(kind, item) for kind, item in p.todo()]
+girl, last = p.characters['Anna'], s.data['scenes'][2]['shots'][0]
+ok('only what is seen there, and its shot', todo == [f"character:{girl['id']}|{cartoon}", f'place:Shop|{cartoon}', f"shot:{last['id']}"], todo)
+ok('looking changes nothing in the file', {**json.loads(one_style), "chapter_styles": {"2": cartoon}} == s.data)
+ok('one text for both', p.is_written() and p.unwritten() == [])
+e = Engine()
+ok('3 drawn', draw(p, e)[0] == 3 and all(d[0].startswith(cartoon) for d in e.drawn), [d[0][:60] for d in e.drawn])
+ok('the same words', 'kind Anna, look of Anna' in e.drawn[0][0], e.drawn[0][0])
+ok('its seed is the one of the movie', girl['styled'][cartoon]['seed'] == girl['picture']['seed'] and set(girl['styled'][cartoon]) == {'seed', 'model', 'file', 'locked'}, girl['styled'])
+ok('the shot is drawn from them', set(e.drawn[2][3]) == {os.path.basename(girl['styled'][cartoon]['file']), os.path.basename(p.places['Shop']['styled'][cartoon]['file'])}, e.drawn[2][3])
+ok('the rest stays', {i: f for i, f in ((Pictures.id_of(kind, item), item['picture']['file']) for kind, item in p.items()) if '|' not in i and i != f"shot:{last['id']}"} == {i: f for i, f in before.items() if i != f"shot:{last['id']}"})
+s.save()
+s2 = Story(s.path, '')
+s2.load()
+ok('after a reload', s2.data == s.data and Pictures(s2, [1, 2]).todo() == [])
+looks = [Pictures.id_of(kind, item) for kind, item in p.items(kinds=LOOKS)]
+ok('beside the one of the movie', looks[:2] == [f"character:{girl['id']}", f"character:{girl['id']}|{cartoon}"] and len(looks) == 7, looks)
+kind, view = p.find(looks[1])
+p.again(looks[1])
+ok('another one of this style only', [Pictures.id_of(kind, item) for kind, item in p.todo()] == [looks[1], f"shot:{last['id']}"], [Pictures.id_of(kind, item) for kind, item in p.todo()])
+draw(p, Engine())
+p.correct(kind, view, 'girl, red hat')
+ok('a corrected text is the one of both', girl['picture']['text'] == 'girl, red hat' and p.written(view) == 'girl, red hat' and 'text' not in view['picture'] and {looks[0], looks[1]} <= {Pictures.id_of(kind, item) for kind, item in p.todo()})
+p.correct(kind, view, '')
+llm = LLM()
+write(p, llm)
+ok('asked once', len(llm.asked) == 1 and girl['picture']['text'] == 'kind Anna, look of Anna', len(llm.asked))
+ok('not in the movie: not drawn', all('|' not in Pictures.id_of(kind, item) for kind, item in Pictures(s, [1]).items()))
+draw(p, Engine())
+s.data['chapter_styles'] = {}
+ok('back to the one of the movie: nothing to draw', draw(Pictures(s, [1, 2]), Engine())[1] == 0 and Pictures(s, [1, 2]).todo() == [])
+s.data['chapter_styles'] = {"2": cartoon}
+e = Engine()
+draw(Pictures(s, [1, 2]), e)
+ok('and forth: the files are still there', e.drawn == [], e.drawn)
+p = Pictures(s, [1, 2])
+ok('the style of a movie already made', cartoon in p.motion_prompt(last) and p.motion_prompt(last, 'ink').startswith('ink.') and p.style_of({"chapter": 2, "style": 'ink'}) == 'ink' and p.style_of({"chapter": 1}) == image_styles['noir'])
+ok('its place', p.place_of(s.data['scenes'][2])['picture'] is p.places['Shop']['styled'][cartoon] and p.place_of(s.data['scenes'][0]) is p.places['Shop'] and p.place_of({"chapter": 1, "place": 'Nowhere'}) is None)
+zipped = f'{work_dir}/styled.zip'
+p.pack(zipped, 'b', sounds)
+with zipfile.ZipFile(zipped) as z:
+    ok('in the zip', all(f"b.story_pictures/{os.path.basename(x['styled'][cartoon]['file'])}" in z.namelist() for x in (girl, p.places['Shop'])))
+p.own(p.find(looks[1])[1], f)
+ok('a picture of the user is the one of every style', Pictures.is_own(girl['picture']) and [i for i in (Pictures.id_of(kind, item) for kind, item in p.items(kinds=LOOKS)) if i.startswith(looks[0])] == [looks[0]])
+e = Engine()
+write(p, LLM())
+draw(p, e)
+ok('in the shot too', os.path.basename(girl['picture']['file']) in [d for d in e.drawn if d[0].startswith(cartoon)][0][3], [d[3] for d in e.drawn])
+faces = Pictures(story(image_style='x', chapter_styles={"2": 'cartoon'}), [1, 2], 'dreamshaper-lcm')
+write(faces, LLM())
+e = Engine('dreamshaper-lcm')
+draw(faces, e)
+sitting = faces.story.data['scenes'][2]['shots'][0]
+ok('the face of its style', [x['file'] for x in faces.references('shot', sitting, 'dreamshaper-lcm')] == [faces.path(faces.characters['Anna']['styled'][cartoon]['file'])], faces.references('shot', sitting, 'dreamshaper-lcm'))
 finish()

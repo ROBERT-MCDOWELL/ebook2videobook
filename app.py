@@ -476,7 +476,7 @@ Its url up to /v1, e.g. http://localhost:11434/v1. The text of the ebook is sent
 environment, its API key only there: {llm_api_key_env}.''')
     headless_optional_group.add_argument(cli_options[46], type=str, default=None, choices=[image_model_auto, *image_models, image_model_none], help=f'''(with --story, optional) Model drawing the pictures. Default is {default_image_model}: {next(iter(image_models))} on a GPU of {next(iter(image_models.values()))['memory_gb']} GB or more,
 else the lighter one. {image_model_none}: no pictures, only the storyboard and the audiobook.''')
-    headless_optional_group.add_argument(cli_options[47], type=str, default=None, metavar='STYLE', help=f'''(with --story, optional) Style of all the pictures: {', '.join(image_styles)},
+    headless_optional_group.add_argument(cli_options[47], type=str, default=None, metavar='STYLE', help=f'''(with --story, optional) Style of the pictures: {', '.join(image_styles)},
 or your own words in English. By default the LLM picks the one that suits the book.''')
     headless_optional_group.add_argument(cli_options[48], type=str, default=None, choices=[*movie_sizes, movie_size_none], help=f'''(with --story, optional) Size of the movie made with the audiobook, beside it: the pictures of the shots,
 the audio, the chapters and the subtitles (default: {default_movie_size}). {movie_size_none}: only the audiobook.''')

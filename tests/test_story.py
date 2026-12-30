@@ -9,6 +9,7 @@ without_tts()
 from lib.classes.story import Story
 from lib.classes.dialogue import Dialogue
 from lib.conf_llm import story_ages, story_voice_ages
+from lib.conf_image import image_styles
 from lib.lang import legends_all
 
 t = 'He said "Stop!" Then he left. ' * 1200
@@ -353,4 +354,20 @@ r = talk(['Watson', 'Holmes', 'Watson', 'Holmes'])
 ok('Holmes and Watson stay two', r == ([('Sherlock Holmes', False), ('Watson', True)], ['Watson', 'Sherlock Holmes'] * 2), r)
 r = talk(['Watson', 'Holmes'])
 ok('side by side once: the LLM decides', len(r[0]) == 1, r)
+######## the styles
+
+def styled(**k)->Any:
+    path = f'{work_dir}/styled.story.json'
+    json.dump({"characters": [{"name": 'Ann', "styled": k.pop('styled', None)}], **k}, open(path, 'w'))
+    s = Story(path, '')
+    s.load()
+    return s.data
+
+d = styled(image_style='Noir', chapter_styles={"10": '3D', "2": ' paper   cut-out ', "3": ''}, styled={"cartoon": 'mine.png', "ink": {"file": 'a.jpg', "text": 'x', "seed": 3}})
+ok('names or words', d['image_style'] == image_styles['noir'] and list(d['chapter_styles'].items()) == [('2', 'paper cut-out'), ('10', image_styles['3d'])], d['chapter_styles'])
+ok('the pictures of the styles', d['characters'][0]['styled'] == {image_styles['cartoon']: {"seed": 0, "model": '', "file": 'mine.png', "locked": False}, "ink": {"seed": 3, "model": '', "file": 'a.jpg', "locked": False}}, d['characters'][0]['styled'])
+ok('none by default', styled()['chapter_styles'] == {} and 'styled' not in styled()['characters'][0])
+for wrong in ({"one": 'noir'}, {"0": 'noir'}, ['noir'], 'noir'):
+    ok(f'wrong: {wrong}', 'chapter_styles' in error_of(lambda: styled(chapter_styles=wrong)))
+ok('wrong pictures', 'styled' in error_of(lambda: styled(styled=['a.jpg'])) and 'picture' in error_of(lambda: styled(styled={"ink": 5})))
 finish()

@@ -346,6 +346,8 @@ def main()->None:
     print('[prompts] …')
     if args.style:
         story.data['image_style'] = image_styles.get(args.style, args.style)
+        # the project file may have another one for this chapter
+        story.data['chapter_styles'].pop(str(args.chapter), None)
     pictures = Pictures(story, [args.chapter], args.image_model)
     for kind, item in pictures.lost():
         stop(f"picture of {item.get('name') or pictures.id_of(kind, item)} not found: {item['picture']['file']}")

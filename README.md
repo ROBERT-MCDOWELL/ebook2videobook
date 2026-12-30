@@ -351,22 +351,26 @@ With a GPU of 12 GB or more, a video model can **set the shots in motion**, each
 lips on its voice, still while the narrator goes on (`said Alice`), and the other shots move as the LLM wrote it: a gesture, leaves, light.
 
 How to use it:
-   - **Web interface**: tick **Storyboard** and convert. After the preview of the chapters the dialogue is shown, then the characters, the outline, the script and the voices,
-     before any speech. Only the chapters you kept are read. Correct what you want, 🡆 goes on, 🡄 goes back. What you corrected is **locked** (🔒), the box is ticked by itself: reading the ebook again (⇄) keeps it and replaces only the rest.
-     Untick it to let ⇄ replace it too.
-     On the **dialogue** page pick a chapter, then a line: the text beside it shows where it is said. Choose who says it, or type a new name, which adds this character;
-     tick the box under it to give the new name to all the lines of the old one. **Narrator** takes the line out of the dialogue. The list of the speakers shows
-     only the lines of one of them. A line corrected here, or on the script page, is corrected in both.
-     On the characters page ✚ adds a character and 🗑 deletes one. Another reading can find it again: untick **In the movie** instead to leave it out for good.
+   - **Web interface**: tick **Storyboard** and convert. After the preview of the chapters, if it is enabled, the LLM reads the dialogue, the characters and the scenes: this takes a while.
+     Then the chapters are shown, the script, the voices, the pictures and the sounds, before any speech. Only the chapters you kept are read. Correct what you want, 🡆 goes on, 🡄 goes back.
+     What you corrected is **locked** (🔒), the box is ticked by itself: reading the ebook again (⇄) keeps it and replaces only the rest. Untick it to let ⇄ replace it too.
+     The **chapters** page shows one chapter at a time, or the whole movie: its style, the characters who are there, its scenes and their places. 🡆 goes on with all the chapters.
+     The **style** is the one of the movie, picked by the LLM or by you, unless a chapter has its own: cartoon, 3D animation, cinematic, any other one of the list, or your own words in English.
+     A character or a place has one picture for each style it is seen in, with the same look and the same words. Your own pictures stay as they are in every style.
+     A character is the same one in every chapter, and a place too: a correction changes it everywhere.
+     ✚ adds a character and 🗑 deletes one. Another reading can find it again: untick **In the movie** instead to leave it out for good.
      There is no box to lock a character: it is the same one for the whole ebook. ⇄ keeps the ones you corrected, and 🡆 locks them all (🔒): from then on, another reading or other
      chapters only add new ones. You can still correct them. To have one read again, 🗑 then ⇄.
      Drop **your picture of a character** on its sheet, and it has this look in the whole movie: see **Your pictures** below.
-     On the **outline** page type the **length of the movie**, then ✂: each scene is kept (✔), shortened (✂) or left out (✖), from what the story loses without
+     Type the **length of the movie**, the whole of it, then ✂: each scene is kept (✔), shortened (✂) or left out (✖), from what the story loses without
      it, the last one always counts. This is a proposal: change it for any scene, and tick what is read of one that is shortened. Your choices stay (🔒) with another length, ✂ makes up for them with
      the other scenes. The length is an estimate, 13 letters a second and a second of silence between two shots: a slow voice makes a longer movie.
      Whole sentences go, never a part of one, and nothing is written in their place: read what is left of a scene that matters, a small LLM can leave out
      what a later sentence speaks of. What is left out is neither read, drawn nor in the audiobook, but it stays in the project file: put it back whenever
      you want, 🡆 then makes only what is missing.
+     💬 opens the **dialogue**, to check who says each line: pick a chapter, then a line, and the text beside it shows where it is said. Choose who says it, or type a new name, which adds this character;
+     tick the box under it to give the new name to all the lines of the old one. **Narrator** takes the line out of the dialogue. The list of the speakers shows
+     only the lines of one of them. A line corrected here, or on the script page, is corrected in both. 🡄 goes back to the chapters.
      On the **script** page the sheet of a scene is on top, and below it its script, shot by shot: click a shot to correct it. ✂ cuts a scene or a shot in two,
      ⤒ joins it to the one before it, **In the movie** leaves a shot out or puts it back. **How it is played** is what you ask of the actors: write it your way, then the ⇄ of the scene makes its shots again from it.
      📜 downloads the script of the whole movie to read or print it, in [Fountain](https://fountain.io), the text format of the programs for scripts.
@@ -378,12 +382,13 @@ How to use it:
      The button 🎬 of a scene does it for all its narration, and unticking **The off voice reads the narration** on the voices page leaves it out of the whole movie: only the
      characters are heard. The audiobook has the same silences, the subtitles have nothing there.
      On the voices page you hear a sample of each voice, ⇄ picks another one, and the list also has the voices you uploaded on the main page.
-     The pictures have two pages. **Looks**: the characters, the places and the style of the whole movie. **Pictures**: the shots, scene by scene;
+     The pictures have two pages. **Looks**: the characters, the places and the style of the movie, once more for each other style a chapter has. **Pictures**: the shots, scene by scene;
      only the first scene is drawn when it opens, as a sample. Correct the English text or the light, ⇄ beside the text draws this one again, ⇄ under
      the list what is missing in the scene, or all of it another way. Drop a picture of your own on the one shown to replace it. 🡆 draws all the
      missing ones, then makes the audiobook and its movie. The lists of **Storyboard** pick the image model, or no pictures at all, and the size of
      the movie, or no movie. It is played above the audiobook, ↧ gives both. To correct a sentence, stop the movie on it, ✎ then ⇄: the audiobook and
-     the movie are made again, only the picture of this sentence is animated again.
+     the movie are made again, only the picture of this sentence is animated again. Everything is as it was for the whole chapter: its voices, the settings of the TTS engine
+     when it was converted, whatever the main page has now, and its style. The picture is not drawn again.
      The next list, once there is a movie, is its **motion**: slow zoom, who speaks, or every shot. The page of the pictures then has the motion of
      each shot: **automatic** (a speech of somebody seen from near enough speaks, the rest moves or not as the list says), speaks, moves or slow zoom only,
      and what moves, in English. Once the movie is made, ✎ has both for the shot of the sentence: ✔ keeps them, ⇄ makes this shot again.
@@ -434,6 +439,8 @@ How to use it:
      ```bash
      ./ebook2videobook.command --headless --ebook '/path/to/file' --language eng --story --story_step looks --image_style watercolor
      ```
+        `"chapter_styles"` gives another one to some chapters, a name or your own words: `{"2": "cartoon", "5": "3d"}`. The numbers are the `"chapter"` of the scenes.
+        A character or a place has its picture in these styles in its `"styled"`.
      9. The pictures are beside the project file, in `<ebook name>.story_pictures/`. Each character, place and shot has its `"picture"`:
         `"text"` is what the image model reads of it (the style, the looks, the place and the `"light"` of the scene are added to a shot), `"seed"`
         another number for another picture, `"file"` can be a picture of your own, `"locked": true` keeps the one it has. Only what
@@ -457,7 +464,7 @@ How to use it:
      ```bash
      ./ebook2videobook.command --headless --ebook '/path/to/file' --language eng --story --movie_sound all --music_volume 80
      ```
-     The interface takes the same file (🡅 and ↧ on the characters page), or a zip of it with its pictures and sounds (↧ on their pages).
+     The interface takes the same file (🡅 and ↧ on the chapters page), or a zip of it with its pictures and sounds (↧ on their pages).
    - **LLM**: downloaded on first use (2.7 GB for the smallest one) and run by llama.cpp on your GPU, or slowly on the CPU. `--llm_model` picks another
      one, also any `.gguf` file.
      On a Mac with an Intel CPU llama.cpp has no package: it is compiled the first time, 5 to 30 minutes, with the `cmake` that e2v installs and the
@@ -628,7 +635,7 @@ optional parameters:
   --image_model {auto,flux2-klein,dreamshaper-lcm,none}
                         (with --story, optional) Model drawing the pictures. Default is auto: flux2-klein on a GPU of 12 GB or more,
                         else the lighter one. none: no pictures, only the storyboard and the audiobook.
-  --image_style STYLE   (with --story, optional) Style of all the pictures: cinematic, noir, storybook, watercolor, oil, engraving, comic, manga, 3d, fantasy, scifi,
+  --image_style STYLE   (with --story, optional) Style of the pictures: cinematic, noir, storybook, watercolor, oil, engraving, comic, manga, cartoon, 3d, fantasy, scifi,
                         or your own words in English. By default the LLM picks the one that suits the book.
   --movie_size {480p,720p,1080p,none}
                         (with --story, optional) Size of the movie made with the audiobook, beside it: the pictures of the shots,

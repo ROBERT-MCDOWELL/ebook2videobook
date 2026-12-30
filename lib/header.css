@@ -706,7 +706,7 @@ audio:-moz-read-only {
 #gr_audiobook_vtt, #gr_playback_time, #gr_voice_player_hidden {
 	display: none !important;
 }
-/* characters page: one character per line, the list scrolls beside the sheet whatever their number */
+/* pages of the storyboard: one character per line, the list scrolls beside the sheet whatever their number */
 #gr_dialogue_list .wrap, #gr_story_list .wrap, #gr_outline_list .wrap, #gr_outline_shots .wrap, #gr_scene_list .wrap, #gr_shot_list .wrap, #gr_shot_sentences .wrap, #gr_voices_list .wrap, #gr_images_group .wrap, #gr_sounds_list .wrap {
 	flex-direction: column !important;
 	flex-wrap: nowrap !important;
@@ -728,6 +728,13 @@ audio:-moz-read-only {
 #gr_row_dialogue_tools, #gr_row_story_tools, #gr_row_outline_tools, #gr_row_scenes_tools, #gr_row_scene_tools, #gr_row_shot_tools, #gr_row_voices_tools, #gr_row_images_tools, #gr_row_sounds_tools {
 	justify-content: center !important;
 	padding: 10px !important;
+}
+/* the chapter shown above its characters, the length of the movie above its scenes */
+#gr_row_story_chapter, #gr_row_outline_length {
+	padding: 6px !important;
+}
+#gr_story_dialogue_btn {
+	align-self: center;
 }
 /* its five buttons stay on one line in the narrowest list */
 #gr_row_story_tools {
@@ -797,12 +804,12 @@ audio:-moz-read-only {
 #gr_voice_again_btn {
 	align-self: end;
 }
-#gr_row_buttons, #gr_row_dialogue_buttons, #gr_row_story_buttons, #gr_row_outline_buttons, #gr_row_scenes_buttons, #gr_row_voices_buttons, #gr_row_images_buttons, #gr_row_sounds_buttons {
+#gr_row_buttons, #gr_row_dialogue_buttons, #gr_row_story_buttons, #gr_row_scenes_buttons, #gr_row_voices_buttons, #gr_row_images_buttons, #gr_row_sounds_buttons {
 	justify-content: center !important;
 	gap: 100px !important;
 }
 @media (max-width: 700px) {
-	#gr_row_dialogue_buttons, #gr_row_story_buttons, #gr_row_outline_buttons, #gr_row_scenes_buttons, #gr_row_voices_buttons, #gr_row_images_buttons, #gr_row_sounds_buttons {
+	#gr_row_dialogue_buttons, #gr_row_story_buttons, #gr_row_scenes_buttons, #gr_row_voices_buttons, #gr_row_images_buttons, #gr_row_sounds_buttons {
 		gap: 20px !important;
 	}
 }
@@ -825,7 +832,7 @@ audio:-moz-read-only {
 		grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
 	}
 }
-#gr_blocks_markdown, #gr_dialogue_markdown, #gr_story_markdown, #gr_outline_markdown, #gr_scenes_markdown, #gr_voices_markdown, #gr_images_markdown, #gr_sounds_markdown {
+#gr_blocks_markdown, #gr_dialogue_markdown, #gr_story_markdown, #gr_scenes_markdown, #gr_voices_markdown, #gr_images_markdown, #gr_sounds_markdown {
 	background: var(--body-background-fill) !important;
 	width: 100% !important;
 	text-align: center !important;
@@ -834,7 +841,7 @@ audio:-moz-read-only {
 	align-items: center !important;
 	padding-bottom: 20px !important;
 }
-#gr_blocks_markdown p, #gr_dialogue_markdown p, #gr_story_markdown p, #gr_outline_markdown p, #gr_scenes_markdown p, #gr_voices_markdown p, #gr_images_markdown p, #gr_sounds_markdown p {
+#gr_blocks_markdown p, #gr_dialogue_markdown p, #gr_story_markdown p, #gr_scenes_markdown p, #gr_voices_markdown p, #gr_images_markdown p, #gr_sounds_markdown p {
 	background: var(--body-background-fill) !important;
 	width: 100% !important;
 	font-size: 18px !important;
