@@ -10,6 +10,8 @@ default_movie_size = '720p'
 movie_fps = 25
 # "<audiobook><suffix>", beside the audiobook, and its subtitles with .vtt
 movie_suffix = '.movie.mp4'
+# the ones of output_formats that carry video: with the storyboard the interface offers no other
+video_formats = ['mp4', 'mov', 'webm']
 # shortest time a picture stays, in seconds: shorter shots of a scene share one
 movie_shot_min = 2.0
 # part of the picture the zoom or the pan goes through per second, then at least and at most: a constant speed is not noticed

@@ -10,6 +10,8 @@ from lib.conf_sound import default_movie_sound
 # the options of the user
 story_options = {
     "story_enabled": False,
+    # the output format picked before the storyboard hid it, taken back without the storyboard. Empty: none was hidden
+    "audio_format": "",
     # how the LLM reads the ebook, one of ebook_types or ebook_type_auto
     "ebook_type": ebook_type_auto,
     "llm_model": default_llm_model,

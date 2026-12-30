@@ -1215,7 +1215,7 @@ def build_interface(args:dict)->gr.Blocks:
                             tts_engine_update,
                             gr.update(value=_show_rating(session['tts_engine'])),
                             _update_gr_custom_model_list(session_id),
-                            gr.update(value=session['output_format']),
+                            story_ui.update_output_format(session_id),
                             gr.update(value=session['output_channel']),
                             gr.update(value=bool(session['output_split'])),
                             gr.update(value=session['output_split_hours']),
@@ -4474,7 +4474,7 @@ def build_interface(args:dict)->gr.Blocks:
             outputs_audiobook_edit_lock += [story_ui.gr_story_enabled]
             tooltips_buttons += story_ui.tooltips_buttons
             story_ui.connect(
-                gr_session, gr_progress, gr_group_main, gr_audiobook_list, gr_dummy_bool,
+                gr_session, gr_progress, gr_group_main, gr_output_format_list, gr_audiobook_list, gr_dummy_bool,
                 _chain_enable, _chain_check_override, _chain_refresh, _update_gr_audiobook_list, _lock_error, _show_gr_modal
             )
 

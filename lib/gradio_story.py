@@ -82,6 +82,25 @@ def _update_gr_story_enabled(session_id:str)->dict:
         return gr.update(label=legends['gr_story_enabled'], value=bool(session.get('story_enabled', False)), interactive=True)
     return gr.update()
 
+def _update_gr_output_format_list(session_id:str)->dict:
+    session = context.get_session(session_id)
+    if session and session.get('id', False):
+        formats = output_formats
+        if session.get('story_enabled', False):
+            formats = [name for name in output_formats if name in video_formats]
+            if session['output_format'] not in formats:
+                session['audio_format'] = session['output_format']
+                session['output_format'] = formats[0]
+        elif session.get('audio_format'):
+            session['output_format'] = session['audio_format']
+            session['audio_format'] = ''
+        return gr.update(choices=formats, value=session['output_format'])
+    return gr.update()
+
+def _change_gr_story_enabled(session_id:str, enabled:bool)->dict:
+    _change_option(session_id, 'story_enabled', bool(enabled))
+    return _update_gr_output_format_list(session_id)
+
 def _update_gr_ebook_type(session_id:str)->dict:
     session = context.get_session(session_id)
     if session and session.get('id', False):
@@ -1121,6 +1140,10 @@ class StoryInterface:
             self.gr_movie_sound: _update_gr_movie_sound(session_id)
         }
 
+    def update_output_format(self, session_id:str)->dict:
+        # the list of the output formats is one of gradio.py: with the storyboard, only the ones that carry video
+        return _update_gr_output_format_list(session_id)
+
     @property
     def labeled(self)->list:
         # the components of update_labels()
@@ -1799,7 +1822,7 @@ class StoryInterface:
         return _create_story(session_id, story_first_steps)
 
     def connect(
-            self, gr_session:gr.State, gr_progress:gr.Component, gr_group_main:gr.Group, gr_audiobook_list:gr.Dropdown, gr_dummy_bool:gr.State,
+            self, gr_session:gr.State, gr_progress:gr.Component, gr_group_main:gr.Group, gr_output_format_list:gr.Dropdown, gr_audiobook_list:gr.Dropdown, gr_dummy_bool:gr.State,
             _chain_enable:Callable[..., Any], _chain_check_override:Callable[..., Any], _chain_refresh:Callable[..., Any],
             _update_gr_audiobook_list:Callable[[str], dict], _lock_error:Callable[[str], str], _show_gr_modal:Callable[[str, str], str]
         )->None:
@@ -1848,9 +1871,9 @@ class StoryInterface:
 
         ########### Options and editor of a sentence
         self.gr_story_enabled.select(
-            fn=lambda session_id, val: _change_option(session_id, 'story_enabled', bool(val)),
+            fn=_change_gr_story_enabled,
             inputs=[gr_session, self.gr_story_enabled],
-            outputs=None
+            outputs=[gr_output_format_list]
         )
         self.gr_ebook_type.change(
             fn=lambda session_id, val: _change_option(session_id, 'ebook_type', val if val in ebook_types else ebook_type_auto),

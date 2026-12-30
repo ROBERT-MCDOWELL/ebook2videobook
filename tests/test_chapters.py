@@ -10,7 +10,7 @@ needs('torch', 'gradio', 'stanza', 'trainer')
 import gradio as gr
 
 from PIL import Image
-from lib import core, core_story, gradio_story
+from lib import core, core_story, gradio_story, output_formats
 from lib.classes.pictures import Pictures
 from lib.classes.story import Story
 from lib.conf_ebook import ebook_types
@@ -41,7 +41,7 @@ with gr.Blocks() as app:
     ui.build_pages()
     chain = lambda event, always=True: event
     ui.connect(
-        gr.State('x'), gr.Textbox(), gr.Group(), gr.Dropdown(), gr.State(), chain, chain, chain, lambda i: gr.update(), lambda i: '', lambda kind, msg: msg
+        gr.State('x'), gr.Textbox(), gr.Group(), gr.Dropdown(), gr.Dropdown(), gr.State(), chain, chain, chain, lambda i: gr.update(), lambda i: '', lambda kind, msg: msg
     )
 
 def shot(i:str, text:str, speaker:str='', characters:tuple=(), **k)->dict:
@@ -234,6 +234,15 @@ ok('the styles', [label for label, _ in updates['gr_image_style']['choices']][:4
 ok('a legend for each', all(f'image_style_{name}' in legends for name in image_styles) and all(f'ebook_type_{name}' in legends for name in ebook_types))
 ok('a wrong type is automatic', fresh(ebook_type='nothing') and ui.update_options('x')[ui.gr_ebook_type]['value'] == 'auto')
 ok('no pictures: no style', all(update.get('visible') is False for update in gradio_story._change_gr_image_model('x', 'none')) and ui.update_options('x')[ui.gr_image_style]['visible'] is False)
+
+pick = lambda enabled: (gradio_story._change_gr_story_enabled('x', enabled), s['output_format'])
+s = fresh(story_enabled=False, output_format='mp3')
+ok('without the storyboard: every output format', ui.update_output_format('x') == gr.update(choices=output_formats, value='mp3'))
+ok('with it: the ones that carry video', pick(True) == (gr.update(choices=['mp4', 'mov', 'webm'], value='mp4'), 'mp4'), s['output_format'])
+ok('the same when the page is opened again', ui.update_output_format('x') == gr.update(choices=['mp4', 'mov', 'webm'], value='mp4'))
+ok('without it again: the one that was hidden', pick(False) == (gr.update(choices=output_formats, value='mp3'), 'mp3') and s['audio_format'] == '', s['output_format'])
+s = fresh(story_enabled=False, output_format='webm')
+ok('one with video stays, both ways', pick(True)[1] == 'webm' and pick(False)[1] == 'webm', s['output_format'])
 
 ######## the page of the sounds has them too
 

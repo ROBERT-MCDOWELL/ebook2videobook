@@ -66,7 +66,7 @@ from .conf_ebook import ebook_types, ebook_type_auto
 
 from .conf_image import image_models, image_model_auto, image_model_none, default_image_model, image_styles, image_style_auto
 
-from .conf_movie import movie_sizes, movie_size_none, default_movie_size
+from .conf_movie import movie_sizes, movie_size_none, default_movie_size, video_formats
 
 from .conf_motion import motion_none, movie_motions, default_movie_motion, motion_modes, motion_models
 
@@ -121,7 +121,7 @@ __all__ = [
     "image_models", "image_model_auto", "image_model_none", "default_image_model", "image_styles", "image_style_auto",
 
     # from conf_movie
-    "movie_sizes", "movie_size_none", "default_movie_size",
+    "movie_sizes", "movie_size_none", "default_movie_size", "video_formats",
 
     # from conf_motion
     "motion_none", "movie_motions", "default_movie_motion", "motion_modes", "motion_models",
