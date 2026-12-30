@@ -15,6 +15,7 @@ from lib.classes.pictures import Pictures
 from lib.classes.story import Story
 from lib.conf_ebook import ebook_types
 from lib.conf_image import image_styles
+from lib.conf_sound import music_styles
 from lib.conf_llm import story_first_steps
 from lib.lang import legends
 
@@ -125,6 +126,7 @@ ok('its place', p['gr_outline_look'] == 'a red house' and p.shown['gr_outline_lo
 styles = p.shown['gr_story_style']['choices']
 ok('auto, then cinematic, 3D and cartoon', [label for label, _ in styles[:4]] == ['Auto (Style: automatic)', 'Style: Cinematic', 'Style: 3D animation', 'Style: Cartoon'] and len(styles) == len(image_styles) + 1, styles)
 options = ('gr_story_style', 'gr_story_motion', 'gr_story_sound')
+sound_options = ('gr_story_music_style', 'gr_story_music_volume', 'gr_story_ambience_volume')
 ok('auto for all of them, what it is told', all(p[i] == 'auto' and p.shown[i]['visible'] for i in options) and [p.choices(i)[0] for i in options[1:]] == ['Auto (Motion: slow zoom)', 'Auto (Sound: voices only)'], [p.choices(i)[0] for i in options])
 ok('how long both are', len(p['gr_outline_total'].split('\n')) == 2 and '1 of 1 scenes' in p['gr_outline_total'] and '3 of 3 scenes' in p['gr_outline_total'], p['gr_outline_total'])
 p.do('chapter', 3)
@@ -156,6 +158,19 @@ ok('the first one keeps its own', (p['gr_story_style'], p['gr_story_motion'], p[
 p.do('chapter', 0)
 p.do('chapter', 1, gr_story_style='noir')
 ok('the whole movie changes nothing', set(data()['chapter_options']) == {'1', '3'} and data()['image_style'] == '' and p['gr_story_style'] == '3d', data()['chapter_options'])
+shown = lambda: [p.shown[i]['visible'] for i in sound_options]
+ok('the music of a chapter that has some, on auto', shown() == [True, True, False] and all(p[i] == 'auto' for i in sound_options) and [p.choices(i)[0] for i in sound_options] == ['Auto (Music: automatic)', 'Auto (Music volume: 100 %)', 'Auto (Ambience volume: 100 %)'], [p.choices(i)[0] for i in sound_options])
+p.do('save', gr_story_music_style=music_styles['gothic'], gr_story_music_volume='37 %')
+ok('picked, and typed', data()['chapter_options']['1']['music_style'] == music_styles['gothic'] and data()['chapter_options']['1']['music_volume'] == 37 and p['gr_story_music_volume'] == 37 and 'Music volume: 37 %' in p.choices('gr_story_music_volume'), data()['chapter_options'])
+p.do('chapter', 3, gr_story_music_volume=0)
+ok('0 is a volume, not auto', data()['chapter_options']['1']['music_volume'] == 0 and p['gr_story_music_volume'] == p['gr_story_music_style'] == 'auto' and shown() == [True, True, True], data()['chapter_options'])
+p.do('chapter', 1, gr_story_sound='none')
+p.do('chapter', 3)
+ok('none is heard: none of them', shown() == [False, False, False])
+p.do('chapter', 1, gr_story_sound='auto')
+ok('it still has its own', p['gr_story_music_style'] == music_styles['gothic'] and p['gr_story_music_volume'] == 0)
+p.do('save', gr_story_music_style='', gr_story_music_volume='nothing')
+ok('auto again, not by its number', not {'music_style', 'music_volume'} & set(data()['chapter_options']['1']), data()['chapter_options'])
 p.do('save', gr_story_style='', gr_story_motion='auto', gr_story_sound='auto')
 ok('as the movie again', set(data()['chapter_options']) == {'3'} and p['gr_story_style'] == 'auto', data()['chapter_options'])
 p.do('scene', 's1', gr_outline_look='a blue house', gr_story_appearance='Ann is small', gr_outline_summary='She lets him in')
@@ -219,6 +234,36 @@ ok('the styles', [label for label, _ in updates['gr_image_style']['choices']][:4
 ok('a legend for each', all(f'image_style_{name}' in legends for name in image_styles) and all(f'ebook_type_{name}' in legends for name in ebook_types))
 ok('a wrong type is automatic', fresh(ebook_type='nothing') and ui.update_options('x')[ui.gr_ebook_type]['value'] == 'auto')
 ok('no pictures: no style', all(update.get('visible') is False for update in gradio_story._change_gr_image_model('x', 'none')) and ui.update_options('x')[ui.gr_image_style]['visible'] is False)
+
+######## the page of the sounds has them too
+
+def heard(action:str, value:Any=None, **typed)->dict:
+    # an event of this page, then what it shows
+    for elem_id, text in typed.items():
+        on_sounds[elem_id] = {**on_sounds[elem_id], "value": text}
+    answer = ui._change_sounds_page('x', action, on_sounds['gr_sounds_id']['value'], value, *[on_sounds[component.elem_id].get('value') for component in ui.sounds_sheet])
+    for component, update in zip(ui.outputs_sounds_page, answer):
+        on_sounds[component.elem_id or f'part{id(component)}'] = {**on_sounds.get(component.elem_id, {}), **(update if isinstance(update, dict) else {"value": update})}
+    return on_sounds
+
+s = fresh(story_page='sounds', movie_sound='all')
+d = data()
+d.update(chapter_options={"3": {"music_volume": 50}}, music_style=music_styles['war'])
+json.dump(d, open(path, 'w'))
+on_sounds = {component.elem_id: {"value": None} for component in ui.sounds_sheet}
+on_sounds['gr_sounds_id'] = {"value": ''}
+own = ('gr_sounds_own_music_style', 'gr_sounds_own_music_volume', 'gr_sounds_own_ambience_volume')
+answer = ui._edit_sounds('x', '')
+for component, update in zip(ui.outputs_edit_sounds, answer):
+    on_sounds[component.elem_id] = update if isinstance(update, dict) else {"value": update}
+ok('its first scene, on auto', [on_sounds[i]['value'] for i in own] == ['auto'] * 3 and [on_sounds[i]['label'] for i in own] == ['Only chapter 1'] * 3 and on_sounds[own[0]]['choices'][0][0] == 'Auto (Music: War)', [on_sounds[i] for i in own][0])
+heard('select', 's2', gr_sounds_own_music_style='solo cello')
+ok('kept for the chapter of the scene that was shown', data()['chapter_options'] == {"1": {"music_style": 'solo cello'}, "3": {"music_volume": 50}}, data()['chapter_options'])
+ok('the other one has its own', [on_sounds[i]['value'] for i in own] == ['auto', 50, 'auto'] and on_sounds[own[0]]['label'] == 'Only chapter 2', [on_sounds[i]['value'] for i in own])
+heard('save', gr_sounds_music_volume=80, gr_sounds_own_ambience_volume=125)
+ok('the movie and the chapter apart', data()['music_volume'] == 80 and data()['ambience_volume'] == 100 and data()['chapter_options']['3'] == {"music_volume": 50, "ambience_volume": 125}, data()['chapter_options'])
+heard('select', 's1')
+ok('the auto of the others follows the movie', on_sounds[own[1]]['choices'][0][0] == 'Auto (Music volume: 80 %)' and on_sounds[own[0]]['value'] == 'solo cello', on_sounds[own[1]]['choices'][0])
 
 ######## where it goes
 

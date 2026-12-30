@@ -31,6 +31,11 @@ class Sounds(StoryFiles):
         # the ones of its chapter
         return movie_sounds[self.story.option(scene['chapter'], 'movie_sound') or self.option] if self.option is not None else []
 
+    def setting(self, scene:dict, option:str)->str|int:
+        # one of chapter_sound_options: the one of its chapter, else the one of the movie
+        own = self.story.option(scene['chapter'], option)
+        return self.story.data[option] if own == '' else own
+
     # ---------------------------------------------------------------------
     # files
     # ---------------------------------------------------------------------
@@ -121,11 +126,11 @@ class Sounds(StoryFiles):
         return scene.setdefault(kind, Story.sound({}))
 
     def is_on(self, kind:str, scene:dict)->bool:
-        return kind in self.kinds_of(scene) and self.story.data[f'{kind}_volume'] > 0 and (scene.get(kind) or {}).get('on', True)
+        return kind in self.kinds_of(scene) and self.setting(scene, f'{kind}_volume') > 0 and (scene.get(kind) or {}).get('on', True)
 
     def used(self, scene:dict)->dict:
         # what the movie needs of a scene: {kind: {"file", "volume"}} (lib/classes/soundtrack.py)
-        return {kind: {"file": scene[kind]['file'], "volume": self.story.data[f'{kind}_volume']} for kind in self.kinds if self.is_on(kind, scene) and scene.get(kind) and self.path(scene[kind]['file'])}
+        return {kind: {"file": scene[kind]['file'], "volume": self.setting(scene, f'{kind}_volume')} for kind in self.kinds if self.is_on(kind, scene) and scene.get(kind) and self.path(scene[kind]['file'])}
 
     def source(self, kind:str, scene:dict)->str:
         # what the LLM writes the text from, in the language of the ebook. The ambience does not change while the story stays in a place:
@@ -150,7 +155,7 @@ class Sounds(StoryFiles):
     def prompt(self, kind:str, scene:dict, model:str)->str:
         # all the model reads
         if kind == 'music':
-            return ', '.join((self.text(kind, scene), self.story.data['music_style'] or music_styles[default_music_style], music_suffix))
+            return ', '.join((self.text(kind, scene), self.setting(scene, 'music_style') or music_styles[default_music_style], music_suffix))
         return f"{self.text(kind, scene)}. {sound_models[model]['suffix']}"
 
     def name(self, kind:str, scene:dict, model:str)->str:
@@ -205,11 +210,15 @@ class Sounds(StoryFiles):
         return found
 
     def is_written(self)->bool:
-        return bool(self.story.data['music_style'] or not self.items(kinds=['music'])) and not self.unwritten()
+        return not self.needs_style() and not self.unwritten()
+
+    def needs_style(self)->bool:
+        # the LLM has to pick the style of the music of the movie: a chapter has no other one
+        return any(not self.setting(scene, 'music_style') for _, scene in self.items(kinds=['music']))
 
     def write(self, llm:LLMEngine, title:str, on_step:Callable[[float, str], None], warn:Callable[[str], None])->None:
         # each text from what the storyboard says, a few per request. Saved after each answer: cancelled, it goes on from there
-        if not self.story.data['music_style'] and self.items(kinds=['music']):
+        if self.needs_style():
             on_step(0.0, legends['msg_music_style'])
             styles = '\n'.join(f'- {name}: {instruments}' for name, instruments in music_styles.items())
             try:

@@ -374,6 +374,7 @@ How to use it:
      The lists beside **Storyboard**, on the main page, are for the whole movie: the type of the ebook, the LLM, the pictures and their **style**, the size of the movie, its motion and its sound.
      The style is cinematic, 3D animation, cartoon, any other one of the list, or your own words in English. Automatic: the LLM picks the one that suits the book.
      On the chapters page, each chapter has its own style, motion and sound, all on **Auto**: as the main page says, also when you change it there later. Pick another one, and only this chapter has it.
+     A chapter with music or ambience also has its own style of the music and its own volumes, on **Auto** too: as the page of the sounds says for the whole movie. Pick or type them.
      The LLM, the image model and the size are the same for all of them: the LLM reads the whole ebook, a character is drawn by one model, and a movie has one size.
      A character or a place has one picture for each style it is seen in, with the same look and the same words. Your own pictures stay as they are in every style.
      A character is the same one in every chapter, and a place too: a correction changes it everywhere.
@@ -413,8 +414,8 @@ How to use it:
      and what moves, in English. Once the movie is made, ✎ has both for the shot of the sentence: ✔ keeps them, ⇄ makes this shot again.
      ✔ without a change is another take.
      The list beside it is its **sound**: voices only, music, ambience, or both. The page after the pictures then has, scene by scene, the text of each
-     one and a player: untick it for a scene without it, correct the text then ⇄, or drop a file of your own on it. The volumes and the style of the music are for
-     the whole movie. ⇄ under the list makes what is missing in all the scenes, to hear them before 🡆 does.
+     one and a player: untick it for a scene without it, correct the text then ⇄, or drop a file of your own on it. The style of the music and the volumes on top are for
+     the whole movie, the ones beside the list only for the chapter of this scene, as on the chapters page. ⇄ under the list makes what is missing in all the scenes, to hear them before 🡆 does.
    - **Headless mode**: the same sheets are in a project file, `<ebook name>.story.json`
      1. Write who says each line and stop there:
      ```bash
@@ -459,7 +460,8 @@ How to use it:
      ./ebook2videobook.command --headless --ebook '/path/to/file' --language eng --story --story_step looks --image_style watercolor
      ```
         `"chapter_options"` gives something else to some chapters: `{"2": {"image_style": "cartoon"}, "5": {"image_style": "3d", "movie_motion": "speech", "movie_sound": "music"}}`.
-        The numbers are the `"chapter"` of the scenes, the values the ones of `--image_style`, `--movie_motion` and `--movie_sound`. What is not there is as the movie.
+        The numbers are the `"chapter"` of the scenes, the values the ones of `--image_style`, `--movie_motion`, `--movie_sound`, `--music_style`, `--music_volume` and `--ambience_volume`.
+        What is not there is as the movie.
         A character or a place has its picture in these styles in its `"styled"`.
      9. The pictures are beside the project file, in `<ebook name>.story_pictures/`. Each character, place and shot has its `"picture"`:
         `"text"` is what the image model reads of it (the style, the looks, the place and the `"light"` of the scene are added to a shot), `"seed"`
@@ -480,7 +482,7 @@ How to use it:
      12. `--movie_sound music` puts music under the voices, `ambience` the sounds of the place, `all` both. Give it to `--story_step sounds` to write and make them,
          then stop there. Each scene has its `"music"` and its `"ambience"`: `"text"` is what the sound model reads, in English, `"seed"` another number for another
          one, `"file"` can be a file of your own, `"on": false`, or just `"music": false`, leaves it out. `"music_style"`, `"music_volume"` and `"ambience_volume"`
-         (percent) are for the whole movie, as `--music_style`, `--music_volume` and `--ambience_volume`:
+         (percent) are for the whole movie, as `--music_style`, `--music_volume` and `--ambience_volume`, `"chapter_options"` gives other ones to a chapter: `{"3": {"music_style": "horror", "music_volume": 60}}`:
      ```bash
      ./ebook2videobook.command --headless --ebook '/path/to/file' --language eng --story --movie_sound all --music_volume 80
      ```
@@ -673,7 +675,7 @@ optional parameters:
                         ambience, the sounds of its place (4.5 GB to download), or all. Both are lower while somebody speaks, the audiobook has none of them.
                         Default is none. "music" and "ambience" of a scene in the project file: their text, a file of your own, or false for none.
   --music_style STYLE   (with --movie_sound, optional) Style of all the music: fantasy, science_fiction, cyberpunk_and_dystopian, horror, gothic, thriller, mystery_and_detective, crime_and_noir, romance, historical_fiction, war, western, adventure, mythology_and_fairy_tales, childrens, young_adult, literary_fiction, comedy_and_humor, drama, biography_and_memoir, history, religion_and_spirituality, philosophy, science_and_nature, self_help_and_business, poetry,
-                        or your own instruments in English. By default the LLM picks the one that suits the book.
+                        or your own instruments in English. By default the LLM picks the one that suits the book. "chapter_options" in the project file: the one of a chapter, also for both volumes.
   --music_volume 0-200  (with --movie_sound, optional) Volume of the music in percent, 100 by default, 0: none.
   --ambience_volume 0-200
                         (with --movie_sound, optional) Volume of the ambience in percent, 100 by default, 0: none.

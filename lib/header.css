@@ -737,7 +737,14 @@ audio:-moz-read-only {
 #gr_row_story_options {
 	padding: 0 6px 6px !important;
 }
-#gr_story_style input, #gr_story_motion input, #gr_story_sound input {
+/* three on each line */
+#gr_row_story_options > .form {
+	flex-wrap: wrap !important;
+}
+#gr_row_story_options > .form > * {
+	flex: 1 1 max(30%, min(48%, 200px)) !important;
+}
+#gr_row_story_options input, #gr_row_sounds_options input {
 	padding-right: 20px !important;
 	text-overflow: ellipsis !important;
 }

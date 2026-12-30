@@ -10,6 +10,7 @@ from lib.classes.story import Story
 from lib.classes.dialogue import Dialogue
 from lib.conf_llm import story_ages, story_voice_ages
 from lib.conf_image import image_styles
+from lib.conf_sound import music_styles
 from lib.lang import legends_all
 
 t = 'He said "Stop!" Then he left. ' * 1200
@@ -367,7 +368,7 @@ d = styled(image_style='Noir', chapter_options={"10": {"image_style": '3D', "mov
 ok('names or words', d['image_style'] == image_styles['noir'] and list(d['chapter_options'].items()) == [('2', {"image_style": 'paper cut-out'}), ('10', {"image_style": image_styles['3d'], "movie_sound": 'music'})], d['chapter_options'])
 ok('the pictures of the styles', d['characters'][0]['styled'] == {image_styles['cartoon']: {"seed": 0, "model": '', "file": 'mine.png', "locked": False}, "ink": {"seed": 3, "model": '', "file": 'a.jpg', "locked": False}}, d['characters'][0]['styled'])
 ok('none by default', styled()['chapter_options'] == {} and styled(image_style='Auto')['image_style'] == '' and 'styled' not in styled()['characters'][0])
-for wrong, field in (({"one": {}}, 'chapter_options'), ({"0": {}}, 'chapter_options'), ({"2": 'noir'}, 'chapter_options'), (['noir'], 'chapter_options'), ({"2": {"movie_size": '480p'}}, 'chapter_options'), ({"2": {"movie_motion": 'fast'}}, 'movie_motion'), ({"2": {"movie_sound": 3}}, 'movie_sound')):
+for wrong, field in (({"one": {}}, 'chapter_options'), ({"0": {}}, 'chapter_options'), ({"2": 'noir'}, 'chapter_options'), (['noir'], 'chapter_options'), ({"2": {"movie_size": '480p'}}, 'chapter_options'), ({"2": {"movie_motion": 'fast'}}, 'movie_motion'), ({"2": {"movie_sound": 3}}, 'movie_sound'), ({"2": {"music_volume": 201}}, 'music_volume'), ({"2": {"ambience_volume": 'loud'}}, 'ambience_volume'), ({"2": {"music_volume": False}}, 'music_volume')):
     ok(f'wrong: {wrong}', f'"{field}"' in error_of(lambda: styled(chapter_options=wrong)), error_of(lambda: styled(chapter_options=wrong)))
 ok('wrong pictures', 'styled' in error_of(lambda: styled(styled=['a.jpg'])) and 'picture' in error_of(lambda: styled(styled={"ink": 5})))
 s = Story(f'{work_dir}/none.json', '')
@@ -378,6 +379,14 @@ ok('one chapter only', s.data['chapter_options'] == {"2": {"movie_motion": 'all'
 s.set_option(2, 'movie_motion', 'auto')
 s.set_option(2, 'image_style', '')
 ok('as the movie again', s.data['chapter_options'] == {"5": {"movie_sound": 'none'}}, s.data['chapter_options'])
+for option, value in (('music_style', 'Science fiction'), ('music_volume', 0), ('ambience_volume', '40')):
+    s.set_option(5, option, value)
+ok('its music, and a volume of 0 is one', s.data['chapter_options']['5'] == {"movie_sound": 'none', "music_style": music_styles['science_fiction'], "music_volume": 0, "ambience_volume": 40} and s.option(5, 'music_volume') == 0 and s.option(4, 'music_volume') == '', s.data['chapter_options'])
+s.set_option(5, 'music_style', ' my  banjo ')
+s.set_option(5, 'music_volume', None)
+s.set_option(5, 'ambience_volume', 'auto')
+ok('own instruments, volumes as the movie', s.data['chapter_options']['5'] == {"movie_sound": 'none', "music_style": 'my banjo'}, s.data['chapter_options'])
+ok('the music of the movie by its name', styled(music_style='Gothic')['music_style'] == music_styles['gothic'] and styled(music_style='auto')['music_style'] == '')
 s.data['image_style'] = 'picked by the LLM'
 ok('a style of the user', s.set_style('cartoon', True) and s.data['image_style'] == image_styles['cartoon'] and not s.set_style('Cartoon', True) and s.set_style('ink on paper', True))
 ok('automatic in a command line: the one of the file', not s.set_style('auto', False) and s.data['image_style'] == 'ink on paper')

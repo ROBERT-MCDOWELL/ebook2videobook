@@ -32,8 +32,12 @@ story_options = {
 
 # the ones a chapter may have of its own, on its page or in the project file ("chapter_options"). Without it, or chapter_auto: the one of
 # the movie. The others are for the whole ebook: it has one type, the LLM reads all of it, the same model draws a character everywhere, a movie has one size
-chapter_options = ['image_style', 'movie_motion', 'movie_sound']
+# the ones of its sounds, on the page of the sounds too
+chapter_sound_options = ['music_style', 'music_volume', 'ambience_volume']
+chapter_options = ['image_style', 'movie_motion', 'movie_sound', *chapter_sound_options]
 chapter_auto = 'auto'
+# percent, in the lists of the volumes of a chapter. Any other one can be typed
+chapter_volumes = [0, 25, 50, 75, 100, 125, 150, 200]
 
 # where its storyboard is, emptied for another ebook. Never sent to the browser nor taken back from it: a path restored from the
 # browser would be written to

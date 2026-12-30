@@ -490,7 +490,7 @@ Default is {default_movie_motion}: a slow zoom or pan on each picture. "motion" 
 ambience, the sounds of its place ({sound_models[default_sound_model]['size_gb']} GB to download), or all. Both are lower while somebody speaks, the audiobook has none of them.
 Default is {default_movie_sound}. "music" and "ambience" of a scene in the project file: their text, a file of your own, or false for none.''')
     headless_optional_group.add_argument(cli_options[51], type=str, default=None, metavar='STYLE', help=f'''(with --movie_sound, optional) Style of all the music: {', '.join(music_styles)},
-or your own instruments in English. By default the LLM picks the one that suits the book.''')
+or your own instruments in English. By default the LLM picks the one that suits the book. "chapter_options" in the project file: the one of a chapter, also for both volumes.''')
     headless_optional_group.add_argument(cli_options[52], type=int, default=None, metavar=f'0-{sound_volume_max}', help='''(with --movie_sound, optional) Volume of the music in percent, 100 by default, 0: none.''')
     headless_optional_group.add_argument(cli_options[53], type=int, default=None, metavar=f'0-{sound_volume_max}', help='''(with --movie_sound, optional) Volume of the ambience in percent, 100 by default, 0: none.''')
     headless_optional_group.add_argument(cli_options[54], type=int, default=None, metavar='MINUTES', help='''(with --story, optional) Length of the movie, about, and of its audiobook: what the story needs least is left out, other scenes are shortened,

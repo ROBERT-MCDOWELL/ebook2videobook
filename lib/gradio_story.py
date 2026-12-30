@@ -6,7 +6,7 @@ import html, urllib.parse
 
 from lib.core import *
 from lib.conf_ebook import default_ebook_type
-from lib.conf_story import chapter_options, chapter_auto
+from lib.conf_story import chapter_options, chapter_sound_options, chapter_auto, chapter_volumes
 from lib.core_story import create_story, has_drafts, has_movie, movie_shot, change_motion, story_pictures, story_sounds, story_script, story_kept_chapters, story_chapter_titles, story_around, story_steps_of, story_voices
 from lib.classes.story import Story, StoryFiles, sound_fields
 from lib.classes.dialogue import Dialogue
@@ -323,22 +323,40 @@ def _style_value(style:str)->str:
     # its value in the lists of the styles: its name, or the words of the user
     return next((name for name, words in image_styles.items() if words == style), style or image_style_auto)
 
-def _show_chapter_options(session:dict, story:Story, chapter:int)->list:
-    # what a chapter has of its own of the options of the main page, the first choice of each list is the one of the main page. Nothing for
-    # the chapter 0, the whole movie: the main page has its options
+def _show_chapter_options(session:dict, story:Story, chapter:int, shown:list=chapter_options)->list:
+    # what a chapter has of its own, the first choice of each list is what the movie has: on the main page, or for the music and the volumes on the
+    # page of the sounds. Nothing for the chapter 0, the whole movie. shown: these ones of chapter_options
+    kinds = movie_sounds[story.option(chapter, 'movie_sound') or session['movie_sound']] if has_movie(session) else []
+    data = story.data
+    settings = {
+        # its choices, the one of the movie, whether it does something in this chapter, the text of any other choice
+        "image_style": (image_style_options(), _style_value(data['image_style']), session['image_model'] != image_model_none, legends['gr_image_style']),
+        "movie_motion": (movie_motion_options(), session['movie_motion'], has_movie(session), '{value}'),
+        "movie_sound": (movie_sound_options(), session['movie_sound'], has_movie(session), '{value}'),
+        "music_style": ([(legends['gr_story_music_style'].format(style=label), style) for label, style in music_style_options()], data['music_style'] or chapter_auto, 'music' in kinds, legends['gr_story_music_style']),
+        **{f'{kind}_volume': ([(legends[f'gr_story_{kind}_volume'].format(value=volume), volume) for volume in chapter_volumes], data[f'{kind}_volume'], kind in kinds, legends[f'gr_story_{kind}_volume']) for kind in sound_fields}
+    }
     updates = []
-    for option, options, value, is_used in (
-        ('image_style', image_style_options(), _style_value(story.data['image_style']), session['image_model'] != image_model_none),
-        ('movie_motion', movie_motion_options(), session['movie_motion'], has_movie(session)),
-        ('movie_sound', movie_sound_options(), session['movie_sound'], has_movie(session))
-    ):
+    for option in shown:
+        choices, value, is_used, text = settings[option]
         own = story.option(chapter, option)
-        auto = legends['gr_story_auto'].format(value=next((label for label, name in options if name == value), legends['gr_image_style'].format(style=_style_name(value))))
+        own = chapter_auto if own == '' else _style_value(own) if option == 'image_style' else own
+        name_of = lambda value: next((label for label, name in choices if name == value), legends['gr_story_music_auto'] if value == chapter_auto else text.format(value=value, style=value))
+        if option.endswith('_volume') and own not in (chapter_auto, *chapter_volumes):
+            choices = sorted([*choices, (name_of(own), own)], key=lambda choice: choice[1])
         updates.append(gr.update(
-            choices=[(auto, chapter_auto), *(choice for choice in options if choice[1] != chapter_auto)],
-            value=(_style_value(own) if option == 'image_style' else own) or chapter_auto, visible=bool(chapter) and is_used
+            choices=[(legends['gr_story_auto'].format(value=name_of(value)), chapter_auto), *(choice for choice in choices if choice[1] != chapter_auto)],
+            value=own, visible=bool(chapter) and is_used
         ))
     return updates
+
+def _collect_chapter_options(story:Story, chapter:int, values:dict)->None:
+    # {one of chapter_options: what its list has}, picked or typed
+    for option, value in values.items():
+        if option.endswith('_volume'):
+            digits = re.search(r'\d+', str(value))
+            value = min(int(digits[0]), sound_volume_max) if digits else chapter_auto
+        story.set_option(chapter, option, value)
 
 def _chapter_characters(story:Story, chapter:int, chapters:list)->list:
     # who speaks or is seen in a chapter, and who is in none of them, somebody just added for example. 0: everybody
@@ -387,8 +405,7 @@ def _collect_chapters(session_id:str, story:Story, page:dict, action:str, sheet:
     values = dict(zip(chapter_fields, sheet))
     old = json.dumps(story.data)
     if page.get('chapter'):
-        for option in chapter_options:
-            story.set_option(page['chapter'], option, values[option])
+        _collect_chapter_options(story, page['chapter'], {option: values[option] for option in chapter_options})
     place = _place_of(story, page.get('scene'))
     look = ' '.join(str(values['look'] or '').split())
     if place is not None and look != place['look']:
@@ -729,7 +746,7 @@ def _load_sounds(session_id:str)->Sounds|None:
     story = _load_story(session_id, story_sound_step)
     return story_sounds(session_id, story) if story is not None else None
 
-def _show_sounds(sounds:Sounds, scene_id:str|None)->tuple:
+def _show_sounds(session_id:str, sounds:Sounds, scene_id:str|None)->tuple:
     # outputs_sounds_page: the scenes and what is heard in scene_id, the first one by default
     data = sounds.story.data
     choices = []
@@ -743,6 +760,9 @@ def _show_sounds(sounds:Sounds, scene_id:str|None)->tuple:
         choices.append((f"{mark}{i + 1}. {scene['title'] or scene['place']}", scene['id']))
     scene = next((scene for scene in scenes if scene['id'] == scene_id), scenes[0] if scenes else None)
     about = '\n'.join(text for text in (', '.join(value for value in (scene['place'], scene['time'], scene['mood']) if value), ' '.join(shot['action'] for shot in Story.shown(scene)[:3])) if text) if scene is not None else ''
+    chapter = scene['chapter'] if scene is not None else 0
+    label = legends['gr_sounds_chapter'].format(chapter=story_kept_chapters(session_id).index(chapter) + 1 if chapter else '')
+    own = [{**update, "label": label} for update in _show_chapter_options(context.get_session(session_id), sounds.story, chapter, chapter_sound_options)]
     updates, players = [], []
     for kind in sound_fields:
         sound = (scene.get(kind) if scene is not None else None) or Story.sound({})
@@ -750,7 +770,7 @@ def _show_sounds(sounds:Sounds, scene_id:str|None)->tuple:
         players += [gr.update(visible=scene is not None and kind in sounds.kinds_of(scene)), gr.update(value=sounds.path(sound['file']) if sound['file'] else None)]
     return (
         scene['id'] if scene is not None else '', gr.update(choices=choices, value=scene['id'] if scene is not None else None), gr.update(value=about), *players,
-        gr.update(value=data['music_style'], visible='music' in sounds.kinds), *[gr.update(value=data[f'{kind}_volume'], visible=kind in sounds.kinds) for kind in sound_fields], *updates
+        gr.update(value=data['music_style'], visible='music' in sounds.kinds), *[gr.update(value=data[f'{kind}_volume'], visible=kind in sounds.kinds) for kind in sound_fields], *updates, *own
     )
 
 def _collect_sounds(session_id:str, action:str, scene_id:str, style:str|None, music_volume:float|None, ambience_volume:float|None, *sheet)->Sounds|None:
@@ -764,6 +784,8 @@ def _collect_sounds(session_id:str, action:str, scene_id:str, style:str|None, mu
     style = ' '.join((style or '').split())
     if style and 'music' in sounds.kinds:
         data['music_style'] = style
+    if scene is not None:
+        _collect_chapter_options(sounds.story, scene['chapter'], dict(zip(chapter_sound_options, sheet[-len(chapter_sound_options):])))
     for i, (kind, volume) in enumerate(zip(sound_fields, (music_volume, ambience_volume))):
         if kind not in sounds.kinds:
             continue
@@ -873,6 +895,7 @@ class StoryInterface:
                 self.gr_story_style = gr.Dropdown(show_label=False, elem_id='gr_story_style', choices=[], allow_custom_value=True, type='value', visible=False, interactive=True, scale=1, min_width=200)
                 self.gr_story_motion = gr.Dropdown(show_label=False, elem_id='gr_story_motion', choices=[], type='value', visible=False, interactive=True, scale=1, min_width=200)
                 self.gr_story_sound = gr.Dropdown(show_label=False, elem_id='gr_story_sound', choices=[], type='value', visible=False, interactive=True, scale=1, min_width=200)
+                self.gr_story_sounds = [gr.Dropdown(show_label=False, elem_id=f'gr_story_{option}', choices=[], allow_custom_value=True, type='value', visible=False, interactive=True, scale=1, min_width=200) for option in chapter_sound_options]
             with gr.Row(elem_id='gr_row_story_page'):
                 with gr.Column(elem_id='gr_column_story_list', elem_classes=['gr-col'], scale=1, min_width=260):
                     self.gr_story_list = gr.Radio(label=legends['gr_story_list'], elem_id='gr_story_list', choices=[], type='value', interactive=True)
@@ -929,7 +952,7 @@ class StoryInterface:
         self.outline_sheet = [self.gr_outline_summary, self.gr_outline_weight, self.gr_outline_choice, self.gr_outline_locked, self.gr_outline_shots]
         # what every event of the page sends. Not the shots, only their own event has them: a list of gradio sends its event twice for one pick,
         # and the server refuses the shots of the scene before once the page has the next one
-        self.chapter_sheet = [self.gr_story_style, self.gr_story_motion, self.gr_story_sound, self.gr_outline_length, self.gr_outline_look, *self.story_sheet, *self.outline_sheet[:-1]]
+        self.chapter_sheet = [self.gr_story_style, self.gr_story_motion, self.gr_story_sound, *self.gr_story_sounds, self.gr_outline_length, self.gr_outline_look, *self.story_sheet, *self.outline_sheet[:-1]]
 
     def _build_scenes(self)->None:
         # the scenes found by the LLM: their list and the sheet of the selected one, below them its shots the same way
@@ -1062,13 +1085,16 @@ class StoryInterface:
                         self.gr_sounds_again_btn = gr.Button('⇄', elem_id='gr_sounds_again_btn', elem_classes=['small-btn-purple'], variant='secondary', scale=0, min_width=60)
                 with gr.Column(elem_id='gr_column_sounds_sheet', elem_classes=['gr-col'], scale=2, min_width=300):
                     self.gr_sounds_about = gr.Textbox(label=legends['gr_images_about'], elem_id='gr_sounds_about', lines=2, max_lines=6, interactive=False)
+                    # what the chapter of this scene has of its own, as on the page of the chapters
+                    with gr.Row(elem_id='gr_row_sounds_options'):
+                        self.gr_sounds_options = [gr.Dropdown(label=legends['gr_sounds_chapter'].format(chapter=1), elem_id=f'gr_sounds_own_{option}', choices=[], allow_custom_value=True, type='value', visible=False, interactive=True, scale=1, min_width=200) for option in chapter_sound_options]
                     # kind -> its part of the sheet
                     self.gr_sounds = {kind: self._build_sound(kind) for kind in sound_fields}
             with gr.Row(elem_id='gr_row_sounds_buttons'):
                 self.gr_sounds_cancel_btn = gr.Button('🡄', elem_id='gr_sounds_cancel_btn', elem_classes=['gr-blocks-buttons'], variant='stop', scale=0, size='md')
                 self.gr_sounds_confirm_btn = gr.Button('🡆', elem_id='gr_sounds_confirm_btn', elem_classes=['gr-blocks-buttons'], variant='primary', scale=0, size='md')
         self.sounds_players = [self.gr_sounds[kind][field] for kind in sound_fields for field in ('group', 'player')]
-        self.sounds_sheet = [self.gr_sounds_style, *self.gr_sounds_volumes, *(self.gr_sounds[kind][field] for kind in sound_fields for field in ('on', 'text', 'locked'))]
+        self.sounds_sheet = [self.gr_sounds_style, *self.gr_sounds_volumes, *(self.gr_sounds[kind][field] for kind in sound_fields for field in ('on', 'text', 'locked')), *self.gr_sounds_options]
 
     def _build_sound(self, kind:str)->dict:
         with gr.Column(elem_id=f'gr_column_sounds_{kind}', elem_classes=['gr-col']) as group:
@@ -1103,7 +1129,7 @@ class StoryInterface:
             self.gr_story_chapter, self.gr_story_list, *self.story_sheet, self.gr_story_picture, self.gr_outline_length, self.gr_outline_total, self.gr_outline_list, self.gr_outline_picture, *self.outline_sheet, self.gr_scene_list, *self.scene_sheet, self.gr_scene_picture, self.gr_shot_list, self.gr_shot_sentences, *self.shot_sheet,
             self.gr_voices_list, self.gr_voices_about, *self.voices_sheet, self.gr_voices_player, self.gr_voices_lines,
             self.gr_images_group, self.gr_images_gallery, self.gr_images_picture, self.gr_images_about, *self.images_sheet,
-            self.gr_sounds_list, self.gr_sounds_about, *(self.gr_sounds[kind]['player'] for kind in sound_fields), *self.sounds_sheet
+            self.gr_sounds_list, self.gr_sounds_about, *(self.gr_sounds[kind]['player'] for kind in sound_fields), *self.sounds_sheet[:-len(self.gr_sounds_options)]
         ]
 
     def update_labels(self)->list:
@@ -1695,7 +1721,7 @@ class StoryInterface:
                 sounds = _load_sounds(session_id)
                 if sounds is not None:
                     title = legends['gr_sounds_markdown'].format(title=session['metadata']['title'] or Path(session['ebook']).stem)
-                    return gr.update(visible=False), gr.update(visible=True), gr.update(value=title), gr.update(interactive=True), gr.update(interactive=True), *_show_sounds(sounds, scene_id)
+                    return gr.update(visible=False), gr.update(visible=True), gr.update(value=title), gr.update(interactive=True), gr.update(interactive=True), *_show_sounds(session_id, sounds, scene_id)
         except Exception as e:
             error = f'_edit_sounds(): {e}'
             exception_alert(session_id, error)
@@ -1723,7 +1749,7 @@ class StoryInterface:
                         sound['seed'] += 1
                     sound.update({"file": '', "model": '', "locked": False})
                     sounds.story.save()
-                return _show_sounds(sounds, scene_id)
+                return _show_sounds(session_id, sounds, scene_id)
         except Exception as e:
             error = f'_change_sounds_page(): {e}'
             exception_alert(session_id, error)
@@ -1785,7 +1811,7 @@ class StoryInterface:
         self.outputs_edit_dialogue = [gr_group_main, self.gr_group_dialogue, self.gr_dialogue_markdown, self.gr_dialogue_cancel_btn, *self.outputs_dialogue_page]
         self.outputs_leave_dialogue = [gr_group_main, self.gr_group_dialogue, self.gr_dialogue_cancel_btn, gr_audiobook_list, self.gr_story_event]
         self.outputs_story_page = [
-            self.gr_story_page, self.gr_story_chapter, self.gr_story_style, self.gr_story_motion, self.gr_story_sound, self.gr_outline_length, self.gr_outline_total,
+            self.gr_story_page, self.gr_story_chapter, self.gr_story_style, self.gr_story_motion, self.gr_story_sound, *self.gr_story_sounds, self.gr_outline_length, self.gr_outline_total,
             self.gr_story_list, self.gr_column_story_sheet, self.gr_story_del_btn, self.gr_story_picture, *self.story_sheet,
             self.gr_outline_list, self.gr_column_outline_sheet, self.gr_row_outline_place, self.gr_outline_look, self.gr_outline_picture, *self.outline_sheet
         ]
@@ -1898,7 +1924,7 @@ class StoryInterface:
         ########### Chapters page
         for action, event, value in (
             ('chapter', self.gr_story_chapter.input, self.gr_story_chapter), ('save', self.gr_story_style.input, self.gr_story_style),
-            ('save', self.gr_story_motion.input, self.gr_story_motion), ('save', self.gr_story_sound.input, self.gr_story_sound),
+            ('save', self.gr_story_motion.input, self.gr_story_motion), ('save', self.gr_story_sound.input, self.gr_story_sound), *[('save', option.input, option) for option in self.gr_story_sounds],
             ('character', self.gr_story_list.input, self.gr_story_list), ('add', self.gr_story_add_btn.click, self.gr_story_list), ('upload', self.gr_story_upload_btn.upload, self.gr_story_upload_btn),
             ('own', self.gr_story_picture.upload, self.gr_story_picture), ('clear', self.gr_story_picture.clear, self.gr_story_picture),
             ('scene', self.gr_outline_list.input, self.gr_outline_list), ('save', self.gr_outline_weight.input, self.gr_outline_weight), ('outline', self.gr_outline_choice.input, self.gr_outline_choice),
@@ -2055,7 +2081,7 @@ class StoryInterface:
                 show_progress_on=[gr_progress]
             )
         ########### Sounds page
-        events = [('select', self.gr_sounds_list.input, self.gr_sounds_list), ('save', self.gr_sounds_style.input, self.gr_sounds_style), *[('save', volume.release, volume) for volume in self.gr_sounds_volumes]]
+        events = [('select', self.gr_sounds_list.input, self.gr_sounds_list), ('save', self.gr_sounds_style.input, self.gr_sounds_style), *[('save', volume.release, volume) for volume in self.gr_sounds_volumes], *[('save', option.input, option) for option in self.gr_sounds_options]]
         for kind, part in self.gr_sounds.items():
             events += [
                 ('save', part['on'].input, part['on']), (f'lock_{kind}', part['locked'].input, part['locked']),

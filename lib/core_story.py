@@ -455,8 +455,7 @@ def create_story(session_id:str, steps:list)->str|None:
             again = again_of(story_sound_step)
             scope = session['story_scope']
             session['story_scope'] = ''
-            if session['music_style']:
-                story.data['music_style'] = music_styles.get(session['music_style'], session['music_style'])
+            story.data['music_style'] = Story.music_style(session['music_style']) or story.data['music_style']
             for field in ('music_volume', 'ambience_volume'):
                 if session[field] is not None:
                     story.data[field] = session[field]

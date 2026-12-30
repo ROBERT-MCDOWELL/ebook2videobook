@@ -325,6 +325,32 @@ ok('what is asked', all(('music' in scene and bool(scene['music']['text'])) == (
 one = Sounds(s, [1, 2, 3], 'none')
 ok('the only one with a sound', one.kinds == ['ambience'] and [(kind, scene['id']) for kind, scene in one.items()] == [('ambience', 's5')], one.kinds)
 ok('not when it is left out', Sounds(s, [1, 2], 'none').kinds == [])
+# a music and volumes for a chapter
+s = story(chapter_options={"1": {"music_style": 'horror', "music_volume": 0}, "2": {"music_style": 'solo cello', "music_volume": 40, "ambience_volume": 150}}, music_style='banjo')
+own = Sounds(s, [1, 2, 3], 'all')
+llm = LLM()
+write(own, llm)
+first, second, last = (next(scene for scene in s.data['scenes'] if scene['chapter'] == chapter) for chapter in (1, 2, 3))
+ok('a volume of 0 for one chapter: no music there only', [scene['id'] for _, scene in own.items(kinds=['music'])] == ['s4', 's5'] and [scene['id'] for _, scene in own.items(kinds=['ambience'])] == ['s1', 's2', 's3', 's4', 's5'], own.items())
+ok('its style in the prompt, the others the one of the movie', 'solo cello' in own.prompt('music', second, 'audiocraft') and 'banjo' not in own.prompt('music', second, 'audiocraft') and 'banjo' in own.prompt('music', last, 'audiocraft'), own.prompt('music', second, 'audiocraft'))
+make(own, 'music')
+make(own, 'ambience')
+volumes = {scene['id']: {kind: sound['volume'] for kind, sound in own.used(scene).items()} for scene in (first, second, last)}
+ok('its volumes in the movie', volumes == {'s1': {"ambience": 100}, 's4': {"music": 40, "ambience": 150}, 's5': {"music": 100, "ambience": 100}}, volumes)
+s.data['music_volume'], s.data['ambience_volume'] = 20, 0
+ok('another volume for the movie: not for this chapter', own.used(second)['music']['volume'] == 40 and own.used(last) == {"music": {**own.used(last)['music'], "volume": 20}} and own.used(second)['ambience']['volume'] == 150, own.used(last))
+ok('volumes make nothing again', own.todo() == [])
+s.set_option(2, 'music_style', 'western')
+ok('another style: only the music of this chapter', [(kind, scene['id']) for kind, scene in own.todo()] == [('music', 's4')], own.todo())
+s = story(chapter_options={str(chapter): {"music_style": 'horror'} for chapter in (1, 2, 3)})
+llm = LLM()
+write(Sounds(s, [1, 2, 3], 'music'), llm)
+ok('each chapter has one: the LLM picks none', s.data['music_style'] == '' and not any('gothic: ' in prompt for prompt in llm.asked))
+s.set_option(3, 'music_style', 'auto')
+ok('until one is on auto', not Sounds(s, [1, 2, 3], 'music').is_written() and Sounds(s, [1, 2], 'music').is_written())
+write(Sounds(s, [1, 2, 3], 'music'), llm)
+ok('then it does', s.data['music_style'] == music_styles['gothic'])
+s = story()
 ok('none without a movie', Sounds(s, [1, 2, 3]).kinds == [] and Sounds(s, [1, 2, 3]).items() == [])
 
 # in the movie

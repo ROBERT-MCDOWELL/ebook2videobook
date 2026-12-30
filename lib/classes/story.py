@@ -14,7 +14,7 @@ from lib.conf_image import image_styles, image_style_auto, image_texts_schema
 from lib.conf_lang import abbreviations_mapping
 from lib.conf_models import SML_TAG_PATTERN
 from lib.conf_motion import motion_modes, movie_motions
-from lib.conf_sound import movie_sounds, sound_extensions, sound_volume_max, default_sound_volume
+from lib.conf_sound import movie_sounds, music_styles, sound_extensions, sound_volume_max, default_sound_volume
 from lib.conf_story import chapter_options, chapter_auto
 from lib.lang import legends
 
@@ -134,7 +134,7 @@ class Story:
     # ebook_type: how it was read, one of ebook_types (lib/conf_ebook.py). "ebook_type_auto": what the LLM told, see type_of(). "left_characters":
     # the ids of the ones a type without characters has left out, see set_type().
     # image_style: the one of the movie. "image_style_auto", when the user gave it: the one it took the place of, see set_style().
-    # chapter_options: {"2": {"image_style", "movie_motion", "movie_sound"}}, what the second chapter has of its own, the rest is as the movie.
+    # chapter_options: {"2": {one of chapter_options (lib/conf_story.py): its value}}, what the second chapter has of its own, the rest is as the movie.
     # Once drawn, a character, a place and a shot also have their "picture": {"text", "source", "seed", "model", "file", "locked"}.
     # The one of a character or of a place is in the style of the movie, "styled" has the ones in the style of a chapter: {style: {"seed", "model",
     # "file", "locked"}}, their text is the one of "picture". A scene has its "light": {"text", "source"} (lib/classes/pictures.py). "motion": {"mode", "text", "source", "seed"} is how a
@@ -204,7 +204,7 @@ class Story:
         self.data.update({k: v for k, v in data.items() if k not in ('version', *narrated, 'characters', 'dialogue', 'dialogue_texts', 'voices', 'ebook_type', 'image_style', 'chapter_options', 'music_style', 'places', 'movie_length', 'scenes', *volumes)})
         # one voice each, the first one of the file
         voices = list({voice['name']: voice for voice in reversed(voices)}.values())[::-1]
-        styles = {"image_style": Story.style(data.get('image_style')), "music_style": ' '.join(str(data.get('music_style') or '').split())}
+        styles = {"image_style": Story.style(data.get('image_style')), "music_style": Story.music_style(data.get('music_style'))}
         dialogue.sort(key=lambda line: (line['chapter'], line['spans'][0][0]))
         digests = data.get('dialogue_texts') if isinstance(data.get('dialogue_texts'), dict) else {}
         self.data.update({**narrated, "characters": characters, "dialogue": dialogue, "dialogue_texts": digests, "voices": voices, "ebook_type": ebook_type, **styles, "chapter_options": options, **volumes, "places": places, "movie_length": length, "scenes": scenes})
@@ -387,6 +387,12 @@ class Story:
         value = ' '.join(str(value or '').split())
         return '' if value.lower() == image_style_auto else image_styles.get(value.lower(), value)
 
+    @staticmethod
+    def music_style(value:Any)->str:
+        # the instruments of a style of music, like style()
+        value = ' '.join(str(value or '').split())
+        return '' if value.lower() == chapter_auto else music_styles.get(value.lower().replace(' ', '_'), value)
+
     def set_style(self, value:str, is_auto_back:bool)->bool:
         # the style the user gives to the movie. Automatic again (is_auto_back), the one it took the place of comes back: picked by the
         # LLM, or still to pick. Returns whether it changes
@@ -416,20 +422,27 @@ class Story:
             own = {}
             for option, given in (options or {}).items():
                 check(option in chapter_options, 'chapter_options', option, ', '.join(chapter_options))
-                known = {"movie_motion": movie_motions, "movie_sound": list(movie_sounds)}.get(option)
-                given = Story.style(given) if known is None else '' if given in (None, '', chapter_auto) else given
-                check(known is None or given in ('', *known), option, given, ', '.join((chapter_auto, *(known or []))))
-                if given:
+                if given in (None, '', chapter_auto):
+                    continue
+                if option.endswith('_style'):
+                    given = Story.style(given) if option == 'image_style' else Story.music_style(given)
+                elif option.endswith('_volume'):
+                    given = Story._volume({option: given}, option)
+                else:
+                    known = movie_motions if option == 'movie_motion' else list(movie_sounds)
+                    check(given in known, option, given, ', '.join((chapter_auto, *known)))
+                # a volume of 0 is one
+                if given != '':
                     own[option] = given
             if own:
                 found[str(int(number))] = own
         return {number: found[number] for number in sorted(found, key=int)}
 
-    def option(self, chapter:int, option:str)->str:
-        # what a chapter has of its own, one of chapter_options, empty: as the movie
+    def option(self, chapter:int, option:str)->str|int:
+        # what a chapter has of its own, one of chapter_options, '': as the movie
         return self.data['chapter_options'].get(str(chapter), {}).get(option, '')
 
-    def set_option(self, chapter:int, option:str, value:str|None)->None:
+    def set_option(self, chapter:int, option:str, value:str|int|None)->None:
         # chapter_auto or empty: as the movie again. Raises ValueError
         options = self.data['chapter_options']
         self.data['chapter_options'] = Story.chapter_options({**options, str(chapter): {**options.get(str(chapter), {}), option: value}})
