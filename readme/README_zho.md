@@ -367,6 +367,7 @@ LLM 以英语写下图像模型所读到的内容。
      然后，在任何语音之前，会显示章节、脚本、声音、图片和音效。只会朗读您保留的章节。您可以根据需要进行更正，🡆 表示前进，🡄 表示后退。
      您已更正的内容已被**锁定** (🔒)，该复选框会自动勾选：再次阅读电子书 (⇄) 将保留该内容，仅替换其余部分。取消勾选，以便⇄也将其替换。
      **章节**页面一次显示一个章节（从列表中选择）或整部电影：其中的角色、场景及其地点。🡆 继续浏览所有章节。
+     While **Storyboard** is ticked, the list of the output formats only has the ones that carry video: `mp4`, `mov` and `webm`.
      主页上**分镜脚本**旁边的列表适用于整部电影：电子书的类型、LLM、图片及其**风格**、电影的大小、动作和声音。
      风格可以是电影、3D 动画、卡通、列表中的任何其他风格，也可以用您自己的英文描述。自动：LLM 会选择适合该书的风格。
      在章节页面上，每个章节都有自己的样式、动作和声音，全部设置为**自动**：正如主页所说，当您稍后在那里更改时也是如此。选择另一个样式，则只有此章节会应用该样式。
@@ -411,6 +412,7 @@ LLM 以英语写下图像模型所读到的内容。
      The style of the music and the volumes on top are for the whole movie, the ones beside the list only for the chapter of this scene, as on the chapters page.
      ⇄ under the list makes what is missing in all the scenes, to hear them before 🡆 does.
    - **Headless mode**: the same sheets are in a project file, `<ebook name>.story.json`
+     With `--story`, `--output_format` is `mp4` (default), `mov` or `webm`.
      1. Write who says each line and stop there:
      ```bash
      ./ebook2videobook.command --headless --ebook '/path/to/file' --language eng --story --story_step dialogue
@@ -630,6 +632,7 @@ optional parameters:
                         FILE is that file, or an existing folder (required with --ebooks_dir) for one <ebook name>.story.json per ebook.
                         Alone: <ebook name>.story.json in the output directory. When the file exists, the characters and scenes with "locked": true
                         are never changed, and a text already read is not read again.
+                        With it --output_format is one that carries video: mp4, mov, webm. Default is then mp4.
   --story_step {dialogue,characters,outline,scenes,voices,looks,images,sounds}
                         (with --story, optional) Stop after this step, before any speech, to edit the project file.
                         Then run the same command without this option.

@@ -367,6 +367,7 @@ https://github.com/user-attachments/assets/81c4baad-117e-4db5-ac86-efc2b7fea921
      ثم تُعرض الفصول والنص والأصوات والصور والمؤثرات الصوتية، قبل أي كلام. يتم قراءة الفصول التي احتفظت بها فقط. صحح ما تريد، 🡆 للمتابعة، 🡄 للرجوع.
      ما قمت بتصحيحه **مقفل** (🔒)، وتم وضع علامة في المربع تلقائيًا: تؤدي إعادة قراءة الكتاب الإلكتروني (⇄) إلى الاحتفاظ به واستبدال الباقي فقط. ألغِ تحديدها للسماح لـ ⇄ باستبدالها أيضًا.
      تعرض صفحة **الفصول** فصلًا واحدًا في كل مرة، يتم اختياره من قائمتها، أو الفيلم بأكمله: الشخصيات الموجودة فيه، ومشاهده وأماكنها. 🡆 يستمر مع جميع الفصول.
+     While **Storyboard** is ticked, the list of the output formats only has the ones that carry video: `mp4`, `mov` and `webm`.
      القوائم الموجودة بجانب **لوحة القصة**، في الصفحة الرئيسية، مخصصة للفيلم بأكمله: نوع الكتاب الإلكتروني، والنموذج اللغوي الكبير (LLM)، والصور و**أسلوبها**، وحجم الفيلم، وحركته وصوته.
      الأسلوب سينمائي، أو رسوم متحركة ثلاثية الأبعاد، أو كرتون، أو أي أسلوب آخر من القائمة، أو كلماتك الخاصة باللغة الإنجليزية. تلقائي: يختار النموذج اللغوي الكبير (LLM) الأسلوب الذي يناسب الكتاب.
      في صفحة الفصول، يتمتع كل فصل بأسلوبه وحركته وصوته الخاصين، وكلها على الوضع **تلقائي**: كما هو مذكور في الصفحة الرئيسية، وكذلك عند تغييره هناك لاحقًا. اختر نمطًا آخر، وسيكون هذا الفصل فقط هو الذي يحتوي عليه.
@@ -411,6 +412,7 @@ https://github.com/user-attachments/assets/81c4baad-117e-4db5-ac86-efc2b7fea921
      نمط الموسيقى ومستويات الصوت في الأعلى مخصصة للفيلم بأكمله، أما تلك الموجودة بجانب القائمة فهي مخصصة فقط للفصل الخاص بهذا المشهد، كما هو الحال في صفحة الفصول.
      ⇄ تحت القائمة يجعل ما هو مفقود في جميع المشاهد، لسماعه قبل 🡆.
    - **الوضع بدون واجهة**: توجد الأوراق نفسها في ملف المشروع، `<ebook name>.story.json`
+     With `--story`, `--output_format` is `mp4` (default), `mov` or `webm`.
      1. اكتب من يقول كل سطر وتوقف عند هذا الحد:
      ```bash
      ./ebook2videobook.command --headless --ebook '/path/to/file' --language eng --story --story_step dialogue
@@ -630,6 +632,7 @@ optional parameters:
                         FILE is that file, or an existing folder (required with --ebooks_dir) for one <ebook name>.story.json per ebook.
                         Alone: <ebook name>.story.json in the output directory. When the file exists, the characters and scenes with "locked": true
                         are never changed, and a text already read is not read again.
+                        With it --output_format is one that carries video: mp4, mov, webm. Default is then mp4.
   --story_step {dialogue,characters,outline,scenes,voices,looks,images,sounds}
                         (with --story, optional) Stop after this step, before any speech, to edit the project file.
                         Then run the same command without this option.
