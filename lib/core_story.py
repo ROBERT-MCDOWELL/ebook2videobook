@@ -16,6 +16,7 @@ from tqdm import tqdm
 # the module, not its names: it imports this one, and SessionContext() is given to core.context by app.py
 from lib import core
 from lib import *
+from lib.conf_llm import story_summary_step
 from lib.conf_story import story_prefix
 from lib.lang import legends
 from lib.classes.voice_extractor import VoiceExtractor
@@ -34,6 +35,7 @@ from lib.classes.image_engine import ImageEngine, ImageCancelled, ImageMemory
 from lib.classes.sounds import Sounds
 from lib.classes.sound_engine import SoundEngine, MusicEngine
 from lib.classes.soundtrack import Soundtrack
+from lib.classes.summaries import Summaries
 
 ######## called by core.py
 
@@ -52,7 +54,7 @@ def set_story_options(session:DictProxy, args:dict)->None:
     session['movie_length'] = args.get('movie_length')
     session['music_volume'] = args.get('music_volume')
     session['ambience_volume'] = args.get('ambience_volume')
-    session['story_page'] = ''
+    session['story_page'] = session['story_done'] = ''
     session['story_step'] = story_first_steps[-1] if session['story_enabled'] else ''
     session['story_again'] = False
     session['story_scope'] = ''
@@ -94,11 +96,11 @@ def restore_chapters(session_id:str)->None:
         save_left_out(session, {**left_out, "chapters": []})
 
 def convert_story(session_id:str, args:dict)->tuple:
-    # the end of convert_ebook() with a storyboard: in the interface the page of the chapters, its 🡆 goes on with the next step and its
-    # page. In headless mode all the steps, then the audiobook and its movie. Returns what convert_ebook() does
+    # the end of convert_ebook() with a storyboard: in the interface its page, whose 🡆 goes on with the next step and comes back to it. In
+    # headless mode all the steps, then the audiobook and its movie. Returns what convert_ebook() does
     session = core.context.get_session(session_id)
     steps = story_first_steps if session['is_gui_process'] else story_steps[:story_steps.index(args['story_step']) + 1] if args.get('story_step') else story_steps
-    error = create_story(session_id, [step for step in steps if step in story_steps_of(session)])
+    error = create_story(session_id, [step for step in steps if step in (story_summary_step, *story_steps_of(session))])
     if error is not None:
         return error, False
     if session['is_gui_process']:
@@ -152,22 +154,23 @@ def finalize_movies(session_id:str, audiobooks:list)->str|None:
 def has_movie(session:DictProxy)->bool:
     return session['image_model'] != image_model_none and session['movie_size'] != movie_size_none
 
-def has_sounds(session:DictProxy)->bool:
-    # is something heard under the voices of a chapter at least
+def has_sounds(session:DictProxy, story:Story|None=None)->bool:
+    # is something heard under the voices of a chapter at least. story: the one of the session, when it is read already
     if not has_movie(session):
         return False
-    story = Story(session['story_json'], '')
-    try:
-        story.load()
-    except ValueError:
-        # create_story() tells what is wrong in the file
-        return session['movie_sound'] != sound_none
+    if story is None:
+        story = Story(session['story_json'], '')
+        try:
+            story.load()
+        except ValueError:
+            # create_story() tells what is wrong in the file
+            return session['movie_sound'] != sound_none
     return any((story.option(chapter, 'movie_sound') or session['movie_sound']) != sound_none for chapter in story_kept_chapters(session['id']))
 
-def story_steps_of(session:DictProxy)->list:
-    # the steps with these options
+def story_steps_of(session:DictProxy, story:Story|None=None)->list:
+    # the steps with these options, see has_sounds()
     left_out = [] if session['image_model'] != image_model_none else story_image_steps
-    return [step for step in story_steps if step not in left_out and (step != story_sound_step or has_sounds(session))]
+    return [step for step in story_steps if step not in left_out and (step != story_sound_step or has_sounds(session, story))]
 
 def story_file(session:DictProxy)->str:
     # the project file of the movie of a session of the interface
@@ -225,11 +228,11 @@ def whole_sentences(block:dict, left_out:dict)->tuple:
     return sentences, kept
 
 def create_story(session_id:str, steps:list)->str|None:
-    # the LLM reads the kept chapters and writes the story file, one step after the other: who says each line, the characters, the
-    # scenes and what the movie has of them, then their shots. Then, without it, each speaker gets a voice. The next steps draw a
-    # picture of each character and place, then of each shot, the last one makes the music and the ambience of each scene. What is
-    # locked stays, what was done already is not done again, whatever the user corrected in the file since. Returns an error, None
-    # when done; in GUI mode the page of the last step can be shown then (status EDIT)
+    # the LLM reads the kept chapters and writes the story file, one step after the other: who says each line, the characters, for the
+    # interface what happens in each chapter, the scenes and what the movie has of them, then their shots. Then, without it, each speaker
+    # gets a voice. The next steps draw a picture of each character and place, then of each shot, the last one makes the music and the
+    # ambience of each scene. What is locked stays, what was done already is not done again, whatever the user corrected in the file since.
+    # Returns an error, None when done; in GUI mode the storyboard can be shown then (status EDIT)
     progress_bar = getattr(sys.modules.get('lib.gradio'), 'progress_bar', None)
     llm = None
     engine = None
@@ -296,10 +299,12 @@ def create_story(session_id:str, steps:list)->str|None:
             alert(legends['msg_ebook_type_changed'].format(type=legends[f'ebook_type_{ebook_type}']), 'info')
         if json.dumps(story.data) != before:
             story.save()
-        # ⇄ is for the step of its page, not for the ones done with it
+        # ⇄ is for its own step, not for the ones done with it
         again_step = session['story_step'] if session.get('story_step') in steps else steps[-1]
         again_of = lambda *names, again=session['story_again']: again if again_step in names else False
-        session['story_again'] = False
+        # the same one for the pictures and the sounds
+        scope = session.get('story_scope') or ''
+        session['story_again'], session['story_scope'] = False, ''
         has_people = story.kind['has_people']
         if not has_people and ('dialogue' in steps or 'characters' in steps):
             story.leave_people(texts, str(session['metadata']['title'] or ''))
@@ -334,13 +339,22 @@ def create_story(session_id:str, steps:list)->str|None:
             alert(msg, 'info')
             for character in story.data['characters']:
                 print(f"  {character['name']} ({character['role']}, {character['mentions']})")
+        if story_summary_step in steps:
+            summaries = Summaries(story, story_pages(session_id), session['language'], story_cache(session, story_summary_step))
+            if summaries.lost:
+                alert(legends['msg_summaries_lost'].format(count=len(summaries.lost)))
+            if summaries.todo():
+                read(summaries.read)
+            if summaries.todo_book():
+                read(summaries.read_book)
+            story.save()
         if 'outline' in steps:
             again = again_of('outline')
             scenes = Scenes(story, story_chapters(session_id), story_cache(session, 'scenes'), story_lengths(language)[1])
             if scenes.lost:
                 alert(legends['msg_scenes_lost'].format(count=scenes.lost))
             if again:
-                scenes.again_scenes()
+                scenes.again_scenes(None if again is True else again)
                 AnswerCache(scenes.cache_path).forget()
             reading = scenes.todo_scenes()
             if reading:
@@ -353,7 +367,7 @@ def create_story(session_id:str, steps:list)->str|None:
             outline = Outline(story, story_kept_chapters(session_id), story_cache(session, 'outline'))
             if again:
                 AnswerCache(outline.cache_path).forget()
-            # the whole ebook needs no choice, the page of the interface shows them all the same
+            # the whole ebook needs no choice, the interface shows them all the same
             if outline.is_unweighed() and (story.data['movie_length'] or session['is_gui_process']):
                 read(outline.weigh)
             outline.fit()
@@ -364,7 +378,7 @@ def create_story(session_id:str, steps:list)->str|None:
                 error = legends['error_outline_empty']
                 if not session['is_gui_process']:
                     return error
-                # its page is where a scene is put back
+                # the storyboard is where a scene is put back
                 alert(error)
                 error = None
             alert(legends['msg_outline_created' if reading else 'msg_outline_loaded'].format(
@@ -415,8 +429,6 @@ def create_story(session_id:str, steps:list)->str|None:
             # the characters and the places alone, or the shots too
             again = again_of(*story_image_steps)
             kinds = None if 'images' in steps else ['character', 'place']
-            scope = session['story_scope']
-            session['story_scope'] = ''
             pictures = story_pictures(session_id, story)
             for kind, item in pictures.lost():
                 error = legends['error_story_picture_file'].format(name=item.get('name') or Pictures.id_of(kind, item), file=item['picture']['file'])
@@ -453,8 +465,6 @@ def create_story(session_id:str, steps:list)->str|None:
                 alert(legends['msg_images_left'].format(count=left, time=Pictures.duration(left * seconds / count)), 'info')
         if story_sound_step in steps:
             again = again_of(story_sound_step)
-            scope = session['story_scope']
-            session['story_scope'] = ''
             story.data['music_style'] = Story.music_style(session['music_style']) or story.data['music_style']
             for field in ('music_volume', 'ambience_volume'):
                 if session[field] is not None:
@@ -501,6 +511,8 @@ def create_story(session_id:str, steps:list)->str|None:
         if session['is_gui_process'] and session['status'] != core.status_tags['DISCONNECTED']:
             session['status'] = core.status_tags['EDIT']
             session['story_page'] = steps[-1]
+            # one done again takes nothing off what the storyboard shows
+            session['story_done'] = max(session.get('story_done') or steps[-1], steps[-1], key=story_steps.index)
         return None
     except (LLMCancelled, ImageCancelled):
         error = legends['msg_conversion_cancelled']
@@ -777,34 +789,11 @@ def story_pages(session_id:str)->list:
     ]
 
 def has_drafts(session_id:str, step:str)->bool:
-    # what the user kept or shortened on the page of this step, the LLM has something to tell about it
+    # what the user kept or shortened in the storyboard, the LLM has something to tell about it in this step
     story = Story(core.context.get_session(session_id)['story_json'], '')
     story.load()
     outline = Outline(story, story_kept_chapters(session_id))
     return outline.todo() if step == 'outline' else any(shot.get('draft') for scene in outline.scenes for shot in Story.shown(scene))
-
-def story_around(session_id:str, line:dict, size:int=350)->str:
-    # what the audiobook says around a line of the dialogue, its words between quotation marks
-    blocks = [block for block in core.context.get_session(session_id)['blocks_current']['blocks'] if block['text'].strip()]
-    if line['chapter'] > len(blocks):
-        return line['text']
-    paragraphs = Dialogue.pieces(blocks[line['chapter'] - 1]['text'])
-    text, done = '\n'.join(paragraph for paragraph, _ in paragraphs if Story.letters(paragraph)), 0
-    places = [i for i, char in enumerate(text) for _ in Story.letters(char)]
-    spans = [(places[a], places[b - 1] + 1) for a, b in line['spans'] if b <= len(places)]
-    if not spans:
-        return line['text']
-    first, last = max(0, spans[0][0] - size), spans[-1][1] + size
-    # from a whole word on
-    first = text.find(' ', first, spans[0][0]) + 1 if first else 0
-    found, done = '… ' if first else '', first
-    for start, end in spans:
-        end += len(re.match(r'[!?.…。！？]*', text[end:]).group())
-        found += f'{text[done:start]}“{text[start:end]}”'
-        done = end
-    if last < len(text):
-        last = max(done, text.rfind(' ', done, last))
-    return found + text[done:last] + (' …' if last < len(text) else '')
 
 def story_kept_chapters(session_id:str)->list:
     # the numbers of the chapters in the movie, as the scenes have them: the empty ones are not counted

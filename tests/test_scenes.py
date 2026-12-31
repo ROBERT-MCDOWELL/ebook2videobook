@@ -577,4 +577,15 @@ sc = Scenes(st, ch(40))
 sc.again_scenes()
 read_all(sc, Fake())
 ok('all looked for again, not the ones the user chose', [scene['id'] in ids for scene in st.data['scenes']][-1] and sum(scene['id'] in ids for scene in st.data['scenes']) == 1 and covered(sc), [scene['id'] in ids for scene in st.data['scenes']])
+# one chapter only
+two = Story(f'{work_dir}/two.json', '')
+two.data['characters'] = st.data['characters']
+read_all(Scenes(two, ch(40, 30)), Fake(every=2))
+ids = {number: [scene['id'] for scene in two.data['scenes'] if scene['chapter'] == number] for number in (1, 2)}
+sc = Scenes(two, ch(40, 30))
+sc.again_scenes(2)
+ok('the scenes of one chapter are looked for again', sc.todo_scenes())
+read_all(sc, Fake())
+found = {number: [scene['id'] for scene in two.data['scenes'] if scene['chapter'] == number] for number in (1, 2)}
+ok('the other chapter keeps its own', found[1] == ids[1] and found[2] and not set(found[2]) & set(ids[2]) and covered(sc), (ids, found))
 finish()

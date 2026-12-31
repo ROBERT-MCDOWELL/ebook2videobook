@@ -312,10 +312,11 @@ class Scenes:
                     piece += len(shot['sentences'])
                 scene['shots'] = self._cut(c, part['start'], part['end'], left_out)
 
-    def again_scenes(self)->None:
-        # every scene that is not locked is looked for again, nor the ones whose place in the movie the user chose
+    def again_scenes(self, chapter:Optional[int]=None)->None:
+        # every scene of this chapter, of all of them by default, is looked for again. Not the locked ones, nor the ones whose place in the
+        # movie the user chose
         for c, parts in enumerate(self.parts):
-            if not self.keep[c]:
+            if not self.keep[c] or chapter not in (None, c + 1):
                 continue
             merged = []
             for part in parts:

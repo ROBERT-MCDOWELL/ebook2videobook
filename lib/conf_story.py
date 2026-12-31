@@ -32,9 +32,9 @@ story_options = {
     "ambience_volume": None
 }
 
-# the ones a chapter may have of its own, on its page or in the project file ("chapter_options"). Without it, or chapter_auto: the one of
+# the ones a chapter may have of its own, in its panel or in the project file ("chapter_options"). Without it, or chapter_auto: the one of
 # the movie. The others are for the whole ebook: it has one type, the LLM reads all of it, the same model draws a character everywhere, a movie has one size
-# the ones of its sounds, on the page of the sounds too
+# the ones of its sounds
 chapter_sound_options = ['music_style', 'music_volume', 'ambience_volume']
 chapter_options = ['image_style', 'movie_motion', 'movie_sound', *chapter_sound_options]
 chapter_auto = 'auto'
@@ -46,13 +46,15 @@ chapter_volumes = [0, 25, 50, 75, 100, 125, 150, 200]
 story_state = {
     # the project file of the movie (lib/classes/story.py)
     "story_json": None,
-    # the step whose page is shown
+    # the last step done, when the storyboard is shown. Empty: it is not
     "story_page": "",
+    # the furthest one of its steps so far: what the storyboard has to show
+    "story_done": "",
     # the step to do next, none: the audiobook
     "story_step": "",
-    # what to read again: a scene id, or True for all of the step
+    # what to read again: a scene id for its shots, the number of a chapter for its scenes, or True for all of the step
     "story_again": False,
-    # which pictures are drawn or sounds made, none: all of them. The ones of a scene id, or a Pictures.id_of() or Sounds.id_of()
+    # which pictures are drawn and sounds made, none: all of them. The ones of a list of scene ids, or a Pictures.id_of() or Sounds.id_of()
     "story_scope": ""
 }
 

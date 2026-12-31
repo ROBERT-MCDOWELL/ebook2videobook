@@ -706,15 +706,15 @@ audio:-moz-read-only {
 #gr_audiobook_vtt, #gr_playback_time, #gr_voice_player_hidden {
 	display: none !important;
 }
-/* pages of the storyboard: one character per line, the list scrolls beside the sheet whatever their number */
-#gr_dialogue_list .wrap, #gr_story_list .wrap, #gr_outline_list .wrap, #gr_outline_shots .wrap, #gr_scene_list .wrap, #gr_shot_list .wrap, #gr_shot_sentences .wrap, #gr_voices_list .wrap, #gr_images_group .wrap, #gr_sounds_list .wrap {
+/* the storyboard: one chapter, character, scene or shot per line, the list scrolls beside the sheet whatever their number */
+#gr_story_chapter .wrap, #gr_story_list .wrap, #gr_scene_list .wrap, #gr_shot_list .wrap, #gr_shot_sentences .wrap {
 	flex-direction: column !important;
 	flex-wrap: nowrap !important;
 	align-items: stretch !important;
 	max-height: 560px !important;
 	overflow-y: auto !important;
 }
-#gr_dialogue_list label, #gr_story_list label, #gr_outline_list label, #gr_outline_shots label, #gr_scene_list label, #gr_shot_list label, #gr_shot_sentences label, #gr_voices_list label, #gr_images_group label, #gr_sounds_list label {
+#gr_story_chapter label, #gr_story_list label, #gr_scene_list label, #gr_shot_list label, #gr_shot_sentences label {
 	flex: 0 0 auto !important;
 	overflow-wrap: anywhere !important;
 }
@@ -725,41 +725,48 @@ audio:-moz-read-only {
 #gr_shot_list label span {
 	white-space: pre-line !important;
 }
-#gr_row_dialogue_tools, #gr_row_story_tools, #gr_row_outline_tools, #gr_row_scenes_tools, #gr_row_scene_tools, #gr_row_shot_tools, #gr_row_voices_tools, #gr_row_images_tools, #gr_row_sounds_tools {
+/* the buttons under a list or a sheet */
+.gr-story-tools {
 	justify-content: center !important;
 	padding: 10px !important;
 }
-/* the chapter shown above its characters, the length of the movie above its scenes */
-#gr_row_story_chapter, #gr_row_outline_length {
+#gr_row_chapter_summary {
 	padding: 6px !important;
 }
-/* what the chapter has of its own, against its name */
-#gr_row_story_options {
+#gr_chapter_make_btn {
+	align-self: center;
+}
+/* what the chapter has of its own, three on each line */
+#gr_row_chapter_options {
 	padding: 0 6px 6px !important;
 }
-/* three on each line */
-#gr_row_story_options > .form {
+#gr_row_chapter_options > .form {
 	flex-wrap: wrap !important;
 }
-#gr_row_story_options > .form > * {
+#gr_row_chapter_options > .form > * {
 	flex: 1 1 max(30%, min(48%, 200px)) !important;
 }
-#gr_row_story_options input, #gr_row_sounds_options input {
+#gr_row_chapter_options input {
 	padding-right: 20px !important;
 	text-overflow: ellipsis !important;
 }
-#gr_story_dialogue_btn {
-	align-self: center;
+/* the list of the chapters stays beside the panel of the selected one, however long it is */
+@media (min-width: 900px) {
+	#gr_column_story_chapters {
+		position: sticky !important;
+		top: 0 !important;
+		align-self: flex-start !important;
+	}
+	#gr_story_chapter .wrap {
+		max-height: calc(100vh - 160px) !important;
+	}
 }
-/* its five buttons stay on one line in the narrowest list */
-#gr_row_story_tools {
-	flex-wrap: nowrap !important;
+/* what 🡆 does */
+#gr_story_next p {
+	text-align: center !important;
+	padding: 10px !important;
 }
-#gr_row_story_tools button {
-	flex: 0 1 60px !important;
-	min-width: 0 !important;
-}
-/* a page of the storyboard while the server prepares another sheet, header.js story_wait() */
+/* the storyboard while the server prepares another sheet, header.js story_wait() */
 .story-waiting {
 	cursor: wait !important;
 }
@@ -799,7 +806,7 @@ audio:-moz-read-only {
 	padding: 6px !important;
 }
 @media (max-width: 700px) {
-	#gr_dialogue_list .wrap, #gr_story_list .wrap, #gr_outline_list .wrap, #gr_outline_shots .wrap, #gr_scene_list .wrap, #gr_shot_list .wrap, #gr_voices_list .wrap, #gr_images_group .wrap, #gr_sounds_list .wrap {
+	#gr_story_chapter .wrap, #gr_story_list .wrap, #gr_scene_list .wrap, #gr_shot_list .wrap {
 		max-height: 260px !important;
 	}
 }
@@ -815,39 +822,41 @@ audio:-moz-read-only {
 	font-size: 16px !important;
 	text-align: center !important;
 }
-/* on the line of the list, not of its label */
-#gr_voice_again_btn {
+/* on the line of the field, not of its label */
+.gr-story-text > button {
 	align-self: end;
 }
-#gr_row_buttons, #gr_row_dialogue_buttons, #gr_row_story_buttons, #gr_row_scenes_buttons, #gr_row_voices_buttons, #gr_row_images_buttons, #gr_row_sounds_buttons {
+#gr_row_buttons, #gr_row_story_buttons {
 	justify-content: center !important;
 	gap: 100px !important;
 }
 @media (max-width: 700px) {
-	#gr_row_dialogue_buttons, #gr_row_story_buttons, #gr_row_scenes_buttons, #gr_row_voices_buttons, #gr_row_images_buttons, #gr_row_sounds_buttons {
+	#gr_row_story_buttons {
 		gap: 20px !important;
 	}
 }
 /* the pictures of a scene: as wide as they are drawn, a long scene scrolls */
-#gr_images_gallery .grid-wrap {
+#gr_shot_gallery .grid-wrap {
 	min-height: 0 !important;
 	max-height: 50vh !important;
 	overflow-y: auto !important;
 }
-#gr_images_gallery .grid-container {
+#gr_shot_gallery .grid-container {
+	/* the same size whatever their number */
+	grid-template-columns: repeat(auto-fill, minmax(min(150px, 30%), 1fr)) !important;
 	grid-auto-rows: auto !important;
 	height: auto !important;
 }
-#gr_images_gallery .thumbnail-item {
+#gr_shot_gallery .thumbnail-item {
 	aspect-ratio: 16 / 9 !important;
 	height: auto !important;
 }
-@media (max-width: 600px) {
-	#gr_images_gallery .grid-container {
-		grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-	}
+/* a scene without a sound yet: where to drop one, not a hole in the page */
+#gr_row_scene_sounds .audio-container:has(> .upload-container), #gr_row_scene_sounds .upload-container, #gr_row_scene_sounds .upload-container > .wrap {
+	height: 90px !important;
+	min-height: 0 !important;
 }
-#gr_blocks_markdown, #gr_dialogue_markdown, #gr_story_markdown, #gr_scenes_markdown, #gr_voices_markdown, #gr_images_markdown, #gr_sounds_markdown {
+#gr_blocks_markdown, #gr_story_markdown {
 	background: var(--body-background-fill) !important;
 	width: 100% !important;
 	text-align: center !important;
@@ -856,7 +865,7 @@ audio:-moz-read-only {
 	align-items: center !important;
 	padding-bottom: 20px !important;
 }
-#gr_blocks_markdown p, #gr_dialogue_markdown p, #gr_story_markdown p, #gr_scenes_markdown p, #gr_voices_markdown p, #gr_images_markdown p, #gr_sounds_markdown p {
+#gr_blocks_markdown p, #gr_story_markdown p {
 	background: var(--body-background-fill) !important;
 	width: 100% !important;
 	font-size: 18px !important;

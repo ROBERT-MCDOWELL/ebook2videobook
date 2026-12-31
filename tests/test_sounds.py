@@ -148,6 +148,8 @@ ok('an LLM that fails: the words of the storyboard, told', s2.data['scenes'][0][
 # which ones
 ok('no option: nothing', Sounds(s, [1, 2, 3]).items() == [] and Sounds(s, [1, 2, 3]).is_written())
 ok('kept chapters only', {scene['id'] for _, scene in Sounds(s, [2], 'all').items()} == {'s4'})
+some = lambda scope, kinds=None: [(kind, scene['id']) for kind, scene in sounds.items(scope, kinds)]
+ok('of one scene, of one kind of it, or of some scenes', some('s1') == [('music', 's1'), ('ambience', 's1')] and some('music:s1') == [('music', 's1')] and some(['s1', 's4'], ['music']) == [('music', 's1'), ('music', 's4')] and some(['s1', 'ambience:s4']) == [('music', 's1'), ('ambience', 's1'), ('ambience', 's4')] and len(some([])) == len(some('')), (some('s1'), some(['s1', 's4'], ['music'])))
 s.data['music_volume'] = 0
 ok('volume 0: none is made', {kind for kind, _ in sounds.items()} == {'ambience'})
 s.data['music_volume'] = 100

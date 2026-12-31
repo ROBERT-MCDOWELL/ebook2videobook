@@ -722,6 +722,14 @@ class Dialogue:
                 lines.append(Dialogue.line(scene['chapter'], shot['speaker'], Dialogue.quote(text, spans), [[start + a, start + b] for a, b in spans], True))
             self.story.data['dialogue'] = sorted(lines, key=lambda line: (line['chapter'], line['spans'][0][0]))
 
+    def line_of(self, shot_id:str)->Optional[str]:
+        # the id of the line said in this shot, None when nobody speaks there
+        for scene, shot, start in self._shots():
+            if shot['id'] == shot_id:
+                end = start + len(Story.letters(' '.join(shot['sentences'])))
+                return next((line['id'] for line in self.story.data['dialogue'] if line['chapter'] == scene['chapter'] and line['speaker'] == shot['speaker'] and any(a < end and b > start for a, b in line['spans'])), None)
+        return None
+
     def _hash(self)->str:
         # of what the shots take from the lines. A character left out of the movie is somebody there
         lines = [[line['chapter'], line['speaker'], line['spans']] for line in self.story.data['dialogue']]
@@ -730,7 +738,7 @@ class Dialogue:
 
     def agree(self)->None:
         # the lines and the shots of the project file say the same: the side the user corrected there since the last time gives it to the
-        # other one, the lines when both were. The pages of the interface did it already
+        # other one, the lines when both were. The interface did it already
         if self.story.data['dialogue_hash'] == self._hash():
             for scene, shot, start in self._shots():
                 if str(scene['chapter']) in self.story.data['dialogue_texts'] and shot['kind'] != 'prompt' and self.cast(shot, scene['chapter'], start) != [shot]:

@@ -6,8 +6,8 @@ from lib.classes.llm_engine import LLMEngine, LLMTruncated
 from lib.classes.story import Story, AnswerCache
 from lib.conf_lang import language_mapping
 from lib.conf_llm import (
-    story_cast_max, story_summary_sentences, story_summary_notes, story_summary_least, story_summary_temperatures,
-    story_summary_system_prompt, story_summary_text, story_summary_notes_prompt, story_summary_prompt, story_summary_schema
+    story_cast_max, story_summary_sentences, story_summary_notes, story_summary_book_sentences, story_summary_least, story_summary_temperatures,
+    story_summary_system_prompt, story_summary_text, story_summary_notes_prompt, story_summary_prompt, story_summary_book_prompt, story_summary_schema
 )
 from lib.lang import legends, legends_langs, ui_language
 
@@ -15,10 +15,12 @@ from lib.lang import legends, legends_langs, ui_language
 unicode_scripts = {"chinese": ['Han'], "japanese": ['Han', 'Hiragana', 'Katakana']}
 
 class Summaries:
-    # What happens in each chapter of a Story, told in the language of the listener: the one of the interface unless another one is
-    # given. Always read in the text of the ebook itself, in its own language, never in a translation of it. They are in the project file, "summaries": [{"chapter", "language" (ISO 639-3), "source" (the text it was
-    # made from, None in a file written by hand), "locked", "sentences"}], one for each chapter and language. The user may correct
-    # them: one is written again only when the ebook has another text, never when it is locked
+    # What happens in each chapter of a Story, then in the whole ebook, told in the language of the listener: the one of the interface unless
+    # another one is given. The ones of the chapters are always read in the text of the ebook itself, in its own language, never in a
+    # translation of it, the one of the ebook in the ones of its chapters. They are in the project file, "summaries": [{"chapter" (0: the
+    # whole ebook), "language" (ISO 639-3), "source" (the text it was made from, None in a file written by hand), "locked", "sentences"}],
+    # one for each chapter and language. The user may correct them there: one is written again only when the ebook has another text, never
+    # when it is locked
     def __init__(self, story:Story, chapters:list, ebook_language:str, cache_path:str='', language:str='')->None:
         # chapters: [{"keep", "text", "source", "is_translated"}], all the ones of the ebook in order, as story_pages() gives them.
         # ebook_language: the one the ebook is written in, session['language'], never session['translate']. Raises ValueError
@@ -60,7 +62,7 @@ class Summaries:
         # a summary with every field: missing ones by default, a wrong one raises ValueError
         sentences = item.get('sentences') if isinstance(item, dict) else None
         sentences = [sentences] if isinstance(sentences, str) else sentences
-        if not isinstance(sentences, list) or type(item.get('chapter')) is not int or item['chapter'] < 1 or item.get('language') not in language_mapping:
+        if not isinstance(sentences, list) or type(item.get('chapter')) is not int or item['chapter'] < 0 or item.get('language') not in language_mapping:
             error = legends['error_story_summary']
             raise ValueError(error)
         if not isinstance(item.get('locked', False), bool):
@@ -80,15 +82,32 @@ class Summaries:
         entry = self._entry(number)
         return list(entry['sentences']) if entry is not None else []
 
+    @staticmethod
+    def told(story:Story, number:int)->str:
+        # the summary of a chapter, 0 the whole ebook, in the language of the interface, else in the one it has. Empty when it has none
+        entries = [entry for entry in story.data.get('summaries') or [] if entry['chapter'] == number]
+        return ' '.join(next((entry for entry in entries if entry['language'] == ui_language.get()), entries[0] if entries else {"sentences": []})['sentences'])
+
+    def _is_done(self, number:int, text:str)->bool:
+        entry = self._entry(number)
+        return entry is not None and (entry['locked'] or (bool(entry['sentences']) and entry['source'] in (None, Story.text_hash([text]))))
+
     def todo(self)->list:
         # the numbers of the chapters to read
-        numbers = []
-        for number, text in self.texts.items():
-            entry = self._entry(number)
-            is_done = entry is not None and (entry['locked'] or (bool(entry['sentences']) and entry['source'] in (None, Story.text_hash([text]))))
-            if not is_done and len(text.encode('utf-8')) >= story_summary_least:
-                numbers.append(number)
-        return numbers
+        return [number for number, text in self.texts.items() if not self._is_done(number, text) and len(text.encode('utf-8')) >= story_summary_least]
+
+    def _book(self)->tuple:
+        # (what the summary of the whole ebook is read in, its language, how the LLM is told what it is): the ones of its chapters, or its
+        # text when all of them are too short to have one
+        found = [' '.join(self.get(number)) for number in self.texts]
+        if any(found):
+            return '\n'.join(text for text in found if text), self.language, 'What happens in its chapters'
+        return '\n'.join(self.texts.values()), self.ebook_language, 'The book'
+
+    def todo_book(self)->bool:
+        # once the ones of the chapters are written
+        text, _, _ = self._book()
+        return not self._is_done(0, text) and len(text.encode('utf-8')) >= (story_summary_least if not any(self.get(number) for number in self.texts) else 1)
 
     def again(self)->None:
         # the ones in this language are written again, not with the same answers. The locked ones stay
@@ -111,21 +130,41 @@ class Summaries:
             if sentences is None:
                 failed.append(number)
                 continue
-            entry = {"chapter": number, "language": self.language, "source": Story.text_hash([self.texts[number]]), "locked": False, "sentences": sentences}
-            others = [other for other in self.story.data['summaries'] if (other['chapter'], other['language']) != (number, self.language)]
-            self.story.data['summaries'] = sorted([*others, entry], key=lambda item: (item['chapter'], item['language']))
+            self._put(number, self.texts[number], sentences)
         if failed:
             warn(legends['msg_summaries_skipped'].format(count=len(failed), total=len(todo), chapters=', '.join(str(number) for number in failed)))
 
-    def _tell(self, llm:LLMEngine, cache:AnswerCache, title:str, text:str, on_progress:Callable[[float], None])->Optional[list]:
-        # one chapter. Longer than one passage: notes on each of them in the language of the ebook, then on these notes when there are
-        # still too many, and its summary from the last ones: only this one is in another language. None when a part of it has no usable
-        # answer: a summary with a hole tells another story
-        written = Summaries.name(self.ebook_language)
+    def _put(self, number:int, text:str, sentences:list)->None:
+        entry = {"chapter": number, "language": self.language, "source": Story.text_hash([text]), "locked": False, "sentences": sentences}
+        others = [other for other in self.story.data['summaries'] if (other['chapter'], other['language']) != (number, self.language)]
+        self.story.data['summaries'] = sorted([*others, entry], key=lambda item: (item['chapter'], item['language']))
+
+    def read_book(self, llm:LLMEngine, title:str, language:str, on_step:Callable[[float, str], None], warn:Callable[[str], None])->None:
+        # the whole ebook, after read(). Without a usable answer it has none, like a chapter
+        text, written, what = self._book()
+        told = [sentences for sentences in map(self.get, self.texts) if sentences]
+        if len(told) == 1:
+            # one chapter only: it is the ebook
+            self._put(0, text, told[0])
+            return
+        desc = legends['msg_summaries_book']
+        on_step(0.0, desc)
+        sentences = self._tell(llm, AnswerCache(self.cache_path), title, text, lambda share: on_step(share, desc), written, what)
+        if sentences is None:
+            warn(legends['msg_summaries_book_skipped'])
+        else:
+            self._put(0, text, sentences)
+
+    def _tell(self, llm:LLMEngine, cache:AnswerCache, title:str, text:str, on_progress:Callable[[float], None], language:str='', book:str='')->Optional[list]:
+        # one chapter, or the whole ebook when book tells what text is of it. language: the one text is in, the one of the ebook by default.
+        # Longer than one passage: notes on each of them in this language, then on these notes when there are still too many, and its summary
+        # from the last ones: only this one is in another language. None when a part of it has no usable answer: a summary with a hole tells
+        # another story
+        written = Summaries.name(language or self.ebook_language)
         cast = self._cast(text)
         passages = Story.passages([text])
         requests, done = len(passages) + (len(passages) > 1), 0
-        what = 'The chapter'
+        what = book or 'The chapter'
 
         def step(fraction:float)->None:
             on_progress(min(1.0, (done + 0.5 * fraction) / requests))
@@ -148,11 +187,12 @@ class Summaries:
                 # an external server that keeps to no length: it would never end
                 print('Summaries: notes as long as the text')
                 return None
-            what = 'Notes on the chapter'
+            what = 'Notes on the book' if book else 'Notes on the chapter'
         step(0)
+        count, asked = (story_summary_book_sentences, story_summary_book_prompt) if book else (story_summary_sentences, story_summary_prompt)
         prompt = story_summary_text.format(title=title, cast=cast, what=what, written=written, passage=passages[0])
-        prompt += story_summary_prompt.format(count=story_summary_sentences, language=Summaries.name(self.language))
-        return self._ask(llm, cache, prompt, story_summary_sentences, self.language, step)
+        prompt += asked.format(count=count, language=Summaries.name(self.language))
+        return self._ask(llm, cache, prompt, count, self.language, step)
 
     def _ask(self, llm:LLMEngine, cache:AnswerCache, prompt:str, count:int, language:Optional[str], on_progress:Callable[[float], None])->Optional[list]:
         # the sentences of the answer, None when it is not usable. language: the one it must be in, None for any

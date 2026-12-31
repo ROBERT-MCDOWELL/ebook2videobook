@@ -424,10 +424,6 @@ core_story.keep_source('x', 0, 'only one')
 ok('not the same chapters: the text of the audiobook', [page['source'] for page in core_story.story_pages('x')] == [None, None])
 s.update(translate_enabled=True, translate='fra')
 ok('a translation', all(page['is_translated'] for page in core_story.story_pages('x')))
-s['blocks_current']['blocks'][0]['text'] = 'It was cold. [pause]No, said Alice.'
-around = core_story.story_around('x', {"chapter": 1, "spans": [[9, 11]], "text": 'No'})
-ok('a line in its text', around == 'It was cold.\n“No”, said Alice.', around)
-ok('a line of a chapter that is gone', core_story.story_around('x', {"chapter": 9, "spans": [[9, 11]], "text": 'No'}) == 'No')
 ######## the settings of a chapter for the editor of a sentence
 
 s = session(xtts_speed=1.2, xtts_top_k=50, bark_text_temp=0.5, zonos_speaking_rate=15)
@@ -462,11 +458,13 @@ class Reader(Writer):
 
     def ask(self, system:str, prompt:str, schema:dict, on_progress:Any=None, **k)->dict:
         fields = schema['properties']
-        kinds.append('type' if 'clue' in fields else 'scenes' if 'scenes' in fields else 'scene' if 'staging' in fields else 'people' if 'characters' in fields else 'weights')
+        kinds.append('type' if 'clue' in fields else 'summary' if 'sentences' in fields else 'scenes' if 'scenes' in fields else 'scene' if 'staging' in fields else 'people' if 'characters' in fields else 'weights')
         if cancel and kinds[-1] in cancel:
             raise core_story.LLMCancelled()
         if kinds[-1] == 'type':
             return {"clue": 'x', "type": Reader.type}
+        if kinds[-1] == 'summary':
+            return {"sentences": ['The whole book.' if 'this whole book' in prompt else f"Part {kinds.count('summary')}."]}
         if kinds[-1] == 'scenes':
             return {"goes_on": False, "scenes": [{"first": 1, "begins": '', "place": 'Workshop', "time": ''}]}
         if kinds[-1] == 'scene':
@@ -515,6 +513,34 @@ e = typed(['outline'], ebook_type='auto')
 ok('a project made before there were types: as it was', e is None and kinds == [] and data()['ebook_type'] == 'novel' and data()['scenes'] == d['scenes'], (e, kinds))
 json.dump({"scenes": 3}, open(s['story_json'], 'w'))
 ok('a file that is wrong is told, not raised', isinstance(core_story.story_steps_of({**s, "image_model": 'auto', "movie_size": '480p'}), list) and 'b.story.json' in str(typed()))
+
+######## the summaries, for the page of the interface
+
+os.unlink(s['story_json'])
+for i, block in enumerate(s['blocks_current']['blocks']):
+    block.update(text=f'The bench {i} stands by the door and nobody sits there. ' * 20, sentences=[f'The bench {i} stands by the door and nobody sits there.'] * 20)
+Reader.type = 'novel'
+e = typed(ebook_type='novel')
+told = lambda: [(entry['chapter'], entry['sentences']) for entry in data()['summaries']]
+ok('each chapter, then the whole ebook, before the scenes', e is None and told() == [(0, ['The whole book.']), (1, ['Part 1.']), (2, ['Part 2.'])] and kinds.count('summary') == 3 and kinds.index('people') < kinds.index('summary') < kinds.index('scenes'), (e, kinds, told()))
+e = typed()
+ok('read already', e is None and 'summary' not in kinds and len(told()) == 3, kinds)
+os.unlink(s['story_json'])
+s['is_gui_process'] = False
+s.update(story_step='', story_again=False)
+kinds.clear()
+e = core_story.convert_story('x', {"story_step": 'outline'})
+ok('the command line has none: the movie does not need it', e[1] is True and 'summary' not in kinds and not data().get('summaries') and data()['scenes'], (e, kinds))
+s['is_gui_process'] = True
+
+######## how far the storyboard is
+
+s.update(story_page='', story_step='', story_done='')
+kinds.clear()
+e = core_story.create_story('x', ['voices'])
+ok('the furthest step', e is None and s['story_page'] == s['story_done'] == 'voices', (e, s['story_page'], s['story_done']))
+e = core_story.create_story('x', ['outline'])
+ok('one done again takes nothing off it', e is None and (s['story_page'], s['story_done']) == ('outline', 'voices'), (e, s['story_page'], s['story_done']))
 core_story.LLMEngine = Writer
 
 ######## the first page of the interface

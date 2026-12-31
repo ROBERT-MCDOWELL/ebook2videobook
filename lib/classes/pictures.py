@@ -146,6 +146,10 @@ class Pictures(StoryFiles):
                         z.write(file, item['file'])
             z.writestr(f'{name}.story.json', json.dumps(data, ensure_ascii=False, indent=2))
 
+    def has_files(self)->bool:
+        # does pack() have more than the story file
+        return any(item['file'] for item in (*Pictures._pictures_of(self.story.data), *Pictures._sounds_of(self.story.data)))
+
     @staticmethod
     def _pictures_of(data:dict)->list:
         items = (*data['characters'], *data['places'], *(shot for scene in data['scenes'] for shot in scene['shots']))

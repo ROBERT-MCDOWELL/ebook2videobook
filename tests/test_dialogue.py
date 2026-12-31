@@ -302,7 +302,8 @@ ok('the shots follow the lines', shots() == [('speech', 'Tom', 'Good morning'), 
 ok('who speaks is there', scenes[0]['characters'] == ['Tom', 'Anna'] and scenes[0]['shots'][2]['characters'] == ['Anna'])
 Dialogue(story).set_speaker(story.data['dialogue'][1]['id'], 'Tom')
 ok('and the corrections', shots()[2] == ('speech', 'Tom', 'And you are late!'))
-# the other way round: a shot corrected on its page
+ok('the line said in a shot', [Dialogue(story).line_of(shot['id']) for shot in scenes[0]['shots']] == [story.data['dialogue'][0]['id'], None, story.data['dialogue'][1]['id']] and Dialogue(story).line_of('nothing') is None, [Dialogue(story).line_of(shot['id']) for shot in scenes[0]['shots']])
+# the other way round: a corrected shot
 scenes[0]['shots'][2].update({"speaker": 'Anna'})
 Dialogue(story).follow_shots(scenes, scenes[0]['shots'][2]['id'])
 ok('the lines follow a shot', [(line['speaker'], line['text'], line['locked']) for line in story.data['dialogue']] == [('Tom', 'Good morning', False), ('Anna', 'And you are late!', True)], story.data['dialogue'])

@@ -59,7 +59,7 @@ from .conf_interlude import (
 
 from .conf_llm import (
     llm_models, llm_model_auto, default_llm_model, llm_url_env, llm_model_env, llm_external,
-    story_steps, story_first_steps, story_image_steps, story_sound_step, story_roles, story_genders, story_ages, story_kinds, story_framings, story_outlines, story_weights, story_length_max, story_somebody, story_page_lines
+    story_steps, story_first_steps, story_image_steps, story_sound_step, story_roles, story_genders, story_ages, story_kinds, story_framings, story_outlines, story_weights, story_length_max, story_somebody
 )
 
 from .conf_ebook import ebook_types, ebook_type_auto
@@ -114,7 +114,7 @@ __all__ = [
 
     # from conf_llm
     "llm_models", "llm_model_auto", "default_llm_model", "llm_url_env", "llm_model_env", "llm_external",
-    "story_steps", "story_first_steps", "story_image_steps", "story_sound_step", "story_roles", "story_genders", "story_ages", "story_kinds", "story_framings", "story_outlines", "story_weights", "story_length_max", "story_somebody", "story_page_lines",
+    "story_steps", "story_first_steps", "story_image_steps", "story_sound_step", "story_roles", "story_genders", "story_ages", "story_kinds", "story_framings", "story_outlines", "story_weights", "story_length_max", "story_somebody",
 
     # from conf_image
     "ebook_types", "ebook_type_auto",

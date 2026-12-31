@@ -49,12 +49,14 @@ for name, module, known in (
 ):
     found = set(re.findall(rf'(?<![\w.]){module}\.([A-Za-z_]\w*)', re.sub(r'#.*', '', read(f'lib/{name}')))) - {'py'}
     ok(f'{name}: what it takes of {module}', found <= known, sorted(found - known))
-interface = next(node for node in ast.parse(read('lib/gradio_story.py')).body if isinstance(node, ast.ClassDef) and node.name == 'StoryInterface')
-members = {node.name for node in interface.body if isinstance(node, ast.FunctionDef)} | {target.id for node in interface.body if isinstance(node, ast.Assign) for target in node.targets}
-members |= {node.attr for node in ast.walk(interface) if isinstance(node, ast.Attribute) and isinstance(node.ctx, ast.Store) and isinstance(node.value, ast.Name) and node.value.id == 'self'}
-for name, instance in (('gradio.py', 'story_ui'), ('gradio_story.py', 'self')):
-    found = set(re.findall(rf'(?<![\w.]){instance}\.([A-Za-z_]\w*)', read(f'lib/{name}')))
-    ok(f'{name}: what it takes of StoryInterface', found and found <= members, sorted(found - members))
+pages = {node.name: node for node in ast.parse(read('lib/gradio_story.py')).body if isinstance(node, ast.ClassDef)}
+for name, instance, of in (('gradio.py', 'story_ui', 'StoryInterface'), *(('gradio_story.py', 'self', of) for of in pages)):
+    page = pages[of]
+    members = {node.name for node in page.body if isinstance(node, ast.FunctionDef)} | {target.id for node in page.body if isinstance(node, ast.Assign) for target in node.targets}
+    members |= {node.attr for node in ast.walk(page) if isinstance(node, ast.Attribute) and isinstance(node.ctx, ast.Store) and isinstance(node.value, ast.Name) and node.value.id == 'self'}
+    source = read(f'lib/{name}')
+    found = set(re.findall(rf'(?<![\w.]){instance}\.([A-Za-z_]\w*)', ast.get_source_segment(source, page) if instance == 'self' else source))
+    ok(f'{name}: what it takes of {of}', found and found <= members, sorted(found - members))
 # a conflict committed with its markers, a file no supported python can read
 listed = subprocess.run(['git', 'ls-files', '-z'], capture_output=True, text=True, encoding='utf-8')
 files = [name for name in listed.stdout.split('\0') if name and os.path.isfile(name)] if listed.returncode == 0 else []

@@ -113,9 +113,10 @@ class Sounds(StoryFiles):
     # ---------------------------------------------------------------------
     # what is made
     # ---------------------------------------------------------------------
-    def items(self, scope:str='', kinds:Optional[list]=None)->list:
-        # [(kind, scene)] heard in the movie. scope: everything, one scene id, or one id_of()
-        return [(kind, scene) for kind in self.kinds if kinds is None or kind in kinds for scene in self.scenes if scope in ('', scene['id'], Sounds.id_of(kind, scene)) and self.is_on(kind, scene)]
+    def items(self, scope:str|list='', kinds:Optional[list]=None)->list:
+        # [(kind, scene)] heard in the movie. scope: everything, one scene id, one id_of(), or a list of them
+        wanted = scope if isinstance(scope, list) else [scope]
+        return [(kind, scene) for kind in self.kinds if kinds is None or kind in kinds for scene in self.scenes if (not scope or scene['id'] in wanted or Sounds.id_of(kind, scene) in wanted) and self.is_on(kind, scene)]
 
     @staticmethod
     def id_of(kind:str, scene:dict)->str:

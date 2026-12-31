@@ -112,8 +112,10 @@ story_role_share = {"main": 0.25, "secondary": 0.04}
 
 # the steps in their order, --story_step stops after one of them
 story_steps = ['dialogue', 'characters', 'outline', 'scenes', 'voices', 'looks', 'images', 'sounds']
-# the ones the interface does before it shows its first page, the one of the chapters
-story_first_steps = ['dialogue', 'characters', 'outline']
+# what happens in the ebook and in each chapter, for the page of the interface: the movie does not need it, so it is none of the steps above
+story_summary_step = 'summaries'
+# the ones the interface does before it shows the storyboard
+story_first_steps = ['dialogue', 'characters', story_summary_step, 'outline']
 # the ones with pictures (lib/conf_image.py), left out with --image_model none
 story_image_steps = ['looks', 'images']
 # the one of the music and the ambience (lib/conf_sound.py), left out without --movie_sound
@@ -158,8 +160,6 @@ story_line_words = 4
 # is in every book, a third of the dialogue is an LLM that does not read this language well
 story_unknown_share = 1 / 3
 story_unknown_lines = 5
-# lines in one list of the page
-story_page_lines = 100
 
 # {known}, {before}, {text}, {after}. In place of the one of E2A-SML: a small model invents a name for a stranger who tells it a page later,
 # or makes two persons of them, and takes who tells a long story inside a speech for the one who tells the book
@@ -609,11 +609,13 @@ def story_words_schema(words:list, count:int)->dict:
     return {"type": "object", "properties": {number: {"type": "string", "enum": words} for number in numbers}, "required": numbers, "additionalProperties": False}
 
 # ---------------------------------------------------------------------
-# the summaries: what happens in each chapter, read in the language of the ebook and told in the one of the listener
+# the summaries: what happens in each chapter, read in the language of the ebook and told in the one of the listener, then in all of it
 # ---------------------------------------------------------------------
 # sentences of a summary, and of the notes on one passage of a chapter longer than story_passage_bytes
 story_summary_sentences = 6
 story_summary_notes = 5
+# and of the one of the whole ebook
+story_summary_book_sentences = 8
 # letters of a sentence at most: cut there, so well above the 30 words it is asked for
 story_summary_letters = 400
 # utf-8 bytes of a chapter without a summary: a title, a dedication
@@ -647,6 +649,13 @@ Write in {language}, never in another language.'''
 story_summary_prompt = '''Tell what happens in this chapter to somebody who did not read it. At most {count} sentences of at most 30 words, in the order of the text: what matters for the rest of the story, who decides, what is found, what changes, how the chapter ends. When it tells no story: what it explains.
 - Tell the story itself, never "this chapter", "the text", "the notes" or "the author".
 - Who says "I" is called by his or her name when the text or the list of characters tells it, else "the narrator".
+- The names of people and places are written as {language} writes them.
+Write in {language}, never in another language.'''
+
+# {count}, {language}
+story_summary_book_prompt = '''Tell what this whole book is about to somebody who did not read it. At most {count} sentences of at most 30 words, from its beginning to its end: who it is about, where and when, what they want, what stands in their way, what changes, how it ends. When it tells no story: what it explains.
+- Only what matters for the whole book, not one sentence for each chapter.
+- Tell the story itself, never "this book", "this chapter", "the text", "the notes" or "the author".
 - The names of people and places are written as {language} writes them.
 Write in {language}, never in another language.'''
 

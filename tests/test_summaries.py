@@ -9,7 +9,7 @@ without_tts()
 from lib.classes.llm_engine import LLMEngine, LLMCancelled, LLMTruncated
 from lib.classes.story import Story
 from lib.classes.summaries import Summaries
-from lib.conf_llm import story_passage_bytes, story_summary_least, story_summary_letters, story_summary_notes, story_summary_sentences
+from lib.conf_llm import story_passage_bytes, story_summary_book_sentences, story_summary_least, story_summary_letters, story_summary_notes, story_summary_sentences
 from lib.lang import ui_language
 
 french = ['Alice suit le lapin.', 'Elle tombe dans le terrier.']
@@ -175,6 +175,56 @@ read(s, Fake(lambda prompt, n: ['Encore.', ' Encore. ', '', *(f'Phrase {i}.' for
 ok('each sentence once, not too many', len(s.get(1)) == story_summary_sentences and s.get(1)[:2] == ['Encore.', 'Phrase 0.'], s.get(1))
 ok('the script of each one', all(Summaries.is_written_in(language, text) for language, text in (('jpn', 'アリスは兎を追う。'), ('kor', '앨리스는 토끼를 따라간다.'), ('rus', 'Алиса бежит.'), ('ara', 'تتبع أليس الأرنب.'), ('hin', 'ऐलिस खरगोश का पीछा करती है।'), ('srp', 'Alisa trči.'), ('fra', 'Élise.'))))
 ok('and not of another', not any(Summaries.is_written_in(language, 'Alice runs.') for language in ('jpn', 'kor', 'rus', 'ara', 'fas', 'hin', 'ben', 'tam', 'tel', 'zho')) and not Summaries.is_written_in('fra', 'アリスは兎を追う。'))
+
+######## the whole ebook
+
+def read_book(summaries:Summaries, llm:Any)->tuple:
+    steps, warnings = [], []
+    summaries.read_book(llm, 'Alice', 'Language of the audiobook', lambda share, desc: steps.append(share), warnings.append)
+    return steps, warnings
+
+by_chapter = lambda prompt, n: ['Tout le livre.'] if 'this whole book' in prompt else ['Le terrier.'] if 'Two.' in prompt else french
+st = story()
+s = Summaries(st, chapters('Title', short, f'{short}Two.'), 'eng', f'{work_dir}/book_m.cache', 'fra')
+llm = Fake(by_chapter)
+read(s, llm)
+ok('not before the ones of its chapters are written', s.todo_book() and Summaries.told(st, 0) == '')
+steps, warnings = read_book(s, llm)
+ok('read in the ones of its chapters', s.get(0) == ['Tout le livre.'] and not s.todo_book() and not warnings and len(llm.prompts) == 3 and 'What happens in its chapters, in French (Français)' in llm.prompts[2].replace(', written in', ', in') and '\n'.join([' '.join(french), 'Le terrier.']) in llm.prompts[2] and short.strip() not in llm.prompts[2], llm.prompts[2])
+ok('how far it is', steps[0] == 0.0 and steps == sorted(steps), steps)
+ok('the chapters keep theirs', [entry['chapter'] for entry in st.data['summaries']] == [0, 2, 3] and s.get(2) == french, st.data['summaries'])
+again = Summaries(st, chapters('Title', short, f'{short}Two.'), 'eng', f'{work_dir}/book_m.cache', 'fra')
+ok('not read again', not again.todo() and not again.todo_book())
+changed = Summaries(st, chapters('Title', f'{short}Three.', f'{short}Two.'), 'eng', f'{work_dir}/book_m.cache', 'fra')
+read(changed, Fake(lambda prompt, n: ['Autre chose.']))
+ok('a chapter tells something else: it does too', changed.todo_book())
+next(entry for entry in st.data['summaries'] if entry['chapter'] == 0)['locked'] = True
+ok('not when it is locked', not changed.todo_book())
+ok('told in the language of the interface, else in the one there is', Summaries.told(st, 0) == 'Tout le livre.' and Summaries.told(st, 1) == '' and Summaries.told(st, 9) == '')
+st.data['summaries'].append({"chapter": 0, "language": ui_language.get(), "source": None, "locked": False, "sentences": ['The whole', 'book.']})
+ok('its sentences as one text', Summaries.told(st, 0) == 'The whole book.')
+
+st = story()
+s = Summaries(st, chapters('Title', short), 'eng', f'{work_dir}/book_n.cache', 'fra')
+llm = Fake()
+read(s, llm)
+read_book(s, llm)
+ok('one chapter: the same, nothing is asked', s.get(0) == french and len(llm.prompts) == 1 and not s.todo_book(), len(llm.prompts))
+st = story()
+tales = chapters(*(f'Tale {i}. Alice saw the Rabbit run.' for i in range(40)))
+s = Summaries(st, tales, 'eng', f'{work_dir}/book_o.cache', 'fra')
+llm = Fake(by_chapter)
+ok('chapters too short for one of their own: the ebook has one', not s.todo() and s.todo_book())
+read_book(s, llm)
+ok('read in its text', s.get(0) == ['Tout le livre.'] and 'Tale 0.' in llm.prompts[0] and 'Tale 39.' in llm.prompts[0] and f'written in {english}' in llm.prompts[0], llm.prompts[0][:300])
+ok('an ebook with nothing to tell', not Summaries(story(), chapters('Title', 'The end.'), 'eng', '', 'fra').todo_book() and not Summaries(story(), [], 'eng', '', 'fra').todo_book())
+s = Summaries(story(), tales, 'eng', f'{work_dir}/book_p.cache', 'fra')
+steps, warnings = read_book(s, Fake(lambda prompt, n: ValueError('no JSON')))
+ok('no usable answer: told, it has none', s.get(0) == [] and len(warnings) == 1 and s.todo_book(), warnings)
+s = Summaries(story(), chapters(*[f'{short}Two.'] * 2), 'eng', f'{work_dir}/book_q.cache', 'fra')
+read(s, Fake(lambda prompt, n: ['Une phrase. ' * 5]))
+read_book(s, Fake(lambda prompt, n: [f'Phrase {i}.' for i in range(30)]))
+ok('longer than the one of a chapter, not too long', len(s.get(0)) == story_summary_book_sentences > story_summary_sentences, len(s.get(0)))
 
 ######## with the requests of LLMEngine
 
