@@ -1,5 +1,7 @@
 # .github/workflows/Tests.yml
-# Runs tests/run.py on each pull request and each push on main: about one minute, no GPU, no model, no TTS engine.
+# Runs tests/run.py on each pull request and each push on main: a few minutes, no GPU, no model.
+# All of requirements.txt is installed, with the torch of a computer without GPU: the tests which import lib/core.py, as the app
+# does when it starts, are skipped without them. A skipped test fails here.
 # The conversions with the real engines are the ones of E2A-Test.yml.
 # The code of a pull request runs here, so no secret is given to it.
 # No marketplace actions used here.
@@ -23,6 +25,9 @@ jobs:
   tests:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
     steps:
       - name: Checkout (manual, no actions)
         run: |
@@ -30,12 +35,29 @@ jobs:
           git fetch --quiet --depth=1 "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}.git" "$GITHUB_REF"
           git checkout --quiet --force FETCH_HEAD
 
-      - name: Install ffmpeg and the packages of the tests
+      - name: Install ffmpeg
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq --no-install-recommends ffmpeg
-          python3 -m venv "$RUNNER_TEMP/tests_env"
-          "$RUNNER_TEMP/tests_env/bin/pip" install --quiet --requirement tests/requirements.txt
+
+      # uv brings the python: the one of the runner is newer than max_python_version of lib/conf.py. The torch is the one of its
+      # torch_matrix, or the last one before when it is not out yet
+      - name: Install the packages of e2v
+        run: |
+          python3 -m venv "$RUNNER_TEMP/uv_env"
+          "$RUNNER_TEMP/uv_env/bin/pip" install --quiet uv
+          UV="$RUNNER_TEMP/uv_env/bin/uv"
+          PYTHON="$RUNNER_TEMP/tests_env/bin/python"
+          "$UV" venv --quiet --python 3.12 "$RUNNER_TEMP/tests_env"
+          VERSIONS="$("$PYTHON" -c "from lib.conf import torch_matrix; cpu = torch_matrix['cpu']; print(f\"torch<={cpu['last']} torchcodec<={cpu['codec']}\")")"
+          read -r -a TORCH <<< "$VERSIONS"
+          "$UV" pip install --quiet --python "$PYTHON" --torch-backend cpu "${TORCH[@]}" torchaudio --requirement requirements.txt
+          "$UV" pip list --quiet --python "$PYTHON" | grep -E '^(torch|torchaudio|torchcodec|gradio|coqui-tts) '
 
       - name: Run the tests
-        run: '"$RUNNER_TEMP/tests_env/bin/python" tests/run.py'
+        run: |
+          "$RUNNER_TEMP/tests_env/bin/python" tests/run.py | tee "$RUNNER_TEMP/tests.txt"
+          if ! tail -n 1 "$RUNNER_TEMP/tests.txt" | grep --quiet ', 0 skipped$'; then
+            echo "::error::Tests were skipped: a package they need is not installed by requirements.txt any more"
+            exit 1
+          fi
