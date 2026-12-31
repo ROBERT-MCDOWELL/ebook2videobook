@@ -467,7 +467,7 @@ Default is {default_interlude_model}, the only one used on CPU. When magenta can
 FILE is that file, or an existing folder (required with --ebooks_dir) for one <ebook name>.story.json per ebook.
 Alone: <ebook name>.story.json in the output directory. When the file exists, the characters and scenes with "locked": true
 are never changed, and a text already read is not read again.
-With it --output_format is one that carries video: {', '.join(video_formats)}. Default is then {video_formats[0]}.''')
+It needs an --output_format with video: {', '.join(video_formats)}. The default is then {video_formats[0]}.''')
     headless_optional_group.add_argument(cli_options[43], type=str, default=None, choices=story_steps, help='''(with --story, optional) Stop after this step, before any speech, to edit the project file.
 Then run the same command without this option.''')
     headless_optional_group.add_argument(cli_options[55], type=str, default=None, choices=[ebook_type_auto, *ebook_types], help=f'''(with --story, optional) Type of the ebook, how the LLM reads it: {', '.join(name for name, cfg in ebook_types.items() if cfg['has_people'])} with who speaks and its characters,
