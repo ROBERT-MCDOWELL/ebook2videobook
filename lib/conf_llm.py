@@ -386,6 +386,8 @@ story_shot_letters = 13
 story_kinds = ['narration', 'speech', 'thought', 'prompt']
 # what the movie has of a scene: all of it, a part, nothing
 story_outlines = ['keep', 'shorten', 'leave_out']
+# in their list on the page: the one the length of the movie gives, the user does not choose
+story_outline_auto = 'auto'
 # what the story loses without it: it cannot be told, it is harder to follow, nothing
 story_weights = ['main', 'useful', 'extra']
 # minutes of a movie the user can ask for, at most

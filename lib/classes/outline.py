@@ -82,14 +82,33 @@ class Outline:
             return
         for scene_id, share in self._shares().items():
             scene = next(scene for scene in self.scenes if scene['id'] == scene_id)
-            Story.pick(scene, [shot['id'] for shot in scene['shots']])
-            scene['outline'] = 'keep' if share == 1 else 'shorten' if share else 'leave_out'
+            Outline._share(scene, share)
         self.accept()
 
-    def _shares(self)->dict:
-        # {id of a scene the user did not choose: the share of it that stays}. Steps, from what the movie misses least to what it misses
-        # most, until it is short enough
-        free = [scene for scene in self.scenes if not scene['outline_locked']]
+    @staticmethod
+    def _share(scene:dict, share:float)->None:
+        Story.pick(scene, [shot['id'] for shot in scene['shots']])
+        scene['outline'] = Outline._choice(share)
+
+    @staticmethod
+    def _choice(share:float)->str:
+        return 'keep' if share == 1 else 'shorten' if share else 'leave_out'
+
+    def auto(self, scene:dict)->str:
+        # what a scene is, or would be, when the user does not choose: one of story_outlines
+        return Outline._choice(self._shares(scene)[scene['id']]) if scene['outline_locked'] else scene['outline']
+
+    def let_go(self, scene:dict)->None:
+        # the user does not choose for this scene anymore: it is what the length of the movie gives it, the other ones stay as they are
+        if scene['outline_locked']:
+            share = self._shares(scene)[scene['id']]
+            scene['outline_locked'] = False
+            Outline._share(scene, share)
+
+    def _shares(self, let_go:Optional[dict]=None)->dict:
+        # {id of a scene the user did not choose, or of let_go: the share of it that stays}. Steps, from what the movie misses least to what
+        # it misses most, until it is short enough
+        free = [scene for scene in self.scenes if not scene['outline_locked'] or scene is let_go]
         shares = {scene['id']: 1.0 for scene in free}
         wanted = self.story.data['movie_length'] * 60
         if not wanted:

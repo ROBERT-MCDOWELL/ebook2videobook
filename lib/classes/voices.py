@@ -152,8 +152,8 @@ class Voices:
 
     def cast(self, again:Any=False)->list:
         # a voice for each speaker without one. The others keep theirs, unless the sheet it was picked for changed or its file is
-        # gone. again: other ones than now, True for everybody not locked, or the name of one. Returns the entries whose file
-        # could not be used, as they were
+        # gone. again: other ones than now, True for everybody not locked, or the name of one, which is not locked anymore. Returns
+        # the entries whose file could not be used, as they were
         # todo: {name: the file to replace by the next one, None for the first one}
         lost, todo = [], {}
         entries = {entry['name']: entry for entry in self.story.data['voices']}
@@ -174,6 +174,7 @@ class Voices:
                     todo[name] = None
             elif is_again:
                 todo[name] = entry['file']
+                entry['locked'] = False
             elif not entry['locked'] and entry['sheet'] not in (None, sheet) and not self._fits(name, entry['file']):
                 if sheet:
                     todo[name] = None

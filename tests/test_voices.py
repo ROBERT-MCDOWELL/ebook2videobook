@@ -112,6 +112,8 @@ for _ in range(6):
     v2.cast('Bob')
     seen.append(files(v2)['Bob'])
 ok('again for one: a new one each time', len(set(seen)) == 6 and all(x.startswith('eng/elder/male') for x in seen))
+v2.cast('Alice')
+ok('again for the locked one: another one, not locked anymore', files(v2)['Alice'] != g['Alice'] and not v2.entry('Alice')['locked'], v2.entry('Alice'))
 v2.cast('?')
 ok('again for somebody else', files(v2)['?'] != '', files(v2)['?'])
 v2.cast()
