@@ -697,7 +697,7 @@ legends = {
     'error_story_narrators': 'mung paraga siji sing bisa duwé "narrator": true',
     'error_story_option': '--story_step, --ebook_type lan --llm_model mbutuhaké --story',
     'error_story_folder': 'Karo --ebooks_dir, --story mbutuhaké folder sing wis ana: {path}',
-    'error_story_format': 'Kanthi --story, --output_format iku sing nggawa video, dudu {ext}. Pilih salah siji saka {formats}',
+    'error_story_format': '--story mbutuhaké --output_format sing ana vidéoné: {formats}. {ext} ora ana vidéoné',
     'msg_dialogue_reading': 'Nggolèki sapa sing ngomong: bagéan {idx}/{total}, ketemu {count} paraga',
     'msg_dialogue_created': 'Pacelathon: {lines} larik, {count} paraga ngomong',
     'msg_dialogue_loaded': 'Pacelathon: tèks iki wis tau diwaca, {lines} larik saka berkas proyèk dianggo',

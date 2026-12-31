@@ -697,7 +697,7 @@ legends = {
     'error_story_narrators': 'শুধু একটি চরিত্রের "narrator": true থাকতে পারে',
     'error_story_option': '--story_step, --ebook_type ও --llm_model-এর জন্য --story দরকার',
     'error_story_folder': '--ebooks_dir-এর সঙ্গে --story-র জন্য বিদ্যমান ফোল্ডার দরকার: {path}',
-    'error_story_format': '--story-এর ক্ষেত্রে, --output_format হল সেটি যা ভিডিও বহন করে, {ext} নয়। {formats}-এর মধ্যে একটি বেছে নিন',
+    'error_story_format': '--story-এর জন্য ভিডিওসহ --output_format দরকার: {formats}। {ext}-এ ভিডিও থাকে না',
     'msg_dialogue_reading': 'কে কথা বলে খোঁজা হচ্ছে: অংশ {idx}/{total}, {count}টি চরিত্র পাওয়া গেছে',
     'msg_dialogue_created': 'সংলাপ: {lines}টি লাইন, {count}টি চরিত্র কথা বলে',
     'msg_dialogue_loaded': 'সংলাপ: এই লেখা আগেই পড়া হয়েছে, প্রকল্প ফাইলের {lines}টি লাইন ব্যবহার করা হচ্ছে',

@@ -697,7 +697,7 @@ legends = {
     'error_story_narrators': '한 등장인물만 "narrator": true 를 가질 수 있습니다',
     'error_story_option': '--story_step, --ebook_type, --llm_model 에는 --story 가 필요합니다',
     'error_story_folder': '--ebooks_dir 와 함께 쓰면 --story 에는 기존 폴더가 필요합니다: {path}',
-    'error_story_format': '--story의 경우, --output_format이(가) 비디오를 전송하며 {ext}은(는) 그렇지 않습니다. {formats} 중 하나를 선택하세요.',
+    'error_story_format': '--story 에는 동영상이 있는 --output_format 이 필요합니다: {formats}. {ext} 에는 동영상이 없습니다',
     'msg_dialogue_reading': '화자를 찾는 중: 부분 {idx}/{total}, 등장인물 {count}명 발견',
     'msg_dialogue_created': '대화: 대사 {lines}개, 말하는 등장인물 {count}명',
     'msg_dialogue_loaded': '대화: 이미 읽은 글입니다. 프로젝트 파일의 대사 {lines}개를 사용합니다',

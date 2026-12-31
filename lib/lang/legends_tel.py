@@ -697,7 +697,7 @@ legends = {
     'error_story_narrators': 'ఒక్క పాత్రకు మాత్రమే "narrator": true ఉండవచ్చు',
     'error_story_option': '--story_step, --ebook_type, --llm_model లకు --story అవసరం',
     'error_story_folder': '--ebooks_dir తో, --story కు ఇప్పటికే ఉన్న ఫోల్డర్ అవసరం: {path}',
-    'error_story_format': '--storyతో, --output_format వీడియోను కలిగి ఉన్నది, {ext} కాదు. {formats} లో ఒకదాన్ని ఎంచుకోండి',
+    'error_story_format': '--story కు వీడియో ఉన్న --output_format అవసరం: {formats}. {ext} లో వీడియో ఉండదు',
     'msg_dialogue_reading': 'ఎవరు మాట్లాడుతున్నారో వెతుకుతోంది: భాగం {idx}/{total}, {count} పాత్రలు దొరికాయి',
     'msg_dialogue_created': 'సంభాషణ: {lines} పంక్తులు, {count} పాత్రలు మాట్లాడతాయి',
     'msg_dialogue_loaded': 'సంభాషణ: ఈ పాఠ్యం ఇప్పటికే చదవబడింది, ప్రాజెక్ట్ ఫైల్‌లోని {lines} పంక్తులు ఉపయోగించబడుతున్నాయి',

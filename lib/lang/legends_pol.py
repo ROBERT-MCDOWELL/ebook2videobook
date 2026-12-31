@@ -697,7 +697,7 @@ legends = {
     'error_story_narrators': 'tylko jedna postać może mieć "narrator": true',
     'error_story_option': '--story_step, --ebook_type i --llm_model wymagają --story',
     'error_story_folder': 'Z --ebooks_dir opcja --story wymaga istniejącego folderu: {path}',
-    'error_story_format': 'W przypadku --story to --output_format przesyła wideo, a nie {ext}. Wybierz jedną z {formats}',
+    'error_story_format': '--story wymaga --output_format z obrazem wideo: {formats}. {ext} nie zawiera wideo',
     'msg_dialogue_reading': 'Szukanie, kto mówi: część {idx}/{total}, znalezione postacie: {count}',
     'msg_dialogue_created': 'Dialogi: kwestie: {lines}, mówiące postacie: {count}',
     'msg_dialogue_loaded': 'Dialogi: ten tekst był już czytany, użyto kwestii z pliku projektu: {lines}',

@@ -697,7 +697,7 @@ legends = {
     'error_story_narrators': 'شخصية واحدة فقط يمكن أن يكون لها "narrator": true',
     'error_story_option': 'تحتاج الخيارات --story_step و--ebook_type و--llm_model إلى --story',
     'error_story_folder': 'مع --ebooks_dir، يحتاج --story إلى مجلد موجود: {path}',
-    'error_story_format': 'مع --story، فإن --output_format هو الذي ينقل الفيديو، وليس {ext}. اختر واحدًا من {formats}',
+    'error_story_format': 'يحتاج --story إلى --output_format يتضمن الفيديو: {formats}. التنسيق {ext} لا يتضمن الفيديو',
     'msg_dialogue_reading': 'البحث عمّن يتكلم: الجزء {idx}/{total}، الشخصيات التي عُثر عليها: {count}',
     'msg_dialogue_created': 'الحوار: عدد الجمل {lines}، الشخصيات المتكلمة: {count}',
     'msg_dialogue_loaded': 'الحوار: سبقت قراءة هذا النص، تُستخدم جمل ملف المشروع: {lines}',

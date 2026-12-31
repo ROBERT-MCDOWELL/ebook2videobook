@@ -697,7 +697,7 @@ legends = {
     'error_story_narrators': '"narrator": true может быть только у одного персонажа',
     'error_story_option': 'для --story_step, --ebook_type и --llm_model нужен --story',
     'error_story_folder': 'Вместе с --ebooks_dir для --story нужна существующая папка: {path}',
-    'error_story_format': 'С --story --output_format передает видео, а не {ext}. Выберите один из {formats}',
+    'error_story_format': 'для --story нужен --output_format с видео: {formats}. В {ext} видео нет',
     'msg_dialogue_reading': 'Поиск говорящих: часть {idx}/{total}, найдено персонажей: {count}',
     'msg_dialogue_created': 'Диалоги: реплик: {lines}, говорящих персонажей: {count}',
     'msg_dialogue_loaded': 'Диалоги: этот текст уже прочитан, взяты реплики из файла проекта: {lines}',

@@ -697,7 +697,7 @@ legends = {
     'error_story_narrators': '"narrator": true にできる登場人物は 1 人だけです',
     'error_story_option': '--story_step、--ebook_type、--llm_model には --story が必要です',
     'error_story_folder': '--ebooks_dir と使う場合、--story には既存のフォルダーが必要です: {path}',
-    'error_story_format': '--storyでは、--output_formatがビデオを伝送し、{ext}は伝送しません。{formats}のうち1つを選択してください',
+    'error_story_format': '--story には動画を含む --output_format が必要です: {formats}。{ext} は動画を含みません',
     'msg_dialogue_reading': '話し手を探しています: パート {idx}/{total}、登場人物 {count} 人',
     'msg_dialogue_created': '会話: セリフ {lines} 件、話す登場人物 {count} 人',
     'msg_dialogue_loaded': '会話: この文章は読み込み済みです。プロジェクトファイルのセリフ {lines} 件を使います',

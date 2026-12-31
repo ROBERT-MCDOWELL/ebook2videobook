@@ -697,7 +697,7 @@ legends = {
     'error_story_narrators': 'csak egy szereplőnél lehet "narrator": true',
     'error_story_option': 'a --story_step, a --ebook_type és a --llm_model használatához --story kell',
     'error_story_folder': '--ebooks_dir mellett a --story meglévő mappát vár: {path}',
-    'error_story_format': 'A(z) --story esetében a(z) --output_format az, amely videót továbbít, nem pedig a(z) {ext}. Válasszon egyet a következőből: {formats}',
+    'error_story_format': 'a --story használatához videót is tartalmazó --output_format kell: {formats}. A(z) {ext} nem tartalmaz videót',
     'msg_dialogue_reading': 'Beszélők keresése: {idx}/{total}. rész, {count} szereplő találva',
     'msg_dialogue_created': 'Párbeszédek: {lines} megszólalás, {count} szereplő beszél',
     'msg_dialogue_loaded': 'Párbeszédek: ezt a szöveget már elolvasta, a projektfájl {lines} megszólalását használja',

@@ -697,7 +697,7 @@ legends = {
     'error_story_narrators': '只有一个角色可以有 "narrator": true',
     'error_story_option': '--story_step、--ebook_type 和 --llm_model 需要 --story',
     'error_story_folder': '使用 --ebooks_dir 时，--story 需要一个已存在的文件夹：{path}',
-    'error_story_format': '使用--story时，--output_format是承载视频的设备，而不是{ext}。从{formats}中选择一个',
+    'error_story_format': '--story 需要带视频的 --output_format：{formats}。{ext} 不含视频',
     'msg_dialogue_reading': '正在查找说话人：第 {idx}/{total} 部分，已找到 {count} 个角色',
     'msg_dialogue_created': '对白：{lines} 句台词，{count} 个角色说话',
     'msg_dialogue_loaded': '对白：这段文字已读过，使用项目文件中的 {lines} 句台词',
