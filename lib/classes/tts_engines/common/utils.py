@@ -1,10 +1,4 @@
-<<<<<<< HEAD
-import os, sys, json, time, errno, shutil, threading, gc, ctypes, tempfile, trainer.io, regex as re
-||||||| e5cbc286a
-import os, sys, time, errno, shutil, threading, gc, ctypes, tempfile, trainer.io, regex as re
-=======
-import os, sys, time, errno, shutil, tarfile, threading, gc, ctypes, tempfile, trainer.io, regex as re
->>>>>>> 715c6170914c4dc51cab77013d30e913964fa358
+import os, sys, json, time, errno, shutil, tarfile, threading, gc, ctypes, tempfile, trainer.io, regex as re
 
 from typing import Any, Iterator, TYPE_CHECKING
 from contextlib import contextmanager
