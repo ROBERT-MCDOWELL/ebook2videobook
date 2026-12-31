@@ -1,10 +1,10 @@
 <a id="ebook2videobook"></a>
 # 📚 ìwé-kọ̀m̀pútà2ìwé-ohùn (E2V)
 > [!NOTE]
-**Early development: ebook2videobook turns an ebook into a movie, see [Storyboard of the movie](#storyboard).**<br>
-It starts from [ebook2audiobook](https://github.com/DrewThomasson/ebook2audiobook) v26.12.24, by Drew Thomasson and its contributors (Apache 2.0),<br>
-and still does all that ebook2audiobook does: ebook to audiobook. Most of what is below describes that.<br>
-Not on PyPI nor Docker Hub yet: install it from this repo and build the Docker image locally.
+**Ìdàgbàsókè ìbẹ̀rẹ̀: ebook2videobook ń sọ ìwé ẹ̀rọ di fíìmù, wo [Storyboard of the movie](#storyboard).**<br>
+Ó bẹ̀rẹ̀ láti [ebook2audiobook](https://github.com/DrewThomasson/ebook2audiobook) v26.12.24, tí Drew Thomasson àti àwọn olùkópa rẹ̀ ṣe (Apache 2.0),<br>
+ó sì ṣì ń ṣe gbogbo ohun tí ebook2audiobook ń ṣe: láti ìwé ẹ̀rọ sí ìwé olóhùn. Púpọ̀ jùlọ nínú ohun tí ó wà nísàlẹ̀ ń ṣàpèjúwe èyí.<br>
+Kò tíì sí lórí PyPI tàbí Docker Hub: fi í sórí ẹ̀rọ láti ibi ìpamọ́ yìí, kí o sì kọ́ àwòrán Docker lórí ẹ̀rọ rẹ.
 
 Ayípadà CPU/GPU láti inú ìwé-kàwé ẹ̀rọ sí ìwé-ohùn pẹ̀lú àwọn orí àti metadata<br/>
 ní lílo àwọn ẹ̀rọ TTS tó ní ìlọsíwájú àti púpọ̀ síi.<br/>
@@ -131,8 +131,8 @@ https://github.com/user-attachments/assets/81c4baad-117e-4db5-ac86-efc2b7fea921
 - 🌐 **Ṣe atilẹyin awọn ede 1696** ([supported languages list](https://dl.fbaipublicfiles.com/mms/tts/all-tts-languages.html))
 - 💻 **Ọ̀rẹ́ àwọn ohun-àmúṣe kékeré** — ó ń ṣiṣẹ́ lórí **2 GB RAM / 1 GB VRAM (tó kéré jù)**
 - 🎵 **Àwọn ọ̀nà ìjáde ìwé-ohùn**: mono or stereo `aac`, `flac`, `mp3`, `m4b`, `m4a`, `mp4`, `mov`, `ogg`, `wav`, `webm`
-- 🎭 **Storyboard of the ebook** made by an LLM, on this machine or on your own server: who says each line, characters, scenes and shots, then one voice per character, one picture per shot and the music and the ambience of each scene, to correct and lock before the movie ([see below](#storyboard))
-- 🎬 **Movie of the ebook** (`mp4`), made with the audiobook: the pictures of the shots in slow motion, or set in motion by a video model with the lips on the voice (GPU), the voices, the chapters and the subtitles ([see below](#storyboard))
+- 🎭 **Pátákó ìtàn ìwé ẹ̀rọ** tí LLM kan ṣe, lórí ẹ̀rọ yìí tàbí lórí sáfà tìrẹ: ẹni tí ó sọ ọ̀rọ̀ kọ̀ọ̀kan, àwọn ẹ̀dá ìtàn, àwọn ìran àti àwọn ìyàwòrán, lẹ́yìn náà ohùn kan fún ẹ̀dá ìtàn kọ̀ọ̀kan, àwòrán kan fún ìyàwòrán kọ̀ọ̀kan àti orin pẹ̀lú ìró àyíká fún ìran kọ̀ọ̀kan, láti ṣàtúnṣe kí o sì tì pa ṣáájú fíìmù ([see below](#storyboard))
+- 🎬 **Fíìmù ìwé ẹ̀rọ** (`mp4`), tí a ṣe pẹ̀lú ìwé olóhùn: àwọn àwòrán ìyàwòrán tí ń lọ díẹ̀díẹ̀, tàbí tí àwòṣe fídíò kan mú kí wọ́n máa rìn pẹ̀lú ètè tí ó bá ohùn mu (GPU), àwọn ohùn, àwọn orí àti àwọn àkọlé ìsàlẹ̀ ([see below](#storyboard))
 - 🧠 **A ṣe àtìlẹ́yìn fún àwọn àmì SML** — ìṣàkóso tó pé fún àwọn ìdáwọ́dúró, ìdúró, ìyípadà ohùn àti púpọ̀ síi ([see below](#sml-tags-available))
 - 🧩 **Àwòṣe àdáni àṣàyàn** ní lílo àwòṣe tí o dá lẹ́kọ̀ọ́ fúnra rẹ (XTTSv2, VITS, FAIRSEQ, PIPER, others on request)
 - 🎛️ **Àwọn àwòṣe preset tí a ti ṣàtúnṣe** tí Ẹgbẹ́ E2V dá lẹ́kọ̀ọ́<br/>
@@ -171,8 +171,8 @@ https://github.com/user-attachments/assets/81c4baad-117e-4db5-ac86-efc2b7fea921
 - `[break]` — ìdákẹ́jẹ́ẹ́ (àyè àìròtẹ́lẹ̀ **0.3–0.6 sec.**)
 - `[pause]` — ìdákẹ́jẹ́ẹ́ (àyè àìròtẹ́lẹ̀ **1.0–1.6 sec.**)
 - `[pause:N]` — ìdúró tí a gbé kalẹ̀ (**N sec.**)
-- `[voice:/path/to/voice/file]...[/voice]` — switch voice from default or selected voice from GUI/CLI. `[voice:none]...[/voice]` — the built-in voice of the model, if any
-- `[prompt]...[/prompt]` — the text is not read, it is the prompt of a picture of the movie, and of its motion. `[prompt:N]...[/prompt]` — the same, on screen for **N sec.**
+- `[voice:/path/to/voice/file]...[/voice]` — yí ohùn padà kúrò lórí ohùn àbáwálé tàbí ohùn tí a yàn nínú GUI/CLI. `[voice:none]...[/voice]` — ohùn tí a kọ́ mọ́ àwòṣe náà, bí ó bá ní
+- `[prompt]...[/prompt]` — a kì í ka ọ̀rọ̀ náà, òun ni ìtọ́sọ́nà fún àwòrán kan nínú fíìmù, àti fún ìrìn rẹ̀. `[prompt:N]...[/prompt]` — bákan náà, lórí ojú ìbòjú fún **ìṣẹ́jú àáyá N**
 - `[emotion:sadness]...[/emotion]` — Zonos2 àti Zonos3 nìkan: ẹ̀mí fún ìpín (ayọ̀, ìbànújẹ́, ìkórìíra, ìbẹ̀rù, ìyàlẹ́nu, ìbínú, mìíràn, àìlẹ́gbẹ́; Zonos3 tún jẹ́ ìdẹ̀ra, ìdààmú) tàbí àdàlú bíi `[emotion:sadness=0.7,neutral=0.3]`; àwọn ẹ̀rọ mìíràn kò kà á sí
 
 **Wo repo wa míràn tí a yà sọ́tọ̀ fún àfikún SML lọ́nà aládàáṣiṣẹ́ nínú eBook rẹ -> [E2A-SML](https://github.com/DrewThomasson/E2A-SML)**
@@ -230,7 +230,7 @@ láti gba ojú-ìwé wẹ́ẹ̀bù láàyè láti tún sopọ̀ mọ́ socket �
 Ọ̀nà mìíràn láti fi sílẹ̀ kí o sì ṣe ìlànà ebook2videobook, láì ṣe ìdá àkójọpọ̀: pip ń fi àṣẹ `ebook2videobook` sílẹ̀<br>
 (gbogbo OS, eyikeyi python 3.8+). Repo tí a ṣe ẹ̀dà pẹ̀lú àwọn ìwé àkọsílẹ̀ ìlọlẹ̀ rẹ̀ tó wà lókè ń bá a lọ láti máa ṣiṣẹ́ bákan náà.
 
-1. **Install the command** from this repo (not on PyPI yet)
+1. **Fi àṣẹ náà sórí ẹ̀rọ** láti ibi ìpamọ́ yìí (kò tíì sí lórí PyPI)
    ```bash
    pipx install git+https://github.com/ROBERT-MCDOWELL/ebook2videobook.git
    ```
@@ -319,22 +319,22 @@ láti gba ojú-ìwé wẹ́ẹ̀bù láàyè láti tún sopọ̀ mọ́ socket �
       (wo ./lib/models.py).
 
 <a id="storyboard"></a>
-### Storyboard of the movie
-From an ebook to a movie: an LLM reads the whole ebook and writes
-   1. **its dialogue**: who says each line, and which words exactly. The lines are where the ebook has quotation marks or dashes, in any language and also when it is translated; the reader of [E2A-SML](https://github.com/DrewThomasson/E2A-SML) finds who says them.
-      All the rest is narration (off voice).
-      The LLM does not read every language as well: you are told when it finds nobody for a third of the lines or more. It cannot tell when a name is wrong, look at some of them.
-   2. **its characters**, one sheet each: names, role, gender, age, appearance, personality, voice, and which one tells the story, if any.
-      It starts from the ones who speak. Who never speaks is there when the book often names him or her or shows him or her more than once. The names of the others are told when the list is made: a picture can still show them, without a sheet nor a portrait.
-      The age is the one the book tells, else the most likely one from what it says: a boy at school, the mother of grown-up daughters. The voice and the portrait are chosen with it: correct it on the sheet when it is wrong.
-   3. **its outline**: the scenes, each one with what happens in it, its place and what it looks like, the time, the mood, who is there and how it is played:
-      where each one is, what they do. A long conversation in one place is cut into scenes of about 4 minutes, the movie goes from one to the next without a break.
-      Say how many minutes the movie lasts: what the story needs least is left out, other scenes are shortened, as a producer does with a novel.
-      What stays is in the words of the ebook, nothing is rewritten. By default the whole ebook stays.
-   4. **its script**: the shots of each scene that stays: who is seen, the framing and what we see while the words are heard. A shot lasts about 6 seconds, up to 10 unless one sentence is longer.
-      The text is cut where a voice, a sentence or a paragraph ends, never by the LLM. Who speaks comes from the dialogue: each shot has one speaker at most, and its own audio.
+### Pátákó ìtàn fíìmù
+Láti ìwé ẹ̀rọ sí fíìmù: LLM kan ń ka gbogbo ìwé ẹ̀rọ náà, ó sì ń kọ
+   1. **ìjíròrò rẹ̀**: ẹni tí ó sọ ọ̀rọ̀ kọ̀ọ̀kan, àti àwọn ọ̀rọ̀ wo gan-an. Àwọn ọ̀rọ̀ náà wà níbi tí ìwé ẹ̀rọ ti ní àmì àyọlò tàbí àmì dáàṣì, ní èdè èyíkéyìí àti nígbà tí a bá túmọ̀ rẹ̀ pẹ̀lú; olùkàwé ti [E2A-SML](https://github.com/DrewThomasson/E2A-SML) ló ń wá ẹni tí ó sọ wọ́n.
+      Gbogbo ìyókù jẹ́ ìsọ̀tàn (ohùn ẹ̀yìn).
+      LLM kì í ka gbogbo èdè dáadáa bákan náà: a ó sọ fún ọ nígbà tí kò bá rí ẹnikẹ́ni fún ìdá kan nínú mẹ́ta àwọn ọ̀rọ̀ tàbí jù bẹ́ẹ̀ lọ. Kò lè mọ̀ nígbà tí orúkọ kan bá ṣì, yẹ díẹ̀ nínú wọn wò.
+   2. **àwọn ẹ̀dá ìtàn rẹ̀**, ojú-ìwé kan fún ẹnì kọ̀ọ̀kan: orúkọ, ipa, akọ tàbí abo, ọjọ́ orí, ìrísí, ìwà, ohùn, àti èyí tí ó ń sọ ìtàn náà, bí ó bá wà.
+      Ó ń bẹ̀rẹ̀ láti ọ̀dọ̀ àwọn tí ń sọ̀rọ̀. Ẹni tí kì í sọ̀rọ̀ rárá wà níbẹ̀ nígbà tí ìwé bá dárúkọ rẹ̀ léraléra tàbí tí ó bá fi í hàn ju ẹ̀ẹ̀kan lọ. A ó sọ orúkọ àwọn yòókù nígbà tí àkójọ bá parí: àwòrán kan ṣì lè fi wọ́n hàn, láìsí ojú-ìwé tàbí àwòrán ojú.
+      Ọjọ́ orí ni èyí tí ìwé sọ, bí bẹ́ẹ̀ kọ́ èyí tí ó ṣeé ṣe jùlọ láti inú ohun tí ó sọ: ọmọkùnrin tí ń lọ sí ilé ìwé, ìyá àwọn ọmọbìnrin tí ó ti dàgbà. Òun ni a fi ń yan ohùn àti àwòrán ojú: ṣàtúnṣe rẹ̀ lórí ojú-ìwé náà nígbà tí ó bá ṣì.
+   3. **ìlànà rẹ̀**: àwọn ìran, ọ̀kọ̀ọ̀kan pẹ̀lú ohun tí ó ṣẹlẹ̀ nínú rẹ̀, ibi rẹ̀ àti bí ó ṣe rí, àkókò, ìmọ̀lára, ẹni tí ó wà níbẹ̀ àti bí a ṣe ń ṣe é:
+      ibi tí ẹnì kọ̀ọ̀kan wà, ohun tí wọ́n ń ṣe. A máa ń gé ìjíròrò gígùn ní ibi kan sí àwọn ìran tó tó ìṣẹ́jú 4, fíìmù náà ń lọ láti ọ̀kan sí èkejì láìdúró.
+      Sọ iye ìṣẹ́jú tí fíìmù náà máa gba: a ó yọ ohun tí ìtàn kò nílò púpọ̀ kúrò, a ó sì gé àwọn ìran mìíràn kúrú, gẹ́gẹ́ bí olùgbéjáde fíìmù ṣe ń ṣe sí ìwé ìtàn àròsọ.
+      Ohun tí ó kù wà ní àwọn ọ̀rọ̀ ìwé ẹ̀rọ náà fúnra rẹ̀, a kò tún ohunkóhun kọ. Ní àbáwálé gbogbo ìwé ẹ̀rọ náà ló máa ń kù.
+   4. **ìwé eré rẹ̀**: àwọn ìyàwòrán ìran kọ̀ọ̀kan tí ó kù: ẹni tí a rí, bí a ṣe fi àwòrán sínú férémù àti ohun tí a ń rí nígbà tí a ń gbọ́ àwọn ọ̀rọ̀. Ìyàwòrán kan máa ń gba bí ìṣẹ́jú àáyá 6, títí dé 10 àyàfi bí gbólóhùn kan ṣoṣo bá gùn jù bẹ́ẹ̀ lọ.
+      A máa ń gé ọ̀rọ̀ níbi tí ohùn, gbólóhùn tàbí ìpínrọ̀ bá parí sí, LLM kì í gé e láéláé. Ẹni tí ó ń sọ̀rọ̀ wá láti inú ìjíròrò: ìyàwòrán kọ̀ọ̀kan ní olùsọ̀rọ̀ kan ṣoṣo jùlọ, àti ohùn tirẹ̀.
 
-**The type of the ebook** says how it is read: the list beside **Storyboard**, or `--ebook_type`. A manual has no characters, a novel has no steps to follow.
+**Irú ìwé ẹ̀rọ** ló ń sọ bí a ṣe máa kà á: àkójọ tí ó wà lẹ́gbẹ̀ẹ́ **Pátákó ìtàn**, tàbí `--ebook_type`. Ìwé ìtọ́nisọ́nà kò ní ẹ̀dá ìtàn, ìwé ìtàn àròsọ kò ní ìgbésẹ̀ láti tẹ̀lé.
 
 | Type | `--ebook_type` | How it is read |
 |---|---|---|
@@ -346,166 +346,166 @@ From an ebook to a movie: an LLM reads the whole ebook and writes
 | Technical, science | `technical` | How something works or is done: no dialogue nor characters. A scene is one subject, a shot is the very thing the text speaks of, an object, a tool, the hands that do the step |
 | Poetry | `poetry` | One poem is one scene: what its verses speak of, and their feeling |
 
-An essay and a technical ebook have no speeches, also when they quote somebody. You can still add a character with ✚. Their pictures show nothing to read: an image model writes no right word, number or formula.
-The type is for the whole ebook, not for a chapter: its characters and its places are the same everywhere. The list keeps your choice for the next ebook. With another type the ebook is read again, only what is locked stays; in an essay or a technical ebook the characters of before are left out of the movie, they come back with a type that has some.
-A project made before there were types is a novel, it is not read again.
+Àròkọ àti ìwé ẹ̀rọ ìmọ̀ ẹ̀rọ kò ní ọ̀rọ̀ ẹnu, àní nígbà tí wọ́n bá ń ṣàyọlò ẹnìkan. O ṣì lè fi ẹ̀dá ìtàn kan kún un pẹ̀lú ✚. Àwọn àwòrán wọn kì í fi ohun kíkà kankan hàn: àwòṣe àwòrán kì í kọ ọ̀rọ̀, nọ́ńbà tàbí àgbékalẹ̀ kankan ní pípé.
+Irú náà wà fún gbogbo ìwé ẹ̀rọ, kì í ṣe fún orí kan: àwọn ẹ̀dá ìtàn àti àwọn ibi rẹ̀ jẹ́ ọ̀kan náà níbi gbogbo. Àkójọ náà ń pa àṣàyàn rẹ mọ́ fún ìwé ẹ̀rọ tó kàn. Pẹ̀lú irú mìíràn a ó tún ìwé ẹ̀rọ náà kà, ohun tí a tì pa nìkan ló máa kù; nínú àròkọ tàbí ìwé ẹ̀rọ ìmọ̀ ẹ̀rọ, a ó yọ àwọn ẹ̀dá ìtàn ti tẹ́lẹ̀ kúrò nínú fíìmù, wọ́n á padà pẹ̀lú irú tí ó ní ẹ̀dá ìtàn.
+Iṣẹ́ àkànṣe tí a ṣe kí irú tó wà jẹ́ ìwé ìtàn àròsọ, a kì í tún un kà.
 
-Then, without the LLM, each character who speaks gets **a voice** of `voices/` of its age and gender, for its own words only: `said Alice` stays with the off voice, which has the voice of the audiobook.
-The character telling the story and the off voice are the same person: it gets one of its age and gender when you gave none.
-All TTS engines work, the ones that clone a voice give the best result.
+Lẹ́yìn náà, láìsí LLM, ẹ̀dá ìtàn kọ̀ọ̀kan tí ń sọ̀rọ̀ máa gba **ohùn kan** láti inú `voices/` tí ó bá ọjọ́ orí rẹ̀ àti jíjẹ́ akọ tàbí abo rẹ̀ mu, fún àwọn ọ̀rọ̀ tirẹ̀ nìkan: `said Alice` wà pẹ̀lú ohùn ẹ̀yìn, èyí tí ó ní ohùn ìwé olóhùn náà.
+Ẹ̀dá ìtàn tí ń sọ ìtàn náà àti ohùn ẹ̀yìn jẹ́ ẹnì kan náà: yóò gba ohùn tí ó bá ọjọ́ orí rẹ̀ àti jíjẹ́ akọ tàbí abo rẹ̀ mu nígbà tí o kò bá fún un ní ọ̀kan.
+Gbogbo ẹ̀rọ TTS ló ń ṣiṣẹ́, àwọn tí ń ṣe ẹ̀dà ohùn ló ń mú èsì tó dára jùlọ wá.
 
-Then an image model draws **its pictures**, on this machine: one of each character and place, and from them one of each shot, so a face, clothes and a room stay the same from one shot to the next, seen from as near as the framing says.
-The LLM writes in English what the image model reads.
+Lẹ́yìn náà àwòṣe àwòrán kan máa ya **àwọn àwòrán rẹ̀**, lórí ẹ̀rọ yìí: ọ̀kan fún ẹ̀dá ìtàn àti ibi kọ̀ọ̀kan, àti láti inú wọn ọ̀kan fún ìyàwòrán kọ̀ọ̀kan, kí ojú, aṣọ àti yàrá lè wà bákan náà láti ìyàwòrán kan sí èkejì, tí a rí láti itòsí tó bí férémù ṣe sọ.
+LLM ń kọ ohun tí àwòṣe àwòrán máa kà ní èdè Gẹ̀ẹ́sì.
 
-At last **the movie** is made with the audiobook, `<audiobook name>.movie.mp4` beside it: the picture of each shot while its words are read, with a slow zoom or pan, the audio, the chapters and the subtitles, which are also in `<audiobook name>.movie.vtt`.
-It needs no GPU.
+Níkẹyìn a ó ṣe **fíìmù náà** pẹ̀lú ìwé olóhùn, `<audiobook name>.movie.mp4` lẹ́gbẹ̀ẹ́ rẹ̀: àwòrán ìyàwòrán kọ̀ọ̀kan nígbà tí a ń ka àwọn ọ̀rọ̀ rẹ̀, pẹ̀lú ìsúnmọ́ tàbí ìyípo díẹ̀díẹ̀, ohùn, àwọn orí àti àwọn àkọlé ìsàlẹ̀, tí wọ́n tún wà nínú `<audiobook name>.movie.vtt`.
+Kò nílò GPU.
 
-With a GPU of 12 GB or more, a video model can **set the shots in motion**, each one from its picture: the character seen speaking says its words, its lips on its voice, still while the narrator goes on (`said Alice`), and the other shots move as the LLM wrote it: a gesture, leaves, light.
+Pẹ̀lú GPU 12 GB tàbí jù bẹ́ẹ̀ lọ, àwòṣe fídíò kan lè **mú kí àwọn ìyàwòrán máa rìn**, ọ̀kọ̀ọ̀kan láti inú àwòrán rẹ̀: ẹ̀dá ìtàn tí a rí tí ń sọ̀rọ̀ máa sọ àwọn ọ̀rọ̀ rẹ̀, ètè rẹ̀ á bá ohùn rẹ̀ mu, á dúró jẹ́ẹ́ nígbà tí asọ̀tàn bá ń bá a lọ (`said Alice`), àwọn ìyàwòrán yòókù á sì máa rìn bí LLM ṣe kọ ọ́: ìfaraṣàpèjúwe, àwọn ewé, ìmọ́lẹ̀.
 
-How to use it:
-   - **Web interface**: tick **Storyboard** and convert. After the preview of the chapters, if it is enabled, the LLM reads the dialogue, the characters and the scenes: this takes a while.
-     Then the chapters are shown, the script, the voices, the pictures and the sounds, before any speech. Only the chapters you kept are read. Correct what you want, 🡆 goes on, 🡄 goes back.
-     What you corrected is **locked** (🔒), the box is ticked by itself: reading the ebook again (⇄) keeps it and replaces only the rest. Untick it to let ⇄ replace it too.
-     The **chapters** page shows one chapter at a time, picked in its list, or the whole movie: the characters who are there, its scenes and their places. 🡆 goes on with all the chapters.
-     While **Storyboard** is ticked, you can only pick an output format with video: `mp4`, `mov` or `webm`.
-     The lists beside **Storyboard**, on the main page, are for the whole movie: the type of the ebook, the LLM, the pictures and their **style**, the size of the movie, its motion and its sound.
-     The style is cinematic, 3D animation, cartoon, any other one of the list, or your own words in English. Automatic: the LLM picks the one that suits the book.
-     On the chapters page, each chapter has its own style, motion and sound, all on **Auto**: as the main page says, also when you change it there later. Pick another one, and only this chapter has it.
-     A chapter with music or ambience also has its own style of the music and its own volumes, on **Auto** too: as the page of the sounds says for the whole movie. Pick or type them.
-     The LLM, the image model and the size are the same for all of them: the LLM reads the whole ebook, a character is drawn by one model, and a movie has one size.
-     A character or a place has one picture for each style it is seen in, with the same look and the same words. Your own pictures stay as they are in every style.
-     A character is the same one in every chapter, and a place too: a correction changes it everywhere.
-     ✚ adds a character and 🗑 deletes one. Another reading can find it again: untick **In the movie** instead to leave it out for good.
-     There is no box to lock a character: it is the same one for the whole ebook. ⇄ keeps the ones you corrected, and 🡆 locks them all (🔒): from then on, another reading or other chapters only add new ones.
-     You can still correct them. To have one read again, 🗑 then ⇄.
-     Drop **your picture of a character** on its sheet, and it has this look in the whole movie: see **Your pictures** below.
-     Type the **length of the movie**, the whole of it, then ✂: each scene is kept (✔), shortened (✂) or left out (✖), from what the story loses without it, the last one always counts.
-     This is a proposal: change it for any scene, and tick what is read of one that is shortened. Your choices stay (🔒) with another length, ✂ makes up for them with the other scenes.
-     The length is an estimate, 13 letters a second and a second of silence between two shots: a slow voice makes a longer movie.
-     Whole sentences go, never a part of one, and nothing is written in their place: read what is left of a scene that matters, a small LLM can leave out what a later sentence speaks of.
-     What is left out is neither read, drawn nor in the audiobook, but it stays in the project file: put it back whenever you want, 🡆 then makes only what is missing.
-     💬 opens the **dialogue**, to check who says each line: pick a chapter, then a line, and the text beside it shows where it is said. Choose who says it, or type a new name, which adds this character; tick the box under it to give the new name to all the lines of the old one.
-     **Narrator** takes the line out of the dialogue. The list of the speakers shows only the lines of one of them.
-     A line corrected here, or on the script page, is corrected in both. 🡄 goes back to the chapters.
-     On the **script** page the sheet of a scene is on top, and below it its script, shot by shot: click a shot to correct it. ✂ cuts a scene or a shot in two, ⤒ joins it to the one before it, **In the movie** leaves a shot out or puts it back.
-     **How it is played** is what you ask of the actors: write it your way, then the ⇄ of the scene makes its shots again from it.
-     📜 downloads the script of the whole movie to read or print it, in [Fountain](https://fountain.io), the text format of the programs for scripts.
-     The **place** of a scene is where it happens, like the set of a movie. All the scenes with the same place share its look and its picture: a correction, or your own picture of it, changes them all.
-     Pick another place, or type a new one, to move only this scene.
-     A text of the ebook can be a **prompt** instead of a speech: pick 🎬 **Prompt** as the voice of its shot. Its text is then what the picture shows, and how it moves, for the seconds you choose, and nobody reads it.
-     In the ebook itself, or in its chapters in the interface, `[prompt]...[/prompt]` around a text does the same, also around one you add: `[prompt:6]A castle in the fog, ravens around the tower.[/prompt]`.
-     The LLM only translates it into English.
-     The button 🎬 of a scene does it for all its narration, and unticking **The off voice reads the narration** on the voices page leaves it out of the whole movie: only the characters are heard.
-     The audiobook has the same silences, the subtitles have nothing there.
-     On the voices page you hear a sample of each voice, ⇄ picks another one, and the list also has the voices you uploaded on the main page.
-     The pictures have two pages. **Looks**: the characters and the places in the style of the movie, once more for each other style a chapter has. **Pictures**: the shots, scene by scene; only the first scene is drawn when it opens, as a sample.
-     Correct the English text or the light, ⇄ beside the text draws this one again, ⇄ under the list what is missing in the scene, or all of it another way.
-     Drop a picture of your own on the one shown to replace it. 🡆 draws all the missing ones, then makes the audiobook and its movie.
-     The lists of **Storyboard** pick the image model, or no pictures at all, and the size of the movie, or no movie.
-     It is played above the audiobook, ↧ gives both. To correct a sentence, stop the movie on it, ✎ then ⇄: the audiobook and the movie are made again, only the picture of this sentence is animated again.
-     Everything is as it was for the whole chapter: its voices, the settings of the TTS engine when it was converted, whatever the main page has now, and its style.
-     The picture is not drawn again.
-     The next list, once there is a movie, is its **motion**: slow zoom, who speaks, or every shot. The page of the pictures then has the motion of each shot: **automatic** (a speech of somebody seen from near enough speaks, the rest moves or not as the list says), speaks, moves or slow zoom only, and what moves, in English.
-     Once the movie is made, ✎ has both for the shot of the sentence: ✔ keeps them, ⇄ makes this shot again.
-     ✔ without a change is another take.
-     The list beside it is its **sound**: voices only, music, ambience, or both. The page after the pictures then has, scene by scene, the text of each one and a player: untick it for a scene without it, correct the text then ⇄, or drop a file of your own on it.
-     The style of the music and the volumes on top are for the whole movie, the ones beside the list only for the chapter of this scene, as on the chapters page.
-     ⇄ under the list makes what is missing in all the scenes, to hear them before 🡆 does.
-   - **Headless mode**: the same sheets are in a project file, `<ebook name>.story.json`
-     The option `--story` needs an `--output_format` with video: `mp4` (the default), `mov` or `webm`.
-     1. Write who says each line and stop there:
+Bí a ṣe ń lò ó:
+   - **Ojú-ìwé wẹ́ẹ̀bù**: fi àmì sí **Pátákó ìtàn** kí o sì yí i padà. Lẹ́yìn àyẹ̀wò àwọn orí, bí ó bá wà ní títàn, LLM máa ka ìjíròrò, àwọn ẹ̀dá ìtàn àti àwọn ìran: èyí máa ń gba àkókò díẹ̀.
+     Lẹ́yìn náà a ó fi àwọn orí hàn, ìwé eré, àwọn ohùn, àwọn àwòrán àti àwọn ìró, ṣáájú ọ̀rọ̀ sísọ èyíkéyìí. Àwọn orí tí o fi sílẹ̀ nìkan ni a ó kà. Ṣàtúnṣe ohun tí o fẹ́, 🡆 ń lọ síwájú, 🡄 ń padà sẹ́yìn.
+     Ohun tí o ṣàtúnṣe ti di **títìpa** (🔒), àpótí náà máa ń gba àmì fúnra rẹ̀: títún ìwé ẹ̀rọ náà kà (⇄) máa pa á mọ́, yóò sì rọ́pò ìyókù nìkan. Yọ àmì náà kúrò kí ⇄ lè rọ́pò rẹ̀ pẹ̀lú.
+     Ojú-ìwé **àwọn orí** ń fi orí kan hàn lẹ́ẹ̀kan, tí a yàn nínú àkójọ rẹ̀, tàbí gbogbo fíìmù náà: àwọn ẹ̀dá ìtàn tí ó wà níbẹ̀, àwọn ìran rẹ̀ àti àwọn ibi wọn. 🡆 ń bá gbogbo orí lọ síwájú.
+     Nígbà tí **Pátákó ìtàn** bá ní àmì, ọ̀nà ìgbéjáde tí ó ní fídíò nìkan ni o lè yàn: `mp4`, `mov` tàbí `webm`.
+     Àwọn àkójọ tí ó wà lẹ́gbẹ̀ẹ́ **Pátákó ìtàn**, lórí ojú-ìwé àkọ́kọ́, wà fún gbogbo fíìmù náà: irú ìwé ẹ̀rọ, LLM, àwọn àwòrán àti **àrà** wọn, ìwọ̀n fíìmù, ìrìn rẹ̀ àti ìró rẹ̀.
+     Àrà náà lè jẹ́ ti sinimá, àwòrán alárìnká 3D, àwòrán ẹ̀fẹ̀, èyíkéyìí mìíràn nínú àkójọ, tàbí àwọn ọ̀rọ̀ tìrẹ ní èdè Gẹ̀ẹ́sì. Aládàáṣe: LLM ló ń yan èyí tí ó bá ìwé náà mu.
+     Lórí ojú-ìwé àwọn orí, orí kọ̀ọ̀kan ní àrà, ìrìn àti ìró tirẹ̀, gbogbo wọn wà lórí **Aládàáṣe**: bí ojú-ìwé àkọ́kọ́ ṣe sọ, àní nígbà tí o bá yí i padà níbẹ̀ nígbà mìíràn. Yan òmíràn, orí yìí nìkan ni yóò ní i.
+     Orí tí ó ní orin tàbí ìró àyíká tún ní àrà orin tirẹ̀ àti ìwọ̀n ìró tirẹ̀, lórí **Aládàáṣe** pẹ̀lú: bí ojú-ìwé àwọn ìró ṣe sọ fún gbogbo fíìmù náà. Yàn wọ́n tàbí tẹ̀ wọ́n.
+     LLM, àwòṣe àwòrán àti ìwọ̀n jẹ́ ọ̀kan náà fún gbogbo wọn: LLM ń ka gbogbo ìwé ẹ̀rọ, àwòṣe kan ló ń ya ẹ̀dá ìtàn kan, fíìmù kan sì ní ìwọ̀n kan.
+     Ẹ̀dá ìtàn tàbí ibi kan ní àwòrán kan fún àrà kọ̀ọ̀kan tí a ti rí i, pẹ̀lú ìrísí kan náà àti àwọn ọ̀rọ̀ kan náà. Àwọn àwòrán tìrẹ wà bí wọ́n ṣe wà nínú gbogbo àrà.
+     Ẹ̀dá ìtàn kan jẹ́ ọ̀kan náà nínú gbogbo orí, ibi náà sì rí bẹ́ẹ̀: àtúnṣe kan ń yí i padà níbi gbogbo.
+     ✚ ń fi ẹ̀dá ìtàn kan kún un, 🗑 sì ń pa ọ̀kan rẹ́. Kíkà mìíràn lè tún rí i: dípò bẹ́ẹ̀ yọ àmì **Nínú fíìmù** kúrò láti fi í sílẹ̀ títí láé.
+     Kò sí àpótí láti ti ẹ̀dá ìtàn pa: ẹnì kan náà ni fún gbogbo ìwé ẹ̀rọ. ⇄ ń pa àwọn tí o ṣàtúnṣe mọ́, 🡆 sì ń ti gbogbo wọn pa (🔒): láti ìgbà náà lọ, kíkà mìíràn tàbí àwọn orí mìíràn ń fi àwọn tuntun kún un nìkan.
+     O ṣì lè ṣàtúnṣe wọn. Láti tún ọ̀kan kà, 🗑 lẹ́yìn náà ⇄.
+     Ju **àwòrán tìrẹ fún ẹ̀dá ìtàn kan** sórí ojú-ìwé rẹ̀, yóò sì ní ìrísí yìí nínú gbogbo fíìmù náà: wo **Àwọn àwòrán rẹ** nísàlẹ̀.
+     Tẹ **gígùn fíìmù**, gbogbo rẹ̀, lẹ́yìn náà ✂: a ó pa ìran kọ̀ọ̀kan mọ́ (✔), a ó gé e kúrú (✂) tàbí a ó yọ ọ́ (✖), láti inú ohun tí ìtàn máa pàdánù láìsí i, èyí tó kẹ́yìn ṣe pàtàkì nígbà gbogbo.
+     Ìmọ̀ràn ni èyí: yí i padà fún ìran èyíkéyìí, kí o sì fi àmì sí ohun tí a ó kà nínú èyí tí a gé kúrú. Àwọn àṣàyàn rẹ máa wà (🔒) pẹ̀lú gígùn mìíràn, ✂ ń fi àwọn ìran yòókù dí i.
+     Ìdíwọ̀n ni gígùn náà, lẹ́tà 13 ní ìṣẹ́jú àáyá kan àti ìṣẹ́jú àáyá kan ìdákẹ́jẹ́ láàárín ìyàwòrán méjì: ohùn tí ó lọ́ra ń mú kí fíìmù gùn sí i.
+     Odindi gbólóhùn ni a ń yọ, kì í ṣe apá kan rẹ̀ láéláé, a kò sì kọ ohunkóhun sí ipò wọn: ka ohun tí ó kù nínú ìran tí ó ṣe pàtàkì, LLM kékeré lè yọ ohun tí gbólóhùn ẹ̀yìn kan ń sọ̀rọ̀ rẹ̀.
+     Ohun tí a yọ, a kò kà á, a kò yà á, kò sì sí nínú ìwé olóhùn, ṣùgbọ́n ó wà nínú fáìlì iṣẹ́ àkànṣe: dá a padà nígbàkúgbà tí o bá fẹ́, 🡆 á wá ṣe ohun tí kò sí nìkan.
+     💬 ń ṣí **ìjíròrò**, láti yẹ ẹni tí ó sọ ọ̀rọ̀ kọ̀ọ̀kan wò: yan orí kan, lẹ́yìn náà ọ̀rọ̀ kan, ọ̀rọ̀ tí ó wà lẹ́gbẹ̀ẹ́ rẹ̀ á sì fi ibi tí a ti sọ ọ́ hàn. Yan ẹni tí ó sọ ọ́, tàbí tẹ orúkọ tuntun, èyí tí yóò fi ẹ̀dá ìtàn yìí kún un; fi àmì sí àpótí tí ó wà nísàlẹ̀ rẹ̀ láti fún gbogbo ọ̀rọ̀ orúkọ àtijọ́ ní orúkọ tuntun náà.
+     **Asọ̀tàn** ń yọ ọ̀rọ̀ náà kúrò nínú ìjíròrò. Àkójọ àwọn olùsọ̀rọ̀ ń fi àwọn ọ̀rọ̀ ọ̀kan nínú wọn nìkan hàn.
+     Ọ̀rọ̀ tí a ṣàtúnṣe níbí, tàbí lórí ojú-ìwé ìwé eré, ti di àtúnṣe ní méjèèjì. 🡄 ń padà sí àwọn orí.
+     Lórí ojú-ìwé **ìwé eré**, ojú-ìwé ìran wà lókè, ìwé eré rẹ̀ sì wà nísàlẹ̀ rẹ̀, ìyàwòrán sí ìyàwòrán: tẹ ìyàwòrán kan láti ṣàtúnṣe rẹ̀. ✂ ń gé ìran tàbí ìyàwòrán sí méjì, ⤒ ń so ó mọ́ èyí tí ó ṣáájú rẹ̀, **Nínú fíìmù** ń yọ ìyàwòrán kan tàbí ń dá a padà.
+     **Bí a ṣe ń ṣe é** ni ohun tí o ń béèrè lọ́wọ́ àwọn òṣèré: kọ ọ́ bí o ṣe fẹ́, lẹ́yìn náà ⇄ ti ìran náà á tún àwọn ìyàwòrán rẹ̀ ṣe láti inú rẹ̀.
+     📜 ń gba ìwé eré gbogbo fíìmù náà sílẹ̀ láti kà tàbí láti tẹ̀ jáde, ní [Fountain](https://fountain.io), ọ̀nà ọ̀rọ̀ fún àwọn ètò ìwé eré.
+     **Ibi** ìran kan ni ibi tí ó ti ṣẹlẹ̀, bí ibi ìyàwòrán fíìmù. Gbogbo ìran tí ó ní ibi kan náà ń pín ìrísí rẹ̀ àti àwòrán rẹ̀: àtúnṣe kan, tàbí àwòrán tìrẹ fún ibi náà, ń yí gbogbo wọn padà.
+     Yan ibi mìíràn, tàbí tẹ tuntun, láti gbé ìran yìí nìkan.
+     Ọ̀rọ̀ kan nínú ìwé ẹ̀rọ lè jẹ́ **ìtọ́sọ́nà** dípò ọ̀rọ̀ ẹnu: yan 🎬 **Ìtọ́sọ́nà** gẹ́gẹ́ bí ohùn ìyàwòrán rẹ̀. Ọ̀rọ̀ rẹ̀ á wá jẹ́ ohun tí àwòrán ń fi hàn, àti bí ó ṣe ń rìn, fún iye ìṣẹ́jú àáyá tí o yàn, kò sì sí ẹni tí yóò kà á.
+     Nínú ìwé ẹ̀rọ náà fúnra rẹ̀, tàbí nínú àwọn orí rẹ̀ lórí ojú-ìwé ètò, `[prompt]...[/prompt]` yí ọ̀rọ̀ kan ká ń ṣe ohun kan náà, àti yí èyí tí o fi kún un ká pẹ̀lú: `[prompt:6]A castle in the fog, ravens around the tower.[/prompt]`.
+     LLM kàn ń túmọ̀ rẹ̀ sí èdè Gẹ̀ẹ́sì ni.
+     Bọ́tìnì 🎬 ti ìran kan ń ṣe é fún gbogbo ìsọ̀tàn rẹ̀, yíyọ àmì **Ohùn ẹ̀yìn ń ka ìsọ̀tàn** kúrò lórí ojú-ìwé àwọn ohùn sì ń yọ ọ́ kúrò nínú gbogbo fíìmù náà: àwọn ẹ̀dá ìtàn nìkan ni a ó máa gbọ́.
+     Ìwé olóhùn ní ìdákẹ́jẹ́ kan náà, àwọn àkọlé ìsàlẹ̀ kò ní nǹkan kan níbẹ̀.
+     Lórí ojú-ìwé àwọn ohùn o lè gbọ́ àpẹẹrẹ ohùn kọ̀ọ̀kan, ⇄ ń yan òmíràn, àkójọ náà sì tún ní àwọn ohùn tí o gbé sórí ojú-ìwé àkọ́kọ́.
+     Àwọn àwòrán ní ojú-ìwé méjì. **Àwọn ìrísí**: àwọn ẹ̀dá ìtàn àti àwọn ibi ní àrà fíìmù náà, lẹ́ẹ̀kan sí i fún àrà mìíràn kọ̀ọ̀kan tí orí kan ní. **Àwọn àwòrán**: àwọn ìyàwòrán, ìran sí ìran; ìran àkọ́kọ́ nìkan ni a ń yà nígbà tí ó bá ṣí, gẹ́gẹ́ bí àpẹẹrẹ.
+     Ṣàtúnṣe ọ̀rọ̀ Gẹ̀ẹ́sì tàbí ìmọ́lẹ̀, ⇄ lẹ́gbẹ̀ẹ́ ọ̀rọ̀ náà ń tún èyí yà, ⇄ lábẹ́ àkójọ ń ya ohun tí kò sí nínú ìran náà, tàbí gbogbo rẹ̀ ní ọ̀nà mìíràn.
+     Ju àwòrán tìrẹ sórí èyí tí a fi hàn láti rọ́pò rẹ̀. 🡆 ń ya gbogbo èyí tí kò sí, lẹ́yìn náà ó ń ṣe ìwé olóhùn àti fíìmù rẹ̀.
+     Àwọn àkójọ **Pátákó ìtàn** ń yan àwòṣe àwòrán, tàbí láìsí àwòrán rárá, àti ìwọ̀n fíìmù, tàbí láìsí fíìmù.
+     A ń ṣe é lórí ìwé olóhùn, ↧ ń fún ọ ní méjèèjì. Láti ṣàtúnṣe gbólóhùn kan, dá fíìmù dúró lórí rẹ̀, ✎ lẹ́yìn náà ⇄: a ó tún ìwé olóhùn àti fíìmù náà ṣe, àwòrán gbólóhùn yìí nìkan ni a ó tún mú rìn.
+     Gbogbo nǹkan wà bí ó ṣe wà fún odindi orí náà: àwọn ohùn rẹ̀, ìṣètò ẹ̀rọ TTS nígbà tí a yí i padà, ohun yòówù tí ojú-ìwé àkọ́kọ́ bá ní báyìí, àti àrà rẹ̀.
+     A kì í tún àwòrán náà yà.
+     Àkójọ tó kàn, nígbà tí fíìmù bá wà, ni **ìrìn** rẹ̀: ìsúnmọ́ díẹ̀díẹ̀, ẹni tí ń sọ̀rọ̀, tàbí gbogbo ìyàwòrán. Ojú-ìwé àwọn àwòrán á wá ní ìrìn ìyàwòrán kọ̀ọ̀kan: **aládàáṣe** (ọ̀rọ̀ ẹni tí a rí láti itòsí tó máa sọ̀rọ̀, ìyókù á rìn tàbí kò ní rìn bí àkójọ ṣe sọ), ó ń sọ̀rọ̀, ó ń rìn tàbí ìsúnmọ́ díẹ̀díẹ̀ nìkan, àti ohun tí ń rìn, ní èdè Gẹ̀ẹ́sì.
+     Nígbà tí a bá ti ṣe fíìmù náà, ✎ ní méjèèjì fún ìyàwòrán gbólóhùn náà: ✔ ń pa wọ́n mọ́, ⇄ ń tún ìyàwòrán yìí ṣe.
+     ✔ láìsí ìyípadà jẹ́ ìgbìyànjú mìíràn.
+     Àkójọ tí ó wà lẹ́gbẹ̀ẹ́ rẹ̀ ni **ìró** rẹ̀: ohùn nìkan, orin, ìró àyíká, tàbí méjèèjì. Ojú-ìwé tí ó tẹ̀lé àwọn àwòrán á wá ní, ìran sí ìran, ọ̀rọ̀ ọ̀kọ̀ọ̀kan àti ohun ìgbọ́rọ̀: yọ àmì rẹ̀ fún ìran tí kò ní i, ṣàtúnṣe ọ̀rọ̀ náà lẹ́yìn náà ⇄, tàbí ju fáìlì tìrẹ sórí rẹ̀.
+     Àrà orin àti ìwọ̀n ìró tí ó wà lókè wà fún gbogbo fíìmù náà, àwọn tí ó wà lẹ́gbẹ̀ẹ́ àkójọ wà fún orí ìran yìí nìkan, bí ti ojú-ìwé àwọn orí.
+     ⇄ lábẹ́ àkójọ ń ṣe ohun tí kò sí nínú gbogbo ìran, láti gbọ́ wọn kí 🡆 tó ṣe é.
+   - **Ipò láìsí ojú-ìwé ètò**: àwọn ojú-ìwé kan náà wà nínú fáìlì iṣẹ́ àkànṣe, `<ebook name>.story.json`
+     Àṣàyàn `--story` nílò `--output_format` tí ó ní fídíò: `mp4` (àbáwálé), `mov` tàbí `webm`.
+     1. Kọ ẹni tí ó sọ ọ̀rọ̀ kọ̀ọ̀kan kí o sì dúró níbẹ̀:
      ```bash
      ./ebook2videobook.command --headless --ebook '/path/to/file' --language eng --story --story_step dialogue
      ```
-        In `"dialogue"`, correct the `"speaker"` of a line: a character, a new name, `"?"` for somebody without a name, or empty for the narrator. Add `"locked": true` to keep it when the ebook is read again.
-        Leave its `"chapter"` and its `"spans"`, which say where it is in the text. Once there are scenes, a speaker corrected in a shot changes its line too, and the other way round.
-        Then write the characters:
+        Nínú `"dialogue"`, ṣàtúnṣe `"speaker"` ti ọ̀rọ̀ kan: ẹ̀dá ìtàn kan, orúkọ tuntun, `"?"` fún ẹni tí kò ní orúkọ, tàbí òfo fún asọ̀tàn. Fi `"locked": true` kún un láti pa á mọ́ nígbà tí a bá tún ìwé ẹ̀rọ náà kà.
+        Fi `"chapter"` rẹ̀ àti `"spans"` rẹ̀ sílẹ̀ bí wọ́n ṣe wà, wọ́n ń sọ ibi tí ó wà nínú ọ̀rọ̀. Nígbà tí àwọn ìran bá ti wà, olùsọ̀rọ̀ tí a ṣàtúnṣe nínú ìyàwòrán kan ń yí ọ̀rọ̀ rẹ̀ padà pẹ̀lú, àti ní ìdàkejì.
+        Lẹ́yìn náà kọ àwọn ẹ̀dá ìtàn:
      ```bash
      ./ebook2videobook.command --headless --ebook '/path/to/file' --language eng --story --story_step characters
      ```
-     2. Edit the file: `"locked": true` keeps a character as it is, `"keep": false` leaves it out, `"narrator": true` is the one telling the story (none: an off voice).
-        Only `"name"` is required, so you can also write the file yourself before the first run.
-     3. Write the scenes and what the movie has of them, and stop there. `--movie_length` is how many minutes it lasts, about, `0` or nothing the whole ebook:
+     2. Ṣàtúnṣe fáìlì náà: `"locked": true` ń pa ẹ̀dá ìtàn mọ́ bí ó ṣe wà, `"keep": false` ń yọ ọ́, `"narrator": true` ni ẹni tí ń sọ ìtàn náà (kò sí: ohùn ẹ̀yìn).
+        `"name"` nìkan ló pọn dandan, nítorí náà o tún lè kọ fáìlì náà fúnra rẹ ṣáájú ìgbà àkọ́kọ́ tí o bá ṣiṣẹ́ rẹ̀.
+     3. Kọ àwọn ìran àti ohun tí fíìmù ní nínú wọn, kí o sì dúró níbẹ̀. `--movie_length` ni iye ìṣẹ́jú tí ó máa gba, níwọ̀nba, `0` tàbí òfo jẹ́ gbogbo ìwé ẹ̀rọ náà:
      ```bash
      ./ebook2videobook.command --headless --ebook '/path/to/file' --language eng --story --story_step outline --movie_length 90
      ```
-        Each scene has its `"outline"`: `keep`, `shorten` or `leave_out`, and its `"weight"`, what the story loses without it: `main`, `useful` or `extra`.
-        Another length makes the outline again, the same one leaves it as you corrected it.
-        `"outline_locked": true` keeps your choice whatever the length is. In a scene to shorten, `"keep": false` leaves a shot out. Without any, the LLM picks them.
-        `"movie_length"` in the file is the same as the option.
-     4. Write the shots and stop there. A text already read is not read again. The script is also written to read it, beside the project file: `<ebook name>.fountain`.
-        A correction goes in the project file, not there:
+        Ìran kọ̀ọ̀kan ní `"outline"` rẹ̀: `keep`, `shorten` tàbí `leave_out`, àti `"weight"` rẹ̀, ohun tí ìtàn máa pàdánù láìsí i: `main`, `useful` tàbí `extra`.
+        Gígùn mìíràn ń tún ìlànà náà ṣe, èyí kan náà ń fi í sílẹ̀ bí o ṣe ṣàtúnṣe rẹ̀.
+        `"outline_locked": true` ń pa àṣàyàn rẹ mọ́ ohun yòówù kí gígùn jẹ́. Nínú ìran tí a ó gé kúrú, `"keep": false` ń yọ ìyàwòrán kan. Láìsí ọ̀kankan, LLM ló ń yàn wọ́n.
+        `"movie_length"` nínú fáìlì jẹ́ ohun kan náà pẹ̀lú àṣàyàn náà.
+     4. Kọ àwọn ìyàwòrán kí o sì dúró níbẹ̀. A kì í tún ọ̀rọ̀ tí a ti kà tẹ́lẹ̀ kà. A tún ń kọ ìwé eré náà láti kà á, lẹ́gbẹ̀ẹ́ fáìlì iṣẹ́ àkànṣe: `<ebook name>.fountain`.
+        Inú fáìlì iṣẹ́ àkànṣe ni àtúnṣe ń lọ, kì í ṣe ibẹ̀ yẹn:
      ```bash
      ./ebook2videobook.command --headless --ebook '/path/to/file' --language eng --story --story_step scenes
      ```
-     5. Edit the scenes: `"locked": true` keeps one as it is. The text of a shot is in its `"sentences"`, one per line: move a line to the shot before or after to change where it starts, copy a shot and share out its lines to cut it in two.
-        `"kind"` is `narration`, `speech`, `thought` or `prompt`, `"speaker"` a character or `"?"` for somebody else, `"spoken"` only the words this character says, without the `said Alice` of the narrator (empty: all the text).
-        Nobody reads a `prompt`, its text is what the picture shows, for its `"seconds"` (1 to 60, without them 4 to 8 from the length of its text).
-     6. Pick the voices and stop there:
+     5. Ṣàtúnṣe àwọn ìran: `"locked": true` ń pa ọ̀kan mọ́ bí ó ṣe wà. Ọ̀rọ̀ ìyàwòrán kan wà nínú `"sentences"` rẹ̀, ọ̀kan ní ìlà kọ̀ọ̀kan: gbé ìlà kan sí ìyàwòrán tí ó ṣáájú tàbí tí ó tẹ̀lé e láti yí ibi tí ó ti bẹ̀rẹ̀ padà, ṣe ẹ̀dà ìyàwòrán kan kí o sì pín àwọn ìlà rẹ̀ láti gé e sí méjì.
+        `"kind"` jẹ́ `narration`, `speech`, `thought` tàbí `prompt`, `"speaker"` jẹ́ ẹ̀dá ìtàn kan tàbí `"?"` fún ẹlòmíràn, `"spoken"` jẹ́ àwọn ọ̀rọ̀ tí ẹ̀dá ìtàn yìí sọ nìkan, láìsí `said Alice` ti asọ̀tàn (òfo: gbogbo ọ̀rọ̀ náà).
+        Kò sí ẹni tí ń ka `prompt`, ọ̀rọ̀ rẹ̀ ni ohun tí àwòrán ń fi hàn, fún `"seconds"` rẹ̀ (1 sí 60, láìsí wọn 4 sí 8 láti inú gígùn ọ̀rọ̀ rẹ̀).
+     6. Yan àwọn ohùn kí o sì dúró níbẹ̀:
      ```bash
      ./ebook2videobook.command --headless --ebook '/path/to/file' --language eng --story --story_step voices
      ```
-     7. Edit the `"voices"`: `"file"` is a voice of `voices/` (`eng/child/female/DaisyStudious.wav`), an audio file beside the project file or the path of any other one, cleaned like the one of `--voice`.
-        Empty: read by the off voice, the entry with the name `""`. `"locked": true` keeps it when the age or the gender of the character changes.
-        `"narrate_speeches": false` leaves out what the off voice says inside a speech (`said Alice`): only the words of the characters are heard there.
-        `"narrate": false` leaves out all the narration.
-     8. Draw the characters and the places (`--story_step looks`), then the shots (`--story_step images`). `--image_style` picks the style:
+     7. Ṣàtúnṣe `"voices"`: `"file"` jẹ́ ohùn kan láti inú `voices/` (`eng/child/female/DaisyStudious.wav`), fáìlì ohùn kan lẹ́gbẹ̀ẹ́ fáìlì iṣẹ́ àkànṣe tàbí ọ̀nà sí èyíkéyìí mìíràn, tí a fọ̀ mọ́ bí ti `--voice`.
+        Òfo: ohùn ẹ̀yìn ló ń kà á, ìyẹn ohun tí ó ní orúkọ `""`. `"locked": true` ń pa á mọ́ nígbà tí ọjọ́ orí ẹ̀dá ìtàn tàbí jíjẹ́ akọ tàbí abo rẹ̀ bá yí padà.
+        `"narrate_speeches": false` ń yọ ohun tí ohùn ẹ̀yìn sọ nínú ọ̀rọ̀ ẹnu kan (`said Alice`): àwọn ọ̀rọ̀ àwọn ẹ̀dá ìtàn nìkan ni a ń gbọ́ níbẹ̀.
+        `"narrate": false` ń yọ gbogbo ìsọ̀tàn.
+     8. Ya àwọn ẹ̀dá ìtàn àti àwọn ibi (`--story_step looks`), lẹ́yìn náà àwọn ìyàwòrán (`--story_step images`). `--image_style` ń yan àrà:
      ```bash
      ./ebook2videobook.command --headless --ebook '/path/to/file' --language eng --story --story_step looks --image_style watercolor
      ```
-        `"chapter_options"` gives something else to some chapters: `{"2": {"image_style": "cartoon"}, "5": {"image_style": "3d", "movie_motion": "speech", "movie_sound": "music"}}`.
-        The numbers are the `"chapter"` of the scenes, the values the ones of `--image_style`, `--movie_motion`, `--movie_sound`, `--music_style`, `--music_volume` and `--ambience_volume`.
-        What is not there is as the movie.
-        A character or a place has its picture in these styles in its `"styled"`.
-     9. The pictures are beside the project file, in `<ebook name>.story_pictures/`. Each character, place and shot has its `"picture"`:
-        `"text"` is what the image model reads of it (the style, the looks, the place and the `"light"` of the scene are added to a shot), `"seed"` another number for another picture, `"file"` can be a picture of your own, `"locked": true` keeps the one it has.
-        Only what a correction changes is drawn again: a new look of Alice, and the shots where she is seen.
-        To give your picture of a character or of a place before that, a path is enough: `"picture": "alice.jpg"`, beside the project file.
-     10. Run it again without `--story_step` for the audiobook and its movie, or for all the steps at once. `--movie_size` is `480p`, `720p`, `1080p` or `none` for the audiobook alone, `--image_model none` leaves the pictures out, and so the movie:
+        `"chapter_options"` ń fún àwọn orí kan ní nǹkan mìíràn: `{"2": {"image_style": "cartoon"}, "5": {"image_style": "3d", "movie_motion": "speech", "movie_sound": "music"}}`.
+        Àwọn nọ́ńbà náà ni `"chapter"` ti àwọn ìran, àwọn iye náà ni ti `--image_style`, `--movie_motion`, `--movie_sound`, `--music_style`, `--music_volume` àti `--ambience_volume`.
+        Ohun tí kò sí níbẹ̀ rí bí ti fíìmù náà.
+        Ẹ̀dá ìtàn tàbí ibi kan ní àwòrán rẹ̀ ní àwọn àrà wọ̀nyí nínú `"styled"` rẹ̀.
+     9. Àwọn àwòrán wà lẹ́gbẹ̀ẹ́ fáìlì iṣẹ́ àkànṣe, nínú `<ebook name>.story_pictures/`. Ẹ̀dá ìtàn, ibi àti ìyàwòrán kọ̀ọ̀kan ní `"picture"` rẹ̀:
+        `"text"` ni ohun tí àwòṣe àwòrán ń kà nínú rẹ̀ (a ń fi àrà, àwọn ìrísí, ibi àti `"light"` ti ìran kún ìyàwòrán), `"seed"` jẹ́ nọ́ńbà mìíràn fún àwòrán mìíràn, `"file"` lè jẹ́ àwòrán tìrẹ, `"locked": true` ń pa èyí tí ó ní mọ́.
+        Ohun tí àtúnṣe bá yí padà nìkan ni a ń tún yà: ìrísí tuntun fún Alice, àti àwọn ìyàwòrán tí a ti rí i.
+        Láti fúnni ní àwòrán tìrẹ fún ẹ̀dá ìtàn tàbí ibi kan ṣáájú ìyẹn, ọ̀nà fáìlì ti tó: `"picture": "alice.jpg"`, lẹ́gbẹ̀ẹ́ fáìlì iṣẹ́ àkànṣe.
+     10. Tún un ṣiṣẹ́ láìsí `--story_step` fún ìwé olóhùn àti fíìmù rẹ̀, tàbí fún gbogbo ìgbésẹ̀ lẹ́ẹ̀kan náà. `--movie_size` jẹ́ `480p`, `720p`, `1080p` tàbí `none` fún ìwé olóhùn nìkan, `--image_model none` ń yọ àwọn àwòrán, nípa bẹ́ẹ̀ ó ń yọ fíìmù pẹ̀lú:
      ```bash
      ./ebook2videobook.command --headless --ebook '/path/to/file' --language eng --story --movie_size 1080p
      ```
-     11. `--movie_motion speech` sets in motion the shots where a character is seen speaking, `all` the other ones too. Each shot has its `"motion"`:
-         `"mode"` is `auto`, `speaks`, `moves` or `still`, `"text"` what moves, in English (empty: the LLM writes it), `"seed"` another number for another take.
-         Give it to `--story_step images` too, to read and correct these texts before the movie. Only what changed is made again:
+     11. `--movie_motion speech` ń mú kí àwọn ìyàwòrán tí a ti rí ẹ̀dá ìtàn tí ń sọ̀rọ̀ máa rìn, `all` ń mú àwọn yòókù pẹ̀lú. Ìyàwòrán kọ̀ọ̀kan ní `"motion"` rẹ̀:
+         `"mode"` jẹ́ `auto`, `speaks`, `moves` tàbí `still`, `"text"` ni ohun tí ń rìn, ní èdè Gẹ̀ẹ́sì (òfo: LLM ló ń kọ ọ́), `"seed"` jẹ́ nọ́ńbà mìíràn fún ìgbìyànjú mìíràn.
+         Fún un pẹ̀lú `--story_step images` náà, láti ka àwọn ọ̀rọ̀ wọ̀nyí kí o sì ṣàtúnṣe wọn ṣáájú fíìmù. Ohun tí ó yí padà nìkan ni a ń tún ṣe:
      ```bash
      ./ebook2videobook.command --headless --ebook '/path/to/file' --language eng --story --movie_motion speech
      ```
-     12. `--movie_sound music` puts music under the voices, `ambience` the sounds of the place, `all` both. Give it to `--story_step sounds` to write and make them, then stop there.
-         Each scene has its `"music"` and its `"ambience"`: `"text"` is what the sound model reads, in English, `"seed"` another number for another one, `"file"` can be a file of your own, `"on": false`, or just `"music": false`, leaves it out.
-         `"music_style"`, `"music_volume"` and `"ambience_volume"` (percent) are for the whole movie, as `--music_style`, `--music_volume` and `--ambience_volume`, `"chapter_options"` gives other ones to a chapter: `{"3": {"music_style": "horror", "music_volume": 60}}`:
+     12. `--movie_sound music` ń fi orin sábẹ́ àwọn ohùn, `ambience` ń fi àwọn ìró ibi náà, `all` ń fi méjèèjì. Fún un pẹ̀lú `--story_step sounds` láti kọ wọ́n àti láti ṣe wọ́n, lẹ́yìn náà dúró níbẹ̀.
+         Ìran kọ̀ọ̀kan ní `"music"` rẹ̀ àti `"ambience"` rẹ̀: `"text"` ni ohun tí àwòṣe ìró ń kà, ní èdè Gẹ̀ẹ́sì, `"seed"` jẹ́ nọ́ńbà mìíràn fún òmíràn, `"file"` lè jẹ́ fáìlì tìrẹ, `"on": false`, tàbí `"music": false` nìkan, ń yọ ọ́.
+         `"music_style"`, `"music_volume"` àti `"ambience_volume"` (ìdá ọgọ́rùn-ún) wà fún gbogbo fíìmù náà, gẹ́gẹ́ bí `--music_style`, `--music_volume` àti `--ambience_volume`, `"chapter_options"` ń fún orí kan ní òmíràn: `{"3": {"music_style": "horror", "music_volume": 60}}`:
      ```bash
      ./ebook2videobook.command --headless --ebook '/path/to/file' --language eng --story --movie_sound all --music_volume 80
      ```
-     The interface takes the same file (🡅 and ↧ on the chapters page), or a zip of it with its pictures and sounds (↧ on their pages).
-   - **LLM**: downloaded on first use (2.7 GB for the smallest one) and run by llama.cpp on your GPU, or slowly on the CPU. `--llm_model` picks another one, also any `.gguf` file.
-     On a Mac with an Intel CPU llama.cpp has no package: it is compiled the first time, 5 to 30 minutes, with the `cmake` that e2v installs and the compiler of macOS (`xcode-select --install`).
-     An LLM is slow on these machines, with 8 GB of RAM above all: another computer can be its server, see below.
-   - **Your pictures** of characters and places, JPEG, PNG or WebP: the LLM looks at each one and writes what it sees, and these words, not the ones of the sheet, are in the prompt of every shot with this character or this place.
-     You can correct them on the page of the looks. `flux2-klein` also draws from the picture itself: same face, same clothes.
-     `dreamshaper-lcm` takes the face and the hair of your picture of a character, and has only the words for the clothes and the places.
-     One face looking at the camera, not too far, works best. To see, the LLM needs one more file, downloaded the first time (0.7 GB for the smallest one). A `.gguf` file of yours needs its `mmproj` file beside it, your own server a model that reads pictures: without, the words of the sheet are used and you are told.
-   - **Your own LLM server** (Ollama, LM Studio, vLLM, a cloud API...): `--llm_url`, for the web interface too. The text of the ebook, and your pictures of characters and places, are sent to that server.
-     Its first model is used, `--llm_model` picks another one. An API key goes in the environment only, never on the command line nor in the interface: `E2V_LLM_API_KEY`
+     Ojú-ìwé ètò ń gba fáìlì kan náà (🡅 àti ↧ lórí ojú-ìwé àwọn orí), tàbí zip rẹ̀ pẹ̀lú àwọn àwòrán àti àwọn ìró rẹ̀ (↧ lórí àwọn ojú-ìwé wọn).
+   - **LLM**: a ń gbà á sílẹ̀ nígbà àkọ́kọ́ tí a bá lò ó (2.7 GB fún èyí tí ó kéré jùlọ), llama.cpp sì ń ṣiṣẹ́ rẹ̀ lórí GPU rẹ, tàbí díẹ̀díẹ̀ lórí CPU. `--llm_model` ń yan òmíràn, àti fáìlì `.gguf` èyíkéyìí pẹ̀lú.
+     Lórí Mac tí ó ní CPU Intel, llama.cpp kò ní àpò ètò: a ń ṣàkójọ rẹ̀ nígbà àkọ́kọ́, ìṣẹ́jú 5 sí 30, pẹ̀lú `cmake` tí e2v fi sórí ẹ̀rọ àti olùṣàkójọ macOS (`xcode-select --install`).
+     LLM lọ́ra lórí àwọn ẹ̀rọ wọ̀nyí, pàápàá pẹ̀lú 8 GB RAM: kọ̀ǹpútà mìíràn lè jẹ́ sáfà rẹ̀, wo ìsàlẹ̀.
+   - **Àwọn àwòrán rẹ** fún àwọn ẹ̀dá ìtàn àti àwọn ibi, JPEG, PNG tàbí WebP: LLM ń wo ọ̀kọ̀ọ̀kan, ó sì ń kọ ohun tí ó rí, àwọn ọ̀rọ̀ wọ̀nyí, kì í ṣe ti ojú-ìwé náà, ni ó wà nínú ìtọ́sọ́nà gbogbo ìyàwòrán tí ó ní ẹ̀dá ìtàn yìí tàbí ibi yìí.
+     O lè ṣàtúnṣe wọn lórí ojú-ìwé àwọn ìrísí. `flux2-klein` tún ń yà láti inú àwòrán náà fúnra rẹ̀: ojú kan náà, aṣọ kan náà.
+     `dreamshaper-lcm` ń mú ojú àti irun láti inú àwòrán rẹ fún ẹ̀dá ìtàn kan, ó sì ní àwọn ọ̀rọ̀ nìkan fún aṣọ àti àwọn ibi.
+     Ojú kan ṣoṣo tí ń wo kámẹ́rà, tí kò jìnnà jù, ló ń ṣiṣẹ́ dáadáa jùlọ. Láti ríran, LLM nílò fáìlì kan sí i, tí a ń gbà sílẹ̀ nígbà àkọ́kọ́ (0.7 GB fún èyí tí ó kéré jùlọ). Fáìlì `.gguf` tìrẹ nílò fáìlì `mmproj` rẹ̀ lẹ́gbẹ̀ẹ́ rẹ̀, sáfà tìrẹ nílò àwòṣe tí ń ka àwòrán: láìsí èyí, àwọn ọ̀rọ̀ ojú-ìwé náà ni a ó lò, a ó sì sọ fún ọ.
+   - **Sáfà LLM tìrẹ** (Ollama, LM Studio, vLLM, API orí ìkùukùu kan...): `--llm_url`, fún ojú-ìwé wẹ́ẹ̀bù pẹ̀lú. A ń fi ọ̀rọ̀ ìwé ẹ̀rọ, àti àwọn àwòrán rẹ fún àwọn ẹ̀dá ìtàn àti àwọn ibi, ránṣẹ́ sí sáfà yẹn.
+     Àwòṣe rẹ̀ àkọ́kọ́ ni a ń lò, `--llm_model` ń yan òmíràn. Inú àyíká ètò nìkan ni kọ́kọ́rọ́ API ń lọ, kì í ṣe orí ìlà àṣẹ tàbí inú ojú-ìwé ètò láéláé: `E2V_LLM_API_KEY`
      ```bash
      ./ebook2videobook.command --llm_url http://localhost:11434/v1
      ```
-   - **Image model**: `--image_model`, downloaded on first use. `flux2-klein` ([FLUX.2 klein 4B](https://huggingface.co/black-forest-labs/FLUX.2-klein-4B), 16 GB) for a GPU of 12 GB or more keeps the faces, the clothes and the places.
-     `dreamshaper-lcm` ([DreamShaper 8 LCM](https://huggingface.co/Lykon/dreamshaper-8-lcm), 5.5 GB) for a smaller GPU or a CPU is plainer.
-     It keeps the face and the hair of each character, from the portrait it drew or from your picture, with [IP-Adapter](https://huggingface.co/h94/IP-Adapter) (2.6 GB more): draw a portrait again until you like it, all the shots follow it.
-     The clothes and the places only follow the written looks, and so do two people seen from far, and three or more in a shot: their faces would be mixed up.
-     A laugh or a cry is softer with a kept face. On a 4-core CPU a picture takes about 30 seconds with it and 1.5 to 4 minutes with `flux2-klein`: use a GPU for a whole novel.
-   - **Movie**: `--movie_size`, 720p by default. On a 4-core CPU it is made about 6 times faster than it lasts, `1080p` half as fast. An hour is about 0.5 GB, and as much in the folder of the conversion, to correct a sentence without making it all again.
-     A plain border left around a painting is cut off. The pictures are about 1024 pixels wide: `1080p` is a smoother movie, not a sharper one. Shots of a scene shorter than 2 seconds share a picture.
-   - **Motion**: `--movie_motion`, none by default. [Kandinsky S2V Lite](https://huggingface.co/kandinskylab/Kandinsky-S2V-1.0-Lite-distill-Diffusers) (24 GB to download) for the characters who speak, [Kandinsky 6 Lite](https://huggingface.co/kandinskylab/Kandinsky-6.0-Lite-distill-5s-Diffusers) (25 GB) for the other shots, on a GPU of 12 GB or more, and 32 GB of RAM: they read the voices and the texts with a model of 18 GB, which goes to the disk when the memory is short.
-     On a CPU it works but takes about an hour per second of movie.
-     Their clips are 864x480, made larger for `720p` and `1080p`, and stay in `<ebook name>.story_pictures/`: a conversion that was stopped goes on from there. The zip of the interface leaves them out.
-     A speech lasts at least 4.7 seconds for the model, even a single word. A shot that cannot be made keeps its slow zoom, the movie never stops for it.
-     It speaks best with one person in the picture: with two, the other one may move its lips too, choose `still` or `moves` for this shot.
-   - **Sound**: `--movie_sound`, none by default. The music comes from the model of the interludes (`--interlude_model`), from the mood of the scene: the scenes of a chapter with the same mood share one.
-     The ambience comes from [AudioLDM 2](https://huggingface.co/cvssp/audioldm2) (4.5 GB to download), from its place and its time. Both go down before somebody speaks and come back after, and leave the place to an interlude.
-     In a long scene the music rests now and then. On a 4-core CPU count about 2 minutes for each of them, the same one is made once.
-     Only the movie has them, the audiobook stays as it is. They are in `<ebook name>.story_sounds/`. A sound that cannot be made is left out, the movie never stops for it.
+   - **Àwòṣe àwòrán**: `--image_model`, a ń gbà á sílẹ̀ nígbà àkọ́kọ́ tí a bá lò ó. `flux2-klein` ([FLUX.2 klein 4B](https://huggingface.co/black-forest-labs/FLUX.2-klein-4B), 16 GB) fún GPU 12 GB tàbí jù bẹ́ẹ̀ lọ ń pa àwọn ojú, aṣọ àti àwọn ibi mọ́.
+     `dreamshaper-lcm` ([DreamShaper 8 LCM](https://huggingface.co/Lykon/dreamshaper-8-lcm), 5.5 GB) fún GPU tí ó kéré tàbí CPU rọrùn jù.
+     Ó ń pa ojú àti irun ẹ̀dá ìtàn kọ̀ọ̀kan mọ́, láti inú àwòrán ojú tí ó yà tàbí láti inú àwòrán rẹ, pẹ̀lú [IP-Adapter](https://huggingface.co/h94/IP-Adapter) (2.6 GB sí i): tún àwòrán ojú kan yà títí tí yóò fi wù ọ́, gbogbo ìyàwòrán á tẹ̀lé e.
+     Aṣọ àti àwọn ibi ń tẹ̀lé ìrísí tí a kọ nìkan, bẹ́ẹ̀ náà ni ènìyàn méjì tí a rí láti ọ̀nà jíjìn, àti mẹ́ta tàbí jù bẹ́ẹ̀ lọ nínú ìyàwòrán kan: ojú wọn ì bá dàpọ̀.
+     Ẹ̀rín tàbí igbe máa ń rọ̀ jù pẹ̀lú ojú tí a pa mọ́. Lórí CPU oníkókó 4, àwòrán kan ń gba bí ìṣẹ́jú àáyá 30 pẹ̀lú rẹ̀ àti ìṣẹ́jú 1.5 sí 4 pẹ̀lú `flux2-klein`: lo GPU fún odindi ìwé ìtàn àròsọ.
+   - **Fíìmù**: `--movie_size`, 720p ní àbáwálé. Lórí CPU oníkókó 4, a ń ṣe é ní bí ìlọ́po 6 yára ju gígùn rẹ̀ lọ, `1080p` ní ìdajì ìyára yẹn. Wákàtí kan jẹ́ bí 0.5 GB, àti iye kan náà nínú fódà ìyípadà, láti ṣàtúnṣe gbólóhùn kan láìtún gbogbo rẹ̀ ṣe.
+     A ń gé etí lásán tí ó kù yí àwòrán ká kúrò. Àwọn àwòrán náà fẹ̀ tó bí píksẹ́lì 1024: `1080p` jẹ́ fíìmù tí ń ṣàn dáadáa jù, kì í ṣe èyí tí ó mọ́ jù. Àwọn ìyàwòrán inú ìran kan tí ó kúrú ju ìṣẹ́jú àáyá 2 lọ ń pín àwòrán kan.
+   - **Ìrìn**: `--movie_motion`, kò sí ní àbáwálé. [Kandinsky S2V Lite](https://huggingface.co/kandinskylab/Kandinsky-S2V-1.0-Lite-distill-Diffusers) (24 GB láti gbà sílẹ̀) fún àwọn ẹ̀dá ìtàn tí ń sọ̀rọ̀, [Kandinsky 6 Lite](https://huggingface.co/kandinskylab/Kandinsky-6.0-Lite-distill-5s-Diffusers) (25 GB) fún àwọn ìyàwòrán yòókù, lórí GPU 12 GB tàbí jù bẹ́ẹ̀ lọ, àti 32 GB RAM: wọ́n ń ka àwọn ohùn àti àwọn ọ̀rọ̀ pẹ̀lú àwòṣe 18 GB kan, tí ń lọ sí orí dísìkì nígbà tí ìrántí kò bá tó.
+     Lórí CPU ó ń ṣiṣẹ́ ṣùgbọ́n ó ń gba bí wákàtí kan fún ìṣẹ́jú àáyá kan fíìmù.
+     Àwọn àgékúrú wọn jẹ́ 864x480, a ń mú wọn tóbi sí i fún `720p` àti `1080p`, wọ́n sì ń wà nínú `<ebook name>.story_pictures/`: ìyípadà tí a dá dúró ń tẹ̀síwájú láti ibẹ̀. Zip ojú-ìwé ètò kò ní wọn nínú.
+     Ọ̀rọ̀ ẹnu kan ń gba ó kéré tán ìṣẹ́jú àáyá 4.7 fún àwòṣe náà, àní ọ̀rọ̀ kan ṣoṣo. Ìyàwòrán tí a kò lè ṣe ń pa ìsúnmọ́ díẹ̀díẹ̀ rẹ̀ mọ́, fíìmù kì í dúró nítorí rẹ̀ láéláé.
+     Ó ń sọ̀rọ̀ dáadáa jùlọ pẹ̀lú ènìyàn kan nínú àwòrán: pẹ̀lú méjì, ẹnì kejì náà lè máa mi ètè rẹ̀, yan `still` tàbí `moves` fún ìyàwòrán yìí.
+   - **Ìró**: `--movie_sound`, kò sí ní àbáwálé. Orin wá láti inú àwòṣe àwọn orin àárín (`--interlude_model`), láti inú ìmọ̀lára ìran náà: àwọn ìran orí kan tí ó ní ìmọ̀lára kan náà ń pín ọ̀kan.
+     Ìró àyíká wá láti inú [AudioLDM 2](https://huggingface.co/cvssp/audioldm2) (4.5 GB láti gbà sílẹ̀), láti inú ibi rẹ̀ àti àkókò rẹ̀. Àwọn méjèèjì ń rọlẹ̀ kí ẹnìkan tó sọ̀rọ̀, wọ́n sì ń padà lẹ́yìn náà, wọ́n sì ń fi àyè sílẹ̀ fún orin àárín.
+     Nínú ìran gígùn orin máa ń sinmi lẹ́ẹ̀kọ̀ọ̀kan. Lórí CPU oníkókó 4, ka bí ìṣẹ́jú 2 fún ọ̀kọ̀ọ̀kan wọn, ẹ̀ẹ̀kan ni a ń ṣe èyí kan náà.
+     Fíìmù nìkan ló ní wọn, ìwé olóhùn wà bí ó ṣe wà. Wọ́n wà nínú `<ebook name>.story_sounds/`. Ìró tí a kò lè ṣe ni a ń yọ, fíìmù kì í dúró nítorí rẹ̀ láéláé.
 
 ### Ìtọ́sọ́nà Kíkún pẹ̀lú Àtòjọ Gbogbo Àwọn Pàrámítà Tí A Lè Lò
    - **Linux/MacOS**
@@ -781,7 +781,7 @@ Podman Compose (i.e. cuda 12.8:
 <a id="preload-models"></a>
 ### Ṣe ìgbàsílẹ̀ àwọn àwòṣe ṣáájú fún ìfisórí ẹ̀rọ láìsí ìntánẹ́ẹ̀tì: `tools/preload_models.py`
 Ó ń ṣe ìgbàsílẹ̀ gbogbo àwòṣe tí e2v ń lò (àwọn ẹ̀rọ TTS àti àwọn ẹ̀yà fine-tune wọn, ìyípadà ohùn, stanza, pyannote, demucs,
-voice isolator, music interludes, the LLM, the image model and the video models of the storyboard, argos-translate packages, tesseract data, jieba, and the voices) into one folder laid out
+ohun ìyasọ́tọ̀ ohùn, àwọn orin àárín, LLM, àwòṣe àwòrán àti àwọn àwòṣe fídíò ti pátákó ìtàn, àwọn àpò ètò argos-translate, dátà tesseract, jieba, àti àwọn ohùn) sínú fódà kan ṣoṣo tí a ṣètò
 gẹ́lẹ́ bí `./models`, fún àpẹẹrẹ USB kan. Lórí ẹ̀rọ tí kò ní ìntánẹ́ẹ̀tì, da fódà yẹn kọ sínú `./models` ti e2v
 àti fódà `voices` tí a kọ sí ẹ̀gbẹ́ rẹ̀ sínú `./voices` ti e2v.
 Gbogbo iṣẹ́ tí ó parí ni a kọ sílẹ̀ nínú `<models_dir>/.e2a_downloads.json`: tí a bá tún ṣiṣẹ́ rẹ̀, ó máa fo ohun tí ó ti parí, ó sì máa tún bẹ̀rẹ̀
@@ -1005,13 +1005,13 @@ examples:
 ```
 
 <a id="chapter2video"></a>
-### Turn a chapter of the storyboard into a video: `tools/chapter2video/chapter2video.py` (prototype)
-Makes the movie of one chapter of the [storyboard](#storyboard) without converting the whole ebook, to try voices and pictures on it: one voice per character, one picture per shot with a slow zoom or pan, soft subtitles.
-It reads `<ebook name>.story.json`, corrected or not: who speaks, the shots and what they show come from there.
-Models and packages are downloaded on first use.
-   1. Each character who speaks has the voice picked for it in the storyboard (`--story_step voices` or the voices page), else it gets one of `voices/` of its age and gender, for the words it says only: "said Anna" stays in the narrator's voice. e2v speaks the chapter with the engine of `--tts_engine` (tried with XTTS only), the options this tool does not know (`--speed`, `--temperature`...) are given to it.
-   2. The shots have the pictures of the storyboard (`--story_step images` or the pictures page). The missing ones are drawn the same way, beside the storyboard, with the LLM (`--llm_model`, `--llm_url`) and the image model (`--image_model`) of e2v.
-   3. It is put together as the movie of a whole ebook is, each picture changing when its shot starts.
+### Sọ orí kan nínú pátákó ìtàn di fídíò: `tools/chapter2video/chapter2video.py` (àwòṣe ìdánwò)
+Ó ń ṣe fíìmù orí kan nínú [storyboard](#storyboard) láìyí gbogbo ìwé ẹ̀rọ náà padà, láti dán àwọn ohùn àti àwòrán wò lórí rẹ̀: ohùn kan fún ẹ̀dá ìtàn kọ̀ọ̀kan, àwòrán kan fún ìyàwòrán kọ̀ọ̀kan pẹ̀lú ìsúnmọ́ tàbí ìyípo díẹ̀díẹ̀, àwọn àkọlé ìsàlẹ̀ tí a lè pa.
+Ó ń ka `<ebook name>.story.json`, bóyá a ti ṣàtúnṣe rẹ̀ tàbí a kò tíì ṣe é: ẹni tí ń sọ̀rọ̀, àwọn ìyàwòrán àti ohun tí wọ́n ń fi hàn wá láti ibẹ̀.
+A ń gba àwọn àwòṣe àti àwọn àpò ètò sílẹ̀ nígbà àkọ́kọ́ tí a bá lò wọ́n.
+   1. Ẹ̀dá ìtàn kọ̀ọ̀kan tí ń sọ̀rọ̀ ní ohùn tí a yàn fún un nínú pátákó ìtàn (`--story_step voices` tàbí ojú-ìwé àwọn ohùn), bí bẹ́ẹ̀ kọ́ yóò gba ọ̀kan nínú `voices/` tí ó bá ọjọ́ orí rẹ̀ àti jíjẹ́ akọ tàbí abo rẹ̀ mu, fún àwọn ọ̀rọ̀ tí ó sọ nìkan: "Anna sọ bẹ́ẹ̀" wà ní ohùn asọ̀tàn. e2v ń sọ orí náà pẹ̀lú ẹ̀rọ `--tts_engine` (XTTS nìkan ni a ti dán wò), a sì ń fún un ní àwọn àṣàyàn tí irinṣẹ́ yìí kò mọ̀ (`--speed`, `--temperature`...).
+   2. Àwọn ìyàwòrán ní àwọn àwòrán pátákó ìtàn (`--story_step images` tàbí ojú-ìwé àwọn àwòrán). A ń ya àwọn tí kò sí ní ọ̀nà kan náà, lẹ́gbẹ̀ẹ́ pátákó ìtàn, pẹ̀lú LLM (`--llm_model`, `--llm_url`) àti àwòṣe àwòrán (`--image_model`) ti e2v.
+   3. A ń tò ó pọ̀ bí fíìmù odindi ìwé ẹ̀rọ, àwòrán kọ̀ọ̀kan ń yí padà nígbà tí ìyàwòrán rẹ̀ bá bẹ̀rẹ̀.
 
    - **Linux/MacOS**
      ```bash
@@ -1021,16 +1021,16 @@ Models and packages are downloaded on first use.
      ```bash
      python_env\Scripts\python.exe tools\chapter2video\chapter2video.py "C:\path\to\book.story.json" --chapter 3
      ```
-   - In one go: given an ebook instead of the storyboard, it has e2v write the storyboard first (the whole ebook is read).
-   - To correct a speaker, a shot or a look, edit the storyboard in the web interface or by hand, also what the image model reads (`"picture"`).
-     The voices are in `voices.json`, in the work folder (`audiobooks/videobooks/<ebook>_chapter<number>/`).
-     `--prepare` writes both and stops. Start the same command again and only what follows a correction is redone.
-   - A corrected picture is drawn again alone. A corrected voice, speaker or sentence has the whole chapter spoken again.
-   - A voice or an English text you corrected stays until the sheet or the shot it comes from changes in the storyboard.
-   - A character with `"keep": false` is neither drawn nor given a voice. Somebody the storyboard does not name (`?`) is read by the narrator.
-   - Shots shorter than `--min_shot` seconds share the picture of their neighbours in the scene.
-   - **Speed**: on 4 CPU cores, a chapter of 110 words (a video of 1 minute) took 8 minutes for the storyboard, 2 to 3 for the English texts, 5 for the voices (XTTS) and 20 to 30 seconds per picture with `dreamshaper-lcm`; `flux2-klein` needs 1.5 to 4 minutes for each.
-     A GPU is the way for a real chapter.
+   - Lẹ́ẹ̀kan ṣoṣo: bí a bá fún un ní ìwé ẹ̀rọ dípò pátákó ìtàn, yóò kọ́kọ́ mú kí e2v kọ pátákó ìtàn náà (a ń ka gbogbo ìwé ẹ̀rọ náà).
+   - Láti ṣàtúnṣe olùsọ̀rọ̀, ìyàwòrán tàbí ìrísí, ṣàtúnṣe pátákó ìtàn nínú ojú-ìwé wẹ́ẹ̀bù tàbí pẹ̀lú ọwọ́, àti ohun tí àwòṣe àwòrán ń kà pẹ̀lú (`"picture"`).
+     Àwọn ohùn wà nínú `voices.json`, nínú fódà iṣẹ́ (`audiobooks/videobooks/<ebook>_chapter<number>/`).
+     `--prepare` ń kọ méjèèjì, ó sì ń dúró. Tún bẹ̀rẹ̀ àṣẹ kan náà, ohun tí ó tẹ̀lé àtúnṣe nìkan ni a ó tún ṣe.
+   - Àwòrán tí a ṣàtúnṣe ni a ń tún yà ní òun nìkan. Ohùn, olùsọ̀rọ̀ tàbí gbólóhùn tí a ṣàtúnṣe máa mú kí a tún odindi orí náà sọ.
+   - Ohùn tàbí ọ̀rọ̀ Gẹ̀ẹ́sì tí o ṣàtúnṣe máa wà títí ojú-ìwé tàbí ìyàwòrán tí ó ti wá yóò fi yí padà nínú pátákó ìtàn.
+   - Ẹ̀dá ìtàn tí ó ní `"keep": false` ni a kì í yà, a kì í sì í fún un ní ohùn. Ẹni tí pátákó ìtàn kò dárúkọ (`?`) ni asọ̀tàn ń kà.
+   - Àwọn ìyàwòrán tí ó kúrú ju ìṣẹ́jú àáyá `--min_shot` lọ ń pín àwòrán àwọn aládùúgbò wọn nínú ìran náà.
+   - **Ìyára**: lórí kókó CPU 4, orí kan tí ó ní ọ̀rọ̀ 110 (fídíò ìṣẹ́jú 1) gba ìṣẹ́jú 8 fún pátákó ìtàn, 2 sí 3 fún àwọn ọ̀rọ̀ Gẹ̀ẹ́sì, 5 fún àwọn ohùn (XTTS) àti ìṣẹ́jú àáyá 20 sí 30 fún àwòrán kọ̀ọ̀kan pẹ̀lú `dreamshaper-lcm`; `flux2-klein` nílò ìṣẹ́jú 1.5 sí 4 fún ọ̀kọ̀ọ̀kan.
+     GPU ni ọ̀nà tó tọ́ fún orí gidi kan.
 ```bash
 usage: chapter2video.py [-h] [-c CHAPTER] [--list_chapters] [--prepare] [-l LANGUAGE] [--voice VOICE]
                         [--tts_engine TTS_ENGINE] [--device DEVICE] [--llm_model LLM_MODEL]

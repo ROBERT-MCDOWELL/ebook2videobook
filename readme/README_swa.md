@@ -1,10 +1,10 @@
 <a id="ebook2videobook"></a>
 # 📚 Kitabu cha kielektroniki kuwa kitabu cha kusikiliza (E2V)
 > [!NOTE]
-**Early development: ebook2videobook turns an ebook into a movie, see [Storyboard of the movie](#storyboard).**<br>
-It starts from [ebook2audiobook](https://github.com/DrewThomasson/ebook2audiobook) v26.12.24, by Drew Thomasson and its contributors (Apache 2.0),<br>
-and still does all that ebook2audiobook does: ebook to audiobook. Most of what is below describes that.<br>
-Not on PyPI nor Docker Hub yet: install it from this repo and build the Docker image locally.
+**Hatua za mwanzo za utengenezaji: ebook2videobook hugeuza kitabu pepe kuwa filamu, tazama [Storyboard of the movie](#storyboard).**<br>
+Inaanzia kwenye [ebook2audiobook](https://github.com/DrewThomasson/ebook2audiobook) v26.12.24, ya Drew Thomasson na wachangiaji wake (Apache 2.0),<br>
+na bado inafanya yote ambayo ebook2audiobook hufanya: kutoka kitabu pepe hadi kitabu cha sauti. Sehemu kubwa ya yaliyo hapa chini inaeleza hilo.<br>
+Bado haipo kwenye PyPI wala Docker Hub: isakinishe kutoka hifadhi hii na utengeneze picha ya Docker kwenye kompyuta yako.
 
 Kibadilishaji cha CPU/GPU kutoka E-Kitabu hadi kitabu cha sauti chenye sura na metadata<br/>
 kwa kutumia injini za hali ya juu za TTS na mengi zaidi.<br/>
@@ -131,8 +131,8 @@ https://github.com/user-attachments/assets/81c4baad-117e-4db5-ac86-efc2b7fea921
 - 🌐 **Inatumia lugha 1696** ([supported languages list](https://dl.fbaipublicfiles.com/mms/tts/all-tts-languages.html))
 - 💻 **Rafiki kwa rasilimali ndogo** — inaendeshwa kwa **2 GB RAM / 1 GB VRAM (kima cha chini)**
 - 🎵 **Miundo ya matokeo ya kitabu cha sauti**: mono or stereo `aac`, `flac`, `mp3`, `m4b`, `m4a`, `mp4`, `mov`, `ogg`, `wav`, `webm`
-- 🎭 **Storyboard of the ebook** made by an LLM, on this machine or on your own server: who says each line, characters, scenes and shots, then one voice per character, one picture per shot and the music and the ambience of each scene, to correct and lock before the movie ([see below](#storyboard))
-- 🎬 **Movie of the ebook** (`mp4`), made with the audiobook: the pictures of the shots in slow motion, or set in motion by a video model with the lips on the voice (GPU), the voices, the chapters and the subtitles ([see below](#storyboard))
+- 🎭 **Storyboard ya kitabu pepe** inayotengenezwa na LLM, kwenye kompyuta hii au kwenye seva yako mwenyewe: nani anasema kila mstari wa mazungumzo, wahusika, matukio na shoti, kisha sauti moja kwa kila mhusika, picha moja kwa kila shoti pamoja na muziki na mazingira ya sauti ya kila tukio, ili urekebishe na kufunga kabla ya filamu ([see below](#storyboard))
+- 🎬 **Filamu ya kitabu pepe** (`mp4`), inayotengenezwa pamoja na kitabu cha sauti: picha za shoti zikisogea polepole, au zikihuishwa na modeli ya video huku midomo ikifuata sauti (GPU), sauti, sura na manukuu ([see below](#storyboard))
 - 🧠 **Lebo za SML zinaungwa mkono** — udhibiti wa kina wa mapumziko, vituo, ubadilishaji wa sauti na zaidi ([see below](#sml-tags-available))
 - 🧩 **Modeli maalum ya hiari** kwa kutumia modeli yako uliyofunza mwenyewe (XTTSv2, VITS, FAIRSEQ, PIPER, others on request)
 - 🎛️ **Modeli za mipangilio iliyowekwa awali zilizoboreshwa** zilizofunzwa na Timu ya E2V<br/>
@@ -171,8 +171,8 @@ https://github.com/user-attachments/assets/81c4baad-117e-4db5-ac86-efc2b7fea921
 - `[break]` — ukimya (anuwai nasibu **0.3–0.6 sec.**)
 - `[pause]` — ukimya (anuwai nasibu **1.0–1.6 sec.**)
 - `[pause:N]` — pumziko maalum (**N sec.**)
-- `[voice:/path/to/voice/file]...[/voice]` — switch voice from default or selected voice from GUI/CLI. `[voice:none]...[/voice]` — the built-in voice of the model, if any
-- `[prompt]...[/prompt]` — the text is not read, it is the prompt of a picture of the movie, and of its motion. `[prompt:N]...[/prompt]` — the same, on screen for **N sec.**
+- `[voice:/path/to/voice/file]...[/voice]` — badilisha sauti kutoka ile ya chaguo-msingi au iliyochaguliwa kwenye GUI/CLI. `[voice:none]...[/voice]` — sauti ya ndani ya modeli, ikiwa ipo
+- `[prompt]...[/prompt]` — maandishi hayasomwi, ni prompt ya picha ya filamu, na ya mwendo wake. `[prompt:N]...[/prompt]` — vivyo hivyo, kwenye skrini kwa **sekunde N**
 - `[emotion:sadness]...[/emotion]` — Zonos2 na Zonos3 pekee: hisia kwa ajili ya kifungu (furaha, huzuni, chukizo, hofu, mshangao, hasira, nyingine, isiyo na upendeleo; Zonos3 pia utulivu, mkanganyiko) au mchanganyiko kama vile `[emotion:sadness=0.7,neutral=0.3]`; injini nyingine huipuuza
 
 **Angalia repo yetu nyingine iliyojikita katika kuongeza SML kiotomatiki katika eBook yako -> [E2A-SML](https://github.com/DrewThomasson/E2A-SML)**
@@ -230,7 +230,7 @@ ili kuruhusu ukurasa wa wavuti uunganishe upya kwa soketi mpya ya muunganisho.**
 Njia nyingine ya kusakinisha na kuzindua ebook2videobook, bila kunakili hifadhi: pip husakinisha amri ya `ebook2videobook`<br>
 (OS zote, python yoyote 3.8 na kuendelea). Hifadhi iliyonakiliwa pamoja na hati zake za uzinduzi zilizo hapo juu zinaendelea kufanya kazi kwa njia ileile.
 
-1. **Install the command** from this repo (not on PyPI yet)
+1. **Sakinisha amri** kutoka hifadhi hii (bado haipo kwenye PyPI)
    ```bash
    pipx install git+https://github.com/ROBERT-MCDOWELL/ebook2videobook.git
    ```
@@ -319,22 +319,22 @@ Njia nyingine ya kusakinisha na kuzindua ebook2videobook, bila kunakili hifadhi:
       (angalia ./lib/models.py).
 
 <a id="storyboard"></a>
-### Storyboard of the movie
-From an ebook to a movie: an LLM reads the whole ebook and writes
-   1. **its dialogue**: who says each line, and which words exactly. The lines are where the ebook has quotation marks or dashes, in any language and also when it is translated; the reader of [E2A-SML](https://github.com/DrewThomasson/E2A-SML) finds who says them.
-      All the rest is narration (off voice).
-      The LLM does not read every language as well: you are told when it finds nobody for a third of the lines or more. It cannot tell when a name is wrong, look at some of them.
-   2. **its characters**, one sheet each: names, role, gender, age, appearance, personality, voice, and which one tells the story, if any.
-      It starts from the ones who speak. Who never speaks is there when the book often names him or her or shows him or her more than once. The names of the others are told when the list is made: a picture can still show them, without a sheet nor a portrait.
-      The age is the one the book tells, else the most likely one from what it says: a boy at school, the mother of grown-up daughters. The voice and the portrait are chosen with it: correct it on the sheet when it is wrong.
-   3. **its outline**: the scenes, each one with what happens in it, its place and what it looks like, the time, the mood, who is there and how it is played:
-      where each one is, what they do. A long conversation in one place is cut into scenes of about 4 minutes, the movie goes from one to the next without a break.
-      Say how many minutes the movie lasts: what the story needs least is left out, other scenes are shortened, as a producer does with a novel.
-      What stays is in the words of the ebook, nothing is rewritten. By default the whole ebook stays.
-   4. **its script**: the shots of each scene that stays: who is seen, the framing and what we see while the words are heard. A shot lasts about 6 seconds, up to 10 unless one sentence is longer.
-      The text is cut where a voice, a sentence or a paragraph ends, never by the LLM. Who speaks comes from the dialogue: each shot has one speaker at most, and its own audio.
+### Storyboard ya filamu
+Kutoka kitabu pepe hadi filamu: LLM husoma kitabu pepe chote na kuandika
+   1. **mazungumzo yake**: nani anasema kila mstari, na ni maneno gani hasa. Mistari ipo pale ambapo kitabu pepe kina alama za nukuu au vistari, katika lugha yoyote na pia kinapotafsiriwa; msomaji wa [E2A-SML](https://github.com/DrewThomasson/E2A-SML) hutambua nani anaisema.
+      Mengine yote ni masimulizi (sauti ya nje ya picha).
+      LLM haisomi kila lugha kwa ubora sawa: unaarifiwa isipompata mtu kwa theluthi moja ya mistari au zaidi. Haiwezi kujua jina linapokuwa si sahihi, angalia baadhi yake.
+   2. **wahusika wake**, kila mmoja na karatasi yake: majina, nafasi, jinsia, umri, mwonekano, tabia, sauti, na yupi anasimulia hadithi, ikiwa yupo.
+      Huanza na wale wanaozungumza. Asiyezungumza kamwe huwepo ikiwa kitabu kinamtaja mara nyingi au kinamwonyesha zaidi ya mara moja. Majina ya wengine hutajwa orodha inapokamilika: picha bado inaweza kuwaonyesha, bila karatasi wala picha ya uso.
+      Umri ni ule kinachosema kitabu, la sivyo ule unaoelekea zaidi kutokana na kinachosimuliwa: mvulana aliye shuleni, mama wa mabinti watu wazima. Sauti na picha ya uso huchaguliwa kwa kuufuata: urekebishe kwenye karatasi usipokuwa sahihi.
+   3. **muhtasari wake**: matukio, kila moja na kinachotokea ndani yake, mahali pake na jinsi panavyoonekana, wakati, hali ya hisia, nani yupo na jinsi linavyoigizwa:
+      kila mtu yuko wapi, wanafanya nini. Mazungumzo marefu mahali pamoja hukatwa kuwa matukio ya takriban dakika 4, filamu huenda kutoka moja hadi lingine bila kukatika.
+      Sema filamu iwe ya dakika ngapi: kile ambacho hadithi inakihitaji kidogo zaidi huachwa, matukio mengine hufupishwa, kama mtayarishaji anavyofanya na riwaya.
+      Kinachobaki ni kwa maneno ya kitabu pepe chenyewe, hakuna kinachoandikwa upya. Kwa chaguo-msingi kitabu pepe chote hubaki.
+   4. **hati yake ya filamu**: shoti za kila tukio linalobaki: nani anaonekana, fremu na tunachokiona maneno yanaposikika. Shoti huchukua takriban sekunde 6, hadi 10 isipokuwa sentensi moja iwe ndefu zaidi.
+      Maandishi hukatwa pale ambapo sauti, sentensi au aya inaishia, kamwe si na LLM. Anayezungumza hutokana na mazungumzo: kila shoti ina mzungumzaji mmoja kwa wingi zaidi, na sauti yake yenyewe.
 
-**The type of the ebook** says how it is read: the list beside **Storyboard**, or `--ebook_type`. A manual has no characters, a novel has no steps to follow.
+**Aina ya kitabu pepe** husema jinsi kinavyosomwa: orodha iliyo kando ya **Storyboard**, au `--ebook_type`. Mwongozo hauna wahusika, riwaya haina hatua za kufuata.
 
 | Type | `--ebook_type` | How it is read |
 |---|---|---|
@@ -346,166 +346,166 @@ From an ebook to a movie: an LLM reads the whole ebook and writes
 | Technical, science | `technical` | How something works or is done: no dialogue nor characters. A scene is one subject, a shot is the very thing the text speaks of, an object, a tool, the hands that do the step |
 | Poetry | `poetry` | One poem is one scene: what its verses speak of, and their feeling |
 
-An essay and a technical ebook have no speeches, also when they quote somebody. You can still add a character with ✚. Their pictures show nothing to read: an image model writes no right word, number or formula.
-The type is for the whole ebook, not for a chapter: its characters and its places are the same everywhere. The list keeps your choice for the next ebook. With another type the ebook is read again, only what is locked stays; in an essay or a technical ebook the characters of before are left out of the movie, they come back with a type that has some.
-A project made before there were types is a novel, it is not read again.
+Insha na kitabu pepe cha kiufundi hazina mistari ya kuzungumzwa, hata zinapomnukuu mtu. Bado unaweza kuongeza mhusika kwa ✚. Picha zake hazionyeshi chochote cha kusoma: modeli ya picha haiandiki neno, nambari wala fomula kwa usahihi.
+Aina ni ya kitabu pepe chote, si ya sura moja: wahusika wake na mahali pake ni vilevile kila sehemu. Orodha huhifadhi chaguo lako kwa kitabu pepe kinachofuata. Kwa aina nyingine kitabu pepe husomwa tena, kilichofungwa tu ndicho hubaki; katika insha au kitabu pepe cha kiufundi wahusika wa awali huachwa nje ya filamu, hurudi kwa aina iliyo na wahusika.
+Mradi uliotengenezwa kabla ya kuwepo kwa aina ni riwaya, hausomwi tena.
 
-Then, without the LLM, each character who speaks gets **a voice** of `voices/` of its age and gender, for its own words only: `said Alice` stays with the off voice, which has the voice of the audiobook.
-The character telling the story and the off voice are the same person: it gets one of its age and gender when you gave none.
-All TTS engines work, the ones that clone a voice give the best result.
+Kisha, bila LLM, kila mhusika anayezungumza hupata **sauti** kutoka `voices/` ya umri na jinsia yake, kwa maneno yake tu: `said Alice` hubaki kwa sauti ya nje ya picha, ambayo ina sauti ya kitabu cha sauti.
+Mhusika anayesimulia hadithi na sauti ya nje ya picha ni mtu yuleyule: hupata sauti ya umri na jinsia yake ikiwa hukumpa yoyote.
+Injini zote za TTS zinafanya kazi, zile zinazonakili sauti hutoa matokeo bora zaidi.
 
-Then an image model draws **its pictures**, on this machine: one of each character and place, and from them one of each shot, so a face, clothes and a room stay the same from one shot to the next, seen from as near as the framing says.
-The LLM writes in English what the image model reads.
+Kisha modeli ya picha huchora **picha zake**, kwenye kompyuta hii: moja ya kila mhusika na mahali, na kutokana nazo moja ya kila shoti, ili uso, nguo na chumba vibaki vilevile kutoka shoti moja hadi nyingine, vikionekana kwa ukaribu ambao fremu inasema.
+LLM huandika kwa Kiingereza kile ambacho modeli ya picha husoma.
 
-At last **the movie** is made with the audiobook, `<audiobook name>.movie.mp4` beside it: the picture of each shot while its words are read, with a slow zoom or pan, the audio, the chapters and the subtitles, which are also in `<audiobook name>.movie.vtt`.
-It needs no GPU.
+Mwishowe **filamu** hutengenezwa pamoja na kitabu cha sauti, `<audiobook name>.movie.mp4` kando yake: picha ya kila shoti maneno yake yanaposomwa, kwa zoom au pan ya polepole, sauti, sura na manukuu, ambayo pia yamo katika `<audiobook name>.movie.vtt`.
+Haihitaji GPU.
 
-With a GPU of 12 GB or more, a video model can **set the shots in motion**, each one from its picture: the character seen speaking says its words, its lips on its voice, still while the narrator goes on (`said Alice`), and the other shots move as the LLM wrote it: a gesture, leaves, light.
+Ukiwa na GPU ya GB 12 au zaidi, modeli ya video inaweza **kuzihuisha shoti**, kila moja kutokana na picha yake: mhusika anayeonekana akizungumza husema maneno yake, midomo yake ikifuata sauti yake, akitulia msimulizi anapoendelea (`said Alice`), na shoti nyingine husogea kama LLM ilivyoandika: ishara ya mkono, majani, mwanga.
 
-How to use it:
-   - **Web interface**: tick **Storyboard** and convert. After the preview of the chapters, if it is enabled, the LLM reads the dialogue, the characters and the scenes: this takes a while.
-     Then the chapters are shown, the script, the voices, the pictures and the sounds, before any speech. Only the chapters you kept are read. Correct what you want, 🡆 goes on, 🡄 goes back.
-     What you corrected is **locked** (🔒), the box is ticked by itself: reading the ebook again (⇄) keeps it and replaces only the rest. Untick it to let ⇄ replace it too.
-     The **chapters** page shows one chapter at a time, picked in its list, or the whole movie: the characters who are there, its scenes and their places. 🡆 goes on with all the chapters.
-     While **Storyboard** is ticked, you can only pick an output format with video: `mp4`, `mov` or `webm`.
-     The lists beside **Storyboard**, on the main page, are for the whole movie: the type of the ebook, the LLM, the pictures and their **style**, the size of the movie, its motion and its sound.
-     The style is cinematic, 3D animation, cartoon, any other one of the list, or your own words in English. Automatic: the LLM picks the one that suits the book.
-     On the chapters page, each chapter has its own style, motion and sound, all on **Auto**: as the main page says, also when you change it there later. Pick another one, and only this chapter has it.
-     A chapter with music or ambience also has its own style of the music and its own volumes, on **Auto** too: as the page of the sounds says for the whole movie. Pick or type them.
-     The LLM, the image model and the size are the same for all of them: the LLM reads the whole ebook, a character is drawn by one model, and a movie has one size.
-     A character or a place has one picture for each style it is seen in, with the same look and the same words. Your own pictures stay as they are in every style.
-     A character is the same one in every chapter, and a place too: a correction changes it everywhere.
-     ✚ adds a character and 🗑 deletes one. Another reading can find it again: untick **In the movie** instead to leave it out for good.
-     There is no box to lock a character: it is the same one for the whole ebook. ⇄ keeps the ones you corrected, and 🡆 locks them all (🔒): from then on, another reading or other chapters only add new ones.
-     You can still correct them. To have one read again, 🗑 then ⇄.
-     Drop **your picture of a character** on its sheet, and it has this look in the whole movie: see **Your pictures** below.
-     Type the **length of the movie**, the whole of it, then ✂: each scene is kept (✔), shortened (✂) or left out (✖), from what the story loses without it, the last one always counts.
-     This is a proposal: change it for any scene, and tick what is read of one that is shortened. Your choices stay (🔒) with another length, ✂ makes up for them with the other scenes.
-     The length is an estimate, 13 letters a second and a second of silence between two shots: a slow voice makes a longer movie.
-     Whole sentences go, never a part of one, and nothing is written in their place: read what is left of a scene that matters, a small LLM can leave out what a later sentence speaks of.
-     What is left out is neither read, drawn nor in the audiobook, but it stays in the project file: put it back whenever you want, 🡆 then makes only what is missing.
-     💬 opens the **dialogue**, to check who says each line: pick a chapter, then a line, and the text beside it shows where it is said. Choose who says it, or type a new name, which adds this character; tick the box under it to give the new name to all the lines of the old one.
-     **Narrator** takes the line out of the dialogue. The list of the speakers shows only the lines of one of them.
-     A line corrected here, or on the script page, is corrected in both. 🡄 goes back to the chapters.
-     On the **script** page the sheet of a scene is on top, and below it its script, shot by shot: click a shot to correct it. ✂ cuts a scene or a shot in two, ⤒ joins it to the one before it, **In the movie** leaves a shot out or puts it back.
-     **How it is played** is what you ask of the actors: write it your way, then the ⇄ of the scene makes its shots again from it.
-     📜 downloads the script of the whole movie to read or print it, in [Fountain](https://fountain.io), the text format of the programs for scripts.
-     The **place** of a scene is where it happens, like the set of a movie. All the scenes with the same place share its look and its picture: a correction, or your own picture of it, changes them all.
-     Pick another place, or type a new one, to move only this scene.
-     A text of the ebook can be a **prompt** instead of a speech: pick 🎬 **Prompt** as the voice of its shot. Its text is then what the picture shows, and how it moves, for the seconds you choose, and nobody reads it.
-     In the ebook itself, or in its chapters in the interface, `[prompt]...[/prompt]` around a text does the same, also around one you add: `[prompt:6]A castle in the fog, ravens around the tower.[/prompt]`.
-     The LLM only translates it into English.
-     The button 🎬 of a scene does it for all its narration, and unticking **The off voice reads the narration** on the voices page leaves it out of the whole movie: only the characters are heard.
-     The audiobook has the same silences, the subtitles have nothing there.
-     On the voices page you hear a sample of each voice, ⇄ picks another one, and the list also has the voices you uploaded on the main page.
-     The pictures have two pages. **Looks**: the characters and the places in the style of the movie, once more for each other style a chapter has. **Pictures**: the shots, scene by scene; only the first scene is drawn when it opens, as a sample.
-     Correct the English text or the light, ⇄ beside the text draws this one again, ⇄ under the list what is missing in the scene, or all of it another way.
-     Drop a picture of your own on the one shown to replace it. 🡆 draws all the missing ones, then makes the audiobook and its movie.
-     The lists of **Storyboard** pick the image model, or no pictures at all, and the size of the movie, or no movie.
-     It is played above the audiobook, ↧ gives both. To correct a sentence, stop the movie on it, ✎ then ⇄: the audiobook and the movie are made again, only the picture of this sentence is animated again.
-     Everything is as it was for the whole chapter: its voices, the settings of the TTS engine when it was converted, whatever the main page has now, and its style.
-     The picture is not drawn again.
-     The next list, once there is a movie, is its **motion**: slow zoom, who speaks, or every shot. The page of the pictures then has the motion of each shot: **automatic** (a speech of somebody seen from near enough speaks, the rest moves or not as the list says), speaks, moves or slow zoom only, and what moves, in English.
-     Once the movie is made, ✎ has both for the shot of the sentence: ✔ keeps them, ⇄ makes this shot again.
-     ✔ without a change is another take.
-     The list beside it is its **sound**: voices only, music, ambience, or both. The page after the pictures then has, scene by scene, the text of each one and a player: untick it for a scene without it, correct the text then ⇄, or drop a file of your own on it.
-     The style of the music and the volumes on top are for the whole movie, the ones beside the list only for the chapter of this scene, as on the chapters page.
-     ⇄ under the list makes what is missing in all the scenes, to hear them before 🡆 does.
-   - **Headless mode**: the same sheets are in a project file, `<ebook name>.story.json`
-     The option `--story` needs an `--output_format` with video: `mp4` (the default), `mov` or `webm`.
-     1. Write who says each line and stop there:
+Jinsi ya kuitumia:
+   - **Kiolesura cha wavuti**: weka tiki kwenye **Storyboard** kisha ubadilishe. Baada ya hakikisho la sura, ikiwa limewashwa, LLM husoma mazungumzo, wahusika na matukio: hii huchukua muda.
+     Kisha sura huonyeshwa, hati ya filamu, sauti, picha na milio, kabla ya usemi wowote. Sura ulizobakiza tu ndizo husomwa. Rekebisha unachotaka, 🡆 huendelea, 🡄 hurudi nyuma.
+     Ulichorekebisha **kimefungwa** (🔒), kisanduku hujiwekea tiki chenyewe: kusoma kitabu pepe tena (⇄) hukihifadhi na kubadilisha kilichobaki tu. Ondoa tiki ili ⇄ ikibadilishe pia.
+     Ukurasa wa **sura** huonyesha sura moja kwa wakati, iliyochaguliwa kwenye orodha yake, au filamu yote: wahusika waliomo, matukio yake na mahali pake. 🡆 huendelea na sura zote.
+     **Storyboard** ikiwa na tiki, unaweza kuchagua tu umbizo la towe lenye video: `mp4`, `mov` au `webm`.
+     Orodha zilizo kando ya **Storyboard**, kwenye ukurasa mkuu, ni za filamu yote: aina ya kitabu pepe, LLM, picha na **mtindo** wake, ukubwa wa filamu, mwendo wake na sauti yake.
+     Mtindo ni wa sinema, uhuishaji wa 3D, katuni, mwingine wowote wa orodha, au maneno yako mwenyewe kwa Kiingereza. Kiotomatiki: LLM huchagua unaokifaa kitabu.
+     Kwenye ukurasa wa sura, kila sura ina mtindo, mwendo na sauti yake yenyewe, zote zikiwa **Auto**: kama ukurasa mkuu unavyosema, hata ukibadilisha huko baadaye. Chagua nyingine, na sura hii tu ndiyo itakuwa nayo.
+     Sura yenye muziki au mazingira ya sauti pia ina mtindo wake wa muziki na viwango vyake vya sauti, navyo pia **Auto**: kama ukurasa wa sauti unavyosema kwa filamu yote. Vichague au uviandike.
+     LLM, modeli ya picha na ukubwa ni vilevile kwa zote: LLM husoma kitabu pepe chote, mhusika huchorwa na modeli moja, na filamu ina ukubwa mmoja.
+     Mhusika au mahali pana picha moja kwa kila mtindo ambamo anaonekana au panaonekana, kwa mwonekano uleule na maneno yaleyale. Picha zako mwenyewe hubaki kama zilivyo katika kila mtindo.
+     Mhusika ni yuleyule katika kila sura, na mahali pia: rekebisho hubadilisha kila sehemu.
+     ✚ huongeza mhusika na 🗑 humfuta. Usomaji mwingine unaweza kumpata tena: badala yake ondoa tiki kwenye **In the movie** ili kumwacha nje kabisa.
+     Hakuna kisanduku cha kumfunga mhusika: ni yuleyule kwa kitabu pepe chote. ⇄ huwahifadhi wale uliowarekebisha, na 🡆 huwafunga wote (🔒): tangu hapo, usomaji mwingine au sura nyingine huongeza wapya tu.
+     Bado unaweza kuwarekebisha. Ili mmoja asomwe tena, 🗑 kisha ⇄.
+     Dondosha **picha yako ya mhusika** kwenye karatasi yake, naye atakuwa na mwonekano huo katika filamu yote: tazama **Picha zako** hapa chini.
+     Andika **urefu wa filamu**, yote, kisha ✂: kila tukio hubakizwa (✔), hufupishwa (✂) au huachwa nje (✖), kulingana na kile hadithi inachopoteza bila hilo, la mwisho huhesabiwa daima.
+     Hili ni pendekezo: libadilishe kwa tukio lolote, na uweke tiki kwenye kinachosomwa cha tukio linalofupishwa. Chaguo zako hubaki (🔒) kwa urefu mwingine, ✂ huzifidia kwa matukio mengine.
+     Urefu ni makadirio, herufi 13 kwa sekunde na sekunde moja ya ukimya kati ya shoti mbili: sauti ya polepole hufanya filamu iwe ndefu zaidi.
+     Sentensi nzima huondolewa, kamwe si sehemu yake, na hakuna kinachoandikwa mahali pake: soma kilichobaki cha tukio lenye umuhimu, LLM ndogo inaweza kuacha kitu ambacho sentensi ya baadaye inakizungumzia.
+     Kilichoachwa nje hakisomwi, hakichorwi wala hakimo kwenye kitabu cha sauti, lakini hubaki kwenye faili ya mradi: kirudishe wakati wowote utakapotaka, 🡆 kisha hutengeneza tu kinachokosekana.
+     💬 hufungua **mazungumzo**, ili kuangalia nani anasema kila mstari: chagua sura, kisha mstari, na maandishi yaliyo kando yake huonyesha unaposemwa. Chagua anayeusema, au andika jina jipya, jambo linaloongeza mhusika huyo; weka tiki kwenye kisanduku kilicho chini yake ili kuipa mistari yote ya jina la zamani jina jipya.
+     **Narrator** huondoa mstari kwenye mazungumzo. Orodha ya wazungumzaji huonyesha mistari ya mmoja wao tu.
+     Mstari uliorekebishwa hapa, au kwenye ukurasa wa hati ya filamu, umerekebishwa kwenye zote mbili. 🡄 hurudi kwenye sura.
+     Kwenye ukurasa wa **hati ya filamu** karatasi ya tukio iko juu, na chini yake hati yake, shoti kwa shoti: bofya shoti ili kuirekebisha. ✂ hukata tukio au shoti mara mbili, ⤒ huiunganisha na iliyo kabla yake, **In the movie** huacha shoti nje au kuirudisha.
+     **How it is played** ni unachowaomba waigizaji: iandike kwa njia yako, kisha ⇄ ya tukio hutengeneza shoti zake tena kutokana nayo.
+     📜 hupakua hati ya filamu yote ili uisome au uichapishe, katika [Fountain](https://fountain.io), umbizo la maandishi la programu za hati za filamu.
+     **Mahali** pa tukio ni pale linapotokea, kama seti ya filamu. Matukio yote yenye mahali pamoja hushiriki mwonekano wake na picha yake: rekebisho, au picha yako mwenyewe ya mahali hapo, huyabadilisha yote.
+     Chagua mahali pengine, au andika papya, ili kuhamisha tukio hili tu.
+     Maandishi ya kitabu pepe yanaweza kuwa **prompt** badala ya usemi: chagua 🎬 **Prompt** kama sauti ya shoti yake. Maandishi yake basi ndiyo picha inachoonyesha, na jinsi inavyosogea, kwa sekunde utakazochagua, na hakuna anayeyasoma.
+     Katika kitabu pepe chenyewe, au katika sura zake kwenye kiolesura, `[prompt]...[/prompt]` kuzunguka maandishi hufanya vivyo hivyo, pia kuzunguka yale unayoongeza: `[prompt:6]A castle in the fog, ravens around the tower.[/prompt]`.
+     LLM huyatafsiri tu kwa Kiingereza.
+     Kitufe cha 🎬 cha tukio hufanya hivyo kwa masimulizi yake yote, na kuondoa tiki kwenye **The off voice reads the narration** kwenye ukurasa wa sauti huyaacha nje ya filamu yote: wahusika tu ndio husikika.
+     Kitabu cha sauti kina ukimya uleule, manukuu hayana chochote hapo.
+     Kwenye ukurasa wa sauti unasikia sampuli ya kila sauti, ⇄ huchagua nyingine, na orodha pia ina sauti ulizopakia kwenye ukurasa mkuu.
+     Picha zina kurasa mbili. **Looks**: wahusika na mahali katika mtindo wa filamu, na mara nyingine tena kwa kila mtindo mwingine ambao sura inao. **Pictures**: shoti, tukio kwa tukio; tukio la kwanza tu ndilo huchorwa ukurasa unapofunguka, kama sampuli.
+     Rekebisha maandishi ya Kiingereza au mwanga, ⇄ iliyo kando ya maandishi huchora hii tena, ⇄ iliyo chini ya orodha huchora kinachokosekana kwenye tukio, au lote kwa namna nyingine.
+     Dondosha picha yako mwenyewe juu ya ile inayoonyeshwa ili kuibadilisha. 🡆 huchora zote zinazokosekana, kisha hutengeneza kitabu cha sauti na filamu yake.
+     Orodha za **Storyboard** huchagua modeli ya picha, au kutokuwa na picha kabisa, na ukubwa wa filamu, au kutokuwa na filamu.
+     Huchezwa juu ya kitabu cha sauti, ↧ hutoa vyote viwili. Ili kurekebisha sentensi, simamisha filamu hapo, ✎ kisha ⇄: kitabu cha sauti na filamu hutengenezwa tena, picha ya sentensi hii tu ndiyo huhuishwa tena.
+     Kila kitu ni kama kilivyokuwa kwa sura nzima: sauti zake, mipangilio ya injini ya TTS ilipobadilishwa, chochote kilichopo sasa kwenye ukurasa mkuu, na mtindo wake.
+     Picha haichorwi tena.
+     Orodha inayofuata, filamu ikishakuwepo, ni **mwendo** wake: zoom ya polepole, anayezungumza, au kila shoti. Ukurasa wa picha basi una mwendo wa kila shoti: **kiotomatiki** (usemi wa mtu anayeonekana kwa karibu vya kutosha huzungumza, nyingine husogea au la kama orodha inavyosema), huzungumza, husogea au zoom ya polepole tu, na kinachosogea, kwa Kiingereza.
+     Filamu ikishatengenezwa, ✎ ina vyote viwili kwa shoti ya sentensi hiyo: ✔ huvihifadhi, ⇄ hutengeneza shoti hii tena.
+     ✔ bila badiliko ni jaribio jingine.
+     Orodha iliyo kando yake ni **sauti** yake: sauti za watu tu, muziki, mazingira ya sauti, au vyote viwili. Ukurasa ulio baada ya picha basi una, tukio kwa tukio, maandishi ya kila kimoja na kichezaji: ondoa tiki kwa tukio lisilo nacho, rekebisha maandishi kisha ⇄, au dondosha faili yako mwenyewe hapo.
+     Mtindo wa muziki na viwango vya sauti vilivyo juu ni vya filamu yote, vile vilivyo kando ya orodha ni vya sura ya tukio hili tu, kama kwenye ukurasa wa sura.
+     ⇄ iliyo chini ya orodha hutengeneza kinachokosekana katika matukio yote, ili uvisikie kabla 🡆 haijafanya hivyo.
+   - **Hali isiyo na kiolesura**: karatasi zilezile zimo kwenye faili ya mradi, `<ebook name>.story.json`
+     Chaguo la `--story` linahitaji `--output_format` yenye video: `mp4` (chaguo-msingi), `mov` au `webm`.
+     1. Kuandika nani anasema kila mstari na kuishia hapo:
      ```bash
      ./ebook2videobook.command --headless --ebook '/path/to/file' --language eng --story --story_step dialogue
      ```
-        In `"dialogue"`, correct the `"speaker"` of a line: a character, a new name, `"?"` for somebody without a name, or empty for the narrator. Add `"locked": true` to keep it when the ebook is read again.
-        Leave its `"chapter"` and its `"spans"`, which say where it is in the text. Once there are scenes, a speaker corrected in a shot changes its line too, and the other way round.
-        Then write the characters:
+        Katika `"dialogue"`, rekebisha `"speaker"` ya mstari: mhusika, jina jipya, `"?"` kwa mtu asiye na jina, au tupu kwa msimulizi. Ongeza `"locked": true` ili kuuhifadhi kitabu pepe kinaposomwa tena.
+        Acha `"chapter"` yake na `"spans"` yake, zinazosema mstari uko wapi kwenye maandishi. Matukio yakishakuwepo, mzungumzaji aliyerekebishwa kwenye shoti hubadilisha mstari wake pia, na kinyume chake.
+        Kisha kuandika wahusika:
      ```bash
      ./ebook2videobook.command --headless --ebook '/path/to/file' --language eng --story --story_step characters
      ```
-     2. Edit the file: `"locked": true` keeps a character as it is, `"keep": false` leaves it out, `"narrator": true` is the one telling the story (none: an off voice).
-        Only `"name"` is required, so you can also write the file yourself before the first run.
-     3. Write the scenes and what the movie has of them, and stop there. `--movie_length` is how many minutes it lasts, about, `0` or nothing the whole ebook:
+     2. Hariri faili: `"locked": true` humhifadhi mhusika kama alivyo, `"keep": false` humwacha nje, `"narrator": true` ndiye anayesimulia hadithi (hakuna: sauti ya nje ya picha).
+        `"name"` tu ndiyo inahitajika, hivyo unaweza pia kuandika faili mwenyewe kabla ya kuendesha mara ya kwanza.
+     3. Kuandika matukio na kile filamu inachochukua kutoka kwayo, na kuishia hapo. `--movie_length` ni dakika ngapi filamu huchukua, takriban, `0` au bila chochote ni kitabu pepe chote:
      ```bash
      ./ebook2videobook.command --headless --ebook '/path/to/file' --language eng --story --story_step outline --movie_length 90
      ```
-        Each scene has its `"outline"`: `keep`, `shorten` or `leave_out`, and its `"weight"`, what the story loses without it: `main`, `useful` or `extra`.
-        Another length makes the outline again, the same one leaves it as you corrected it.
-        `"outline_locked": true` keeps your choice whatever the length is. In a scene to shorten, `"keep": false` leaves a shot out. Without any, the LLM picks them.
-        `"movie_length"` in the file is the same as the option.
-     4. Write the shots and stop there. A text already read is not read again. The script is also written to read it, beside the project file: `<ebook name>.fountain`.
-        A correction goes in the project file, not there:
+        Kila tukio lina `"outline"` yake: `keep`, `shorten` au `leave_out`, na `"weight"` yake, yaani kile hadithi inachopoteza bila hilo: `main`, `useful` au `extra`.
+        Urefu mwingine hutengeneza muhtasari upya, uleule huuacha kama ulivyourekebisha.
+        `"outline_locked": true` huhifadhi chaguo lako urefu uwao wote. Katika tukio la kufupishwa, `"keep": false` huacha shoti nje. Bila yoyote, LLM huzichagua.
+        `"movie_length"` kwenye faili ni sawa na chaguo hilo la amri.
+     4. Kuandika shoti na kuishia hapo. Maandishi yaliyokwisha kusomwa hayasomwi tena. Hati ya filamu pia huandikwa ili isomwe, kando ya faili ya mradi: `<ebook name>.fountain`.
+        Rekebisho hufanywa kwenye faili ya mradi, si hapo:
      ```bash
      ./ebook2videobook.command --headless --ebook '/path/to/file' --language eng --story --story_step scenes
      ```
-     5. Edit the scenes: `"locked": true` keeps one as it is. The text of a shot is in its `"sentences"`, one per line: move a line to the shot before or after to change where it starts, copy a shot and share out its lines to cut it in two.
-        `"kind"` is `narration`, `speech`, `thought` or `prompt`, `"speaker"` a character or `"?"` for somebody else, `"spoken"` only the words this character says, without the `said Alice` of the narrator (empty: all the text).
-        Nobody reads a `prompt`, its text is what the picture shows, for its `"seconds"` (1 to 60, without them 4 to 8 from the length of its text).
-     6. Pick the voices and stop there:
+     5. Hariri matukio: `"locked": true` huhifadhi moja kama lilivyo. Maandishi ya shoti yamo katika `"sentences"` yake, moja kwa kila mstari: hamisha mstari hadi shoti iliyotangulia au inayofuata ili kubadilisha inapoanzia, nakili shoti na ugawe mistari yake ili kuikata mara mbili.
+        `"kind"` ni `narration`, `speech`, `thought` au `prompt`, `"speaker"` mhusika au `"?"` kwa mtu mwingine, `"spoken"` maneno anayosema mhusika huyu tu, bila `said Alice` ya msimulizi (tupu: maandishi yote).
+        Hakuna anayesoma `prompt`, maandishi yake ndiyo picha inachoonyesha, kwa `"seconds"` yake (1 hadi 60, bila hiyo 4 hadi 8 kulingana na urefu wa maandishi yake).
+     6. Kuchagua sauti na kuishia hapo:
      ```bash
      ./ebook2videobook.command --headless --ebook '/path/to/file' --language eng --story --story_step voices
      ```
-     7. Edit the `"voices"`: `"file"` is a voice of `voices/` (`eng/child/female/DaisyStudious.wav`), an audio file beside the project file or the path of any other one, cleaned like the one of `--voice`.
-        Empty: read by the off voice, the entry with the name `""`. `"locked": true` keeps it when the age or the gender of the character changes.
-        `"narrate_speeches": false` leaves out what the off voice says inside a speech (`said Alice`): only the words of the characters are heard there.
-        `"narrate": false` leaves out all the narration.
-     8. Draw the characters and the places (`--story_step looks`), then the shots (`--story_step images`). `--image_style` picks the style:
+     7. Hariri `"voices"`: `"file"` ni sauti ya `voices/` (`eng/child/female/DaisyStudious.wav`), faili ya sauti iliyo kando ya faili ya mradi au njia ya nyingine yoyote, ikisafishwa kama ile ya `--voice`.
+        Tupu: husomwa na sauti ya nje ya picha, yaani ingizo lenye jina `""`. `"locked": true` huihifadhi umri au jinsia ya mhusika inapobadilika.
+        `"narrate_speeches": false` huacha nje kile ambacho sauti ya nje ya picha husema ndani ya usemi (`said Alice`): hapo maneno ya wahusika tu ndiyo husikika.
+        `"narrate": false` huacha nje masimulizi yote.
+     8. Kuchora wahusika na mahali (`--story_step looks`), kisha shoti (`--story_step images`). `--image_style` huchagua mtindo:
      ```bash
      ./ebook2videobook.command --headless --ebook '/path/to/file' --language eng --story --story_step looks --image_style watercolor
      ```
-        `"chapter_options"` gives something else to some chapters: `{"2": {"image_style": "cartoon"}, "5": {"image_style": "3d", "movie_motion": "speech", "movie_sound": "music"}}`.
-        The numbers are the `"chapter"` of the scenes, the values the ones of `--image_style`, `--movie_motion`, `--movie_sound`, `--music_style`, `--music_volume` and `--ambience_volume`.
-        What is not there is as the movie.
-        A character or a place has its picture in these styles in its `"styled"`.
-     9. The pictures are beside the project file, in `<ebook name>.story_pictures/`. Each character, place and shot has its `"picture"`:
-        `"text"` is what the image model reads of it (the style, the looks, the place and the `"light"` of the scene are added to a shot), `"seed"` another number for another picture, `"file"` can be a picture of your own, `"locked": true` keeps the one it has.
-        Only what a correction changes is drawn again: a new look of Alice, and the shots where she is seen.
-        To give your picture of a character or of a place before that, a path is enough: `"picture": "alice.jpg"`, beside the project file.
-     10. Run it again without `--story_step` for the audiobook and its movie, or for all the steps at once. `--movie_size` is `480p`, `720p`, `1080p` or `none` for the audiobook alone, `--image_model none` leaves the pictures out, and so the movie:
+        `"chapter_options"` huzipa baadhi ya sura kitu kingine: `{"2": {"image_style": "cartoon"}, "5": {"image_style": "3d", "movie_motion": "speech", "movie_sound": "music"}}`.
+        Nambari ni `"chapter"` za matukio, thamani ni zile za `--image_style`, `--movie_motion`, `--movie_sound`, `--music_style`, `--music_volume` na `--ambience_volume`.
+        Kisichokuwepo hapo ni kama filamu.
+        Mhusika au mahali pana picha yake katika mitindo hii kwenye `"styled"` yake.
+     9. Picha ziko kando ya faili ya mradi, katika `<ebook name>.story_pictures/`. Kila mhusika, mahali na shoti ina `"picture"` yake:
+        `"text"` ni kile modeli ya picha inachosoma kutoka kwayo (mtindo, mwonekano, mahali na `"light"` ya tukio huongezwa kwenye shoti), `"seed"` nambari nyingine kwa picha nyingine, `"file"` inaweza kuwa picha yako mwenyewe, `"locked": true` huhifadhi iliyopo.
+        Kile tu ambacho rekebisho hubadilisha ndicho huchorwa tena: mwonekano mpya wa Alice, na shoti ambamo anaonekana.
+        Ili kutoa picha yako ya mhusika au ya mahali kabla ya hapo, njia ya faili inatosha: `"picture": "alice.jpg"`, kando ya faili ya mradi.
+     10. Iendeshe tena bila `--story_step` kwa kitabu cha sauti na filamu yake, au kwa hatua zote kwa pamoja. `--movie_size` ni `480p`, `720p`, `1080p` au `none` kwa kitabu cha sauti peke yake, `--image_model none` huacha picha nje, na hivyo filamu pia:
      ```bash
      ./ebook2videobook.command --headless --ebook '/path/to/file' --language eng --story --movie_size 1080p
      ```
-     11. `--movie_motion speech` sets in motion the shots where a character is seen speaking, `all` the other ones too. Each shot has its `"motion"`:
-         `"mode"` is `auto`, `speaks`, `moves` or `still`, `"text"` what moves, in English (empty: the LLM writes it), `"seed"` another number for another take.
-         Give it to `--story_step images` too, to read and correct these texts before the movie. Only what changed is made again:
+     11. `--movie_motion speech` huhuisha shoti ambamo mhusika anaonekana akizungumza, `all` nyingine pia. Kila shoti ina `"motion"` yake:
+         `"mode"` ni `auto`, `speaks`, `moves` au `still`, `"text"` kinachosogea, kwa Kiingereza (tupu: LLM hukiandika), `"seed"` nambari nyingine kwa jaribio jingine.
+         Itoe kwa `--story_step images` pia, ili kusoma na kurekebisha maandishi haya kabla ya filamu. Kilichobadilika tu ndicho hutengenezwa tena:
      ```bash
      ./ebook2videobook.command --headless --ebook '/path/to/file' --language eng --story --movie_motion speech
      ```
-     12. `--movie_sound music` puts music under the voices, `ambience` the sounds of the place, `all` both. Give it to `--story_step sounds` to write and make them, then stop there.
-         Each scene has its `"music"` and its `"ambience"`: `"text"` is what the sound model reads, in English, `"seed"` another number for another one, `"file"` can be a file of your own, `"on": false`, or just `"music": false`, leaves it out.
-         `"music_style"`, `"music_volume"` and `"ambience_volume"` (percent) are for the whole movie, as `--music_style`, `--music_volume` and `--ambience_volume`, `"chapter_options"` gives other ones to a chapter: `{"3": {"music_style": "horror", "music_volume": 60}}`:
+     12. `--movie_sound music` huweka muziki chini ya sauti, `ambience` milio ya mahali, `all` vyote viwili. Itoe kwa `--story_step sounds` ili kuviandika na kuvitengeneza, kisha kuishia hapo.
+         Kila tukio lina `"music"` yake na `"ambience"` yake: `"text"` ni kile modeli ya sauti inachosoma, kwa Kiingereza, `"seed"` nambari nyingine kwa toleo jingine, `"file"` inaweza kuwa faili yako mwenyewe, `"on": false`, au `"music": false` tu, huiacha nje.
+         `"music_style"`, `"music_volume"` na `"ambience_volume"` (asilimia) ni za filamu yote, kama `--music_style`, `--music_volume` na `--ambience_volume`, `"chapter_options"` huipa sura nyingine: `{"3": {"music_style": "horror", "music_volume": 60}}`:
      ```bash
      ./ebook2videobook.command --headless --ebook '/path/to/file' --language eng --story --movie_sound all --music_volume 80
      ```
-     The interface takes the same file (🡅 and ↧ on the chapters page), or a zip of it with its pictures and sounds (↧ on their pages).
-   - **LLM**: downloaded on first use (2.7 GB for the smallest one) and run by llama.cpp on your GPU, or slowly on the CPU. `--llm_model` picks another one, also any `.gguf` file.
-     On a Mac with an Intel CPU llama.cpp has no package: it is compiled the first time, 5 to 30 minutes, with the `cmake` that e2v installs and the compiler of macOS (`xcode-select --install`).
-     An LLM is slow on these machines, with 8 GB of RAM above all: another computer can be its server, see below.
-   - **Your pictures** of characters and places, JPEG, PNG or WebP: the LLM looks at each one and writes what it sees, and these words, not the ones of the sheet, are in the prompt of every shot with this character or this place.
-     You can correct them on the page of the looks. `flux2-klein` also draws from the picture itself: same face, same clothes.
-     `dreamshaper-lcm` takes the face and the hair of your picture of a character, and has only the words for the clothes and the places.
-     One face looking at the camera, not too far, works best. To see, the LLM needs one more file, downloaded the first time (0.7 GB for the smallest one). A `.gguf` file of yours needs its `mmproj` file beside it, your own server a model that reads pictures: without, the words of the sheet are used and you are told.
-   - **Your own LLM server** (Ollama, LM Studio, vLLM, a cloud API...): `--llm_url`, for the web interface too. The text of the ebook, and your pictures of characters and places, are sent to that server.
-     Its first model is used, `--llm_model` picks another one. An API key goes in the environment only, never on the command line nor in the interface: `E2V_LLM_API_KEY`
+     Kiolesura hupokea faili hiyohiyo (🡅 na ↧ kwenye ukurasa wa sura), au zip yake pamoja na picha na sauti zake (↧ kwenye kurasa zake).
+   - **LLM**: hupakuliwa inapotumika mara ya kwanza (GB 2.7 kwa iliyo ndogo zaidi) na kuendeshwa na llama.cpp kwenye GPU yako, au polepole kwenye CPU. `--llm_model` huchagua nyingine, pia faili yoyote ya `.gguf`.
+     Kwenye Mac yenye CPU ya Intel llama.cpp haina kifurushi: hukusanywa mara ya kwanza, dakika 5 hadi 30, kwa `cmake` ambayo e2v husakinisha na kikusanyaji cha macOS (`xcode-select --install`).
+     LLM ni ya polepole kwenye kompyuta hizi, hasa zenye RAM ya GB 8: kompyuta nyingine inaweza kuwa seva yake, tazama hapa chini.
+   - **Picha zako** za wahusika na mahali, JPEG, PNG au WebP: LLM hutazama kila moja na kuandika inachokiona, na maneno haya, si yale ya karatasi, ndiyo yamo kwenye prompt ya kila shoti yenye mhusika huyu au mahali hapa.
+     Unaweza kuyarekebisha kwenye ukurasa wa Looks. `flux2-klein` pia huchora kutokana na picha yenyewe: uso uleule, nguo zilezile.
+     `dreamshaper-lcm` huchukua uso na nywele kutoka picha yako ya mhusika, na ina maneno tu kwa nguo na mahali.
+     Uso mmoja unaotazama kamera, usio mbali sana, hufanya kazi vizuri zaidi. Ili kuona, LLM inahitaji faili moja zaidi, inayopakuliwa mara ya kwanza (GB 0.7 kwa iliyo ndogo zaidi). Faili yako ya `.gguf` inahitaji faili yake ya `mmproj` kando yake, seva yako mwenyewe inahitaji modeli inayosoma picha: bila hivyo, maneno ya karatasi hutumiwa na unaarifiwa.
+   - **Seva yako mwenyewe ya LLM** (Ollama, LM Studio, vLLM, API ya wingu...): `--llm_url`, kwa kiolesura cha wavuti pia. Maandishi ya kitabu pepe, na picha zako za wahusika na mahali, hutumwa kwa seva hiyo.
+     Modeli yake ya kwanza hutumiwa, `--llm_model` huchagua nyingine. Ufunguo wa API huwekwa kwenye mazingira ya mfumo tu, kamwe si kwenye mstari wa amri wala kwenye kiolesura: `E2V_LLM_API_KEY`
      ```bash
      ./ebook2videobook.command --llm_url http://localhost:11434/v1
      ```
-   - **Image model**: `--image_model`, downloaded on first use. `flux2-klein` ([FLUX.2 klein 4B](https://huggingface.co/black-forest-labs/FLUX.2-klein-4B), 16 GB) for a GPU of 12 GB or more keeps the faces, the clothes and the places.
-     `dreamshaper-lcm` ([DreamShaper 8 LCM](https://huggingface.co/Lykon/dreamshaper-8-lcm), 5.5 GB) for a smaller GPU or a CPU is plainer.
-     It keeps the face and the hair of each character, from the portrait it drew or from your picture, with [IP-Adapter](https://huggingface.co/h94/IP-Adapter) (2.6 GB more): draw a portrait again until you like it, all the shots follow it.
-     The clothes and the places only follow the written looks, and so do two people seen from far, and three or more in a shot: their faces would be mixed up.
-     A laugh or a cry is softer with a kept face. On a 4-core CPU a picture takes about 30 seconds with it and 1.5 to 4 minutes with `flux2-klein`: use a GPU for a whole novel.
-   - **Movie**: `--movie_size`, 720p by default. On a 4-core CPU it is made about 6 times faster than it lasts, `1080p` half as fast. An hour is about 0.5 GB, and as much in the folder of the conversion, to correct a sentence without making it all again.
-     A plain border left around a painting is cut off. The pictures are about 1024 pixels wide: `1080p` is a smoother movie, not a sharper one. Shots of a scene shorter than 2 seconds share a picture.
-   - **Motion**: `--movie_motion`, none by default. [Kandinsky S2V Lite](https://huggingface.co/kandinskylab/Kandinsky-S2V-1.0-Lite-distill-Diffusers) (24 GB to download) for the characters who speak, [Kandinsky 6 Lite](https://huggingface.co/kandinskylab/Kandinsky-6.0-Lite-distill-5s-Diffusers) (25 GB) for the other shots, on a GPU of 12 GB or more, and 32 GB of RAM: they read the voices and the texts with a model of 18 GB, which goes to the disk when the memory is short.
-     On a CPU it works but takes about an hour per second of movie.
-     Their clips are 864x480, made larger for `720p` and `1080p`, and stay in `<ebook name>.story_pictures/`: a conversion that was stopped goes on from there. The zip of the interface leaves them out.
-     A speech lasts at least 4.7 seconds for the model, even a single word. A shot that cannot be made keeps its slow zoom, the movie never stops for it.
-     It speaks best with one person in the picture: with two, the other one may move its lips too, choose `still` or `moves` for this shot.
-   - **Sound**: `--movie_sound`, none by default. The music comes from the model of the interludes (`--interlude_model`), from the mood of the scene: the scenes of a chapter with the same mood share one.
-     The ambience comes from [AudioLDM 2](https://huggingface.co/cvssp/audioldm2) (4.5 GB to download), from its place and its time. Both go down before somebody speaks and come back after, and leave the place to an interlude.
-     In a long scene the music rests now and then. On a 4-core CPU count about 2 minutes for each of them, the same one is made once.
-     Only the movie has them, the audiobook stays as it is. They are in `<ebook name>.story_sounds/`. A sound that cannot be made is left out, the movie never stops for it.
+   - **Modeli ya picha**: `--image_model`, hupakuliwa inapotumika mara ya kwanza. `flux2-klein` ([FLUX.2 klein 4B](https://huggingface.co/black-forest-labs/FLUX.2-klein-4B), GB 16) kwa GPU ya GB 12 au zaidi huhifadhi nyuso, nguo na mahali.
+     `dreamshaper-lcm` ([DreamShaper 8 LCM](https://huggingface.co/Lykon/dreamshaper-8-lcm), GB 5.5) kwa GPU ndogo zaidi au CPU ni rahisi zaidi.
+     Huhifadhi uso na nywele za kila mhusika, kutoka picha ya uso iliyoichora au kutoka picha yako, kwa [IP-Adapter](https://huggingface.co/h94/IP-Adapter) (GB 2.6 zaidi): chora picha ya uso tena hadi uipende, shoti zote huifuata.
+     Nguo na mahali hufuata tu mwonekano ulioandikwa, na vivyo hivyo watu wawili wanaoonekana kwa mbali, na watatu au zaidi kwenye shoti: nyuso zao zingechanganyika.
+     Kicheko au kilio huwa hafifu zaidi uso unapohifadhiwa. Kwenye CPU ya viini 4 picha huchukua takriban sekunde 30 nayo na dakika 1.5 hadi 4 kwa `flux2-klein`: tumia GPU kwa riwaya nzima.
+   - **Filamu**: `--movie_size`, 720p kwa chaguo-msingi. Kwenye CPU ya viini 4 hutengenezwa takriban mara 6 kwa kasi kuliko urefu wake, `1080p` kwa nusu ya kasi hiyo. Saa moja ni takriban GB 0.5, na kiasi hichohicho kwenye folda ya ubadilishaji, ili kurekebisha sentensi bila kutengeneza yote tena.
+     Ukingo mtupu uliobaki kuzunguka mchoro hukatwa. Picha zina upana wa takriban pikseli 1024: `1080p` ni filamu laini zaidi, si kali zaidi. Shoti za tukio zilizo fupi kuliko sekunde 2 hushiriki picha.
+   - **Mwendo**: `--movie_motion`, hakuna kwa chaguo-msingi. [Kandinsky S2V Lite](https://huggingface.co/kandinskylab/Kandinsky-S2V-1.0-Lite-distill-Diffusers) (GB 24 za kupakua) kwa wahusika wanaozungumza, [Kandinsky 6 Lite](https://huggingface.co/kandinskylab/Kandinsky-6.0-Lite-distill-5s-Diffusers) (GB 25) kwa shoti nyingine, kwenye GPU ya GB 12 au zaidi, na RAM ya GB 32: husoma sauti na maandishi kwa modeli ya GB 18, ambayo huhamia kwenye diski kumbukumbu inapopungua.
+     Kwenye CPU inafanya kazi lakini huchukua takriban saa moja kwa kila sekunde ya filamu.
+     Klipu zake ni 864x480, hukuzwa kwa `720p` na `1080p`, na hubaki katika `<ebook name>.story_pictures/`: ubadilishaji uliosimamishwa huendelea kutoka hapo. Zip ya kiolesura huziacha nje.
+     Usemi huchukua angalau sekunde 4.7 kwa modeli, hata neno moja tu. Shoti isiyoweza kutengenezwa hubaki na zoom yake ya polepole, filamu haisimami kamwe kwa sababu yake.
+     Huzungumza vizuri zaidi kukiwa na mtu mmoja kwenye picha: wakiwa wawili, yule mwingine anaweza kusogeza midomo yake pia, chagua `still` au `moves` kwa shoti hii.
+   - **Sauti**: `--movie_sound`, hakuna kwa chaguo-msingi. Muziki hutoka kwenye modeli ya vipande vya muziki vya kati (`--interlude_model`), kulingana na hali ya hisia ya tukio: matukio ya sura moja yenye hali ileile hushiriki mmoja.
+     Mazingira ya sauti hutoka kwa [AudioLDM 2](https://huggingface.co/cvssp/audioldm2) (GB 4.5 za kupakua), kulingana na mahali pake na wakati wake. Vyote viwili hushuka kabla ya mtu kuzungumza na kurudi baadaye, na huacha nafasi kwa kipande cha muziki cha kati.
+     Katika tukio refu muziki hupumzika mara kwa mara. Kwenye CPU ya viini 4 hesabu takriban dakika 2 kwa kila kimoja, kilekile hutengenezwa mara moja.
+     Filamu tu ndiyo inavyo, kitabu cha sauti hubaki kama kilivyo. Vimo katika `<ebook name>.story_sounds/`. Sauti isiyoweza kutengenezwa huachwa nje, filamu haisimami kamwe kwa sababu yake.
 
 ### Mwongozo wa Kina wenye Orodha ya Vigezo Vyote Vinavyoweza Kutumika
    - **Linux/MacOS**
@@ -781,7 +781,7 @@ Zana zinazojitegemea, zinazoendeshwa kwa Python ya e2v yenyewe (`python_env`, in
 <a id="preload-models"></a>
 ### Pakua modeli mapema kwa usakinishaji nje ya mtandao: `tools/preload_models.py`
 Hupakua kila modeli ambayo e2v hutumia (injini za TTS na matoleo yake yaliyoboreshwa, ubadilishaji wa sauti, stanza, pyannote, demucs,
-voice isolator, music interludes, the LLM, the image model and the video models of the storyboard, argos-translate packages, tesseract data, jieba, and the voices) into one folder laid out
+kitenganishi cha sauti, vipande vya muziki vya kati, LLM, modeli ya picha na modeli za video za storyboard, vifurushi vya argos-translate, data ya tesseract, jieba, na sauti) kwenye folda moja iliyopangwa
 sawasawa na `./models`, kwa mfano kifaa cha USB. Kwenye kompyuta isiyo na mtandao, nakili folda hiyo kwenye `./models` ya e2v
 na folda ya `voices` iliyoandikwa kando yake kwenye `./voices` ya e2v.
 Kila kazi iliyokamilika hurekodiwa katika `<models_dir>/.e2a_downloads.json`: kuendesha tena huruka kilichokamilika na huanza
@@ -1005,13 +1005,13 @@ examples:
 ```
 
 <a id="chapter2video"></a>
-### Turn a chapter of the storyboard into a video: `tools/chapter2video/chapter2video.py` (prototype)
-Makes the movie of one chapter of the [storyboard](#storyboard) without converting the whole ebook, to try voices and pictures on it: one voice per character, one picture per shot with a slow zoom or pan, soft subtitles.
-It reads `<ebook name>.story.json`, corrected or not: who speaks, the shots and what they show come from there.
-Models and packages are downloaded on first use.
-   1. Each character who speaks has the voice picked for it in the storyboard (`--story_step voices` or the voices page), else it gets one of `voices/` of its age and gender, for the words it says only: "said Anna" stays in the narrator's voice. e2v speaks the chapter with the engine of `--tts_engine` (tried with XTTS only), the options this tool does not know (`--speed`, `--temperature`...) are given to it.
-   2. The shots have the pictures of the storyboard (`--story_step images` or the pictures page). The missing ones are drawn the same way, beside the storyboard, with the LLM (`--llm_model`, `--llm_url`) and the image model (`--image_model`) of e2v.
-   3. It is put together as the movie of a whole ebook is, each picture changing when its shot starts.
+### Geuza sura ya storyboard kuwa video: `tools/chapter2video/chapter2video.py` (mfano wa majaribio)
+Hutengeneza filamu ya sura moja ya [storyboard](#storyboard) bila kubadilisha kitabu pepe chote, ili kujaribu sauti na picha juu yake: sauti moja kwa kila mhusika, picha moja kwa kila shoti kwa zoom au pan ya polepole, manukuu yanayoweza kuzimwa.
+Husoma `<ebook name>.story.json`, iliyorekebishwa au la: anayezungumza, shoti na zinachoonyesha hutoka hapo.
+Modeli na vifurushi hupakuliwa vinapotumika mara ya kwanza.
+   1. Kila mhusika anayezungumza ana sauti iliyochaguliwa kwa ajili yake kwenye storyboard (`--story_step voices` au ukurasa wa sauti), la sivyo hupata moja ya `voices/` ya umri na jinsia yake, kwa maneno anayosema tu: "alisema Anna" hubaki kwa sauti ya msimulizi. e2v husema sura kwa injini ya `--tts_engine` (imejaribiwa na XTTS tu), chaguo ambazo zana hii haizijui (`--speed`, `--temperature`...) hupewa e2v.
+   2. Shoti zina picha za storyboard (`--story_step images` au ukurasa wa picha). Zinazokosekana huchorwa kwa njia ileile, kando ya storyboard, kwa LLM (`--llm_model`, `--llm_url`) na modeli ya picha (`--image_model`) ya e2v.
+   3. Huunganishwa kama filamu ya kitabu pepe chote, kila picha ikibadilika shoti yake inapoanza.
 
    - **Linux/MacOS**
      ```bash
@@ -1021,16 +1021,16 @@ Models and packages are downloaded on first use.
      ```bash
      python_env\Scripts\python.exe tools\chapter2video\chapter2video.py "C:\path\to\book.story.json" --chapter 3
      ```
-   - In one go: given an ebook instead of the storyboard, it has e2v write the storyboard first (the whole ebook is read).
-   - To correct a speaker, a shot or a look, edit the storyboard in the web interface or by hand, also what the image model reads (`"picture"`).
-     The voices are in `voices.json`, in the work folder (`audiobooks/videobooks/<ebook>_chapter<number>/`).
-     `--prepare` writes both and stops. Start the same command again and only what follows a correction is redone.
-   - A corrected picture is drawn again alone. A corrected voice, speaker or sentence has the whole chapter spoken again.
-   - A voice or an English text you corrected stays until the sheet or the shot it comes from changes in the storyboard.
-   - A character with `"keep": false` is neither drawn nor given a voice. Somebody the storyboard does not name (`?`) is read by the narrator.
-   - Shots shorter than `--min_shot` seconds share the picture of their neighbours in the scene.
-   - **Speed**: on 4 CPU cores, a chapter of 110 words (a video of 1 minute) took 8 minutes for the storyboard, 2 to 3 for the English texts, 5 for the voices (XTTS) and 20 to 30 seconds per picture with `dreamshaper-lcm`; `flux2-klein` needs 1.5 to 4 minutes for each.
-     A GPU is the way for a real chapter.
+   - Kwa mkupuo mmoja: ikipewa kitabu pepe badala ya storyboard, huifanya e2v iandike storyboard kwanza (kitabu pepe chote husomwa).
+   - Ili kurekebisha mzungumzaji, shoti au mwonekano, hariri storyboard kwenye kiolesura cha wavuti au kwa mkono, pia kile modeli ya picha inachosoma (`"picture"`).
+     Sauti zimo katika `voices.json`, kwenye folda ya kazi (`audiobooks/videobooks/<ebook>_chapter<number>/`).
+     `--prepare` huandika vyote viwili na kusimama. Anzisha amri ileile tena na kinachofuatia rekebisho tu ndicho hufanywa upya.
+   - Picha iliyorekebishwa huchorwa tena peke yake. Sauti, mzungumzaji au sentensi iliyorekebishwa hufanya sura nzima isemwe tena.
+   - Sauti au maandishi ya Kiingereza uliyoyarekebisha hubaki hadi karatasi au shoti yalikotoka ibadilike kwenye storyboard.
+   - Mhusika mwenye `"keep": false` hachorwi wala hapewi sauti. Mtu ambaye storyboard haimtaji jina (`?`) husomwa na msimulizi.
+   - Shoti fupi kuliko sekunde `--min_shot` hushiriki picha ya majirani zake kwenye tukio.
+   - **Kasi**: kwenye viini 4 vya CPU, sura ya maneno 110 (video ya dakika 1) ilichukua dakika 8 kwa storyboard, 2 hadi 3 kwa maandishi ya Kiingereza, 5 kwa sauti (XTTS) na sekunde 20 hadi 30 kwa kila picha kwa `dreamshaper-lcm`; `flux2-klein` inahitaji dakika 1.5 hadi 4 kwa kila moja.
+     GPU ndiyo njia sahihi kwa sura halisi.
 ```bash
 usage: chapter2video.py [-h] [-c CHAPTER] [--list_chapters] [--prepare] [-l LANGUAGE] [--voice VOICE]
                         [--tts_engine TTS_ENGINE] [--device DEVICE] [--llm_model LLM_MODEL]

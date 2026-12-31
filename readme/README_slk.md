@@ -1,10 +1,10 @@
 <a id="ebook2videobook"></a>
 # 📚 Z e-knihy na audioknihu (E2V)
 > [!NOTE]
-**Early development: ebook2videobook turns an ebook into a movie, see [Storyboard of the movie](#storyboard).**<br>
-It starts from [ebook2audiobook](https://github.com/DrewThomasson/ebook2audiobook) v26.12.24, by Drew Thomasson and its contributors (Apache 2.0),<br>
-and still does all that ebook2audiobook does: ebook to audiobook. Most of what is below describes that.<br>
-Not on PyPI nor Docker Hub yet: install it from this repo and build the Docker image locally.
+**Skorý vývoj: ebook2videobook robí z e-knihy film, pozri [Storyboard of the movie](#storyboard).**<br>
+Vychádza z [ebook2audiobook](https://github.com/DrewThomasson/ebook2audiobook) v26.12.24, ktorého autorom je Drew Thomasson a prispievatelia (Apache 2.0),<br>
+a stále robí všetko to, čo ebook2audiobook: z e-knihy audioknihu. Väčšina toho, čo nasleduje, opisuje práve to.<br>
+Zatiaľ nie je na PyPI ani na Docker Hube: nainštalujte ho z tohto repozitára a Docker image zostavte lokálne.
 
 CPU/GPU prevodník z e-knihy na audioknihu s kapitolami a metadátami<br/>
 s využitím pokročilých TTS enginov a mnohého ďalšieho.<br/>
@@ -131,8 +131,8 @@ https://github.com/user-attachments/assets/81c4baad-117e-4db5-ac86-efc2b7fea921
 - 🌐 **Podporuje 1 696 jazykov** ([supported languages list](https://dl.fbaipublicfiles.com/mms/tts/all-tts-languages.html))
 - 💻 **Vhodné pre obmedzené zdroje** — beží na **2 GB RAM / 1 GB VRAM (minimum)**
 - 🎵 **Výstupné formáty audioknihy**: mono or stereo `aac`, `flac`, `mp3`, `m4b`, `m4a`, `mp4`, `mov`, `ogg`, `wav`, `webm`
-- 🎭 **Storyboard of the ebook** made by an LLM, on this machine or on your own server: who says each line, characters, scenes and shots, then one voice per character, one picture per shot and the music and the ambience of each scene, to correct and lock before the movie ([see below](#storyboard))
-- 🎬 **Movie of the ebook** (`mp4`), made with the audiobook: the pictures of the shots in slow motion, or set in motion by a video model with the lips on the voice (GPU), the voices, the chapters and the subtitles ([see below](#storyboard))
+- 🎭 **Storyboard e-knihy** vytvorený LLM, na tomto počítači alebo na vašom vlastnom serveri: kto hovorí každú repliku, postavy, scény a zábery, potom jeden hlas na postavu, jeden obrázok na záber a hudba a ruchy každej scény, na opravenie a uzamknutie pred filmom ([see below](#storyboard))
+- 🎬 **Film z e-knihy** (`mp4`), vytvorený spolu s audioknihou: obrázky záberov v pomalom pohybe, alebo rozhýbané video modelom s perami podľa hlasu (GPU), hlasy, kapitoly a titulky ([see below](#storyboard))
 - 🧠 **Podpora SML tagov** — jemné ovládanie prerušení, páuz, prepínania hlasu a ďalšieho ([see below](#sml-tags-available))
 - 🧩 **Voliteľný vlastný model** pomocou vášho vlastného natrénovaného modelu (XTTSv2, VITS, FAIRSEQ, PIPER, others on request)
 - 🎛️ **Doladené prednastavené modely** natrénované tímom E2V<br/>
@@ -171,8 +171,8 @@ https://github.com/user-attachments/assets/81c4baad-117e-4db5-ac86-efc2b7fea921
 - `[break]` — ticho (náhodný rozsah **0.3–0.6 sec.**)
 - `[pause]` — ticho (náhodný rozsah **1.0–1.6 sec.**)
 - `[pause:N]` — pevná pauza (**N sec.**)
-- `[voice:/path/to/voice/file]...[/voice]` — switch voice from default or selected voice from GUI/CLI. `[voice:none]...[/voice]` — the built-in voice of the model, if any
-- `[prompt]...[/prompt]` — the text is not read, it is the prompt of a picture of the movie, and of its motion. `[prompt:N]...[/prompt]` — the same, on screen for **N sec.**
+- `[voice:/path/to/voice/file]...[/voice]` — prepne z predvoleného hlasu alebo z hlasu vybraného v GUI/CLI. `[voice:none]...[/voice]` — vstavaný hlas modelu, ak nejaký má
+- `[prompt]...[/prompt]` — text sa nečíta, je to prompt pre obrázok filmu a pre jeho pohyb. `[prompt:N]...[/prompt]` — to isté, na obrazovke počas **N s**
 - `[emotion:sadness]...[/emotion]` – len Zonos2 a Zonos3: emócia pre pasáž (radosť, smútok, znechutenie, strach, prekvapenie, hnev, iné, neutrálne; Zonos3 tiež pokoj, zmätenosť) alebo kombinácia ako `[emotion:sadness=0.7,neutral=0.3]`; ostatné nástroje ju ignorujú
 
 **Pozrite si náš ďalší repozitár venovaný automatickému pridávaniu SML do vašej e-knihy -> [E2A-SML](https://github.com/DrewThomasson/E2A-SML)**
@@ -230,7 +230,7 @@ aby sa webová stránka mohla znovu pripojiť k novému pripojovaciemu socketu.*
 Ďalší spôsob inštalácie a spustenia nástroja ebook2videobook bez klonovania repozitára: pip nainštaluje príkaz `ebook2videobook`<br>
 (všetky operačné systémy, akákoľvek verzia Pythonu 3.8 a novšia). Klonovaný repozitár s vyššie uvedenými spúšťacími skriptmi naďalej funguje rovnakým spôsobom.
 
-1. **Install the command** from this repo (not on PyPI yet)
+1. **Nainštalujte príkaz** z tohto repozitára (zatiaľ nie je na PyPI)
    ```bash
    pipx install git+https://github.com/ROBERT-MCDOWELL/ebook2videobook.git
    ```
@@ -319,22 +319,22 @@ aby sa webová stránka mohla znovu pripojiť k novému pripojovaciemu socketu.*
       (pozri ./lib/models.py).
 
 <a id="storyboard"></a>
-### Storyboard of the movie
-From an ebook to a movie: an LLM reads the whole ebook and writes
-   1. **its dialogue**: who says each line, and which words exactly. The lines are where the ebook has quotation marks or dashes, in any language and also when it is translated; the reader of [E2A-SML](https://github.com/DrewThomasson/E2A-SML) finds who says them.
-      All the rest is narration (off voice).
-      The LLM does not read every language as well: you are told when it finds nobody for a third of the lines or more. It cannot tell when a name is wrong, look at some of them.
-   2. **its characters**, one sheet each: names, role, gender, age, appearance, personality, voice, and which one tells the story, if any.
-      It starts from the ones who speak. Who never speaks is there when the book often names him or her or shows him or her more than once. The names of the others are told when the list is made: a picture can still show them, without a sheet nor a portrait.
-      The age is the one the book tells, else the most likely one from what it says: a boy at school, the mother of grown-up daughters. The voice and the portrait are chosen with it: correct it on the sheet when it is wrong.
-   3. **its outline**: the scenes, each one with what happens in it, its place and what it looks like, the time, the mood, who is there and how it is played:
-      where each one is, what they do. A long conversation in one place is cut into scenes of about 4 minutes, the movie goes from one to the next without a break.
-      Say how many minutes the movie lasts: what the story needs least is left out, other scenes are shortened, as a producer does with a novel.
-      What stays is in the words of the ebook, nothing is rewritten. By default the whole ebook stays.
-   4. **its script**: the shots of each scene that stays: who is seen, the framing and what we see while the words are heard. A shot lasts about 6 seconds, up to 10 unless one sentence is longer.
-      The text is cut where a voice, a sentence or a paragraph ends, never by the LLM. Who speaks comes from the dialogue: each shot has one speaker at most, and its own audio.
+### Storyboard filmu
+Od e-knihy k filmu: LLM prečíta celú e-knihu a napíše
+   1. **jej dialógy**: kto hovorí každú repliku a ktoré slová presne. Repliky sú tam, kde má e-kniha úvodzovky alebo pomlčky, v akomkoľvek jazyku a aj v preklade; čítačka z [E2A-SML](https://github.com/DrewThomasson/E2A-SML) zistí, kto ich hovorí.
+      Všetko ostatné je rozprávanie (hlas mimo obrazu).
+      LLM nečíta všetky jazyky rovnako dobre: dozviete sa, keď pri tretine replík alebo viac nikoho nenájde. Nevie rozpoznať, kedy je meno nesprávne, na niekoľko sa pozrite.
+   2. **jej postavy**, každá na svojom liste: mená, rola, pohlavie, vek, vzhľad, povaha, hlas a ktorá rozpráva príbeh, ak niektorá.
+      Začína tými, ktorí hovoria. Kto nikdy nehovorí, je v zozname, keď ho kniha často menuje alebo ukazuje viac ako raz. Mená ostatných sa oznámia, keď je zoznam hotový: obrázok ich stále môže ukázať, bez listu aj bez portrétu.
+      Vek je ten, ktorý kniha uvádza, inak najpravdepodobnejší podľa toho, čo hovorí: chlapec v škole, matka dospelých dcér. Hlas a portrét sa vyberajú podľa neho: opravte ho na liste, keď je nesprávny.
+   3. **jej osnovu**: scény, každú s tým, čo sa v nej deje, jej miesto a ako vyzerá, čas, náladu, kto tam je a ako sa hrá:
+      kde kto je, čo robí. Dlhý rozhovor na jednom mieste sa delí na scény po približne 4 minútach, film prechádza z jednej do druhej bez prerušenia.
+      Povedzte, koľko minút film trvá: čo príbeh potrebuje najmenej, sa vynechá, iné scény sa skrátia, ako to robí producent s románom.
+      Čo zostane, je slovami e-knihy, nič sa neprepisuje. Predvolene zostáva celá e-kniha.
+   4. **jej scenár**: zábery každej scény, ktorá zostane: koho vidno, rámovanie a čo vidíme, keď znejú slová. Záber trvá asi 6 sekúnd, až 10, ak len jedna veta nie je dlhšia.
+      Text sa strihá tam, kde sa končí hlas, veta alebo odsek, nikdy ho nestrihá LLM. Kto hovorí, vychádza z dialógov: každý záber má najviac jedného hovoriaceho a vlastný zvuk.
 
-**The type of the ebook** says how it is read: the list beside **Storyboard**, or `--ebook_type`. A manual has no characters, a novel has no steps to follow.
+**Druh e-knihy** hovorí, ako sa číta: zoznam vedľa **Storyboard** alebo `--ebook_type`. Príručka nemá postavy, román nemá kroky, podľa ktorých sa postupuje.
 
 | Type | `--ebook_type` | How it is read |
 |---|---|---|
@@ -346,166 +346,166 @@ From an ebook to a movie: an LLM reads the whole ebook and writes
 | Technical, science | `technical` | How something works or is done: no dialogue nor characters. A scene is one subject, a shot is the very thing the text speaks of, an object, a tool, the hands that do the step |
 | Poetry | `poetry` | One poem is one scene: what its verses speak of, and their feeling |
 
-An essay and a technical ebook have no speeches, also when they quote somebody. You can still add a character with ✚. Their pictures show nothing to read: an image model writes no right word, number or formula.
-The type is for the whole ebook, not for a chapter: its characters and its places are the same everywhere. The list keeps your choice for the next ebook. With another type the ebook is read again, only what is locked stays; in an essay or a technical ebook the characters of before are left out of the movie, they come back with a type that has some.
-A project made before there were types is a novel, it is not read again.
+Esej a technická e-kniha nemajú prehovory, ani keď niekoho citujú. Postavu môžete napriek tomu pridať pomocou ✚. Ich obrázky neukazujú nič na čítanie: obrazový model nenapíše správne žiadne slovo, číslo ani vzorec.
+Druh platí pre celú e-knihu, nie pre kapitolu: jej postavy a miesta sú všade rovnaké. Zoznam si vašu voľbu pamätá pre ďalšiu e-knihu. S iným druhom sa e-kniha číta znova, zostane len to, čo je uzamknuté; v eseji alebo technickej e-knihe sa predošlé postavy z filmu vynechajú, vrátia sa s druhom, ktorý postavy má.
+Projekt vytvorený skôr, než druhy existovali, je román, znova sa nečíta.
 
-Then, without the LLM, each character who speaks gets **a voice** of `voices/` of its age and gender, for its own words only: `said Alice` stays with the off voice, which has the voice of the audiobook.
-The character telling the story and the off voice are the same person: it gets one of its age and gender when you gave none.
-All TTS engines work, the ones that clone a voice give the best result.
+Potom, bez LLM, dostane každá hovoriaca postava **hlas** z `voices/` podľa svojho veku a pohlavia, len pre vlastné slová: `said Alice` zostáva hlasu mimo obrazu, ktorý má hlas audioknihy.
+Postava, ktorá rozpráva príbeh, a hlas mimo obrazu sú tá istá osoba: dostane hlas podľa svojho veku a pohlavia, keď ste žiadny nezadali.
+Fungujú všetky TTS enginy, najlepší výsledok dávajú tie, ktoré hlas klonujú.
 
-Then an image model draws **its pictures**, on this machine: one of each character and place, and from them one of each shot, so a face, clothes and a room stay the same from one shot to the next, seen from as near as the framing says.
-The LLM writes in English what the image model reads.
+Potom obrazový model nakreslí **jej obrázky**, na tomto počítači: jeden pre každú postavu a miesto a z nich jeden pre každý záber, takže tvár, oblečenie a izba zostávajú od záberu k záberu rovnaké, videné tak zblízka, ako hovorí rámovanie.
+LLM píše po anglicky to, čo číta obrazový model.
 
-At last **the movie** is made with the audiobook, `<audiobook name>.movie.mp4` beside it: the picture of each shot while its words are read, with a slow zoom or pan, the audio, the chapters and the subtitles, which are also in `<audiobook name>.movie.vtt`.
-It needs no GPU.
+Nakoniec sa spolu s audioknihou vytvorí **film**, `<audiobook name>.movie.mp4` vedľa nej: obrázok každého záberu, kým sa čítajú jeho slová, s pomalým zoomom alebo panorámou, zvuk, kapitoly a titulky, ktoré sú aj v `<audiobook name>.movie.vtt`.
+Nepotrebuje GPU.
 
-With a GPU of 12 GB or more, a video model can **set the shots in motion**, each one from its picture: the character seen speaking says its words, its lips on its voice, still while the narrator goes on (`said Alice`), and the other shots move as the LLM wrote it: a gesture, leaves, light.
+S GPU s 12 GB alebo viac môže video model **uviesť zábery do pohybu**, každý z jeho obrázka: postava, ktorú vidno hovoriť, hovorí svoje slová, s perami podľa svojho hlasu, nehybná, keď pokračuje rozprávač (`said Alice`), a ostatné zábery sa hýbu tak, ako to napísal LLM: gesto, lístie, svetlo.
 
-How to use it:
-   - **Web interface**: tick **Storyboard** and convert. After the preview of the chapters, if it is enabled, the LLM reads the dialogue, the characters and the scenes: this takes a while.
-     Then the chapters are shown, the script, the voices, the pictures and the sounds, before any speech. Only the chapters you kept are read. Correct what you want, 🡆 goes on, 🡄 goes back.
-     What you corrected is **locked** (🔒), the box is ticked by itself: reading the ebook again (⇄) keeps it and replaces only the rest. Untick it to let ⇄ replace it too.
-     The **chapters** page shows one chapter at a time, picked in its list, or the whole movie: the characters who are there, its scenes and their places. 🡆 goes on with all the chapters.
-     While **Storyboard** is ticked, you can only pick an output format with video: `mp4`, `mov` or `webm`.
-     The lists beside **Storyboard**, on the main page, are for the whole movie: the type of the ebook, the LLM, the pictures and their **style**, the size of the movie, its motion and its sound.
-     The style is cinematic, 3D animation, cartoon, any other one of the list, or your own words in English. Automatic: the LLM picks the one that suits the book.
-     On the chapters page, each chapter has its own style, motion and sound, all on **Auto**: as the main page says, also when you change it there later. Pick another one, and only this chapter has it.
-     A chapter with music or ambience also has its own style of the music and its own volumes, on **Auto** too: as the page of the sounds says for the whole movie. Pick or type them.
-     The LLM, the image model and the size are the same for all of them: the LLM reads the whole ebook, a character is drawn by one model, and a movie has one size.
-     A character or a place has one picture for each style it is seen in, with the same look and the same words. Your own pictures stay as they are in every style.
-     A character is the same one in every chapter, and a place too: a correction changes it everywhere.
-     ✚ adds a character and 🗑 deletes one. Another reading can find it again: untick **In the movie** instead to leave it out for good.
-     There is no box to lock a character: it is the same one for the whole ebook. ⇄ keeps the ones you corrected, and 🡆 locks them all (🔒): from then on, another reading or other chapters only add new ones.
-     You can still correct them. To have one read again, 🗑 then ⇄.
-     Drop **your picture of a character** on its sheet, and it has this look in the whole movie: see **Your pictures** below.
-     Type the **length of the movie**, the whole of it, then ✂: each scene is kept (✔), shortened (✂) or left out (✖), from what the story loses without it, the last one always counts.
-     This is a proposal: change it for any scene, and tick what is read of one that is shortened. Your choices stay (🔒) with another length, ✂ makes up for them with the other scenes.
-     The length is an estimate, 13 letters a second and a second of silence between two shots: a slow voice makes a longer movie.
-     Whole sentences go, never a part of one, and nothing is written in their place: read what is left of a scene that matters, a small LLM can leave out what a later sentence speaks of.
-     What is left out is neither read, drawn nor in the audiobook, but it stays in the project file: put it back whenever you want, 🡆 then makes only what is missing.
-     💬 opens the **dialogue**, to check who says each line: pick a chapter, then a line, and the text beside it shows where it is said. Choose who says it, or type a new name, which adds this character; tick the box under it to give the new name to all the lines of the old one.
-     **Narrator** takes the line out of the dialogue. The list of the speakers shows only the lines of one of them.
-     A line corrected here, or on the script page, is corrected in both. 🡄 goes back to the chapters.
-     On the **script** page the sheet of a scene is on top, and below it its script, shot by shot: click a shot to correct it. ✂ cuts a scene or a shot in two, ⤒ joins it to the one before it, **In the movie** leaves a shot out or puts it back.
-     **How it is played** is what you ask of the actors: write it your way, then the ⇄ of the scene makes its shots again from it.
-     📜 downloads the script of the whole movie to read or print it, in [Fountain](https://fountain.io), the text format of the programs for scripts.
-     The **place** of a scene is where it happens, like the set of a movie. All the scenes with the same place share its look and its picture: a correction, or your own picture of it, changes them all.
-     Pick another place, or type a new one, to move only this scene.
-     A text of the ebook can be a **prompt** instead of a speech: pick 🎬 **Prompt** as the voice of its shot. Its text is then what the picture shows, and how it moves, for the seconds you choose, and nobody reads it.
-     In the ebook itself, or in its chapters in the interface, `[prompt]...[/prompt]` around a text does the same, also around one you add: `[prompt:6]A castle in the fog, ravens around the tower.[/prompt]`.
-     The LLM only translates it into English.
-     The button 🎬 of a scene does it for all its narration, and unticking **The off voice reads the narration** on the voices page leaves it out of the whole movie: only the characters are heard.
-     The audiobook has the same silences, the subtitles have nothing there.
-     On the voices page you hear a sample of each voice, ⇄ picks another one, and the list also has the voices you uploaded on the main page.
-     The pictures have two pages. **Looks**: the characters and the places in the style of the movie, once more for each other style a chapter has. **Pictures**: the shots, scene by scene; only the first scene is drawn when it opens, as a sample.
-     Correct the English text or the light, ⇄ beside the text draws this one again, ⇄ under the list what is missing in the scene, or all of it another way.
-     Drop a picture of your own on the one shown to replace it. 🡆 draws all the missing ones, then makes the audiobook and its movie.
-     The lists of **Storyboard** pick the image model, or no pictures at all, and the size of the movie, or no movie.
-     It is played above the audiobook, ↧ gives both. To correct a sentence, stop the movie on it, ✎ then ⇄: the audiobook and the movie are made again, only the picture of this sentence is animated again.
-     Everything is as it was for the whole chapter: its voices, the settings of the TTS engine when it was converted, whatever the main page has now, and its style.
-     The picture is not drawn again.
-     The next list, once there is a movie, is its **motion**: slow zoom, who speaks, or every shot. The page of the pictures then has the motion of each shot: **automatic** (a speech of somebody seen from near enough speaks, the rest moves or not as the list says), speaks, moves or slow zoom only, and what moves, in English.
-     Once the movie is made, ✎ has both for the shot of the sentence: ✔ keeps them, ⇄ makes this shot again.
-     ✔ without a change is another take.
-     The list beside it is its **sound**: voices only, music, ambience, or both. The page after the pictures then has, scene by scene, the text of each one and a player: untick it for a scene without it, correct the text then ⇄, or drop a file of your own on it.
-     The style of the music and the volumes on top are for the whole movie, the ones beside the list only for the chapter of this scene, as on the chapters page.
-     ⇄ under the list makes what is missing in all the scenes, to hear them before 🡆 does.
-   - **Headless mode**: the same sheets are in a project file, `<ebook name>.story.json`
-     The option `--story` needs an `--output_format` with video: `mp4` (the default), `mov` or `webm`.
-     1. Write who says each line and stop there:
+Ako sa to používa:
+   - **Webové rozhranie**: zaškrtnite **Storyboard** a konvertujte. Po náhľade kapitol, ak je zapnutý, LLM prečíta dialógy, postavy a scény: chvíľu to trvá.
+     Potom sa ukážu kapitoly, scenár, hlasy, obrázky a zvuky, skôr než vznikne akákoľvek reč. Čítajú sa len kapitoly, ktoré ste si ponechali. Opravte, čo chcete, 🡆 pokračuje, 🡄 sa vracia.
+     Čo ste opravili, je **uzamknuté** (🔒), políčko sa zaškrtne samo: opätovné čítanie e-knihy (⇄) to ponechá a nahradí len zvyšok. Zrušte zaškrtnutie, aby ⇄ nahradilo aj to.
+     Stránka **kapitol** ukazuje vždy jednu kapitolu, vybranú zo zoznamu, alebo celý film: postavy, ktoré v nej sú, jej scény a ich miesta. 🡆 pokračuje so všetkými kapitolami.
+     Keď je **Storyboard** zaškrtnutý, môžete vybrať len výstupný formát s videom: `mp4`, `mov` alebo `webm`.
+     Zoznamy vedľa **Storyboard** na hlavnej stránke platia pre celý film: druh e-knihy, LLM, obrázky a ich **štýl**, veľkosť filmu, jeho pohyb a jeho zvuk.
+     Štýl je hraný film, 3D animácia, kreslený film, ktorýkoľvek iný zo zoznamu, alebo vaše vlastné slová v angličtine. Automaticky: LLM vyberie ten, ktorý sa ku knihe hodí.
+     Na stránke kapitol má každá kapitola vlastný štýl, pohyb a zvuk, všetko na **Auto**: tak, ako hovorí hlavná stránka, aj keď to tam neskôr zmeníte. Vyberte niečo iné a bude to mať len táto kapitola.
+     Kapitola s hudbou alebo ruchmi má aj vlastný štýl hudby a vlastné hlasitosti, aj tie na **Auto**: tak, ako hovorí stránka zvukov pre celý film. Vyberte ich alebo napíšte.
+     LLM, obrazový model a veľkosť sú pre všetky rovnaké: LLM číta celú e-knihu, postavu kreslí jeden model a film má jednu veľkosť.
+     Postava alebo miesto má jeden obrázok pre každý štýl, v ktorom ho vidno, s rovnakým vzhľadom a rovnakými slovami. Vaše vlastné obrázky zostávajú v každom štýle také, aké sú.
+     Postava je v každej kapitole rovnaká a miesto tiež: oprava ich zmení všade.
+     ✚ pridá postavu a 🗑 ju zmaže. Ďalšie čítanie ju môže znova nájsť: radšej zrušte zaškrtnutie **In the movie**, aby ste ju vynechali nadobro.
+     Políčko na uzamknutie postavy neexistuje: je rovnaká pre celú e-knihu. ⇄ ponechá tie, ktoré ste opravili, a 🡆 ich uzamkne všetky (🔒): odvtedy ďalšie čítanie alebo iné kapitoly len pridávajú nové.
+     Stále ich môžete opravovať. Aby sa niektorá prečítala znova, 🗑 a potom ⇄.
+     Presuňte **svoj obrázok postavy** na jej list a bude tak vyzerať v celom filme: pozri **Vaše obrázky** nižšie.
+     Napíšte **dĺžku filmu**, celkovú, a potom ✂: každá scéna sa ponechá (✔), skráti (✂) alebo vynechá (✖), podľa toho, čo príbeh bez nej stratí, posledná sa počíta vždy.
+     Je to návrh: zmeňte ho pri ktorejkoľvek scéne a zaškrtnite, čo sa číta zo scény, ktorá sa skracuje. Vaše voľby zostávajú (🔒) aj pri inej dĺžke, ✂ ich vyrovná ostatnými scénami.
+     Dĺžka je odhad, 13 písmen za sekundu a sekunda ticha medzi dvoma zábermi: pomalý hlas robí film dlhším.
+     Vypadávajú celé vety, nikdy ich časť, a na ich miesto sa nič nepíše: prečítajte si, čo zostalo z dôležitej scény, malý LLM môže vynechať niečo, o čom hovorí neskoršia veta.
+     Čo je vynechané, sa nečíta, nekreslí ani nie je v audioknihe, ale zostáva v súbore projektu: vráťte to, kedykoľvek chcete, 🡆 potom urobí len to, čo chýba.
+     💬 otvorí **dialógy**, aby ste skontrolovali, kto hovorí každú repliku: vyberte kapitolu, potom repliku a text vedľa ukáže, kde zaznie. Vyberte, kto ju hovorí, alebo napíšte nové meno, čím postavu pridáte; zaškrtnite políčko pod tým, aby nové meno dostali všetky repliky toho starého.
+     **Narrator** vyberie repliku z dialógov. Zoznam hovoriacich ukáže len repliky jedného z nich.
+     Replika opravená tu alebo na stránke scenára je opravená na oboch miestach. 🡄 sa vracia ku kapitolám.
+     Na stránke **scenára** je hore list scény a pod ním jej scenár, záber po zábere: kliknite na záber a opravte ho. ✂ rozdelí scénu alebo záber na dva, ⤒ ho pripojí k predchádzajúcemu, **In the movie** záber vynechá alebo vráti.
+     **How it is played** je to, čo chcete od hercov: napíšte to po svojom a ⇄ pri scéne z toho jej zábery urobí znova.
+     📜 stiahne scenár celého filmu na čítanie alebo tlač, vo formáte [Fountain](https://fountain.io), čo je textový formát programov na scenáre.
+     **Miesto** scény je tam, kde sa odohráva, ako filmová kulisa. Všetky scény s rovnakým miestom zdieľajú jeho vzhľad a jeho obrázok: oprava alebo váš vlastný obrázok miesta ich zmení všetky.
+     Vyberte iné miesto alebo napíšte nové, aby ste presunuli len túto scénu.
+     Text e-knihy môže byť **prompt** namiesto prehovoru: ako hlas jeho záberu vyberte 🎬 **Prompt**. Jeho text je potom to, čo obrázok ukazuje a ako sa hýbe, toľko sekúnd, koľko zvolíte, a nikto ho nečíta.
+     V samotnej e-knihe alebo v jej kapitolách v rozhraní robí `[prompt]...[/prompt]` okolo textu to isté, aj okolo textu, ktorý pridáte: `[prompt:6]A castle in the fog, ravens around the tower.[/prompt]`.
+     LLM ho len preloží do angličtiny.
+     Tlačidlo 🎬 pri scéne to urobí pre celé jej rozprávanie a zrušenie zaškrtnutia **The off voice reads the narration** na stránke hlasov ho vynechá z celého filmu: počuť len postavy.
+     Audiokniha má rovnaké ticho, titulky tam nemajú nič.
+     Na stránke hlasov počujete ukážku každého hlasu, ⇄ vyberie iný a v zozname sú aj hlasy, ktoré ste nahrali na hlavnej stránke.
+     Obrázky majú dve stránky. **Looks**: postavy a miesta v štýle filmu a ešte raz pre každý ďalší štýl, ktorý má niektorá kapitola. **Pictures**: zábery, scénu po scéne; pri otvorení sa kreslí len prvá scéna, ako ukážka.
+     Opravte anglický text alebo svetlo, ⇄ vedľa textu nakreslí tento obrázok znova, ⇄ pod zoznamom to, čo v scéne chýba, alebo celú scénu inak.
+     Presuňte vlastný obrázok na ten zobrazený, aby ste ho nahradili. 🡆 nakreslí všetky chýbajúce, potom vytvorí audioknihu a jej film.
+     Zoznamy pri **Storyboard** vyberajú obrazový model, alebo vôbec žiadne obrázky, a veľkosť filmu, alebo žiadny film.
+     Prehráva sa nad audioknihou, ↧ dá oboje. Ak chcete opraviť vetu, zastavte na nej film, ✎ a potom ⇄: audiokniha aj film sa urobia znova, znova sa rozhýbe len obrázok tejto vety.
+     Všetko je tak, ako to bolo pre celú kapitolu: jej hlasy, nastavenia TTS enginu v čase konverzie, nech má hlavná stránka teraz čokoľvek, a jej štýl.
+     Obrázok sa znova nekreslí.
+     Ďalší zoznam, keď už existuje film, je jeho **pohyb**: pomalý zoom, kto hovorí, alebo každý záber. Stránka obrázkov má potom pohyb každého záberu: **automaticky** (prehovor niekoho, koho vidno dosť zblízka, hovorí, zvyšok sa hýbe alebo nie, ako hovorí zoznam), hovorí, hýbe sa alebo len pomalý zoom, a čo sa hýbe, po anglicky.
+     Keď je film hotový, má ✎ oboje pre záber danej vety: ✔ to ponechá, ⇄ urobí tento záber znova.
+     ✔ bez zmeny dá ďalší pokus.
+     Zoznam vedľa je jeho **zvuk**: len hlasy, hudba, ruchy, alebo oboje. Stránka po obrázkoch má potom, scénu po scéne, text každého z nich a prehrávač: zrušte zaškrtnutie pri scéne, ktorá ho mať nemá, opravte text a potom ⇄, alebo naň presuňte vlastný súbor.
+     Štýl hudby a hlasitosti hore platia pre celý film, tie vedľa zoznamu len pre kapitolu tejto scény, ako na stránke kapitol.
+     ⇄ pod zoznamom urobí, čo chýba vo všetkých scénach, aby ste to počuli skôr, než to urobí 🡆.
+   - **Režim bez rozhrania**: rovnaké listy sú v súbore projektu, `<ebook name>.story.json`
+     Voľba `--story` potrebuje `--output_format` s videom: `mp4` (predvolený), `mov` alebo `webm`.
+     1. Napíšte, kto hovorí každú repliku, a tam skončite:
      ```bash
      ./ebook2videobook.command --headless --ebook '/path/to/file' --language eng --story --story_step dialogue
      ```
-        In `"dialogue"`, correct the `"speaker"` of a line: a character, a new name, `"?"` for somebody without a name, or empty for the narrator. Add `"locked": true` to keep it when the ebook is read again.
-        Leave its `"chapter"` and its `"spans"`, which say where it is in the text. Once there are scenes, a speaker corrected in a shot changes its line too, and the other way round.
-        Then write the characters:
+        V `"dialogue"` opravte `"speaker"` repliky: postava, nové meno, `"?"` pre niekoho bez mena, alebo prázdne pre rozprávača. Pridajte `"locked": true`, aby zostala, keď sa e-kniha číta znova.
+        Nechajte jej `"chapter"` a jej `"spans"`, ktoré hovoria, kde v texte je. Keď už existujú scény, hovoriaci opravený v zábere zmení aj svoju repliku a naopak.
+        Potom napíšte postavy:
      ```bash
      ./ebook2videobook.command --headless --ebook '/path/to/file' --language eng --story --story_step characters
      ```
-     2. Edit the file: `"locked": true` keeps a character as it is, `"keep": false` leaves it out, `"narrator": true` is the one telling the story (none: an off voice).
-        Only `"name"` is required, so you can also write the file yourself before the first run.
-     3. Write the scenes and what the movie has of them, and stop there. `--movie_length` is how many minutes it lasts, about, `0` or nothing the whole ebook:
+     2. Upravte súbor: `"locked": true` ponechá postavu, aká je, `"keep": false` ju vynechá, `"narrator": true` je tá, ktorá rozpráva príbeh (žiadna: hlas mimo obrazu).
+        Povinné je len `"name"`, takže súbor môžete pred prvým spustením napísať aj sami.
+     3. Napíšte scény a čo z nich film má, a tam skončite. `--movie_length` je, koľko minút približne trvá, `0` alebo nič celá e-kniha:
      ```bash
      ./ebook2videobook.command --headless --ebook '/path/to/file' --language eng --story --story_step outline --movie_length 90
      ```
-        Each scene has its `"outline"`: `keep`, `shorten` or `leave_out`, and its `"weight"`, what the story loses without it: `main`, `useful` or `extra`.
-        Another length makes the outline again, the same one leaves it as you corrected it.
-        `"outline_locked": true` keeps your choice whatever the length is. In a scene to shorten, `"keep": false` leaves a shot out. Without any, the LLM picks them.
-        `"movie_length"` in the file is the same as the option.
-     4. Write the shots and stop there. A text already read is not read again. The script is also written to read it, beside the project file: `<ebook name>.fountain`.
-        A correction goes in the project file, not there:
+        Každá scéna má svoje `"outline"`: `keep`, `shorten` alebo `leave_out`, a svoje `"weight"`, teda čo príbeh bez nej stratí: `main`, `useful` alebo `extra`.
+        Iná dĺžka urobí osnovu znova, rovnaká ju nechá tak, ako ste ju opravili.
+        `"outline_locked": true` ponechá vašu voľbu pri akejkoľvek dĺžke. V scéne, ktorá sa má skrátiť, `"keep": false` vynechá záber. Bez takých ich vyberie LLM.
+        `"movie_length"` v súbore je to isté ako voľba.
+     4. Napíšte zábery a tam skončite. Text, ktorý už bol prečítaný, sa znova nečíta. Scenár sa zapíše aj na čítanie, vedľa súboru projektu: `<ebook name>.fountain`.
+        Oprava patrí do súboru projektu, nie tam:
      ```bash
      ./ebook2videobook.command --headless --ebook '/path/to/file' --language eng --story --story_step scenes
      ```
-     5. Edit the scenes: `"locked": true` keeps one as it is. The text of a shot is in its `"sentences"`, one per line: move a line to the shot before or after to change where it starts, copy a shot and share out its lines to cut it in two.
-        `"kind"` is `narration`, `speech`, `thought` or `prompt`, `"speaker"` a character or `"?"` for somebody else, `"spoken"` only the words this character says, without the `said Alice` of the narrator (empty: all the text).
-        Nobody reads a `prompt`, its text is what the picture shows, for its `"seconds"` (1 to 60, without them 4 to 8 from the length of its text).
-     6. Pick the voices and stop there:
+     5. Upravte scény: `"locked": true` ponechá scénu, aká je. Text záberu je v jeho `"sentences"`, jedna na riadok: presuňte riadok do záberu pred ním alebo za ním, aby ste zmenili, kde sa začína, skopírujte záber a rozdeľte jeho riadky, aby ste ho rozdelili na dva.
+        `"kind"` je `narration`, `speech`, `thought` alebo `prompt`, `"speaker"` postava alebo `"?"` pre niekoho iného, `"spoken"` len slová, ktoré táto postava hovorí, bez `said Alice` rozprávača (prázdne: celý text).
+        `prompt` nikto nečíta, jeho text je to, čo obrázok ukazuje, počas jeho `"seconds"` (1 až 60, bez nich 4 až 8 podľa dĺžky textu).
+     6. Vyberte hlasy a tam skončite:
      ```bash
      ./ebook2videobook.command --headless --ebook '/path/to/file' --language eng --story --story_step voices
      ```
-     7. Edit the `"voices"`: `"file"` is a voice of `voices/` (`eng/child/female/DaisyStudious.wav`), an audio file beside the project file or the path of any other one, cleaned like the one of `--voice`.
-        Empty: read by the off voice, the entry with the name `""`. `"locked": true` keeps it when the age or the gender of the character changes.
-        `"narrate_speeches": false` leaves out what the off voice says inside a speech (`said Alice`): only the words of the characters are heard there.
-        `"narrate": false` leaves out all the narration.
-     8. Draw the characters and the places (`--story_step looks`), then the shots (`--story_step images`). `--image_style` picks the style:
+     7. Upravte `"voices"`: `"file"` je hlas z `voices/` (`eng/child/female/DaisyStudious.wav`), zvukový súbor vedľa súboru projektu alebo cesta k akémukoľvek inému, vyčistený ako ten z `--voice`.
+        Prázdne: číta hlas mimo obrazu, teda položka s menom `""`. `"locked": true` ho ponechá, keď sa zmení vek alebo pohlavie postavy.
+        `"narrate_speeches": false` vynechá, čo hlas mimo obrazu hovorí vnútri prehovoru (`said Alice`): tam počuť len slová postáv.
+        `"narrate": false` vynechá celé rozprávanie.
+     8. Nakreslite postavy a miesta (`--story_step looks`), potom zábery (`--story_step images`). `--image_style` vyberá štýl:
      ```bash
      ./ebook2videobook.command --headless --ebook '/path/to/file' --language eng --story --story_step looks --image_style watercolor
      ```
-        `"chapter_options"` gives something else to some chapters: `{"2": {"image_style": "cartoon"}, "5": {"image_style": "3d", "movie_motion": "speech", "movie_sound": "music"}}`.
-        The numbers are the `"chapter"` of the scenes, the values the ones of `--image_style`, `--movie_motion`, `--movie_sound`, `--music_style`, `--music_volume` and `--ambience_volume`.
-        What is not there is as the movie.
-        A character or a place has its picture in these styles in its `"styled"`.
-     9. The pictures are beside the project file, in `<ebook name>.story_pictures/`. Each character, place and shot has its `"picture"`:
-        `"text"` is what the image model reads of it (the style, the looks, the place and the `"light"` of the scene are added to a shot), `"seed"` another number for another picture, `"file"` can be a picture of your own, `"locked": true` keeps the one it has.
-        Only what a correction changes is drawn again: a new look of Alice, and the shots where she is seen.
-        To give your picture of a character or of a place before that, a path is enough: `"picture": "alice.jpg"`, beside the project file.
-     10. Run it again without `--story_step` for the audiobook and its movie, or for all the steps at once. `--movie_size` is `480p`, `720p`, `1080p` or `none` for the audiobook alone, `--image_model none` leaves the pictures out, and so the movie:
+        `"chapter_options"` dá niektorým kapitolám niečo iné: `{"2": {"image_style": "cartoon"}, "5": {"image_style": "3d", "movie_motion": "speech", "movie_sound": "music"}}`.
+        Čísla sú `"chapter"` scén, hodnoty sú tie z `--image_style`, `--movie_motion`, `--movie_sound`, `--music_style`, `--music_volume` a `--ambience_volume`.
+        Čo tam nie je, je ako pri filme.
+        Postava alebo miesto má svoj obrázok v týchto štýloch vo svojom `"styled"`.
+     9. Obrázky sú vedľa súboru projektu, v `<ebook name>.story_pictures/`. Každá postava, miesto a záber má svoj `"picture"`:
+        `"text"` je to, čo z neho číta obrazový model (k záberu sa pridá štýl, vzhľad, miesto a `"light"` scény), `"seed"` iné číslo pre iný obrázok, `"file"` môže byť váš vlastný obrázok, `"locked": true` ponechá ten, ktorý má.
+        Znova sa kreslí len to, čo oprava mení: nový vzhľad Alice a zábery, v ktorých ju vidno.
+        Ak chcete svoj obrázok postavy alebo miesta zadať už predtým, stačí cesta: `"picture": "alice.jpg"`, vedľa súboru projektu.
+     10. Spustite to znova bez `--story_step` pre audioknihu a jej film, alebo pre všetky kroky naraz. `--movie_size` je `480p`, `720p`, `1080p` alebo `none` len pre audioknihu, `--image_model none` vynechá obrázky, a teda aj film:
      ```bash
      ./ebook2videobook.command --headless --ebook '/path/to/file' --language eng --story --movie_size 1080p
      ```
-     11. `--movie_motion speech` sets in motion the shots where a character is seen speaking, `all` the other ones too. Each shot has its `"motion"`:
-         `"mode"` is `auto`, `speaks`, `moves` or `still`, `"text"` what moves, in English (empty: the LLM writes it), `"seed"` another number for another take.
-         Give it to `--story_step images` too, to read and correct these texts before the movie. Only what changed is made again:
+     11. `--movie_motion speech` uvedie do pohybu zábery, v ktorých vidno hovoriacu postavu, `all` aj tie ostatné. Každý záber má svoj `"motion"`:
+         `"mode"` je `auto`, `speaks`, `moves` alebo `still`, `"text"` čo sa hýbe, po anglicky (prázdne: napíše to LLM), `"seed"` iné číslo pre iný pokus.
+         Zadajte ju aj s `--story_step images`, aby ste si tieto texty pred filmom prečítali a opravili. Znova sa robí len to, čo sa zmenilo:
      ```bash
      ./ebook2videobook.command --headless --ebook '/path/to/file' --language eng --story --movie_motion speech
      ```
-     12. `--movie_sound music` puts music under the voices, `ambience` the sounds of the place, `all` both. Give it to `--story_step sounds` to write and make them, then stop there.
-         Each scene has its `"music"` and its `"ambience"`: `"text"` is what the sound model reads, in English, `"seed"` another number for another one, `"file"` can be a file of your own, `"on": false`, or just `"music": false`, leaves it out.
-         `"music_style"`, `"music_volume"` and `"ambience_volume"` (percent) are for the whole movie, as `--music_style`, `--music_volume` and `--ambience_volume`, `"chapter_options"` gives other ones to a chapter: `{"3": {"music_style": "horror", "music_volume": 60}}`:
+     12. `--movie_sound music` dá pod hlasy hudbu, `ambience` zvuky miesta, `all` oboje. Zadajte ju s `--story_step sounds`, aby sa napísali a vytvorili a tam sa skončilo.
+         Každá scéna má svoju `"music"` a svoje `"ambience"`: `"text"` je to, čo číta zvukový model, po anglicky, `"seed"` iné číslo pre inú verziu, `"file"` môže byť váš vlastný súbor, `"on": false`, alebo len `"music": false`, ju vynechá.
+         `"music_style"`, `"music_volume"` a `"ambience_volume"` (v percentách) platia pre celý film, rovnako ako `--music_style`, `--music_volume` a `--ambience_volume`, `"chapter_options"` dá kapitole iné: `{"3": {"music_style": "horror", "music_volume": 60}}`:
      ```bash
      ./ebook2videobook.command --headless --ebook '/path/to/file' --language eng --story --movie_sound all --music_volume 80
      ```
-     The interface takes the same file (🡅 and ↧ on the chapters page), or a zip of it with its pictures and sounds (↧ on their pages).
-   - **LLM**: downloaded on first use (2.7 GB for the smallest one) and run by llama.cpp on your GPU, or slowly on the CPU. `--llm_model` picks another one, also any `.gguf` file.
-     On a Mac with an Intel CPU llama.cpp has no package: it is compiled the first time, 5 to 30 minutes, with the `cmake` that e2v installs and the compiler of macOS (`xcode-select --install`).
-     An LLM is slow on these machines, with 8 GB of RAM above all: another computer can be its server, see below.
-   - **Your pictures** of characters and places, JPEG, PNG or WebP: the LLM looks at each one and writes what it sees, and these words, not the ones of the sheet, are in the prompt of every shot with this character or this place.
-     You can correct them on the page of the looks. `flux2-klein` also draws from the picture itself: same face, same clothes.
-     `dreamshaper-lcm` takes the face and the hair of your picture of a character, and has only the words for the clothes and the places.
-     One face looking at the camera, not too far, works best. To see, the LLM needs one more file, downloaded the first time (0.7 GB for the smallest one). A `.gguf` file of yours needs its `mmproj` file beside it, your own server a model that reads pictures: without, the words of the sheet are used and you are told.
-   - **Your own LLM server** (Ollama, LM Studio, vLLM, a cloud API...): `--llm_url`, for the web interface too. The text of the ebook, and your pictures of characters and places, are sent to that server.
-     Its first model is used, `--llm_model` picks another one. An API key goes in the environment only, never on the command line nor in the interface: `E2V_LLM_API_KEY`
+     Rozhranie prijme rovnaký súbor (🡅 a ↧ na stránke kapitol), alebo jeho zip s obrázkami a zvukmi (↧ na ich stránkach).
+   - **LLM**: stiahne sa pri prvom použití (2,7 GB pri najmenšom) a spúšťa ho llama.cpp na vašom GPU, alebo pomaly na CPU. `--llm_model` vyberie iný, aj akýkoľvek súbor `.gguf`.
+     Na Macu s procesorom Intel nemá llama.cpp balík: prvý raz sa skompiluje, 5 až 30 minút, pomocou `cmake`, ktorý nainštaluje e2v, a kompilátora macOS (`xcode-select --install`).
+     LLM je na týchto počítačoch pomalý, najmä s 8 GB RAM: jeho serverom môže byť iný počítač, pozri nižšie.
+   - **Vaše obrázky** postáv a miest, JPEG, PNG alebo WebP: LLM si každý pozrie a napíše, čo vidí, a tieto slová, nie tie z listu, sú v prompte každého záberu s touto postavou alebo týmto miestom.
+     Môžete ich opraviť na stránke Looks. `flux2-klein` kreslí aj podľa samotného obrázka: rovnaká tvár, rovnaké oblečenie.
+     `dreamshaper-lcm` prevezme z vášho obrázka postavy tvár a vlasy a pre oblečenie a miesta má len slová.
+     Najlepšie funguje jedna tvár, ktorá sa pozerá do objektívu, nie príliš ďaleko. Aby LLM videl, potrebuje ešte jeden súbor, ktorý sa prvý raz stiahne (0,7 GB pri najmenšom). Váš vlastný súbor `.gguf` potrebuje vedľa seba svoj súbor `mmproj`, váš vlastný server model, ktorý číta obrázky: bez toho sa použijú slová z listu a dozviete sa to.
+   - **Váš vlastný LLM server** (Ollama, LM Studio, vLLM, cloudové API...): `--llm_url`, aj pre webové rozhranie. Text e-knihy a vaše obrázky postáv a miest sa posielajú na tento server.
+     Použije sa jeho prvý model, `--llm_model` vyberie iný. Kľúč API patrí len do prostredia, nikdy na príkazový riadok ani do rozhrania: `E2V_LLM_API_KEY`
      ```bash
      ./ebook2videobook.command --llm_url http://localhost:11434/v1
      ```
-   - **Image model**: `--image_model`, downloaded on first use. `flux2-klein` ([FLUX.2 klein 4B](https://huggingface.co/black-forest-labs/FLUX.2-klein-4B), 16 GB) for a GPU of 12 GB or more keeps the faces, the clothes and the places.
-     `dreamshaper-lcm` ([DreamShaper 8 LCM](https://huggingface.co/Lykon/dreamshaper-8-lcm), 5.5 GB) for a smaller GPU or a CPU is plainer.
-     It keeps the face and the hair of each character, from the portrait it drew or from your picture, with [IP-Adapter](https://huggingface.co/h94/IP-Adapter) (2.6 GB more): draw a portrait again until you like it, all the shots follow it.
-     The clothes and the places only follow the written looks, and so do two people seen from far, and three or more in a shot: their faces would be mixed up.
-     A laugh or a cry is softer with a kept face. On a 4-core CPU a picture takes about 30 seconds with it and 1.5 to 4 minutes with `flux2-klein`: use a GPU for a whole novel.
-   - **Movie**: `--movie_size`, 720p by default. On a 4-core CPU it is made about 6 times faster than it lasts, `1080p` half as fast. An hour is about 0.5 GB, and as much in the folder of the conversion, to correct a sentence without making it all again.
-     A plain border left around a painting is cut off. The pictures are about 1024 pixels wide: `1080p` is a smoother movie, not a sharper one. Shots of a scene shorter than 2 seconds share a picture.
-   - **Motion**: `--movie_motion`, none by default. [Kandinsky S2V Lite](https://huggingface.co/kandinskylab/Kandinsky-S2V-1.0-Lite-distill-Diffusers) (24 GB to download) for the characters who speak, [Kandinsky 6 Lite](https://huggingface.co/kandinskylab/Kandinsky-6.0-Lite-distill-5s-Diffusers) (25 GB) for the other shots, on a GPU of 12 GB or more, and 32 GB of RAM: they read the voices and the texts with a model of 18 GB, which goes to the disk when the memory is short.
-     On a CPU it works but takes about an hour per second of movie.
-     Their clips are 864x480, made larger for `720p` and `1080p`, and stay in `<ebook name>.story_pictures/`: a conversion that was stopped goes on from there. The zip of the interface leaves them out.
-     A speech lasts at least 4.7 seconds for the model, even a single word. A shot that cannot be made keeps its slow zoom, the movie never stops for it.
-     It speaks best with one person in the picture: with two, the other one may move its lips too, choose `still` or `moves` for this shot.
-   - **Sound**: `--movie_sound`, none by default. The music comes from the model of the interludes (`--interlude_model`), from the mood of the scene: the scenes of a chapter with the same mood share one.
-     The ambience comes from [AudioLDM 2](https://huggingface.co/cvssp/audioldm2) (4.5 GB to download), from its place and its time. Both go down before somebody speaks and come back after, and leave the place to an interlude.
-     In a long scene the music rests now and then. On a 4-core CPU count about 2 minutes for each of them, the same one is made once.
-     Only the movie has them, the audiobook stays as it is. They are in `<ebook name>.story_sounds/`. A sound that cannot be made is left out, the movie never stops for it.
+   - **Obrazový model**: `--image_model`, stiahne sa pri prvom použití. `flux2-klein` ([FLUX.2 klein 4B](https://huggingface.co/black-forest-labs/FLUX.2-klein-4B), 16 GB) pre GPU s 12 GB alebo viac zachováva tváre, oblečenie a miesta.
+     `dreamshaper-lcm` ([DreamShaper 8 LCM](https://huggingface.co/Lykon/dreamshaper-8-lcm), 5,5 GB) pre menšie GPU alebo CPU je jednoduchší.
+     Zachováva tvár a vlasy každej postavy, z portrétu, ktorý nakreslil, alebo z vášho obrázka, pomocou [IP-Adapter](https://huggingface.co/h94/IP-Adapter) (o 2,6 GB viac): kreslite portrét znova, kým sa vám nebude páčiť, všetky zábery sa ním riadia.
+     Oblečenie a miesta sa riadia len opísaným vzhľadom, rovnako ako dvaja ľudia videní zďaleka a traja alebo viacerí v zábere: ich tváre by sa zmiešali.
+     Smiech alebo krik je so zachovanou tvárou miernejší. Na 4-jadrovom CPU trvá obrázok s ním asi 30 sekúnd a 1,5 až 4 minúty s `flux2-klein`: na celý román použite GPU.
+   - **Film**: `--movie_size`, predvolene 720p. Na 4-jadrovom CPU vzniká asi 6-krát rýchlejšie, než trvá, `1080p` polovičnou rýchlosťou. Hodina má asi 0,5 GB a rovnako toľko v priečinku konverzie, aby sa dala opraviť veta bez toho, aby sa všetko robilo znova.
+     Jednofarebný okraj okolo maľby sa oreže. Obrázky sú široké asi 1024 pixelov: `1080p` je film plynulejší, nie ostrejší. Zábery scény kratšie ako 2 sekundy zdieľajú obrázok.
+   - **Pohyb**: `--movie_motion`, predvolene žiadny. [Kandinsky S2V Lite](https://huggingface.co/kandinskylab/Kandinsky-S2V-1.0-Lite-distill-Diffusers) (24 GB na stiahnutie) pre hovoriace postavy, [Kandinsky 6 Lite](https://huggingface.co/kandinskylab/Kandinsky-6.0-Lite-distill-5s-Diffusers) (25 GB) pre ostatné zábery, na GPU s 12 GB alebo viac a s 32 GB RAM: hlasy a texty čítajú modelom s 18 GB, ktorý ide na disk, keď pamäť nestačí.
+     Na CPU to funguje, ale trvá to asi hodinu na sekundu filmu.
+     Ich klipy majú 864x480, zväčšujú sa pre `720p` a `1080p` a zostávajú v `<ebook name>.story_pictures/`: zastavená konverzia odtiaľ pokračuje. Zip z rozhrania ich neobsahuje.
+     Prehovor trvá pri modeli najmenej 4,7 sekundy, aj jediné slovo. Záber, ktorý sa nedá urobiť, si ponechá pomalý zoom, film sa kvôli tomu nikdy nezastaví.
+     Najlepšie hovorí s jednou osobou na obrázku: s dvoma môže hýbať perami aj tá druhá, pre taký záber zvoľte `still` alebo `moves`.
+   - **Zvuk**: `--movie_sound`, predvolene žiadny. Hudba pochádza z modelu medzihier (`--interlude_model`), podľa nálady scény: scény kapitoly s rovnakou náladou zdieľajú jednu.
+     Ruchy pochádzajú z [AudioLDM 2](https://huggingface.co/cvssp/audioldm2) (4,5 GB na stiahnutie), podľa miesta a času. Oboje sa stíši, skôr než niekto prehovorí, a potom sa vráti, a ustúpi medzihre.
+     V dlhej scéne si hudba občas oddýchne. Na 4-jadrovom CPU rátajte asi 2 minúty na každú z nich, rovnaká sa robí len raz.
+     Má ich len film, audiokniha zostáva, aká je. Sú v `<ebook name>.story_sounds/`. Zvuk, ktorý sa nedá urobiť, sa vynechá, film sa kvôli tomu nikdy nezastaví.
 
 ### Podrobný návod so zoznamom všetkých dostupných parametrov
    - **Linux/MacOS**
@@ -781,7 +781,7 @@ Samostatné nástroje spúšťané vlastným Pythonom e2v (`python_env`, vytvore
 <a id="preload-models"></a>
 ### Predbežné stiahnutie modelov pre offline inštalácie: `tools/preload_models.py`
 Stiahne všetky modely, ktoré e2v používa (TTS enginy a ich doladené verzie, prevod hlasu, stanza, pyannote, demucs,
-voice isolator, music interludes, the LLM, the image model and the video models of the storyboard, argos-translate packages, tesseract data, jieba, and the voices) into one folder laid out
+izolátor hlasu, hudobné medzihry, LLM, obrazový model a video modely storyboardu, balíky argos-translate, dáta tesseract, jieba a hlasy) do jedného priečinka usporiadaného
 presne ako `./models`, napr. na USB kľúč. Na offline počítači skopírujte tento priečinok do `./models` v e2v
 a priečinok `voices` zapísaný vedľa neho do `./voices` v e2v.
 Každá dokončená úloha sa zaznamená do `<models_dir>/.e2a_downloads.json`: opätovné spustenie preskočí hotové a znova spustí
@@ -1005,13 +1005,13 @@ examples:
 ```
 
 <a id="chapter2video"></a>
-### Turn a chapter of the storyboard into a video: `tools/chapter2video/chapter2video.py` (prototype)
-Makes the movie of one chapter of the [storyboard](#storyboard) without converting the whole ebook, to try voices and pictures on it: one voice per character, one picture per shot with a slow zoom or pan, soft subtitles.
-It reads `<ebook name>.story.json`, corrected or not: who speaks, the shots and what they show come from there.
-Models and packages are downloaded on first use.
-   1. Each character who speaks has the voice picked for it in the storyboard (`--story_step voices` or the voices page), else it gets one of `voices/` of its age and gender, for the words it says only: "said Anna" stays in the narrator's voice. e2v speaks the chapter with the engine of `--tts_engine` (tried with XTTS only), the options this tool does not know (`--speed`, `--temperature`...) are given to it.
-   2. The shots have the pictures of the storyboard (`--story_step images` or the pictures page). The missing ones are drawn the same way, beside the storyboard, with the LLM (`--llm_model`, `--llm_url`) and the image model (`--image_model`) of e2v.
-   3. It is put together as the movie of a whole ebook is, each picture changing when its shot starts.
+### Prevod kapitoly storyboardu na video: `tools/chapter2video/chapter2video.py` (prototyp)
+Vytvorí film z jednej kapitoly: [storyboard](#storyboard), bez konverzie celej e-knihy, aby ste na nej vyskúšali hlasy a obrázky: jeden hlas na postavu, jeden obrázok na záber s pomalým zoomom alebo panorámou, vypínateľné titulky.
+Číta `<ebook name>.story.json`, opravený alebo nie: odtiaľ pochádza, kto hovorí, zábery a čo ukazujú.
+Modely a balíky sa sťahujú pri prvom použití.
+   1. Každá hovoriaca postava má hlas, ktorý je pre ňu v storyboarde vybraný (`--story_step voices` alebo stránka hlasov), inak dostane hlas z `voices/` podľa svojho veku a pohlavia, len pre slová, ktoré hovorí: „povedala Anna“ zostáva hlasu rozprávača. e2v nahovorí kapitolu enginom z `--tts_engine` (vyskúšané len s XTTS) a dostane voľby, ktoré tento nástroj nepozná (`--speed`, `--temperature`...).
+   2. Zábery majú obrázky zo storyboardu (`--story_step images` alebo stránka obrázkov). Chýbajúce sa kreslia rovnako, vedľa storyboardu, pomocou LLM (`--llm_model`, `--llm_url`) a obrazového modelu (`--image_model`) z e2v.
+   3. Skladá sa ako film z celej e-knihy, každý obrázok sa zmení, keď sa začne jeho záber.
 
    - **Linux/MacOS**
      ```bash
@@ -1021,16 +1021,16 @@ Models and packages are downloaded on first use.
      ```bash
      python_env\Scripts\python.exe tools\chapter2video\chapter2video.py "C:\path\to\book.story.json" --chapter 3
      ```
-   - In one go: given an ebook instead of the storyboard, it has e2v write the storyboard first (the whole ebook is read).
-   - To correct a speaker, a shot or a look, edit the storyboard in the web interface or by hand, also what the image model reads (`"picture"`).
-     The voices are in `voices.json`, in the work folder (`audiobooks/videobooks/<ebook>_chapter<number>/`).
-     `--prepare` writes both and stops. Start the same command again and only what follows a correction is redone.
-   - A corrected picture is drawn again alone. A corrected voice, speaker or sentence has the whole chapter spoken again.
-   - A voice or an English text you corrected stays until the sheet or the shot it comes from changes in the storyboard.
-   - A character with `"keep": false` is neither drawn nor given a voice. Somebody the storyboard does not name (`?`) is read by the narrator.
-   - Shots shorter than `--min_shot` seconds share the picture of their neighbours in the scene.
-   - **Speed**: on 4 CPU cores, a chapter of 110 words (a video of 1 minute) took 8 minutes for the storyboard, 2 to 3 for the English texts, 5 for the voices (XTTS) and 20 to 30 seconds per picture with `dreamshaper-lcm`; `flux2-klein` needs 1.5 to 4 minutes for each.
-     A GPU is the way for a real chapter.
+   - Naraz: ak dostane namiesto storyboardu e-knihu, dá najprv e2v napísať storyboard (číta sa celá e-kniha).
+   - Ak chcete opraviť hovoriaceho, záber alebo vzhľad, upravte storyboard vo webovom rozhraní alebo ručne, aj to, čo číta obrazový model (`"picture"`).
+     Hlasy sú v `voices.json`, v pracovnom priečinku (`audiobooks/videobooks/<ebook>_chapter<number>/`).
+     `--prepare` zapíše oboje a skončí. Spustite rovnaký príkaz znova a prerobí sa len to, čo vyplýva z opravy.
+   - Opravený obrázok sa prekreslí sám. Opravený hlas, hovoriaci alebo veta znamená, že sa celá kapitola nahovorí znova.
+   - Hlas alebo anglický text, ktorý ste opravili, zostáva, kým sa v storyboarde nezmení list alebo záber, z ktorého pochádza.
+   - Postava s `"keep": false` sa nekreslí ani nedostane hlas. Niekoho, koho storyboard nemenuje (`?`), číta rozprávač.
+   - Zábery kratšie ako `--min_shot` s zdieľajú obrázok so susednými zábermi v scéne.
+   - **Rýchlosť**: na 4 jadrách CPU trvala kapitola so 110 slovami (video s dĺžkou 1 minúty) 8 minút pre storyboard, 2 až 3 pre anglické texty, 5 pre hlasy (XTTS) a 20 až 30 sekúnd na obrázok s `dreamshaper-lcm`; `flux2-klein` potrebuje na každý 1,5 až 4 minúty.
+     Pre skutočnú kapitolu je správna cesta GPU.
 ```bash
 usage: chapter2video.py [-h] [-c CHAPTER] [--list_chapters] [--prepare] [-l LANGUAGE] [--voice VOICE]
                         [--tts_engine TTS_ENGINE] [--device DEVICE] [--llm_model LLM_MODEL]

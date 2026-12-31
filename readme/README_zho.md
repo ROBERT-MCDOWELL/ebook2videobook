@@ -1021,16 +1021,16 @@ examples:
      ```bash
      python_env\Scripts\python.exe tools\chapter2video\chapter2video.py "C:\path\to\book.story.json" --chapter 3
      ```
-   - In one go: given an ebook instead of the storyboard, it has e2v write the storyboard first (the whole ebook is read).
-   - To correct a speaker, a shot or a look, edit the storyboard in the web interface or by hand, also what the image model reads (`"picture"`).
-     The voices are in `voices.json`, in the work folder (`audiobooks/videobooks/<ebook>_chapter<number>/`).
-     `--prepare` writes both and stops. Start the same command again and only what follows a correction is redone.
-   - A corrected picture is drawn again alone. A corrected voice, speaker or sentence has the whole chapter spoken again.
-   - A voice or an English text you corrected stays until the sheet or the shot it comes from changes in the storyboard.
-   - A character with `"keep": false` is neither drawn nor given a voice. Somebody the storyboard does not name (`?`) is read by the narrator.
-   - Shots shorter than `--min_shot` seconds share the picture of their neighbours in the scene.
-   - **Speed**: on 4 CPU cores, a chapter of 110 words (a video of 1 minute) took 8 minutes for the storyboard, 2 to 3 for the English texts, 5 for the voices (XTTS) and 20 to 30 seconds per picture with `dreamshaper-lcm`; `flux2-klein` needs 1.5 to 4 minutes for each.
-     A GPU is the way for a real chapter.
+   - 一次完成：如果给它的是电子书而不是分镜，它会先让 e2v 编写分镜（会阅读整本电子书）。
+   - 要更正说话者、镜头或外观，请在网页界面中或手动编辑分镜，图像模型读取的内容（`"picture"`）也是如此。
+     语音位于工作文件夹（`audiobooks/videobooks/<ebook>_chapter<number>/`）中的 `voices.json`。
+     `--prepare` 会写出这两项然后停止。再次运行同一命令，只会重做更正所影响的部分。
+   - 更正过的图片会单独重新绘制。更正语音、说话者或句子后，整章会重新朗读。
+   - 您更正过的语音或英文文本会一直保留，直到它所来自的卡片或镜头在分镜中发生变化。
+   - 带有 `"keep": false` 的角色既不会被绘制，也不会分配语音。分镜中没有名字的人（`?`）由旁白朗读。
+   - 短于 `--min_shot` 秒的镜头与场景中相邻的镜头共用图片。
+   - **速度**：在 4 个 CPU 核心上，一个 110 个单词的章节（1 分钟的视频）用了 8 分钟生成分镜、2 到 3 分钟生成英文文本、5 分钟生成语音（XTTS），使用 `dreamshaper-lcm` 时每张图片需要 20 到 30 秒；`flux2-klein` 每张需要 1.5 到 4 分钟。
+     要处理真正的章节，应使用 GPU。
 ```bash
 usage: chapter2video.py [-h] [-c CHAPTER] [--list_chapters] [--prepare] [-l LANGUAGE] [--voice VOICE]
                         [--tts_engine TTS_ENGINE] [--device DEVICE] [--llm_model LLM_MODEL]
