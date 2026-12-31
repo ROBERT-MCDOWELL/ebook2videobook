@@ -1,6 +1,6 @@
 # What lib/core_story.py does of a session: the voices of the shots, their sentences and subtitles, the sounds of the scenes, without any
 # model
-import os, json
+import atexit, os, json, shutil, tempfile
 
 from typing import Any
 from check import needs, finish, ok, work_dir
@@ -10,8 +10,21 @@ needs('torch', 'gradio', 'stanza', 'trainer')
 import numpy as np, soundfile as sf, torch
 
 from types import SimpleNamespace as NS
+from lib import conf
+from lib.conf_models import default_engine_settings
+
+# a library of its own, voices/ is empty before the first conversion. In e2v's folder and not in work_dir: the tags have the path
+# of a voice from there, windows has none to another drive
+voices_dir = conf.voices_dir = tempfile.mkdtemp(prefix='e2v_test_', dir=conf.tmp_dir)
+atexit.register(shutil.rmtree, voices_dir, ignore_errors=True)
+for file in ('adult/male/KumarDahl', 'adult/male/AaronDreschner', 'adult/female/ClaribelDervla', 'child/female/DaisyStudious'):
+    os.makedirs(os.path.dirname(f'{voices_dir}/eng/{file}'), exist_ok=True)
+    with open(f'{voices_dir}/eng/{file}.wav', 'wb') as f:
+        f.write(b'RIFF')
+# the voice of the engine is one of it
+default_engine_settings['xtts']['voice'] = f'{voices_dir}/eng/adult/male/KumarDahl.wav'
+
 from lib import core, core_story
-from lib.conf import voices_dir
 from lib.classes.motion import Motion
 from lib.classes.tts_engines.common.utils import TTSUtils, build_vtt_file
 from lib.conf_motion import motion_audio_rate
@@ -101,12 +114,13 @@ ok('voices step', e is None and f[''] == '' and f['Alice'].startswith('eng/child
 e = core_story.split_story_sentences('x')
 b = s['blocks_current']
 first = json.dumps(b)
+folder = os.path.relpath(voices_dir).replace(os.sep, '/')
 ok(
     'tagged',
     e is None and b['blocks'][0]['sentences'] == [
         'It was cold.',
-        f"[voice:./voices/{f['Alice']}]No,[/voice] said Alice, [voice:./voices/{f['Alice']}]I wont go.[/voice]",
-        f"[voice:./voices/{f['Bob']}]Come here![/voice] said Bob."
+        f"[voice:./{folder}/{f['Alice']}]No,[/voice] said Alice, [voice:./{folder}/{f['Alice']}]I wont go.[/voice]",
+        f"[voice:./{folder}/{f['Bob']}]Come here![/voice] said Bob."
     ],
     (e, b['blocks'][0]['sentences'])
 )
