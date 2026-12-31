@@ -367,7 +367,7 @@ LLM 以英语写下图像模型所读到的内容。
      然后，在任何语音之前，会显示章节、脚本、声音、图片和音效。只会朗读您保留的章节。您可以根据需要进行更正，🡆 表示前进，🡄 表示后退。
      您已更正的内容已被**锁定** (🔒)，该复选框会自动勾选：再次阅读电子书 (⇄) 将保留该内容，仅替换其余部分。取消勾选，以便⇄也将其替换。
      **章节**页面一次显示一个章节（从列表中选择）或整部电影：其中的角色、场景及其地点。🡆 继续浏览所有章节。
-     While **Storyboard** is ticked, the list of the output formats only has the ones that carry video: `mp4`, `mov` and `webm`.
+     勾选**Storyboard**时，您只能选择包含视频的输出格式：`mp4`、`mov`或`webm`。
      主页上**分镜脚本**旁边的列表适用于整部电影：电子书的类型、LLM、图片及其**风格**、电影的大小、动作和声音。
      风格可以是电影、3D 动画、卡通、列表中的任何其他风格，也可以用您自己的英文描述。自动：LLM 会选择适合该书的风格。
      在章节页面上，每个章节都有自己的样式、动作和声音，全部设置为**自动**：正如主页所说，当您稍后在那里更改时也是如此。选择另一个样式，则只有此章节会应用该样式。
@@ -376,136 +376,136 @@ LLM 以英语写下图像模型所读到的内容。
      对于一个角色或一个地点，其所出现的每个风格都有一张图片，外观和文字都相同。您自己的图片在每种风格中都保持原样。
      每个章节中的人物和地点都是相同的：一次更正会将其在所有地方都更改。
      ✚ 添加一个字符，🗑 删除一个字符。在另一次阅读中可以再次找到它：取消勾选**在电影中**，即可永久将其排除在外。
-     There is no box to lock a character: it is the same one for the whole ebook. ⇄ keeps the ones you corrected, and 🡆 locks them all (🔒): from then on, another reading or other chapters only add new ones.
-     You can still correct them. To have one read again, 🗑 then ⇄.
-     Drop **your picture of a character** on its sheet, and it has this look in the whole movie: see **Your pictures** below.
-     Type the **length of the movie**, the whole of it, then ✂: each scene is kept (✔), shortened (✂) or left out (✖), from what the story loses without it, the last one always counts.
-     This is a proposal: change it for any scene, and tick what is read of one that is shortened. Your choices stay (🔒) with another length, ✂ makes up for them with the other scenes.
-     The length is an estimate, 13 letters a second and a second of silence between two shots: a slow voice makes a longer movie.
-     Whole sentences go, never a part of one, and nothing is written in their place: read what is left of a scene that matters, a small LLM can leave out what a later sentence speaks of.
-     What is left out is neither read, drawn nor in the audiobook, but it stays in the project file: put it back whenever you want, 🡆 then makes only what is missing.
-     💬 opens the **dialogue**, to check who says each line: pick a chapter, then a line, and the text beside it shows where it is said. Choose who says it, or type a new name, which adds this character; tick the box under it to give the new name to all the lines of the old one.
-     **Narrator** takes the line out of the dialogue. The list of the speakers shows only the lines of one of them.
-     A line corrected here, or on the script page, is corrected in both. 🡄 goes back to the chapters.
-     On the **script** page the sheet of a scene is on top, and below it its script, shot by shot: click a shot to correct it. ✂ cuts a scene or a shot in two, ⤒ joins it to the one before it, **In the movie** leaves a shot out or puts it back.
-     **How it is played** is what you ask of the actors: write it your way, then the ⇄ of the scene makes its shots again from it.
-     📜 downloads the script of the whole movie to read or print it, in [Fountain](https://fountain.io), the text format of the programs for scripts.
-     The **place** of a scene is where it happens, like the set of a movie. All the scenes with the same place share its look and its picture: a correction, or your own picture of it, changes them all.
-     Pick another place, or type a new one, to move only this scene.
-     A text of the ebook can be a **prompt** instead of a speech: pick 🎬 **Prompt** as the voice of its shot. Its text is then what the picture shows, and how it moves, for the seconds you choose, and nobody reads it.
-     In the ebook itself, or in its chapters in the interface, `[prompt]...[/prompt]` around a text does the same, also around one you add: `[prompt:6]A castle in the fog, ravens around the tower.[/prompt]`.
-     The LLM only translates it into English.
-     The button 🎬 of a scene does it for all its narration, and unticking **The off voice reads the narration** on the voices page leaves it out of the whole movie: only the characters are heard.
-     The audiobook has the same silences, the subtitles have nothing there.
-     On the voices page you hear a sample of each voice, ⇄ picks another one, and the list also has the voices you uploaded on the main page.
-     The pictures have two pages. **Looks**: the characters and the places in the style of the movie, once more for each other style a chapter has. **Pictures**: the shots, scene by scene; only the first scene is drawn when it opens, as a sample.
-     Correct the English text or the light, ⇄ beside the text draws this one again, ⇄ under the list what is missing in the scene, or all of it another way.
-     Drop a picture of your own on the one shown to replace it. 🡆 draws all the missing ones, then makes the audiobook and its movie.
-     The lists of **Storyboard** pick the image model, or no pictures at all, and the size of the movie, or no movie.
-     It is played above the audiobook, ↧ gives both. To correct a sentence, stop the movie on it, ✎ then ⇄: the audiobook and the movie are made again, only the picture of this sentence is animated again.
-     Everything is as it was for the whole chapter: its voices, the settings of the TTS engine when it was converted, whatever the main page has now, and its style.
-     The picture is not drawn again.
-     The next list, once there is a movie, is its **motion**: slow zoom, who speaks, or every shot. The page of the pictures then has the motion of each shot: **automatic** (a speech of somebody seen from near enough speaks, the rest moves or not as the list says), speaks, moves or slow zoom only, and what moves, in English.
-     Once the movie is made, ✎ has both for the shot of the sentence: ✔ keeps them, ⇄ makes this shot again.
-     ✔ without a change is another take.
-     The list beside it is its **sound**: voices only, music, ambience, or both. The page after the pictures then has, scene by scene, the text of each one and a player: untick it for a scene without it, correct the text then ⇄, or drop a file of your own on it.
-     The style of the music and the volumes on top are for the whole movie, the ones beside the list only for the chapter of this scene, as on the chapters page.
-     ⇄ under the list makes what is missing in all the scenes, to hear them before 🡆 does.
-   - **Headless mode**: the same sheets are in a project file, `<ebook name>.story.json`
-     With `--story`, `--output_format` is `mp4` (default), `mov` or `webm`.
-     1. Write who says each line and stop there:
+     没有锁定字符的方框：整个电子书使用同一个方框。⇄ 保留您已更正的字符，🡆 则锁定所有字符（🔒）：此后，其他阅读或章节只会添加新字符。
+     您仍然可以更正它们。要再次朗读，请先点击🗑，然后点击⇄。
+     将**您的角色图片**拖放到其工作表上，它在整部电影中都会有这样的外观：请参阅下方的**您的图片**。
+     输入**电影的时长**，即整部电影的时长，然后输入✂：每个场景都将被保留（✔）、缩短（✂）或省略（✖），从故事在没有该场景的情况下会失去什么来看，最后一个场景始终最重要。
+     这是一项建议：可针对任何场景进行更改，并勾选已读的缩短场景。您的选择将保持（🔒）另一个长度，✂ 将通过其他场景来弥补。
+     时长为估算值，每秒13个字母，两段镜头之间有一秒的静默：语速较慢，电影时长较长。
+     整句话都会消失，绝不会只消失一部分，也不会有任何内容替代它们：阅读一段重要场景的残余内容，一个小型大语言模型可能会省略后面一句所讲的内容。
+     被省略的内容既不会被朗读、绘制，也不会出现在有声读物中，但它会保留在项目文件中：您可以随时将其放回，🡆然后仅生成缺失的内容。
+     💬 打开**对话框**，查看每句台词的说话者：选择一个章节，然后选择一句台词，旁边的文字会显示该句台词的说话地点。选择说话者，或输入新名字，即可添加此角色；勾选其下方的复选框，即可将新名字应用于旧角色的所有台词。
+     **旁白**将台词从对话中移除。说话者列表中仅显示其中一个说话者的台词。
+     此处或脚本页面上更正的行在两者中均得到更正。🡄返回章节。
+     在**剧本**页面上，场景的剧本页位于顶部，其下方是按镜头排列的剧本：点击镜头即可进行修改。✂ 将场景或镜头剪成两段，⤒ 将其与前一个镜头合并，**在电影中**可将镜头移除或放回。
+     **如何演绎**是您对演员提出的要求：按您的方式来写，然后场景的⇄会从中再次生成镜头。
+     📜 下载整部电影的脚本，以便阅读或打印，格式为[Fountain](https://fountain.io)，即脚本的文本格式。
+     场景的**地点**是场景发生的地方，就像电影的布景一样。所有具有相同地点的场景都具有相同的外观和图片：进行一次更正，或使用您自己的图片，即可更改所有场景。
+     选择另一个地点，或输入一个新的地点，仅移动此场景。
+     电子书的文本可以是**提示**，而不是旁白：选择🎬 **提示**作为镜头的声音。然后，它的文本就是图片所显示的内容，以及它在您所选的秒数内如何移动，没有人会阅读它。
+     在电子书本身中，或在界面的章节中，文本周围的`[prompt]...[/prompt]`具有相同的作用，您添加的文本周围也是如此：`[prompt:6]A castle in the fog, ravens around the tower.[/prompt]`。
+     LLM 仅将其翻译成英语。
+     场景的按钮🎬会应用于其所有旁白，而在“语音”页面上取消勾选“**旁白由画外音朗读**”会将旁白从整部电影中移除：只听得到角色的声音。
+     有声读物中也有同样的停顿，字幕中却没有。
+     在“声音”页面上，您可以听到每个声音的样本，⇄ 可选择另一个声音，该列表还包含您在主页上上传的声音。
+     图片有两页。**外观**：以电影风格呈现的人物和场景，每个章节的每种风格都各有一幅。**图片**：逐个场景的镜头；打开时仅绘制第一个场景，作为示例。
+     更正英文文本，或者将⇄放在文本旁边，再次绘制这个符号，或者将⇄放在场景中缺失内容的列表下方，或者以其他方式处理所有内容。
+     将您自己的图片拖放到显示的图片上以替换它。🡆 绘制所有缺少的图片，然后制作有声读物及其电影。
+     **Storyboard**列表选择图像模型，或完全不使用图像，以及电影的大小，或不使用电影。
+     它在有声读物上方播放，↧ 则两者兼有。要更正一个句子，请在该句子处暂停影片，然后点击✎，再点击⇄：有声读物和影片将重新生成，但只有该句子的画面会重新播放动画。
+     一切都与整章内容保持一致：语音、转换时的TTS引擎设置、主页当前的所有内容及其风格。
+     图片不会再次绘制。
+     下一个列表，一旦有电影，就是其**动作**：慢速缩放、谁在说话，或者每个镜头。然后，图片页面会显示每个镜头的动作：**自动**（从足够近的距离看到某人说话，其余部分根据列表所述移动或不移动）、说话、移动或仅慢速缩放，以及移动的内容（以英语显示）。
+     电影制作完成后，✎ 对句子的镜头有以下两种选择：✔ 保留镜头，⇄ 重新拍摄此镜头。
+     ✔ 不做更改就是另一个版本。
+     旁边的列表是其**声音**：仅语音、音乐、环境音或两者兼有。图片之后的页面按场景排列，每个场景都有对应的文本和一个播放器：如果某个场景不需要播放器，请取消勾选；如果需要更正文本，请更正后点击⇄；或者将您自己的文件拖放到此处。
+     顶部的音乐风格和音量适用于整部电影，列表旁边的音量仅适用于此场景的章节，如章节页面所示。
+     ⇄ 在列表下方，显示所有场景中缺少的元素，以便在🡆之前听到它们。
+   - **无界面模式**：同一个项目文件中有相同的工作表，`<ebook name>.story.json`
+     选项`--story`需要一个带有视频的`--output_format`：`mp4`（默认）、`mov`或`webm`。
+     1. 写下每句话是谁说的，然后停下来：
      ```bash
      ./ebook2videobook.command --headless --ebook '/path/to/file' --language eng --story --story_step dialogue
      ```
-        In `"dialogue"`, correct the `"speaker"` of a line: a character, a new name, `"?"` for somebody without a name, or empty for the narrator. Add `"locked": true` to keep it when the ebook is read again.
-        Leave its `"chapter"` and its `"spans"`, which say where it is in the text. Once there are scenes, a speaker corrected in a shot changes its line too, and the other way round.
-        Then write the characters:
+        在`"dialogue"`中，更正一行中的`"speaker"`：一个角色、一个新名字、用于无名之人的`"?"`，或用于叙述者的空值。添加`"locked": true`，以便在再次阅读电子书时保留。
+        保留其`"chapter"`和`"spans"`，它们表示其在文本中的位置。一旦有场景，镜头中被更正的说话人也会更改其台词，反之亦然。
+        然后写下汉字：
      ```bash
      ./ebook2videobook.command --headless --ebook '/path/to/file' --language eng --story --story_step characters
      ```
-     2. Edit the file: `"locked": true` keeps a character as it is, `"keep": false` leaves it out, `"narrator": true` is the one telling the story (none: an off voice).
-        Only `"name"` is required, so you can also write the file yourself before the first run.
-     3. Write the scenes and what the movie has of them, and stop there. `--movie_length` is how many minutes it lasts, about, `0` or nothing the whole ebook:
+     2. 编辑文件：`"locked": true`保留角色原样，`"keep": false`将其省略，`"narrator": true`是叙述故事的人（无：旁白）。
+        仅需要`"name"`，因此您也可以在首次运行前自行编写文件。
+     3. 写下场景以及电影中有关这些场景的内容，然后就此打住。`--movie_length`是电影时长（分钟），大约是`0`，或者整本电子书都没有：
      ```bash
      ./ebook2videobook.command --headless --ebook '/path/to/file' --language eng --story --story_step outline --movie_length 90
      ```
-        Each scene has its `"outline"`: `keep`, `shorten` or `leave_out`, and its `"weight"`, what the story loses without it: `main`, `useful` or `extra`.
-        Another length makes the outline again, the same one leaves it as you corrected it.
-        `"outline_locked": true` keeps your choice whatever the length is. In a scene to shorten, `"keep": false` leaves a shot out. Without any, the LLM picks them.
-        `"movie_length"` in the file is the same as the option.
-     4. Write the shots and stop there. A text already read is not read again. The script is also written to read it, beside the project file: `<ebook name>.fountain`.
-        A correction goes in the project file, not there:
+        每个场景都有其`"outline"`：`keep`、`shorten`或`leave_out`，以及其`"weight"`，没有它故事会失去什么：`main`、`useful`或`extra`。
+        另一个长度会再次生成轮廓，而相同的长度则会保留您已更正的轮廓。
+        无论长度如何，`"outline_locked": true`都会保留您的选择。在需要缩短的场景中，`"keep": false`会省略一个镜头。如果没有任何选择，LLM 将自行选择。
+        文件中的`"movie_length"`与选项相同。
+     4. 写下镜头并停在那里。已经读过的文本不会再读一遍。脚本也是为了朗读而编写的，位于项目文件旁边：`<ebook name>.fountain`。
+        更正应在项目文件中进行，而不是在这里：
      ```bash
      ./ebook2videobook.command --headless --ebook '/path/to/file' --language eng --story --story_step scenes
      ```
-     5. Edit the scenes: `"locked": true` keeps one as it is. The text of a shot is in its `"sentences"`, one per line: move a line to the shot before or after to change where it starts, copy a shot and share out its lines to cut it in two.
-        `"kind"` is `narration`, `speech`, `thought` or `prompt`, `"speaker"` a character or `"?"` for somebody else, `"spoken"` only the words this character says, without the `said Alice` of the narrator (empty: all the text).
-        Nobody reads a `prompt`, its text is what the picture shows, for its `"seconds"` (1 to 60, without them 4 to 8 from the length of its text).
-     6. Pick the voices and stop there:
+     5. 编辑场景：`"locked": true`将一个场景保持原样。镜头的文本位于其`"sentences"`中，每行一条：将某一行移动到前一个或后一个镜头，以更改其起始位置；复制一个镜头并将其行分摊，以将其分割为两个镜头。
+        `"kind"`是`narration`、`speech`、`thought`或`prompt`、`"speaker"`一个角色或`"?"`代表其他人、`"spoken"`仅显示该角色所说的话，不显示旁白者的`said Alice`（留空：所有文本）。
+        没有人会读`prompt`，它的文本就是图片所显示的内容，因为它的`"seconds"`（1到60，不包括文本长度的4到8）。
+     6. 选择语音并停止：
      ```bash
      ./ebook2videobook.command --headless --ebook '/path/to/file' --language eng --story --story_step voices
      ```
-     7. Edit the `"voices"`: `"file"` is a voice of `voices/` (`eng/child/female/DaisyStudious.wav`), an audio file beside the project file or the path of any other one, cleaned like the one of `--voice`.
-        Empty: read by the off voice, the entry with the name `""`. `"locked": true` keeps it when the age or the gender of the character changes.
-        `"narrate_speeches": false` leaves out what the off voice says inside a speech (`said Alice`): only the words of the characters are heard there.
-        `"narrate": false` leaves out all the narration.
-     8. Draw the characters and the places (`--story_step looks`), then the shots (`--story_step images`). `--image_style` picks the style:
+     7. 编辑`"voices"`：`"file"`是`voices/`（`eng/child/female/DaisyStudious.wav`）的声音，是项目文件旁边的音频文件，或者是任何其他文件的路径，已像`--voice`的文件一样清理。
+        空：由旁白朗读，条目名称为`""`。当角色的年龄或性别发生变化时，`"locked": true`会保留。
+        `"narrate_speeches": false`省略了旁白在一段台词（`said Alice`）中说的话：其中只能听到角色的台词。
+        `"narrate": false`省略了所有旁白。
+     8. 先画出角色和场景（`--story_step looks`），然后画出镜头（`--story_step images`）。`--image_style`选择风格：
      ```bash
      ./ebook2videobook.command --headless --ebook '/path/to/file' --language eng --story --story_step looks --image_style watercolor
      ```
-        `"chapter_options"` gives something else to some chapters: `{"2": {"image_style": "cartoon"}, "5": {"image_style": "3d", "movie_motion": "speech", "movie_sound": "music"}}`.
-        The numbers are the `"chapter"` of the scenes, the values the ones of `--image_style`, `--movie_motion`, `--movie_sound`, `--music_style`, `--music_volume` and `--ambience_volume`.
-        What is not there is as the movie.
-        A character or a place has its picture in these styles in its `"styled"`.
-     9. The pictures are beside the project file, in `<ebook name>.story_pictures/`. Each character, place and shot has its `"picture"`:
-        `"text"` is what the image model reads of it (the style, the looks, the place and the `"light"` of the scene are added to a shot), `"seed"` another number for another picture, `"file"` can be a picture of your own, `"locked": true` keeps the one it has.
-        Only what a correction changes is drawn again: a new look of Alice, and the shots where she is seen.
-        To give your picture of a character or of a place before that, a path is enough: `"picture": "alice.jpg"`, beside the project file.
-     10. Run it again without `--story_step` for the audiobook and its movie, or for all the steps at once. `--movie_size` is `480p`, `720p`, `1080p` or `none` for the audiobook alone, `--image_model none` leaves the pictures out, and so the movie:
+        `"chapter_options"`为某些章节提供了其他内容：`{"2": {"image_style": "cartoon"}, "5": {"image_style": "3d", "movie_motion": "speech", "movie_sound": "music"}}`。
+        数字是场景的`"chapter"`，数值是`--image_style`、`--movie_motion`、`--movie_sound`、`--music_style`、`--music_volume`和`--ambience_volume`的数值。
+        没有的东西就像电影一样。
+        角色或地点在`"styled"`中有这些风格的图片。
+     9. 图片位于项目文件旁边，在`<ebook name>.story_pictures/`中。每个角色、地点和镜头都有其`"picture"`：
+        `"text"`是图像模型对它的解读（将场景的风格、外观、地点和`"light"`添加到镜头中），`"seed"`是另一张图片的另一个数字，`"file"`可以是您自己的图片，`"locked": true`保留其拥有的图片。
+        只有经过修改的内容才会重新绘制：爱丽丝的新造型以及她出现的镜头。
+        为了在此之前提供角色或地点的图片，只需提供路径即可：`"picture": "alice.jpg"`，位于项目文件旁边。
+     10. 再次运行，但不使用`--story_step`，用于有声读物及其电影，或一次性用于所有步骤。仅针对有声读物，`--movie_size`为`480p`、`720p`、`1080p`或`none`；`--image_model none`则不包含图片，因此也不包含电影：
      ```bash
      ./ebook2videobook.command --headless --ebook '/path/to/file' --language eng --story --movie_size 1080p
      ```
-     11. `--movie_motion speech` sets in motion the shots where a character is seen speaking, `all` the other ones too. Each shot has its `"motion"`:
-         `"mode"` is `auto`, `speaks`, `moves` or `still`, `"text"` what moves, in English (empty: the LLM writes it), `"seed"` another number for another take.
-         Give it to `--story_step images` too, to read and correct these texts before the movie. Only what changed is made again:
+     11. `--movie_motion speech`启动了有角色说话的镜头，`all`其他镜头也是如此。每个镜头都有其`"motion"`：
+         `"mode"`是`auto`、`speaks`、`moves`或`still`，`"text"`是动作，用英语（为空：由LLM填写），`"seed"`是用于另一次尝试的另一个数字。
+         也交给`--story_step images`，以便在电影上映前阅读并校正这些文本。仅重新制作有改动的部分：
      ```bash
      ./ebook2videobook.command --headless --ebook '/path/to/file' --language eng --story --movie_motion speech
      ```
-     12. `--movie_sound music` puts music under the voices, `ambience` the sounds of the place, `all` both. Give it to `--story_step sounds` to write and make them, then stop there.
-         Each scene has its `"music"` and its `"ambience"`: `"text"` is what the sound model reads, in English, `"seed"` another number for another one, `"file"` can be a file of your own, `"on": false`, or just `"music": false`, leaves it out.
-         `"music_style"`, `"music_volume"` and `"ambience_volume"` (percent) are for the whole movie, as `--music_style`, `--music_volume` and `--ambience_volume`, `"chapter_options"` gives other ones to a chapter: `{"3": {"music_style": "horror", "music_volume": 60}}`:
+     12. `--movie_sound music`将音乐置于人声之下，`ambience`置于环境音之下，`all`两者兼有。交给`--story_step sounds`来撰写和制作，然后到此为止。
+         每个场景都有其`"music"`和`"ambience"`：`"text"`是声音模型读取的内容（英文），`"seed"`是另一个场景的另一个数字，`"file"`可以是您自己的文件，`"on": false`，或者只是`"music": false`，将其省略。
+         `"music_style"`、`"music_volume"`和`"ambience_volume"`（百分比）适用于整部电影，而`--music_style`、`--music_volume`和`--ambience_volume`、`"chapter_options"`则适用于某章节：`{"3": {"music_style": "horror", "music_volume": 60}}`：
      ```bash
      ./ebook2videobook.command --headless --ebook '/path/to/file' --language eng --story --movie_sound all --music_volume 80
      ```
-     The interface takes the same file (🡅 and ↧ on the chapters page), or a zip of it with its pictures and sounds (↧ on their pages).
-   - **LLM**: downloaded on first use (2.7 GB for the smallest one) and run by llama.cpp on your GPU, or slowly on the CPU. `--llm_model` picks another one, also any `.gguf` file.
-     On a Mac with an Intel CPU llama.cpp has no package: it is compiled the first time, 5 to 30 minutes, with the `cmake` that e2v installs and the compiler of macOS (`xcode-select --install`).
-     An LLM is slow on these machines, with 8 GB of RAM above all: another computer can be its server, see below.
-   - **Your pictures** of characters and places, JPEG, PNG or WebP: the LLM looks at each one and writes what it sees, and these words, not the ones of the sheet, are in the prompt of every shot with this character or this place.
-     You can correct them on the page of the looks. `flux2-klein` also draws from the picture itself: same face, same clothes.
-     `dreamshaper-lcm` takes the face and the hair of your picture of a character, and has only the words for the clothes and the places.
-     One face looking at the camera, not too far, works best. To see, the LLM needs one more file, downloaded the first time (0.7 GB for the smallest one). A `.gguf` file of yours needs its `mmproj` file beside it, your own server a model that reads pictures: without, the words of the sheet are used and you are told.
-   - **Your own LLM server** (Ollama, LM Studio, vLLM, a cloud API...): `--llm_url`, for the web interface too. The text of the ebook, and your pictures of characters and places, are sent to that server.
-     Its first model is used, `--llm_model` picks another one. An API key goes in the environment only, never on the command line nor in the interface: `E2V_LLM_API_KEY`
+     界面使用相同的文件（章节页面上的🡅和↧），或包含其图片和声音的压缩文件（其页面上的↧）。
+   - **LLM**：首次使用时下载（最小的为 2.7 GB），由 llama.cpp 在您的 GPU 上运行，或在 CPU 上缓慢运行。`--llm_model` 选择另一个，也可以是任何 `.gguf` 文件。
+     在配备英特尔处理器的 Mac 上，llama.cpp 没有软件包：它会在第一次运行时进行编译，耗时 5 至 30 分钟，使用 e2v 安装的`cmake`和 macOS 的编译器（`xcode-select --install`）。
+     LLM 在这些机器上运行缓慢，尤其是配备 8 GB RAM 的机器：另一台计算机可以充当其服务器，请参阅下文。
+   - **您的图片**，包括人物和地点，格式为JPEG、PNG或WebP：LLM会查看每张图片并写下它所看到的内容，这些文字（而不是表格中的文字）会出现在每张包含此人物或此地点的图片的提示中。
+     您可以在造型页面上更正这些信息。`flux2-klein`也会从图片本身提取信息：相同的面孔，相同的服装。
+     `dreamshaper-lcm`会提取您的人物照片中的面部和头发，只保留服装和地点的文字。
+     一张面孔看着摄像头，距离不要太远，效果最佳。要进行识别，LLM还需要一个文件，该文件在第一次使用时下载（最小的文件为0.7 GB）。您的`.gguf`文件需要其`mmproj`文件与之相伴，您的服务器需要一个能够读取图片的模型：如果没有，系统将使用表格中的文字并告知您。
+   - **您自己的 LLM 服务器**（Ollama、LM Studio、vLLM、云端 API……）：`--llm_url`，也适用于 Web 界面。电子书的文本以及您的人物和地点图片都会被发送到该服务器。
+     其第一个模型已被使用，`--llm_model`选择了另一个模型。API 密钥仅在环境中存在，绝不会出现在命令行或界面中：`E2V_LLM_API_KEY`
      ```bash
      ./ebook2videobook.command --llm_url http://localhost:11434/v1
      ```
-   - **Image model**: `--image_model`, downloaded on first use. `flux2-klein` ([FLUX.2 klein 4B](https://huggingface.co/black-forest-labs/FLUX.2-klein-4B), 16 GB) for a GPU of 12 GB or more keeps the faces, the clothes and the places.
-     `dreamshaper-lcm` ([DreamShaper 8 LCM](https://huggingface.co/Lykon/dreamshaper-8-lcm), 5.5 GB) for a smaller GPU or a CPU is plainer.
-     It keeps the face and the hair of each character, from the portrait it drew or from your picture, with [IP-Adapter](https://huggingface.co/h94/IP-Adapter) (2.6 GB more): draw a portrait again until you like it, all the shots follow it.
-     The clothes and the places only follow the written looks, and so do two people seen from far, and three or more in a shot: their faces would be mixed up.
-     A laugh or a cry is softer with a kept face. On a 4-core CPU a picture takes about 30 seconds with it and 1.5 to 4 minutes with `flux2-klein`: use a GPU for a whole novel.
-   - **Movie**: `--movie_size`, 720p by default. On a 4-core CPU it is made about 6 times faster than it lasts, `1080p` half as fast. An hour is about 0.5 GB, and as much in the folder of the conversion, to correct a sentence without making it all again.
-     A plain border left around a painting is cut off. The pictures are about 1024 pixels wide: `1080p` is a smoother movie, not a sharper one. Shots of a scene shorter than 2 seconds share a picture.
-   - **Motion**: `--movie_motion`, none by default. [Kandinsky S2V Lite](https://huggingface.co/kandinskylab/Kandinsky-S2V-1.0-Lite-distill-Diffusers) (24 GB to download) for the characters who speak, [Kandinsky 6 Lite](https://huggingface.co/kandinskylab/Kandinsky-6.0-Lite-distill-5s-Diffusers) (25 GB) for the other shots, on a GPU of 12 GB or more, and 32 GB of RAM: they read the voices and the texts with a model of 18 GB, which goes to the disk when the memory is short.
-     On a CPU it works but takes about an hour per second of movie.
-     Their clips are 864x480, made larger for `720p` and `1080p`, and stay in `<ebook name>.story_pictures/`: a conversion that was stopped goes on from there. The zip of the interface leaves them out.
-     A speech lasts at least 4.7 seconds for the model, even a single word. A shot that cannot be made keeps its slow zoom, the movie never stops for it.
-     It speaks best with one person in the picture: with two, the other one may move its lips too, choose `still` or `moves` for this shot.
-   - **Sound**: `--movie_sound`, none by default. The music comes from the model of the interludes (`--interlude_model`), from the mood of the scene: the scenes of a chapter with the same mood share one.
-     The ambience comes from [AudioLDM 2](https://huggingface.co/cvssp/audioldm2) (4.5 GB to download), from its place and its time. Both go down before somebody speaks and come back after, and leave the place to an interlude.
-     In a long scene the music rests now and then. On a 4-core CPU count about 2 minutes for each of them, the same one is made once.
-     Only the movie has them, the audiobook stays as it is. They are in `<ebook name>.story_sounds/`. A sound that cannot be made is left out, the movie never stops for it.
+   - **图像模型**：`--image_model`，首次使用时下载。对于 12 GB 或以上的 GPU，`flux2-klein`（[FLUX.2 klein 4B](https://huggingface.co/black-forest-labs/FLUX.2-klein-4B)，16 GB）可保留面部、衣物和地点。
+     对于较小的 GPU 或 CPU，`dreamshaper-lcm` ([DreamShaper 8 LCM](https://huggingface.co/Lykon/dreamshaper-8-lcm)，5.5 GB) 更为合适。
+     它会保留每个角色的面部和头发，无论是从其绘制的肖像还是从您的照片中，使用[IP-Adapter](https://huggingface.co/h94/IP-Adapter)（额外2.6 GB）：反复绘制肖像，直到您满意为止，所有镜头都会遵循此肖像。
+     衣服和场景只能按照文字描述来画，从远处看两个人也是如此，如果一幅画里有三个人或更多，他们的面孔就会混淆在一起。
+     保持面部表情不变，笑声或哭声会更柔和。在4核CPU上，使用它生成一张图片大约需要30秒，使用`flux2-klein`则需要1.5至4分钟：生成整部小说请使用GPU。
+   - **电影**：`--movie_size`，默认为720p。在4核CPU上，其速度比持续时间快约6倍，`1080p`快一倍。一小时大约是 0.5 GB，在转换文件夹中也是这么多，这样就可以在不重新制作整个视频的情况下，只更正一句字幕。
+     画作周围留下的普通边框被裁掉。图片宽度约为 1024 像素：`1080p` 是更流畅的视频，而不是更清晰的视频。短于 2 秒的场景镜头共用一张图片。
+   - **动作**：`--movie_motion`，默认无。[Kandinsky S2V Lite](https://huggingface.co/kandinskylab/Kandinsky-S2V-1.0-Lite-distill-Diffusers)（需下载24 GB）用于有台词的角色，[Kandinsky 6 Lite](https://huggingface.co/kandinskylab/Kandinsky-6.0-Lite-distill-5s-Diffusers)（25 GB）用于其他镜头，需要12 GB或以上的GPU和32 GB的RAM：它们使用18 GB的模型读取语音和文本，当内存不足时，模型会写入磁盘。
+     在 CPU 上可以运行，但每秒电影需要大约一个小时。
+     他们的剪辑为864x480，为`720p`和`1080p`放大，并保留在`<ebook name>.story_pictures/`中：已停止的转换将从此处继续。界面的压缩文件将它们排除在外。
+     对于模型来说，一段台词至少要持续4.7秒，即使只有一个字。无法完成的镜头会保持缓慢的变焦，电影绝不会为此停下来。
+     照片中最好只出现一个人：如果有两个人，另一个人也可能会动嘴唇，请为此照片选择`still`或`moves`。
+   - **音效**：`--movie_sound`，默认无。音乐来自插曲模型（`--interlude_model`），来自场景的情绪：同一章中具有相同情绪的场景共用同一首音乐。
+     氛围来自[AudioLDM 2](https://huggingface.co/cvssp/audioldm2)（4.5 GB可供下载），来自其所在地点和时间。两者都在有人说话之前消失，之后又回来，然后将空间留给一段间奏。
+     在长镜头中，音乐时不时地停顿一下。在4核CPU上，每个场景大约需要2分钟，同一个场景只渲染一次。
+     只有电影中有这些内容，有声读物保持原样。它们在`<ebook name>.story_sounds/`中。无法发出的声音会被省略，电影绝不会因此而停顿。
 
 ### 详细指南及所有可用参数列表
    - **Linux/MacOS**
@@ -632,7 +632,7 @@ optional parameters:
                         FILE is that file, or an existing folder (required with --ebooks_dir) for one <ebook name>.story.json per ebook.
                         Alone: <ebook name>.story.json in the output directory. When the file exists, the characters and scenes with "locked": true
                         are never changed, and a text already read is not read again.
-                        With it --output_format is one that carries video: mp4, mov, webm. Default is then mp4.
+                        It needs an --output_format with video: mp4, mov, webm. The default is then mp4.
   --story_step {dialogue,characters,outline,scenes,voices,looks,images,sounds}
                         (with --story, optional) Stop after this step, before any speech, to edit the project file.
                         Then run the same command without this option.
@@ -781,7 +781,7 @@ Podman Compose (i.e. cuda 12.8:
 <a id="preload-models"></a>
 ### 为离线安装预加载模型：`tools/preload_models.py`
 将 e2v 使用的所有模型（TTS 引擎及其微调模型、语音转换、stanza、pyannote、demucs、
-voice isolator, music interludes, the LLM, the image model and the video models of the storyboard, argos-translate packages, tesseract data, jieba, and the voices) into one folder laid out
+语音隔离器、音乐插曲、LLM、图像模型和故事板的视频模型、argos-translate软件包、tesseract数据、jieba和语音）放入一个布局整齐的文件夹中
 与 `./models` 完全相同，例如 U 盘。在离线机器上，将该文件夹复制到 e2v 的 `./models`，
 并将写在其旁边的 `voices` 文件夹复制到 e2v 的 `./voices`。
 每个完成的任务都会记录在 `<models_dir>/.e2a_downloads.json` 中：再次运行时会跳过已完成的任务，
@@ -1005,13 +1005,13 @@ examples:
 ```
 
 <a id="chapter2video"></a>
-### Turn a chapter of the storyboard into a video: `tools/chapter2video/chapter2video.py` (prototype)
-Makes the movie of one chapter of the [storyboard](#storyboard) without converting the whole ebook, to try voices and pictures on it: one voice per character, one picture per shot with a slow zoom or pan, soft subtitles.
-It reads `<ebook name>.story.json`, corrected or not: who speaks, the shots and what they show come from there.
-Models and packages are downloaded on first use.
-   1. Each character who speaks has the voice picked for it in the storyboard (`--story_step voices` or the voices page), else it gets one of `voices/` of its age and gender, for the words it says only: "said Anna" stays in the narrator's voice. e2v speaks the chapter with the engine of `--tts_engine` (tried with XTTS only), the options this tool does not know (`--speed`, `--temperature`...) are given to it.
-   2. The shots have the pictures of the storyboard (`--story_step images` or the pictures page). The missing ones are drawn the same way, beside the storyboard, with the LLM (`--llm_model`, `--llm_url`) and the image model (`--image_model`) of e2v.
-   3. It is put together as the movie of a whole ebook is, each picture changing when its shot starts.
+### 将故事板的一个章节转为视频：`tools/chapter2video/chapter2video.py`（原型）
+将《[storyboard](#storyboard)》的一个章节制作成电影，无需转换整本电子书，即可尝试其中的语音和画面：每个角色一个语音，每个镜头一个画面，带缓慢的缩放或平移，以及柔和的字幕。
+它显示`<ebook name>.story.json`，无论是否经过校正：谁在说话，镜头以及镜头所呈现的内容都源自此处。
+模型和软件包会在首次使用时下载。
+   1. 每个有台词的角色都会使用在分镜（`--story_step voices`或配音页面）中为其选定的声音，否则系统会根据其年龄和性别为其分配`voices/`中的一个声音。仅对于角色所说的台词，只有“安娜说”会使用旁白的声音。e2v使用`--tts_engine`的引擎朗读章节（仅尝试过XTTS），该工具不认识的选项（`--speed`、`--temperature`……）会提供给它。
+   2. 镜头包含分镜脚本的图片（`--story_step images`或图片页面）。缺失的镜头以相同的方式绘制在故事板旁边，使用e2v的LLM（`--llm_model`、`--llm_url`）和图像模型（`--image_model`）。
+   3. 它就像一本电子书的电影一样拼凑而成，每张图片都会在其拍摄开始时发生变化。
 
    - **Linux/MacOS**
      ```bash

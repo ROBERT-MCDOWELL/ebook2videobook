@@ -367,7 +367,7 @@ How to use it:
      Then the chapters are shown, the script, the voices, the pictures and the sounds, before any speech. Only the chapters you kept are read. Correct what you want, 🡆 goes on, 🡄 goes back.
      What you corrected is **locked** (🔒), the box is ticked by itself: reading the ebook again (⇄) keeps it and replaces only the rest. Untick it to let ⇄ replace it too.
      The **chapters** page shows one chapter at a time, picked in its list, or the whole movie: the characters who are there, its scenes and their places. 🡆 goes on with all the chapters.
-     While **Storyboard** is ticked, the list of the output formats only has the ones that carry video: `mp4`, `mov` and `webm`.
+     While **Storyboard** is ticked, you can only pick an output format with video: `mp4`, `mov` or `webm`.
      The lists beside **Storyboard**, on the main page, are for the whole movie: the type of the ebook, the LLM, the pictures and their **style**, the size of the movie, its motion and its sound.
      The style is cinematic, 3D animation, cartoon, any other one of the list, or your own words in English. Automatic: the LLM picks the one that suits the book.
      On the chapters page, each chapter has its own style, motion and sound, all on **Auto**: as the main page says, also when you change it there later. Pick another one, and only this chapter has it.
@@ -412,7 +412,7 @@ How to use it:
      The style of the music and the volumes on top are for the whole movie, the ones beside the list only for the chapter of this scene, as on the chapters page.
      ⇄ under the list makes what is missing in all the scenes, to hear them before 🡆 does.
    - **Headless mode**: the same sheets are in a project file, `<ebook name>.story.json`
-     With `--story`, `--output_format` is `mp4` (default), `mov` or `webm`.
+     The option `--story` needs an `--output_format` with video: `mp4` (the default), `mov` or `webm`.
      1. Write who says each line and stop there:
      ```bash
      ./ebook2videobook.command --headless --ebook '/path/to/file' --language eng --story --story_step dialogue
@@ -632,7 +632,7 @@ optional parameters:
                         FILE is that file, or an existing folder (required with --ebooks_dir) for one <ebook name>.story.json per ebook.
                         Alone: <ebook name>.story.json in the output directory. When the file exists, the characters and scenes with "locked": true
                         are never changed, and a text already read is not read again.
-                        With it --output_format is one that carries video: mp4, mov, webm. Default is then mp4.
+                        It needs an --output_format with video: mp4, mov, webm. The default is then mp4.
   --story_step {dialogue,characters,outline,scenes,voices,looks,images,sounds}
                         (with --story, optional) Stop after this step, before any speech, to edit the project file.
                         Then run the same command without this option.
