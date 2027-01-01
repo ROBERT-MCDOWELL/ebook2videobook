@@ -471,6 +471,7 @@ GPU가 필요 없습니다.
      ```
      11. `--movie_motion speech`는 등장인물이 말하는 모습이 보이는 숏을 움직이게 하고, `all`은 다른 숏도 움직이게 합니다. 숏마다 `"motion"`이 있습니다:
          `"mode"`는 `auto`, `speaks`, `moves` 또는 `still`이고, `"text"`는 무엇이 움직이는지를 영어로 쓴 것(비어 있으면 LLM이 씀), `"seed"`는 다른 테이크를 위한 다른 숫자입니다.
+         With `all`, `--motion_model ltx` gives the shots where nobody speaks to a bigger model, see **Motion** below.
          `--story_step images`에도 함께 주면 영화 전에 이 텍스트들을 읽고 고칠 수 있습니다. 바뀐 것만 다시 만듭니다:
      ```bash
      ./ebook2videobook.command --headless --ebook '/path/to/file' --language eng --story --movie_motion speech
@@ -503,7 +504,10 @@ GPU가 필요 없습니다.
      그림 둘레에 남은 단색 테두리는 잘라 냅니다. 그림의 너비는 약 1024픽셀이므로 `1080p`는 더 선명한 영화가 아니라 더 부드러운 영화입니다. 한 장면에서 2초보다 짧은 숏들은 그림을 함께 씁니다.
    - **움직임**: `--movie_motion`, 기본값은 없음. 말하는 등장인물에는 [Kandinsky S2V Lite](https://huggingface.co/kandinskylab/Kandinsky-S2V-1.0-Lite-distill-Diffusers)(내려받기 24 GB), 다른 숏에는 [Kandinsky 6 Lite](https://huggingface.co/kandinskylab/Kandinsky-6.0-Lite-distill-5s-Diffusers)(25 GB)를 쓰며, 12 GB 이상의 GPU와 32 GB RAM이 필요합니다. 목소리와 텍스트를 18 GB 모델로 읽는데, 메모리가 부족하면 디스크로 옮겨집니다.
      CPU에서도 되지만 영화 1초에 약 한 시간이 걸립니다.
-     클립은 864x480이고, `720p`와 `1080p`에서는 확대되며, `<ebook name>.story_pictures/`에 남습니다. 중단된 변환은 거기서부터 이어집니다. 인터페이스의 zip에는 들어가지 않습니다.
+     `--motion_model ltx` gives these other shots to [LTX-2.5](https://huggingface.co/Lightricks/LTX-2.5-Diffusers) (70 GB), a much bigger model, for a GPU of 16 GB or more: what does not fit on it waits in the RAM, up to 32 GB of it, and is read from the disk again with less.
+     Accept its conditions on its page with your Hugging Face account first, and set `HF_TOKEN` to a token of this account. Its license is free under 10 million dollars of revenue a year.
+     Its clips are 1024x576, the size of the pictures, up to 19 seconds long. The characters who speak stay with Kandinsky S2V Lite, the only one that moves their lips on their voice.
+     The clips of Kandinsky are 864x480. All of them are made larger for `720p` and `1080p`, and stay in `<ebook name>.story_pictures/`: a conversion that was stopped goes on from there. The zip of the interface leaves them out.
      모델에서 대사는 한 단어라도 최소 4.7초입니다. 만들 수 없는 숏은 느린 줌을 유지하며, 그 때문에 영화가 멈추는 일은 없습니다.
      그림에 한 사람만 있을 때 가장 잘 말합니다. 두 사람이면 다른 사람의 입술도 움직일 수 있으니, 그 숏에는 `still`이나 `moves`를 고르세요.
    - **소리**: `--movie_sound`, 기본값은 없음. 음악은 간주곡 모델(`--interlude_model`)이 장면의 분위기에 따라 만듭니다. 한 챕터에서 분위기가 같은 장면은 음악 하나를 함께 씁니다.
@@ -542,7 +546,8 @@ usage: app.py [-h] [--session SESSION] [--share] [--headless] [--ebook EBOOK] [-
               [--ebook_type {auto,novel,children,narrative,essay,technical,poetry}]
               [--llm_model LLM_MODEL] [--llm_url LLM_URL] [--image_model {auto,flux2-klein,dreamshaper-lcm,none}]
               [--image_style STYLE] [--movie_size {480p,720p,1080p,none}]
-              [--movie_motion {none,speech,all}] [--movie_sound {none,music,ambience,all}]
+              [--movie_motion {none,speech,all}] [--motion_model {kandinsky,ltx}]
+              [--movie_sound {none,music,ambience,all}]
               [--music_style STYLE] [--music_volume 0-200] [--ambience_volume 0-200]
               [--movie_length MINUTES] [--version]
 
@@ -662,6 +667,9 @@ optional parameters:
                         (with --story, optional) Shots a video model sets in motion, on a GPU of 12 GB or more: speech, the characters
                         seen speaking, their lips on their voice (24 GB to download), or all, the other shots too (25 GB more).
                         Default is none: a slow zoom or pan on each picture. "motion" in the project file: how one shot moves.
+  --motion_model {kandinsky,ltx}
+                        (with --movie_motion all, optional) Video model of the shots where nobody speaks: kandinsky (Kandinsky 6 Lite, 25 GB to download, a GPU of 12 GB or more), ltx (LTX-2.5, 70 GB to download, a GPU of 16 GB or more).
+                        Default is kandinsky. ltx: accept its conditions at https://huggingface.co/Lightricks/LTX-2.5-Diffusers first, then set HF_TOKEN to a token of your account.
   --movie_sound {none,music,ambience,all}
                         (with --story, optional) What is heard under the voices of the movie: music, made from the mood of each scene by the model of --interlude_model,
                         ambience, the sounds of its place (4.5 GB to download), or all. Both are lower while somebody speaks, the audiobook has none of them.

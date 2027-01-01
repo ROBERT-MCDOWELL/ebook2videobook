@@ -364,15 +364,15 @@ Non ha bisogno di GPU.
 Con una GPU da 12 GB o più, un modello video può **mettere in movimento le inquadrature**, ognuna a partire dalla sua immagine: il personaggio che si vede parlare dice le sue parole, con le labbra sulla sua voce, fermo mentre il narratore continua (`said Alice`), e le altre inquadrature si muovono come ha scritto l'LLM: un gesto, delle foglie, la luce.
 
 Come usarlo:
-   - **Web interface**: tick **Storyboard** and convert. After the preview of the chapters, if it is enabled, the LLM reads the dialogue, the characters, what happens and the scenes: this takes a while. Only the chapters you kept are read.
-     Then the storyboard is shown, one page for everything. **On top**, what happens in the whole ebook. **Below it**, the list of the chapters, and beside it the panel of the selected one: its summary, its options, its characters, its scenes and their shots.
-     🡆 does the next step and comes back to the same panel, with more in it: the shots of each scene and the voices, a picture of each character and place, then the pictures and the sounds of one scene, as a sample. The text above 🡆 says which one comes next.
-     The last 🡆 makes all that is still missing, then the audiobook and its movie. 🡄 goes back to the main page, your changes are saved.
-     You can correct anything at any time, 🡆 then only makes again what your correction changes. Click a title in the panel to fold its part.
-     What you corrected stays, there is nothing to tick: what has 🔒 in a list is kept, the ⇄ under this list replaces only the rest.
-     To let go of a voice, a picture or a sound, the ⇄ beside it makes another one. A scene stays as you corrected it, until you correct it again.
-     The English text of a picture or of a sound stays too, until the character, the place or the scene it tells about changes.
-     The summaries are told in the language of the interface. A very short chapter has none. They are only there to help you: the movie does not use them, and the command line does not make them.
+   - **Interfaccia web**: seleziona **Storyboard** e converti. Dopo l'anteprima dei capitoli, se è abilitata, l'LLM legge i dialoghi, i personaggi, gli eventi e le scene: questa operazione richiede un po' di tempo. Vengono letti solo i capitoli che hai mantenuto.
+     Quindi viene mostrato lo storyboard, una pagina per tutto. **In alto**, cosa accade nell'intero ebook. **Sotto**, l'elenco dei capitoli e, accanto, il pannello di quello selezionato: la sua sintesi, le sue opzioni, i suoi personaggi, le sue scene e le relative inquadrature.
+     🡆 esegue il passaggio successivo e torna allo stesso pannello, che ora contiene più elementi: le inquadrature di ogni scena e le voci, un'immagine di ogni personaggio e luogo, quindi le immagini e i suoni di una scena, a titolo di esempio. Il testo sopra 🡆 indica quale viene dopo.
+     L'ultimo 🡆 completa tutto ciò che manca ancora, quindi l'audiolibro e il suo film. 🡄 torna alla pagina principale, le tue modifiche vengono salvate.
+     Puoi correggere qualsiasi cosa in qualsiasi momento, 🡆 quindi 🡆 esegue nuovamente solo ciò che viene modificato dalla tua correzione. Fai clic su un titolo nel pannello per comprimere la relativa sezione.
+     Ciò che hai corretto rimane, non c'è nulla da spuntare: ciò che ha 🔒 in un elenco viene mantenuto, il simbolo ⇄ sotto questo elenco sostituisce solo il resto.
+     Per eliminare una voce, un'immagine o un suono, il simbolo ⇄ accanto ad essi ne crea uno nuovo. Una scena rimane come l'hai corretta, finché non la correggi di nuovo.
+     Anche il testo in inglese di un'immagine o di un suono rimane invariato finché non cambiano il personaggio, il luogo o la scena di cui parla.
+     I riepiloghi sono redatti nella lingua dell'interfaccia. Un capitolo molto breve non ne ha. Sono presenti solo per aiutarti: il filmato non li utilizza e la riga di comando non li crea.
      Finché **Storyboard** è spuntato, puoi scegliere solo un formato di uscita con video: `mp4`, `mov` o `webm`.
      - **The options of the movie**. The lists beside **Storyboard**, on the main page, are for the whole movie: the type of the ebook, the LLM, the image model or no pictures at all, the **style** of the pictures, the size of the movie or no movie, its motion and its sound.
      Lo stile è cinema, animazione 3D, cartone animato, un altro qualsiasi dell'elenco, o le tue parole in inglese. Automatico: l'LLM sceglie quello che si addice al libro.
@@ -471,6 +471,7 @@ Come usarlo:
      ```
      11. `--movie_motion speech` mette in movimento le inquadrature in cui si vede parlare un personaggio, `all` anche le altre. Ogni inquadratura ha il suo `"motion"`:
          `"mode"` è `auto`, `speaks`, `moves` o `still`, `"text"` che cosa si muove, in inglese (vuoto: lo scrive l'LLM), `"seed"` un altro numero per un'altra ripresa.
+         With `all`, `--motion_model ltx` gives the shots where nobody speaks to a bigger model, see **Motion** below.
          Dalla anche a `--story_step images`, per leggere e correggere questi testi prima del film. Viene rifatto solo ciò che è cambiato:
      ```bash
      ./ebook2videobook.command --headless --ebook '/path/to/file' --language eng --story --movie_motion speech
@@ -503,7 +504,10 @@ Come usarlo:
      Un bordo uniforme lasciato attorno a un dipinto viene tagliato. Le immagini sono larghe circa 1024 pixel: `1080p` dà un film più fluido, non più nitido. Le inquadrature di una scena più brevi di 2 secondi condividono un'immagine.
    - **Movimento**: `--movie_motion`, nessuno di norma. [Kandinsky S2V Lite](https://huggingface.co/kandinskylab/Kandinsky-S2V-1.0-Lite-distill-Diffusers) (24 GB da scaricare) per i personaggi che parlano, [Kandinsky 6 Lite](https://huggingface.co/kandinskylab/Kandinsky-6.0-Lite-distill-5s-Diffusers) (25 GB) per le altre inquadrature, su una GPU da 12 GB o più, e 32 GB di RAM: leggono le voci e i testi con un modello da 18 GB, che passa sul disco quando la memoria manca.
      Su una CPU funziona ma richiede circa un'ora per secondo di film.
-     Le loro clip sono 864x480, ingrandite per `720p` e `1080p`, e restano in `<ebook name>.story_pictures/`: una conversione interrotta riprende da lì. Lo zip dell'interfaccia non le contiene.
+     `--motion_model ltx` gives these other shots to [LTX-2.5](https://huggingface.co/Lightricks/LTX-2.5-Diffusers) (70 GB), a much bigger model, for a GPU of 16 GB or more: what does not fit on it waits in the RAM, up to 32 GB of it, and is read from the disk again with less.
+     Accept its conditions on its page with your Hugging Face account first, and set `HF_TOKEN` to a token of this account. Its license is free under 10 million dollars of revenue a year.
+     Its clips are 1024x576, the size of the pictures, up to 19 seconds long. The characters who speak stay with Kandinsky S2V Lite, the only one that moves their lips on their voice.
+     The clips of Kandinsky are 864x480. All of them are made larger for `720p` and `1080p`, and stay in `<ebook name>.story_pictures/`: a conversion that was stopped goes on from there. The zip of the interface leaves them out.
      Una battuta dura almeno 4,7 secondi per il modello, anche una sola parola. Un'inquadratura che non si può fare conserva il suo zoom lento, il film non si ferma mai per questo.
      Parla meglio con una sola persona nell'immagine: con due, anche l'altra può muovere le labbra, scegli `still` o `moves` per questa inquadratura.
    - **Suono**: `--movie_sound`, nessuno di norma. La musica viene dal modello degli interludi (`--interlude_model`), secondo l'atmosfera della scena: le scene di un capitolo con la stessa atmosfera ne condividono una.
@@ -542,7 +546,8 @@ usage: app.py [-h] [--session SESSION] [--share] [--headless] [--ebook EBOOK] [-
               [--ebook_type {auto,novel,children,narrative,essay,technical,poetry}]
               [--llm_model LLM_MODEL] [--llm_url LLM_URL] [--image_model {auto,flux2-klein,dreamshaper-lcm,none}]
               [--image_style STYLE] [--movie_size {480p,720p,1080p,none}]
-              [--movie_motion {none,speech,all}] [--movie_sound {none,music,ambience,all}]
+              [--movie_motion {none,speech,all}] [--motion_model {kandinsky,ltx}]
+              [--movie_sound {none,music,ambience,all}]
               [--music_style STYLE] [--music_volume 0-200] [--ambience_volume 0-200]
               [--movie_length MINUTES] [--version]
 
@@ -662,6 +667,9 @@ optional parameters:
                         (with --story, optional) Shots a video model sets in motion, on a GPU of 12 GB or more: speech, the characters
                         seen speaking, their lips on their voice (24 GB to download), or all, the other shots too (25 GB more).
                         Default is none: a slow zoom or pan on each picture. "motion" in the project file: how one shot moves.
+  --motion_model {kandinsky,ltx}
+                        (with --movie_motion all, optional) Video model of the shots where nobody speaks: kandinsky (Kandinsky 6 Lite, 25 GB to download, a GPU of 12 GB or more), ltx (LTX-2.5, 70 GB to download, a GPU of 16 GB or more).
+                        Default is kandinsky. ltx: accept its conditions at https://huggingface.co/Lightricks/LTX-2.5-Diffusers first, then set HF_TOKEN to a token of your account.
   --movie_sound {none,music,ambience,all}
                         (with --story, optional) What is heard under the voices of the movie: music, made from the mood of each scene by the model of --interlude_model,
                         ambience, the sounds of its place (4.5 GB to download), or all. Both are lower while somebody speaks, the audiobook has none of them.

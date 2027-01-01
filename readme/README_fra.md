@@ -471,6 +471,7 @@ Comment s'en servir :
      ```
      11. `--movie_motion speech` anime les plans où on voit un personnage parler, `all` les autres aussi. Chaque plan a son `"motion"` :
          `"mode"` est `auto`, `speaks`, `moves` ou `still`, `"text"` ce qui bouge, en anglais (vide : le LLM l'écrit), `"seed"` un autre nombre pour une autre prise.
+         Avec `all`, `--motion_model ltx` donne les plans où personne ne parle à un modèle plus grand, voir **Mouvement** ci-dessous.
          Donnez-la aussi à `--story_step images`, pour lire et corriger ces textes avant le film. Seul ce qui a changé est refait :
      ```bash
      ./ebook2videobook.command --headless --ebook '/path/to/file' --language eng --story --movie_motion speech
@@ -503,7 +504,10 @@ Comment s'en servir :
      Un bord uni laissé autour d'une peinture est coupé. Les images font environ 1024 pixels de large : `1080p` donne un film plus fluide, pas plus net. Les plans d'une scène de moins de 2 secondes partagent une image.
    - **Mouvement** : `--movie_motion`, aucun par défaut. [Kandinsky S2V Lite](https://huggingface.co/kandinskylab/Kandinsky-S2V-1.0-Lite-distill-Diffusers) (24 Go à télécharger) pour les personnages qui parlent, [Kandinsky 6 Lite](https://huggingface.co/kandinskylab/Kandinsky-6.0-Lite-distill-5s-Diffusers) (25 Go) pour les autres plans, sur un GPU de 12 Go ou plus, et 32 Go de RAM : ils lisent les voix et les textes avec un modèle de 18 Go, qui passe sur le disque quand la mémoire manque.
      Sur un CPU, cela marche mais prend environ une heure par seconde de film.
-     Leurs clips font 864x480, agrandis pour `720p` et `1080p`, et restent dans `<ebook name>.story_pictures/` : une conversion arrêtée reprend de là. Le zip de l'interface ne les a pas.
+     `--motion_model ltx` donne ces autres images à [LTX-2.5](https://huggingface.co/Lightricks/LTX-2.5-Diffusers) (70 Go), un modèle beaucoup plus grand, pour un GPU de 16 Go ou plus : ce qui ne rentre pas dessus attend dans la RAM, jusqu'à 32 Go, et est relu sur le disque avec moins.
+     Acceptez d'abord ses conditions sur sa page avec votre compte Hugging Face, puis attribuez à `HF_TOKEN` un token de ce compte. Sa licence est gratuite pour un chiffre d'affaires inférieur à 10 millions de dollars par an.
+     Ses clips ont une résolution de 1 024 x 576, la taille des images, et durent jusqu'à 19 secondes. Les personnages qui parlent restent avec Kandinsky S2V Lite, le seul qui bouge les lèvres en fonction de sa voix.
+     Les clips de Kandinsky sont en 864 x 480. Ils sont tous agrandis pour `720p` et `1080p`, et restent en `<ebook name>.story_pictures/` : une conversion qui a été interrompue reprend à partir de là. Le fichier zip de l'interface ne les inclut pas.
      Une réplique dure au moins 4,7 secondes pour le modèle, même un seul mot. Un plan qui ne peut pas être fait garde son zoom lent, le film ne s'arrête jamais pour cela.
      Il parle le mieux avec une seule personne dans l'image : à deux, l'autre peut aussi bouger les lèvres, choisissez `still` ou `moves` pour ce plan.
    - **Son** : `--movie_sound`, aucun par défaut. La musique vient du modèle des interludes (`--interlude_model`), d'après l'atmosphère de la scène : les scènes d'un chapitre avec la même atmosphère en partagent une.
@@ -542,7 +546,8 @@ usage: app.py [-h] [--session SESSION] [--share] [--headless] [--ebook EBOOK] [-
               [--ebook_type {auto,novel,children,narrative,essay,technical,poetry}]
               [--llm_model LLM_MODEL] [--llm_url LLM_URL] [--image_model {auto,flux2-klein,dreamshaper-lcm,none}]
               [--image_style STYLE] [--movie_size {480p,720p,1080p,none}]
-              [--movie_motion {none,speech,all}] [--movie_sound {none,music,ambience,all}]
+              [--movie_motion {none,speech,all}] [--motion_model {kandinsky,ltx}]
+              [--movie_sound {none,music,ambience,all}]
               [--music_style STYLE] [--music_volume 0-200] [--ambience_volume 0-200]
               [--movie_length MINUTES] [--version]
 
@@ -662,6 +667,9 @@ optional parameters:
                         (with --story, optional) Shots a video model sets in motion, on a GPU of 12 GB or more: speech, the characters
                         seen speaking, their lips on their voice (24 GB to download), or all, the other shots too (25 GB more).
                         Default is none: a slow zoom or pan on each picture. "motion" in the project file: how one shot moves.
+  --motion_model {kandinsky,ltx}
+                        (with --movie_motion all, optional) Video model of the shots where nobody speaks: kandinsky (Kandinsky 6 Lite, 25 GB to download, a GPU of 12 GB or more), ltx (LTX-2.5, 70 GB to download, a GPU of 16 GB or more).
+                        Default is kandinsky. ltx: accept its conditions at https://huggingface.co/Lightricks/LTX-2.5-Diffusers first, then set HF_TOKEN to a token of your account.
   --movie_sound {none,music,ambience,all}
                         (with --story, optional) What is heard under the voices of the movie: music, made from the mood of each scene by the model of --interlude_model,
                         ambience, the sounds of its place (4.5 GB to download), or all. Both are lower while somebody speaks, the audiobook has none of them.
@@ -950,14 +958,14 @@ Il lit tous les formats lus par e2v, et le LLM est celui du storyboard : télé
      ```bash
      python_env\Scripts\python.exe tools\summarize_ebook\summarize_ebook.py "C:\path\to\book.epub"
      ```
-   - The summary is `<ebook name>.summary.epub`, beside the ebook. `-o` gives another name, `.txt` for a plain text.
-   - `--sentences` is the length: 6 sentences at most for each chapter by default, up to 30.
-   - `--to fra` tells it in another language than the one of the ebook. The titles of the chapters stay as they are.
-   - `--language` is needed for a PDF, TXT, DOCX... which does not say its language.
-   - `--list_chapters` prints the chapters, `--chapters 3-14` takes only these ones: without the preface or the index.
-   - Chapters of less than 600 letters, a title page or a dedication, are left out, and the licence of Project Gutenberg too.
-   - Interrupted, the same command goes on where it stopped.
-   - **Speed**: on 4 CPU cores with the smallest LLM, a novel of 26,000 words (12 chapters) took 20 minutes. A GPU is much faster, and a larger LLM makes fewer mistakes: the smallest one sometimes mixes up who does what.
+   - Le résumé est `<ebook name>.summary.epub`, à côté de l'e-book. `-o` donne un autre nom, `.txt` pour un texte brut.
+   - `--sentences` correspond à la longueur : 6 phrases au maximum pour chaque chapitre par défaut, jusqu'à 30.
+   - `--to fra` le raconte dans une autre langue que celle de l'e-book. Les titres des chapitres restent tels quels.
+   - `--language` est nécessaire pour un PDF, un TXT, un DOCX... qui n'indique pas sa langue.
+   - `--list_chapters` imprime les chapitres, `--chapters 3-14` ne prend que ceux-ci : sans la préface ni l'index.
+   - Les chapitres de moins de 600 lettres, la page de titre ou la dédicace, ainsi que la licence du projet Gutenberg, sont omis.
+   - Interrompue, la même commande reprend là où elle s’est arrêtée.
+   - **Vitesse** : sur 4 cœurs de processeur avec le plus petit LLM, un roman de 26 000 mots (12 chapitres) a pris 20 minutes. Un GPU est beaucoup plus rapide, et un LLM plus grand fait moins d'erreurs : le plus petit confond parfois qui fait quoi.
 ```bash
 usage: summarize_ebook.py [-h] [-o OUTPUT] [-l LANGUAGE] [--to LANGUAGE] [--sentences SENTENCES]
                           [--chapters CHAPTERS] [--list_chapters] [--overwrite] [--no_cache]
@@ -1079,8 +1087,8 @@ examples:
 Fait le film d'un chapitre du [storyboard](#storyboard) sans convertir tout l'ebook, pour y essayer des voix et des images : une voix par personnage, une image par plan avec un zoom ou un panoramique lent, des sous-titres désactivables.
 Il lit `<ebook name>.story.json`, corrigé ou non : qui parle, les plans et ce qu'ils montrent viennent de là.
 Les modèles et les paquets sont téléchargés à la première utilisation.
-   1. Each character who speaks has the voice picked for it in the storyboard (`--story_step voices` or the interface), else it gets one of `voices/` of its age and gender, for the words it says only: "said Anna" stays in the narrator's voice. e2v speaks the chapter with the engine of `--tts_engine` (tried with XTTS only), the options this tool does not know (`--speed`, `--temperature`...) are given to it.
-   2. The shots have the pictures of the storyboard (`--story_step images` or the interface). The missing ones are drawn the same way, beside the storyboard, with the LLM (`--llm_model`, `--llm_url`) and the image model (`--image_model`) of e2v.
+   1. Chaque personnage qui parle a la voix choisie pour lui dans le storyboard (`--story_step voices` ou l'interface), sinon il se voit attribuer l'une des `voices/` de son âge et de son sexe. Pour les mots qu'il prononce, seul « dit Anna » reste dans la voix du narrateur. e2v lit le chapitre avec le moteur de `--tts_engine` (testé uniquement avec XTTS), les options que cet outil ne connaît pas (`--speed`, `--temperature`...) lui sont données.
+   2. Les plans comportent les images du storyboard (`--story_step images` ou de l'interface). Les plans manquants sont dessinés de la même manière, à côté du storyboard, avec le LLM (`--llm_model`, `--llm_url`) et le modèle d'image (`--image_model`) d'e2v.
    3. Il est monté comme le film d'un ebook entier, chaque image changeant quand son plan commence.
 
    - **Linux/MacOS**

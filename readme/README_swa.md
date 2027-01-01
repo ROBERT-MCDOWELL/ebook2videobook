@@ -471,6 +471,7 @@ Jinsi ya kuitumia:
      ```
      11. `--movie_motion speech` huhuisha shoti ambamo mhusika anaonekana akizungumza, `all` nyingine pia. Kila shoti ina `"motion"` yake:
          `"mode"` ni `auto`, `speaks`, `moves` au `still`, `"text"` kinachosogea, kwa Kiingereza (tupu: LLM hukiandika), `"seed"` nambari nyingine kwa jaribio jingine.
+         With `all`, `--motion_model ltx` gives the shots where nobody speaks to a bigger model, see **Motion** below.
          Itoe kwa `--story_step images` pia, ili kusoma na kurekebisha maandishi haya kabla ya filamu. Kilichobadilika tu ndicho hutengenezwa tena:
      ```bash
      ./ebook2videobook.command --headless --ebook '/path/to/file' --language eng --story --movie_motion speech
@@ -503,7 +504,10 @@ Jinsi ya kuitumia:
      Ukingo mtupu uliobaki kuzunguka mchoro hukatwa. Picha zina upana wa takriban pikseli 1024: `1080p` ni filamu laini zaidi, si kali zaidi. Shoti za tukio zilizo fupi kuliko sekunde 2 hushiriki picha.
    - **Mwendo**: `--movie_motion`, hakuna kwa chaguo-msingi. [Kandinsky S2V Lite](https://huggingface.co/kandinskylab/Kandinsky-S2V-1.0-Lite-distill-Diffusers) (GB 24 za kupakua) kwa wahusika wanaozungumza, [Kandinsky 6 Lite](https://huggingface.co/kandinskylab/Kandinsky-6.0-Lite-distill-5s-Diffusers) (GB 25) kwa shoti nyingine, kwenye GPU ya GB 12 au zaidi, na RAM ya GB 32: husoma sauti na maandishi kwa modeli ya GB 18, ambayo huhamia kwenye diski kumbukumbu inapopungua.
      Kwenye CPU inafanya kazi lakini huchukua takriban saa moja kwa kila sekunde ya filamu.
-     Klipu zake ni 864x480, hukuzwa kwa `720p` na `1080p`, na hubaki katika `<ebook name>.story_pictures/`: ubadilishaji uliosimamishwa huendelea kutoka hapo. Zip ya kiolesura huziacha nje.
+     `--motion_model ltx` gives these other shots to [LTX-2.5](https://huggingface.co/Lightricks/LTX-2.5-Diffusers) (70 GB), a much bigger model, for a GPU of 16 GB or more: what does not fit on it waits in the RAM, up to 32 GB of it, and is read from the disk again with less.
+     Accept its conditions on its page with your Hugging Face account first, and set `HF_TOKEN` to a token of this account. Its license is free under 10 million dollars of revenue a year.
+     Its clips are 1024x576, the size of the pictures, up to 19 seconds long. The characters who speak stay with Kandinsky S2V Lite, the only one that moves their lips on their voice.
+     The clips of Kandinsky are 864x480. All of them are made larger for `720p` and `1080p`, and stay in `<ebook name>.story_pictures/`: a conversion that was stopped goes on from there. The zip of the interface leaves them out.
      Usemi huchukua angalau sekunde 4.7 kwa modeli, hata neno moja tu. Shoti isiyoweza kutengenezwa hubaki na zoom yake ya polepole, filamu haisimami kamwe kwa sababu yake.
      Huzungumza vizuri zaidi kukiwa na mtu mmoja kwenye picha: wakiwa wawili, yule mwingine anaweza kusogeza midomo yake pia, chagua `still` au `moves` kwa shoti hii.
    - **Sauti**: `--movie_sound`, hakuna kwa chaguo-msingi. Muziki hutoka kwenye modeli ya vipande vya muziki vya kati (`--interlude_model`), kulingana na hali ya hisia ya tukio: matukio ya sura moja yenye hali ileile hushiriki mmoja.
@@ -542,7 +546,8 @@ usage: app.py [-h] [--session SESSION] [--share] [--headless] [--ebook EBOOK] [-
               [--ebook_type {auto,novel,children,narrative,essay,technical,poetry}]
               [--llm_model LLM_MODEL] [--llm_url LLM_URL] [--image_model {auto,flux2-klein,dreamshaper-lcm,none}]
               [--image_style STYLE] [--movie_size {480p,720p,1080p,none}]
-              [--movie_motion {none,speech,all}] [--movie_sound {none,music,ambience,all}]
+              [--movie_motion {none,speech,all}] [--motion_model {kandinsky,ltx}]
+              [--movie_sound {none,music,ambience,all}]
               [--music_style STYLE] [--music_volume 0-200] [--ambience_volume 0-200]
               [--movie_length MINUTES] [--version]
 
@@ -662,6 +667,9 @@ optional parameters:
                         (with --story, optional) Shots a video model sets in motion, on a GPU of 12 GB or more: speech, the characters
                         seen speaking, their lips on their voice (24 GB to download), or all, the other shots too (25 GB more).
                         Default is none: a slow zoom or pan on each picture. "motion" in the project file: how one shot moves.
+  --motion_model {kandinsky,ltx}
+                        (with --movie_motion all, optional) Video model of the shots where nobody speaks: kandinsky (Kandinsky 6 Lite, 25 GB to download, a GPU of 12 GB or more), ltx (LTX-2.5, 70 GB to download, a GPU of 16 GB or more).
+                        Default is kandinsky. ltx: accept its conditions at https://huggingface.co/Lightricks/LTX-2.5-Diffusers first, then set HF_TOKEN to a token of your account.
   --movie_sound {none,music,ambience,all}
                         (with --story, optional) What is heard under the voices of the movie: music, made from the mood of each scene by the model of --interlude_model,
                         ambience, the sounds of its place (4.5 GB to download), or all. Both are lower while somebody speaks, the audiobook has none of them.

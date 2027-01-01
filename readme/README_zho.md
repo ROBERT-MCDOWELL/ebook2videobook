@@ -471,6 +471,7 @@ LLM 以英语写下图像模型所读到的内容。
      ```
      11. `--movie_motion speech`启动了有角色说话的镜头，`all`其他镜头也是如此。每个镜头都有其`"motion"`：
          `"mode"`是`auto`、`speaks`、`moves`或`still`，`"text"`是动作，用英语（为空：由LLM填写），`"seed"`是用于另一次尝试的另一个数字。
+         使用`all`，`--motion_model ltx`会生成没有人与较大模型交谈的镜头，请参阅下文的**动作**。
          也交给`--story_step images`，以便在电影上映前阅读并校正这些文本。仅重新制作有改动的部分：
      ```bash
      ./ebook2videobook.command --headless --ebook '/path/to/file' --language eng --story --movie_motion speech
@@ -503,7 +504,10 @@ LLM 以英语写下图像模型所读到的内容。
      画作周围留下的普通边框被裁掉。图片宽度约为 1024 像素：`1080p` 是更流畅的视频，而不是更清晰的视频。短于 2 秒的场景镜头共用一张图片。
    - **动作**：`--movie_motion`，默认无。[Kandinsky S2V Lite](https://huggingface.co/kandinskylab/Kandinsky-S2V-1.0-Lite-distill-Diffusers)（需下载24 GB）用于有台词的角色，[Kandinsky 6 Lite](https://huggingface.co/kandinskylab/Kandinsky-6.0-Lite-distill-5s-Diffusers)（25 GB）用于其他镜头，需要12 GB或以上的GPU和32 GB的RAM：它们使用18 GB的模型读取语音和文本，当内存不足时，模型会写入磁盘。
      在 CPU 上可以运行，但每秒电影需要大约一个小时。
-     他们的剪辑为864x480，为`720p`和`1080p`放大，并保留在`<ebook name>.story_pictures/`中：已停止的转换将从此处继续。界面的压缩文件将它们排除在外。
+     `--motion_model ltx`将这些其他镜头交给[LTX-2.5](https://huggingface.co/Lightricks/LTX-2.5-Diffusers)（70 GB），这是一个大得多的模型，适用于 16 GB 或更大的 GPU：不适合它的内容会在 RAM 中等待，最多 32 GB，并在 RAM 空间不足时再次从磁盘读取。
+     请先使用您的 Hugging Face 账户在其页面上接受其条件，并将`HF_TOKEN`设置为此账户的令牌。如果年收入低于 1000 万美元，其许可证是免费的。
+     其片段的分辨率为1024x576，即图片的大小，时长最长为19秒。说话的角色使用Kandinsky S2V Lite，这是唯一一款能让角色嘴唇随着声音而动的工具。
+     Kandinsky的片段分辨率为864x480。所有这些片段在`720p`和`1080p`中都被放大，并保留在`<ebook name>.story_pictures/`中：一个被停止的转换将从那里继续。界面的压缩文件将它们排除在外。
      对于模型来说，一段台词至少要持续4.7秒，即使只有一个字。无法完成的镜头会保持缓慢的变焦，电影绝不会为此停下来。
      照片中最好只出现一个人：如果有两个人，另一个人也可能会动嘴唇，请为此照片选择`still`或`moves`。
    - **音效**：`--movie_sound`，默认无。音乐来自插曲模型（`--interlude_model`），来自场景的情绪：同一章中具有相同情绪的场景共用同一首音乐。
@@ -542,7 +546,8 @@ usage: app.py [-h] [--session SESSION] [--share] [--headless] [--ebook EBOOK] [-
               [--ebook_type {auto,novel,children,narrative,essay,technical,poetry}]
               [--llm_model LLM_MODEL] [--llm_url LLM_URL] [--image_model {auto,flux2-klein,dreamshaper-lcm,none}]
               [--image_style STYLE] [--movie_size {480p,720p,1080p,none}]
-              [--movie_motion {none,speech,all}] [--movie_sound {none,music,ambience,all}]
+              [--movie_motion {none,speech,all}] [--motion_model {kandinsky,ltx}]
+              [--movie_sound {none,music,ambience,all}]
               [--music_style STYLE] [--music_volume 0-200] [--ambience_volume 0-200]
               [--movie_length MINUTES] [--version]
 
@@ -662,6 +667,9 @@ optional parameters:
                         (with --story, optional) Shots a video model sets in motion, on a GPU of 12 GB or more: speech, the characters
                         seen speaking, their lips on their voice (24 GB to download), or all, the other shots too (25 GB more).
                         Default is none: a slow zoom or pan on each picture. "motion" in the project file: how one shot moves.
+  --motion_model {kandinsky,ltx}
+                        (with --movie_motion all, optional) Video model of the shots where nobody speaks: kandinsky (Kandinsky 6 Lite, 25 GB to download, a GPU of 12 GB or more), ltx (LTX-2.5, 70 GB to download, a GPU of 16 GB or more).
+                        Default is kandinsky. ltx: accept its conditions at https://huggingface.co/Lightricks/LTX-2.5-Diffusers first, then set HF_TOKEN to a token of your account.
   --movie_sound {none,music,ambience,all}
                         (with --story, optional) What is heard under the voices of the movie: music, made from the mood of each scene by the model of --interlude_model,
                         ambience, the sounds of its place (4.5 GB to download), or all. Both are lower while somebody speaks, the audiobook has none of them.
