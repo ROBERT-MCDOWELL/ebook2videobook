@@ -21,13 +21,15 @@ class Summaries:
     # whole ebook), "language" (ISO 639-3), "source" (the text it was made from, None in a file written by hand), "locked", "sentences"}],
     # one for each chapter and language. The user may correct them there: one is written again only when the ebook has another text, never
     # when it is locked
-    def __init__(self, story:Story, chapters:list, ebook_language:str, cache_path:str='', language:str='')->None:
+    def __init__(self, story:Story, chapters:list, ebook_language:str, cache_path:str='', language:str='', count:int=story_summary_sentences)->None:
         # chapters: [{"keep", "text", "source", "is_translated"}], all the ones of the ebook in order, as story_pages() gives them.
-        # ebook_language: the one the ebook is written in, session['language'], never session['translate']. Raises ValueError
+        # ebook_language: the one the ebook is written in, session['language'], never session['translate']. count: the sentences of a chapter at
+        # most. Raises ValueError
         self.story = story
         self.cache_path = cache_path
         self.ebook_language = ebook_language
         self.language = language or ui_language.get()
+        self.count = count
         for field, value in (('ebook_language', self.ebook_language), ('language', self.language)):
             if value not in language_mapping:
                 error = legends['error_story_value'].format(field=field, value=value, values='eng, fra, zho...')
@@ -165,18 +167,21 @@ class Summaries:
         passages = Story.passages([text])
         requests, done = len(passages) + (len(passages) > 1), 0
         what = book or 'The chapter'
+        count, asked = (story_summary_book_sentences, story_summary_book_prompt) if book else (self.count, story_summary_prompt)
 
         def step(fraction:float)->None:
             on_progress(min(1.0, (done + 0.5 * fraction) / requests))
 
         while len(passages) > 1:
             notes = []
+            # enough of them for a long summary
+            kept = max(story_summary_notes, -(-count // len(passages)))
             for idx, passage in enumerate(passages):
                 step(0)
                 prompt = story_summary_text.format(title=title, cast=cast, what=f'{what}, part {idx + 1} of {len(passages)}', written=written, passage=passage)
-                prompt += story_summary_notes_prompt.format(count=story_summary_notes, language=written)
+                prompt += story_summary_notes_prompt.format(count=kept, language=written)
                 # nobody sees them: a rare language the LLM writes badly is no reason to have no summary
-                found = self._ask(llm, cache, prompt, story_summary_notes, None, step)
+                found = self._ask(llm, cache, prompt, kept, None, step)
                 if found is None:
                     return None
                 notes.append(' '.join(found))
@@ -189,7 +194,6 @@ class Summaries:
                 return None
             what = 'Notes on the book' if book else 'Notes on the chapter'
         step(0)
-        count, asked = (story_summary_book_sentences, story_summary_book_prompt) if book else (story_summary_sentences, story_summary_prompt)
         prompt = story_summary_text.format(title=title, cast=cast, what=what, written=written, passage=passages[0])
         prompt += asked.format(count=count, language=Summaries.name(self.language))
         return self._ask(llm, cache, prompt, count, self.language, step)
