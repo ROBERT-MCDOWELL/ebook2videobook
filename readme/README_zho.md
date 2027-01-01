@@ -957,7 +957,7 @@ examples:
    - `--list_chapters`打印章节，`--chapters 3-14`仅打印以下章节：不含前言或索引。
    - 篇幅少于600个字母的章节、扉页或致谢辞均被省略，古腾堡计划的许可声明也未列出。
    - 中断后，同一条命令将从停止处继续执行。
-   - **Speed**: on 4 CPU cores with the smallest LLM, a novel of 26,000 words (12 chapters) took 20 minutes. A GPU is much faster, and a larger LLM makes fewer mistakes: the smallest one sometimes mixes up who does what.
+   - **速度**：使用最小的 LLM，在 4 个 CPU 核心上，一本 26,000 字（12 章）的小说需要 20 分钟。GPU 的速度要快得多，较大的 LLM 出错更少：最小的 LLM 有时会搞混谁做了什么。
 ```bash
 usage: summarize_ebook.py [-h] [-o OUTPUT] [-l LANGUAGE] [--to LANGUAGE] [--sentences SENTENCES]
                           [--chapters CHAPTERS] [--list_chapters] [--overwrite] [--no_cache]
@@ -1079,8 +1079,8 @@ examples:
 将《[storyboard](#storyboard)》的一个章节制作成电影，无需转换整本电子书，即可尝试其中的语音和画面：每个角色一个语音，每个镜头一个画面，带缓慢的缩放或平移，以及柔和的字幕。
 它显示`<ebook name>.story.json`，无论是否经过校正：谁在说话，镜头以及镜头所呈现的内容都源自此处。
 模型和软件包会在首次使用时下载。
-   1. Each character who speaks has the voice picked for it in the storyboard (`--story_step voices` or the interface), else it gets one of `voices/` of its age and gender, for the words it says only: "said Anna" stays in the narrator's voice. e2v speaks the chapter with the engine of `--tts_engine` (tried with XTTS only), the options this tool does not know (`--speed`, `--temperature`...) are given to it.
-   2. The shots have the pictures of the storyboard (`--story_step images` or the interface). The missing ones are drawn the same way, beside the storyboard, with the LLM (`--llm_model`, `--llm_url`) and the image model (`--image_model`) of e2v.
+   1. 每个有台词的角色都会使用在分镜（`--story_step voices`或界面）中为其选定的声音，否则将使用与其年龄和性别相符的`voices/`声音之一。对于角色所说的台词，只有“安娜说”会使用旁白的声音。e2v使用`--tts_engine`引擎朗读章节（仅尝试过XTTS），该工具不认识的选项（`--speed`、`--temperature`……）会提供给它。
+   2. 镜头中包含故事板（`--story_step images`）或界面的图片。缺失的镜头以相同方式绘制，位于故事板旁边，并带有e2v的LLM（`--llm_model`、`--llm_url`）和图像模型（`--image_model`）。
    3. 它就像一本电子书的电影一样拼凑而成，每张图片都会在其拍摄开始时发生变化。
 
    - **Linux/MacOS**
