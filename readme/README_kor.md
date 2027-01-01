@@ -104,6 +104,7 @@ https://github.com/user-attachments/assets/81c4baad-117e-4db5-ac86-efc2b7fea921
 - [Tools](#tools)
   - [Preload models for offline installs](#preload-models)
   - [Translate ebooks out of e2v](#translate-ebooks)
+  - [Summarize an ebook out of e2v](#summarize-ebook)
   - [Check an audiobook for hallucinations](#check-audiobook-hallucinations)
   - [Turn a chapter of the storyboard into a video](#chapter2video)
   
@@ -131,7 +132,7 @@ https://github.com/user-attachments/assets/81c4baad-117e-4db5-ac86-efc2b7fea921
 - 🌐 **1,696개 언어 지원** ([supported languages list](https://dl.fbaipublicfiles.com/mms/tts/all-tts-languages.html))
 - 💻 **저사양 친화적** — **2 GB RAM / 1 GB VRAM**(최소)에서 실행
 - 🎵 **오디오북 출력 형식**: mono or stereo `aac`, `flac`, `mp3`, `m4b`, `m4a`, `mp4`, `mov`, `ogg`, `wav`, `webm`
-- 🎭 LLM이 이 컴퓨터나 직접 운영하는 서버에서 만드는 **전자책의 스토리보드**: 각 대사를 누가 말하는지, 등장인물, 장면과 숏, 이어서 등장인물마다 목소리 하나, 숏마다 그림 한 장, 각 장면의 음악과 배경음. 영화를 만들기 전에 고치고 잠글 수 있습니다 ([see below](#storyboard))
+- 🎭 **Storyboard of the ebook** made by an LLM, on this machine or on your own server: who says each line, characters, scenes and shots, then one voice per character, one picture per shot and the music and the ambience of each scene, to correct before the movie ([see below](#storyboard))
 - 🎬 오디오북과 함께 만들어지는 **전자책의 영화** (`mp4`): 천천히 움직이는 숏의 그림, 또는 비디오 모델이 목소리에 입술을 맞춰 움직이게 한 그림(GPU), 목소리, 챕터, 자막 ([see below](#storyboard))
 - 🧠 **SML 태그 지원** — 중단, 멈춤, 음성 전환 등의 세밀한 제어 ([see below](#sml-tags-available))
 - 🧩 자신이 학습한 모델을 사용한 **선택적 커스텀 모델** (XTTSv2, VITS, FAIRSEQ, PIPER, others on request)
@@ -338,7 +339,7 @@ https://github.com/user-attachments/assets/81c4baad-117e-4db5-ac86-efc2b7fea921
 
 | Type | `--ebook_type` | How it is read |
 |---|---|---|
-| Automatic | `auto` | The LLM tells the type once, from a few extracts. You are told which one, and the title of the chapters page has it |
+| Automatic | `auto` | The LLM tells the type once, from a few extracts. You are told which one, and the title of the storyboard has it |
 | Novel | `novel` | An invented story: who says each line, its characters, its scenes as actors play them |
 | Children's story | `children` | The same, with simple actions and big gestures, nothing more frightening than the text |
 | Narrative | `narrative` | A true story (biography, memoir, history, travel): the same, its people, places and dates as they were, nothing made more dramatic |
@@ -363,54 +364,57 @@ GPU가 필요 없습니다.
 12 GB 이상의 GPU가 있으면 비디오 모델이 각 숏을 그 그림에서 **움직이게** 할 수 있습니다. 말하는 모습이 보이는 등장인물은 입술을 목소리에 맞춰 자기 말을 하고, 내레이터가 이어 가는 동안에는 가만히 있습니다(`said Alice`). 다른 숏은 LLM이 쓴 대로 움직입니다. 몸짓, 나뭇잎, 빛 같은 것입니다.
 
 사용 방법:
-   - **웹 인터페이스**: **스토리보드**를 체크하고 변환하세요. 챕터 미리보기가 켜져 있으면 그다음에 LLM이 대사, 등장인물, 장면을 읽습니다. 시간이 좀 걸립니다.
-     그런 다음 음성을 만들기 전에 챕터, 대본, 목소리, 그림, 소리가 표시됩니다. 남겨 둔 챕터만 읽습니다. 원하는 것을 고치세요. 🡆는 다음으로, 🡄는 뒤로 갑니다.
-     고친 것은 **잠기고** (🔒) 체크는 저절로 됩니다. 전자책을 다시 읽어도 (⇄) 그것은 유지되고 나머지만 바뀝니다. ⇄로 그것도 바꾸려면 체크를 해제하세요.
-     **챕터** 페이지는 목록에서 고른 챕터를 하나씩, 또는 영화 전체를 보여 줍니다. 거기 나오는 등장인물, 장면, 장소입니다. 🡆는 모든 챕터와 함께 다음으로 갑니다.
+   - **Web interface**: tick **Storyboard** and convert. After the preview of the chapters, if it is enabled, the LLM reads the dialogue, the characters, what happens and the scenes: this takes a while. Only the chapters you kept are read.
+     Then the storyboard is shown, one page for everything. **On top**, what happens in the whole ebook. **Below it**, the list of the chapters, and beside it the panel of the selected one: its summary, its options, its characters, its scenes and their shots.
+     🡆 does the next step and comes back to the same panel, with more in it: the shots of each scene and the voices, a picture of each character and place, then the pictures and the sounds of one scene, as a sample. The text above 🡆 says which one comes next.
+     The last 🡆 makes all that is still missing, then the audiobook and its movie. 🡄 goes back to the main page, your changes are saved.
+     You can correct anything at any time, 🡆 then only makes again what your correction changes. Click a title in the panel to fold its part.
+     What you corrected stays, there is nothing to tick: what has 🔒 in a list is kept, the ⇄ under this list replaces only the rest.
+     To let go of a voice, a picture or a sound, the ⇄ beside it makes another one. A scene stays as you corrected it, until you correct it again.
+     The English text of a picture or of a sound stays too, until the character, the place or the scene it tells about changes.
+     The summaries are told in the language of the interface. A very short chapter has none. They are only there to help you: the movie does not use them, and the command line does not make them.
      **스토리보드**가 체크되어 있는 동안에는 비디오가 있는 출력 형식만 고를 수 있습니다: `mp4`, `mov` 또는 `webm`.
-     메인 페이지에서 **스토리보드** 옆의 목록들은 영화 전체에 적용됩니다: 전자책의 유형, LLM, 그림과 그 **스타일**, 영화의 크기, 움직임, 소리.
+     - **The options of the movie**. The lists beside **Storyboard**, on the main page, are for the whole movie: the type of the ebook, the LLM, the image model or no pictures at all, the **style** of the pictures, the size of the movie or no movie, its motion and its sound.
      스타일은 실사 영화, 3D 애니메이션, 만화, 목록의 다른 것, 또는 영어로 직접 쓴 말입니다. 자동: LLM이 책에 어울리는 것을 고릅니다.
-     챕터 페이지에서는 챕터마다 스타일, 움직임, 소리가 따로 있고 모두 **자동**입니다. 메인 페이지를 따른다는 뜻이며, 나중에 거기서 바꿔도 마찬가지입니다. 다른 것을 고르면 이 챕터에만 적용됩니다.
-     음악이나 배경음이 있는 챕터에는 음악 스타일과 볼륨도 따로 있고, 역시 **자동**입니다. 소리 페이지에서 영화 전체에 정한 대로 됩니다. 고르거나 입력하세요.
+     Each chapter has its own style, motion and sound on top of its panel, all on **Auto**: as the main page says, also when you change it there later. Pick another one, and only this chapter has it.
+     A chapter with music or ambience also has its own style of the music and its own volumes, on **Auto** too: as **The whole movie** says. Pick or type them.
      LLM, 이미지 모델, 크기는 모든 챕터에 같습니다. LLM은 전자책 전체를 읽고, 등장인물은 한 모델이 그리며, 영화의 크기는 하나이기 때문입니다.
-     등장인물이나 장소는 등장하는 스타일마다 그림이 한 장씩 있고, 외모와 설명은 같습니다. 직접 넣은 그림은 모든 스타일에서 그대로입니다.
-     등장인물은 모든 챕터에서 같고 장소도 그렇습니다. 한 번 고치면 모든 곳에서 바뀝니다.
-     ✚는 등장인물을 추가하고 🗑는 삭제합니다. 다시 읽으면 또 찾아낼 수 있으니, 완전히 빼려면 대신 **영화에 포함**의 체크를 해제하세요.
-     등장인물을 잠그는 체크 상자는 없습니다. 전자책 전체에서 같은 인물이기 때문입니다. ⇄는 고친 인물을 유지하고, 🡆는 모두 잠급니다 (🔒). 그 뒤로는 다시 읽거나 다른 챕터를 읽어도 새 인물만 추가됩니다.
-     그래도 고칠 수 있습니다. 한 명을 다시 읽게 하려면 🗑를 누른 다음 ⇄를 누르세요.
-     **등장인물의 내 그림**을 시트에 끌어다 놓으면 영화 전체에서 그 모습이 됩니다. 아래의 **내 그림**을 참고하세요.
-     **영화의 길이**(전체 길이)를 입력한 다음 ✂를 누르세요. 그 장면이 없으면 이야기가 무엇을 잃는지에 따라 각 장면은 남거나 (✔), 짧아지거나 (✂), 빠집니다 (✖). 마지막 장면은 항상 중요하게 봅니다.
-     이것은 제안입니다. 어느 장면이든 바꿀 수 있고, 짧아지는 장면에서는 무엇을 읽을지 체크할 수 있습니다. 길이를 바꿔도 선택은 남고 (🔒), ✂가 다른 장면으로 맞춥니다.
+     - **The whole movie**, under the summary: click it to open it. Type the **length of the movie**, then ✂: each scene is kept (✔), shortened (✂) or left out (✖), from what the story loses without it, the last one always counts.
+     This is a proposal: change it for any scene. Your choices stay (🔒) with another length, ✂ makes up for them with the other scenes. **Auto** takes yours back: the scene is what the length of the movie gives it.
      길이는 추정치로, 초당 13글자와 숏 사이 1초의 침묵으로 계산합니다. 느린 목소리면 영화가 길어집니다.
      빠지는 것은 문장 전체이며 문장의 일부만 빠지지 않고, 그 자리에 아무것도 쓰지 않습니다. 중요한 장면은 남은 내용을 읽어 보세요. 작은 LLM은 뒤의 문장이 언급하는 내용을 빼 버릴 수 있습니다.
      빠진 것은 읽지도 그리지도 않고 오디오북에도 없지만, 프로젝트 파일에는 남습니다. 원할 때 다시 넣으면 🡆는 없는 것만 만듭니다.
-     💬는 **대사**를 열어 각 대사를 누가 말하는지 확인하게 합니다. 챕터를 고르고 대사를 고르면, 옆의 텍스트에 그 말이 나오는 곳이 보입니다. 말하는 사람을 고르거나 새 이름을 입력하면 그 등장인물이 추가됩니다. 아래 체크 상자를 체크하면 이전 이름의 모든 대사에 새 이름이 붙습니다.
-     **내레이터**는 그 줄을 대사에서 뺍니다. 말하는 사람 목록에서는 그중 한 명의 대사만 볼 수 있습니다.
-     여기나 대본 페이지에서 고친 대사는 양쪽 모두에서 고쳐집니다. 🡄는 챕터로 돌아갑니다.
-     **대본** 페이지에는 위에 장면의 시트가 있고 그 아래에 숏별 대본이 있습니다. 숏을 클릭해 고치세요. ✂는 장면이나 숏을 둘로 나누고, ⤒는 앞의 것과 합치며, **영화에 포함**은 숏을 빼거나 다시 넣습니다.
-     **연출**은 배우들에게 요구하는 것입니다. 원하는 대로 쓴 다음 장면의 ⇄를 누르면 그에 따라 숏을 다시 만듭니다.
-     📜는 영화 전체의 대본을 읽거나 인쇄할 수 있도록 [Fountain](https://fountain.io)(대본 프로그램용 텍스트 형식)으로 내려받습니다.
+     To tell the story in other, fewer words instead, [summarize the ebook](#summarize-ebook) first and convert its summary.
+     It also has the narration, read by the off voice or not, and once there are sounds the style of the music (**Automatic**: the LLM picks the one that suits the book) and the volumes.
+     - **Characters**: the ones who are in this chapter. A character is the same one in every chapter, and a place too: a correction changes it everywhere.
+     ✚는 등장인물을 추가하고 🗑는 삭제합니다. 다시 읽으면 또 찾아낼 수 있으니, 완전히 빼려면 대신 **영화에 포함**의 체크를 해제하세요.
+     ⇄ looks for the characters of the whole ebook again. It keeps the ones you corrected, and once you go on with 🡆 it keeps them all (🔒): from then on, another reading or other chapters only add new ones.
+     그래도 고칠 수 있습니다. 한 명을 다시 읽게 하려면 🗑를 누른 다음 ⇄를 누르세요.
+     **등장인물의 내 그림**을 시트에 끌어다 놓으면 영화 전체에서 그 모습이 됩니다. 아래의 **내 그림**을 참고하세요.
+     The sheet also has the voice: hear a sample of it, pick another one, or let ⇄ do it. The list also has the voices you uploaded on the main page. The off voice is on top of the characters.
+     - **Scenes**: the ones of this chapter, ⇄ under the list looks for them again.
      장면의 **장소**는 영화 세트처럼 그 장면이 벌어지는 곳입니다. 장소가 같은 장면은 모두 그 모습과 그림을 함께 씁니다. 고치거나 그 장소의 내 그림을 넣으면 모두 바뀝니다.
      이 장면만 옮기려면 다른 장소를 고르거나 새 장소를 입력하세요.
+     **연출**은 배우들에게 요구하는 것입니다. 원하는 대로 쓴 다음 장면의 ⇄를 누르면 그에 따라 숏을 다시 만듭니다.
+     The scene also has its music and its ambience: the text of each one and a player. Untick it for a scene without it, correct the text then ⇄, or drop a file of your own on it.
+     - **The script of the scene**, shot by shot: click a shot or its picture to correct it. ✂ cuts a scene or a shot in two, ⤒ joins it to the one before it, **In the movie** leaves a shot out or puts it back.
+     **Who says it** is where you check the dialogue: pick somebody, or type a new name, which adds this character. Tick the box under it first to give the new name to all the lines of the old one. **—** is nobody: the off voice tells it.
      전자책의 텍스트는 대사 대신 **프롬프트**가 될 수 있습니다. 그 숏의 목소리로 🎬 **프롬프트**를 고르세요. 그러면 그 텍스트는 고른 시간(초) 동안 그림에 무엇이 보이고 어떻게 움직이는지를 나타내며, 아무도 읽지 않습니다.
      전자책 자체나 인터페이스의 챕터에서 텍스트를 `[prompt]...[/prompt]`로 감싸도 같은 효과가 있습니다. 직접 추가한 텍스트를 감싸도 됩니다: `[prompt:6]A castle in the fog, ravens around the tower.[/prompt]`.
      LLM은 그것을 영어로 번역하기만 합니다.
-     장면의 🎬 버튼은 그 장면의 내레이션 전체에 대해 이 일을 합니다. 목소리 페이지에서 **내레이션 목소리가 내레이션을 읽음**의 체크를 해제하면 영화 전체에서 내레이션이 빠져 등장인물의 목소리만 들립니다.
+     The button 🎬 of a scene does it for all its narration, and unticking **The off voice reads the narration** in **The whole movie** leaves it out of all of it: only the characters are heard.
      오디오북에도 같은 침묵이 있고, 자막에는 그 부분에 아무것도 없습니다.
-     목소리 페이지에서는 각 목소리의 샘플을 들을 수 있습니다. ⇄는 다른 목소리를 고르고, 목록에는 메인 페이지에서 올린 목소리도 있습니다.
-     그림에는 두 페이지가 있습니다. **모습**: 영화의 스타일로 그린 등장인물과 장소이며, 챕터에 다른 스타일이 있으면 그 스타일로도 한 번 더 그립니다. **그림**: 장면별 숏이며, 열면 샘플로 첫 장면만 그립니다.
-     영어 텍스트나 빛을 고치세요. 텍스트 옆의 ⇄는 이 그림을 다시 그리고, 목록 아래의 ⇄는 장면에 없는 것이나 장면 전체를 다르게 그립니다.
-     표시된 그림 위에 내 그림을 끌어다 놓으면 바뀝니다. 🡆는 없는 그림을 모두 그린 다음 오디오북과 영화를 만듭니다.
-     **스토리보드**의 목록에서 이미지 모델(또는 그림 없음)과 영화의 크기(또는 영화 없음)를 고릅니다.
-     영화는 오디오북 위에서 재생되고, ↧로 둘 다 받습니다. 문장을 고치려면 그 문장에서 영화를 멈추고 ✎를 누른 다음 ⇄를 누르세요. 오디오북과 영화를 다시 만들며, 이 문장의 그림만 움직임을 다시 만듭니다.
-     모든 것은 챕터 전체를 만들 때와 같습니다. 목소리, 변환할 때의 TTS 엔진 설정(메인 페이지에 지금 무엇이 있든), 스타일도 그대로입니다.
-     그림은 다시 그리지 않습니다.
-     영화가 있으면 다음 목록은 **움직임**입니다: 느린 줌, 말하는 사람, 또는 모든 숏. 그러면 그림 페이지에 숏마다 움직임이 있습니다: **자동**(충분히 가까이 보이는 인물의 대사는 말하고, 나머지는 목록에 따라 움직이거나 움직이지 않음), 말함, 움직임, 또는 느린 줌만. 무엇이 움직이는지는 영어로 씁니다.
+     - **The pictures** are where they belong: in the sheet of the character, of the place or of the shot. The characters and the places are drawn once more for each other style a chapter has.
+     등장인물이나 장소는 등장하는 스타일마다 그림이 한 장씩 있고, 외모와 설명은 같습니다. 직접 넣은 그림은 모든 스타일에서 그대로입니다.
+     Correct the English text, or the light of the scene, and ⇄ beside the text draws this one again. 🖼, on top of the panel, makes all the pictures and the sounds this chapter misses.
+     Drop a picture of your own on the one shown to replace it. To keep a drawn one whatever you correct later, download it and drop it back: it is yours then.
+     - **The motion** of the movie is slow zoom, who speaks, or every shot. Each shot then has its own: **automatic** (a speech of somebody seen from near enough speaks, the rest moves or not as the list says), speaks, moves or slow zoom only, and what moves, in English.
      영화가 만들어지면 ✎에 그 문장의 숏에 대한 두 가지가 모두 있습니다. ✔는 그대로 유지하고, ⇄는 이 숏을 다시 만듭니다.
      바꾸지 않고 ✔를 누르면 다른 테이크가 됩니다.
-     그 옆의 목록은 **소리**입니다: 목소리만, 음악, 배경음, 또는 둘 다. 그러면 그림 다음 페이지에 장면마다 각각의 텍스트와 플레이어가 있습니다. 필요 없는 장면에서는 체크를 해제하고, 텍스트를 고친 다음 ⇄를 누르거나, 내 파일을 끌어다 놓으세요.
-     위에 있는 음악 스타일과 볼륨은 영화 전체에 적용되고, 목록 옆에 있는 것은 챕터 페이지에서처럼 이 장면의 챕터에만 적용됩니다.
-     목록 아래의 ⇄는 모든 장면에 없는 것을 만들어, 🡆가 하기 전에 들어 볼 수 있게 합니다.
+     - **Files**: under the list of the chapters, ↧ downloads the project, 🡅 takes one back, and 📜 downloads the script of the whole movie to read or print it, in [Fountain](https://fountain.io), the text format of the programs for scripts.
+     - **The movie** is played above the audiobook, ↧ gives both. To correct a sentence, stop the movie on it, ✎ then ⇄: the audiobook and the movie are made again, only the picture of this sentence is animated again.
+     모든 것은 챕터 전체를 만들 때와 같습니다. 목소리, 변환할 때의 TTS 엔진 설정(메인 페이지에 지금 무엇이 있든), 스타일도 그대로입니다.
+     그림은 다시 그리지 않습니다.
    - **헤드리스 모드**: 같은 시트가 프로젝트 파일 `<ebook name>.story.json`에 있습니다
      `--story` 옵션에는 비디오가 있는 `--output_format`이 필요합니다: `mp4`(기본값), `mov` 또는 `webm`.
      1. 각 대사를 누가 말하는지 쓰고 거기서 멈추기:
@@ -477,12 +481,12 @@ GPU가 필요 없습니다.
      ```bash
      ./ebook2videobook.command --headless --ebook '/path/to/file' --language eng --story --movie_sound all --music_volume 80
      ```
-     인터페이스는 같은 파일(챕터 페이지의 🡅와 ↧)이나, 그림과 소리가 함께 든 zip(각 페이지의 ↧)을 받습니다.
+     The interface takes the same file (🡅 and ↧ under the list of the chapters), or a zip of it with its pictures and sounds, which ↧ gives once it has some.
    - **LLM**: 처음 사용할 때 내려받고(가장 작은 것은 2.7 GB) llama.cpp로 GPU에서, 또는 CPU에서 느리게 실행됩니다. `--llm_model`로 다른 LLM을 고르며, 어떤 `.gguf` 파일이든 됩니다.
      Intel CPU가 있는 Mac에는 llama.cpp 패키지가 없습니다. 처음에 e2v가 설치하는 `cmake`와 macOS 컴파일러(`xcode-select --install`)로 5~30분 동안 컴파일합니다.
      이런 컴퓨터, 특히 RAM이 8 GB이면 LLM이 느립니다. 다른 컴퓨터를 서버로 쓸 수 있습니다. 아래를 참고하세요.
    - 등장인물과 장소의 **내 그림**(JPEG, PNG 또는 WebP): LLM이 각 그림을 보고 보이는 것을 씁니다. 이 등장인물이나 장소가 나오는 모든 숏의 프롬프트에는 시트의 말이 아니라 이 말이 들어갑니다.
-     모습 페이지에서 고칠 수 있습니다. `flux2-klein`은 그림 자체에서도 그립니다. 같은 얼굴, 같은 옷입니다.
+     You can correct them in the sheet of the character or of the place. `flux2-klein` also draws from the picture itself: same face, same clothes.
      `dreamshaper-lcm`은 등장인물의 내 그림에서 얼굴과 머리카락을 가져오고, 옷과 장소에는 말만 씁니다.
      카메라를 보고 있고 너무 멀지 않은 얼굴 하나가 가장 좋습니다. LLM이 그림을 보려면 파일이 하나 더 필요하며 처음에 내려받습니다(가장 작은 것은 0.7 GB). 직접 준비한 `.gguf` 파일에는 옆에 `mmproj` 파일이, 직접 운영하는 서버에는 그림을 읽는 모델이 필요합니다. 없으면 시트의 말을 쓰고 알려 줍니다.
    - **내 LLM 서버**(Ollama, LM Studio, vLLM, 클라우드 API 등): `--llm_url`, 웹 인터페이스에서도 됩니다. 전자책의 텍스트와 등장인물 및 장소의 내 그림이 그 서버로 전송됩니다.
@@ -933,6 +937,72 @@ examples:
   translate_ebook.py --list --from eng
 ```
 
+<a id="summarize-ebook"></a>
+### Summarize an ebook out of e2v: `tools/summarize_ebook/summarize_ebook.py`
+Writes a short ebook from a long one: what happens in the whole book, then in each of its chapters, in a few sentences.
+Give this short ebook to e2v to hear it, or to make a short movie of it with the [storyboard](#storyboard).
+It reads every format e2v reads, and the LLM is the one of the storyboard: downloaded on first use, on this machine, or your own server with `--llm_url`.
+   - **Linux/MacOS**
+     ```bash
+     ./python_env/bin/python tools/summarize_ebook/summarize_ebook.py '/path/to/book.epub'
+     ```
+   - **Windows**
+     ```bash
+     python_env\Scripts\python.exe tools\summarize_ebook\summarize_ebook.py "C:\path\to\book.epub"
+     ```
+   - The summary is `<ebook name>.summary.epub`, beside the ebook. `-o` gives another name, `.txt` for a plain text.
+   - `--sentences` is the length: 6 sentences at most for each chapter by default, up to 30.
+   - `--to fra` tells it in another language than the one of the ebook. The titles of the chapters stay as they are.
+   - `--language` is needed for a PDF, TXT, DOCX... which does not say its language.
+   - `--list_chapters` prints the chapters, `--chapters 3-14` takes only these ones: without the preface or the index.
+   - Chapters of less than 600 letters, a title page or a dedication, are left out, and the licence of Project Gutenberg too.
+   - Interrupted, the same command goes on where it stopped.
+   - **Speed**: on 4 CPU cores with the smallest LLM, a novel of 26,000 words (12 chapters) took 20 minutes. A GPU is much faster, and a larger LLM makes fewer mistakes: the smallest one sometimes mixes up who does what.
+```bash
+usage: summarize_ebook.py [-h] [-o OUTPUT] [-l LANGUAGE] [--to LANGUAGE] [--sentences SENTENCES]
+                          [--chapters CHAPTERS] [--list_chapters] [--overwrite] [--no_cache]
+                          [--device DEVICE] [--llm_model LLM_MODEL] [--llm_url LLM_URL]
+                          ebook
+
+Summarize an entire ebook, out of e2v, with the LLM of its storyboard, on this machine or on your own server.
+It writes a short ebook: what happens in the whole book, then in each of its chapters. Give it to e2v to
+hear it, or to make a short movie of it.
+It reads every format e2v reads. Interrupted, the same command goes on where it stopped.
+
+positional arguments:
+  ebook                 Ebook to summarize, in any format e2v reads
+
+options:
+  -h, --help            show this help message and exit
+  -o OUTPUT, --output OUTPUT
+                        Summary to write, .epub or .txt (default: <ebook name>.summary.epub beside the
+                        ebook)
+  -l LANGUAGE, --language LANGUAGE
+                        Language of the ebook, ISO-639-1 or ISO-639-3 code (default: the one the ebook says.
+                        PDF, TXT, DOCX... do not say it)
+  --to LANGUAGE         Language of the summary (default: the one of the ebook)
+  --sentences SENTENCES
+                        Sentences for each chapter at most, 1 to 30 (default: 6)
+  --chapters CHAPTERS   Chapters to summarize, as numbered by --list_chapters, i.e. 3-14,16 (default: all of
+                        them)
+  --list_chapters       Print the chapters of the ebook and stop
+  --overwrite           Write the summary again even if it exists
+  --no_cache            Ask the LLM again: without it, what was already summarized the same way is taken as
+                        it is
+  --device DEVICE       Device of the LLM, named as in e2v (default: the one e2v was installed for)
+  --llm_model LLM_MODEL
+                        LLM, as e2v's --llm_model (default: e2v's own)
+  --llm_url LLM_URL     OpenAI compatible server to use instead, as e2v's --llm_url, i.e.
+                        http://localhost:11434/v1 for Ollama. The text of the ebook is sent to it
+
+examples:
+  summarize_ebook.py book.epub
+  summarize_ebook.py book.epub --to fra --sentences 12
+  summarize_ebook.py book.txt --language eng -o /path/to/short.txt
+  summarize_ebook.py book.epub --list_chapters
+  summarize_ebook.py book.epub --chapters 3-14,16 --llm_url http://localhost:11434/v1
+```
+
 <a id="check-audiobook-hallucinations"></a>
 ### 오디오북에서 환각 현상이 있는지 확인: `tools/check_audiobook_hallucinations.py`
 텍스트가 음성으로 재생되지 않는 완료된 e2v 오디오북의 문장을 나열합니다. 예: 더듬는 소리, 단어나 구가 두 번 반복되는 경우
@@ -1009,8 +1079,8 @@ examples:
 전자책 전체를 변환하지 않고 [storyboard](#storyboard)의 챕터 하나로 영화를 만들어 목소리와 그림을 시험해 봅니다: 등장인물마다 목소리 하나, 숏마다 느린 줌이나 팬이 있는 그림 한 장, 켜고 끌 수 있는 자막.
 고쳤든 고치지 않았든 `<ebook name>.story.json`을 읽습니다. 누가 말하는지, 숏, 숏에 보이는 것이 모두 거기서 옵니다.
 모델과 패키지는 처음 사용할 때 내려받습니다.
-   1. 말하는 등장인물은 스토리보드에서 고른 목소리(`--story_step voices` 또는 목소리 페이지)를 쓰고, 없으면 나이와 성별에 맞는 `voices/`의 목소리를 자기가 하는 말에만 받습니다. "안나가 말했다"는 내레이터의 목소리로 남습니다. e2v가 `--tts_engine`의 엔진으로 챕터를 읽으며(XTTS로만 시험함), 이 도구가 모르는 옵션(`--speed`, `--temperature` 등)은 그대로 전달됩니다.
-   2. 숏은 스토리보드의 그림(`--story_step images` 또는 그림 페이지)을 씁니다. 없는 그림은 e2v의 LLM(`--llm_model`, `--llm_url`)과 이미지 모델(`--image_model`)로 같은 방식으로 스토리보드 옆에 그립니다.
+   1. Each character who speaks has the voice picked for it in the storyboard (`--story_step voices` or the interface), else it gets one of `voices/` of its age and gender, for the words it says only: "said Anna" stays in the narrator's voice. e2v speaks the chapter with the engine of `--tts_engine` (tried with XTTS only), the options this tool does not know (`--speed`, `--temperature`...) are given to it.
+   2. The shots have the pictures of the storyboard (`--story_step images` or the interface). The missing ones are drawn the same way, beside the storyboard, with the LLM (`--llm_model`, `--llm_url`) and the image model (`--image_model`) of e2v.
    3. 전자책 전체의 영화처럼 조립되며, 그림은 해당 숏이 시작할 때 바뀝니다.
 
    - **Linux/MacOS**

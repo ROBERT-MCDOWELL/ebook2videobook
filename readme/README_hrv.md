@@ -104,6 +104,7 @@ https://github.com/user-attachments/assets/81c4baad-117e-4db5-ac86-efc2b7fea921
 - [Tools](#tools)
   - [Preload models for offline installs](#preload-models)
   - [Translate ebooks out of e2v](#translate-ebooks)
+  - [Summarize an ebook out of e2v](#summarize-ebook)
   - [Check an audiobook for hallucinations](#check-audiobook-hallucinations)
   - [Turn a chapter of the storyboard into a video](#chapter2video)
   
@@ -131,7 +132,7 @@ https://github.com/user-attachments/assets/81c4baad-117e-4db5-ac86-efc2b7fea921
 - 🌐 **Podržava 1696 jezika** ([supported languages list](https://dl.fbaipublicfiles.com/mms/tts/all-tts-languages.html))
 - 💻 **Prikladno za ograničene resurse** — radi na **2 GB RAM-a / 1 GB VRAM-a (minimum)**
 - 🎵 **Izlazni formati audioknjige**: mono or stereo `aac`, `flac`, `mp3`, `m4b`, `m4a`, `mp4`, `mov`, `ogg`, `wav`, `webm`
-- 🎭 **Storyboard e-knjige** koji izrađuje LLM, na ovom računalu ili na vašem vlastitom poslužitelju: tko izgovara svaku repliku, likovi, scene i kadrovi, zatim jedan glas po liku, jedna slika po kadru te glazba i ambijent svake scene, za ispravljanje i zaključavanje prije filma ([see below](#storyboard))
+- 🎭 **Storyboard of the ebook** made by an LLM, on this machine or on your own server: who says each line, characters, scenes and shots, then one voice per character, one picture per shot and the music and the ambience of each scene, to correct before the movie ([see below](#storyboard))
 - 🎬 **Film e-knjige** (`mp4`), izrađen zajedno s audioknjigom: slike kadrova u sporom pokretu, ili pokrenute videomodelom s usnama prema glasu (GPU), glasovi, poglavlja i titlovi ([see below](#storyboard))
 - 🧠 **Podržane SML oznake** — precizna kontrola prekida, pauza, promjene glasa i više ([see below](#sml-tags-available))
 - 🧩 **Neobavezni prilagođeni model** pomoću vašeg vlastitog istreniranog modela (XTTSv2, VITS, FAIRSEQ, PIPER, others on request)
@@ -338,7 +339,7 @@ Od e-knjige do filma: LLM čita cijelu e-knjigu i piše
 
 | Type | `--ebook_type` | How it is read |
 |---|---|---|
-| Automatic | `auto` | The LLM tells the type once, from a few extracts. You are told which one, and the title of the chapters page has it |
+| Automatic | `auto` | The LLM tells the type once, from a few extracts. You are told which one, and the title of the storyboard has it |
 | Novel | `novel` | An invented story: who says each line, its characters, its scenes as actors play them |
 | Children's story | `children` | The same, with simple actions and big gestures, nothing more frightening than the text |
 | Narrative | `narrative` | A true story (biography, memoir, history, travel): the same, its people, places and dates as they were, nothing made more dramatic |
@@ -363,54 +364,57 @@ Ne treba mu GPU.
 S GPU-om od 12 GB ili više videomodel može **pokrenuti kadrove**, svaki iz njegove slike: lik kojeg se vidi kako govori izgovara svoje riječi, s usnama prema svojem glasu, miran dok pripovjedač nastavlja (`said Alice`), a ostali se kadrovi miču onako kako je LLM napisao: gesta, lišće, svjetlo.
 
 Kako se koristi:
-   - **Web-sučelje**: označite **Storyboard** i pretvorite. Nakon pregleda poglavlja, ako je uključen, LLM čita dijaloge, likove i scene: to potraje.
-     Zatim se prikazuju poglavlja, scenarij, glasovi, slike i zvukovi, prije ikakvog govora. Čitaju se samo poglavlja koja ste zadržali. Ispravite što želite, 🡆 ide dalje, 🡄 vraća natrag.
-     Ono što ste ispravili **zaključano** je (🔒), okvir se označi sam: ponovno čitanje e-knjige (⇄) to zadržava i zamjenjuje samo ostatak. Uklonite oznaku da ⇄ zamijeni i to.
-     Stranica **poglavlja** prikazuje jedno po jedno poglavlje, odabrano na popisu, ili cijeli film: likove koji su u njemu, njegove scene i njihova mjesta. 🡆 ide dalje sa svim poglavljima.
+   - **Web interface**: tick **Storyboard** and convert. After the preview of the chapters, if it is enabled, the LLM reads the dialogue, the characters, what happens and the scenes: this takes a while. Only the chapters you kept are read.
+     Then the storyboard is shown, one page for everything. **On top**, what happens in the whole ebook. **Below it**, the list of the chapters, and beside it the panel of the selected one: its summary, its options, its characters, its scenes and their shots.
+     🡆 does the next step and comes back to the same panel, with more in it: the shots of each scene and the voices, a picture of each character and place, then the pictures and the sounds of one scene, as a sample. The text above 🡆 says which one comes next.
+     The last 🡆 makes all that is still missing, then the audiobook and its movie. 🡄 goes back to the main page, your changes are saved.
+     You can correct anything at any time, 🡆 then only makes again what your correction changes. Click a title in the panel to fold its part.
+     What you corrected stays, there is nothing to tick: what has 🔒 in a list is kept, the ⇄ under this list replaces only the rest.
+     To let go of a voice, a picture or a sound, the ⇄ beside it makes another one. A scene stays as you corrected it, until you correct it again.
+     The English text of a picture or of a sound stays too, until the character, the place or the scene it tells about changes.
+     The summaries are told in the language of the interface. A very short chapter has none. They are only there to help you: the movie does not use them, and the command line does not make them.
      Dok je **Storyboard** označen, možete odabrati samo izlazni format s videom: `mp4`, `mov` ili `webm`.
-     Popisi pokraj **Storyboard**, na glavnoj stranici, vrijede za cijeli film: vrsta e-knjige, LLM, slike i njihov **stil**, veličina filma, njegov pokret i njegov zvuk.
+     - **The options of the movie**. The lists beside **Storyboard**, on the main page, are for the whole movie: the type of the ebook, the LLM, the image model or no pictures at all, the **style** of the pictures, the size of the movie or no movie, its motion and its sound.
      Stil je igrani film, 3D animacija, crtani film, bilo koji drugi s popisa, ili vaše vlastite riječi na engleskom. Automatski: LLM bira onaj koji odgovara knjizi.
-     Na stranici poglavlja svako poglavlje ima vlastiti stil, pokret i zvuk, sve na **Auto**: onako kako kaže glavna stranica, i kad to ondje poslije promijenite. Odaberite nešto drugo i imat će ga samo to poglavlje.
-     Poglavlje s glazbom ili ambijentom ima i vlastiti stil glazbe i vlastite glasnoće, također na **Auto**: onako kako stranica zvukova kaže za cijeli film. Odaberite ih ili upišite.
+     Each chapter has its own style, motion and sound on top of its panel, all on **Auto**: as the main page says, also when you change it there later. Pick another one, and only this chapter has it.
+     A chapter with music or ambience also has its own style of the music and its own volumes, on **Auto** too: as **The whole movie** says. Pick or type them.
      LLM, model slika i veličina isti su za sva: LLM čita cijelu e-knjigu, lik crta jedan model, a film ima jednu veličinu.
-     Lik ili mjesto ima po jednu sliku za svaki stil u kojem se vidi, s istim izgledom i istim riječima. Vaše vlastite slike ostaju kakve jesu u svakom stilu.
-     Lik je isti u svakom poglavlju, a tako i mjesto: ispravak ih mijenja svugdje.
-     ✚ dodaje lik, a 🗑 ga briše. Drugo ga čitanje može ponovno pronaći: umjesto toga uklonite oznaku **In the movie** da ga izostavite zauvijek.
-     Nema okvira za zaključavanje lika: isti je za cijelu e-knjigu. ⇄ zadržava one koje ste ispravili, a 🡆 ih sve zaključava (🔒): otad drugo čitanje ili druga poglavlja samo dodaju nove.
-     I dalje ih možete ispravljati. Da se neki pročita ponovno, 🗑 pa ⇄.
-     Ispustite **svoju sliku lika** na njegov list i imat će taj izgled u cijelom filmu: pogledajte **Vaše slike** u nastavku.
-     Upišite **duljinu filma**, ukupnu, zatim ✂: svaka se scena zadržava (✔), skraćuje (✂) ili izostavlja (✖), prema tome što priča bez nje gubi, posljednja se uvijek računa.
-     To je prijedlog: promijenite ga za bilo koju scenu i označite što se čita od one koja se skraćuje. Vaši odabiri ostaju (🔒) i uz drugu duljinu, ✂ ih nadoknađuje ostalim scenama.
+     - **The whole movie**, under the summary: click it to open it. Type the **length of the movie**, then ✂: each scene is kept (✔), shortened (✂) or left out (✖), from what the story loses without it, the last one always counts.
+     This is a proposal: change it for any scene. Your choices stay (🔒) with another length, ✂ makes up for them with the other scenes. **Auto** takes yours back: the scene is what the length of the movie gives it.
      Duljina je procjena, 13 slova u sekundi i sekunda tišine između dvaju kadrova: spor glas daje dulji film.
      Ispadaju cijele rečenice, nikad njihov dio, i ništa se ne piše na njihovo mjesto: pročitajte što je ostalo od važne scene, mali LLM može izostaviti nešto o čemu govori kasnija rečenica.
      Ono što je izostavljeno ne čita se, ne crta i nije u audioknjizi, ali ostaje u datoteci projekta: vratite ga kad god želite, 🡆 tada radi samo ono što nedostaje.
-     💬 otvara **dijaloge**, da provjerite tko izgovara svaku repliku: odaberite poglavlje, zatim repliku, a tekst pokraj nje pokazuje gdje je izgovorena. Odaberite tko je izgovara ili upišite novo ime, čime se taj lik dodaje; označite okvir ispod da novo ime dobiju sve replike staroga.
-     **Narrator** vadi repliku iz dijaloga. Popis govornika prikazuje samo replike jednoga od njih.
-     Replika ispravljena ovdje ili na stranici scenarija ispravljena je na oba mjesta. 🡄 vraća na poglavlja.
-     Na stranici **scenarija** list scene je na vrhu, a ispod njega njezin scenarij, kadar po kadar: kliknite kadar da ga ispravite. ✂ dijeli scenu ili kadar na dva dijela, ⤒ ga spaja s prethodnim, **In the movie** izostavlja kadar ili ga vraća.
-     **How it is played** ono je što tražite od glumaca: napišite to na svoj način, zatim ⇄ uz scenu iz toga ponovno izrađuje njezine kadrove.
-     📜 preuzima scenarij cijelog filma za čitanje ili ispis, u formatu [Fountain](https://fountain.io), tekstnom formatu programa za scenarije.
+     To tell the story in other, fewer words instead, [summarize the ebook](#summarize-ebook) first and convert its summary.
+     It also has the narration, read by the off voice or not, and once there are sounds the style of the music (**Automatic**: the LLM picks the one that suits the book) and the volumes.
+     - **Characters**: the ones who are in this chapter. A character is the same one in every chapter, and a place too: a correction changes it everywhere.
+     ✚ dodaje lik, a 🗑 ga briše. Drugo ga čitanje može ponovno pronaći: umjesto toga uklonite oznaku **In the movie** da ga izostavite zauvijek.
+     ⇄ looks for the characters of the whole ebook again. It keeps the ones you corrected, and once you go on with 🡆 it keeps them all (🔒): from then on, another reading or other chapters only add new ones.
+     I dalje ih možete ispravljati. Da se neki pročita ponovno, 🗑 pa ⇄.
+     Ispustite **svoju sliku lika** na njegov list i imat će taj izgled u cijelom filmu: pogledajte **Vaše slike** u nastavku.
+     The sheet also has the voice: hear a sample of it, pick another one, or let ⇄ do it. The list also has the voices you uploaded on the main page. The off voice is on top of the characters.
+     - **Scenes**: the ones of this chapter, ⇄ under the list looks for them again.
      **Mjesto** scene jest ono gdje se događa, poput filmske scenografije. Sve scene s istim mjestom dijele njegov izgled i njegovu sliku: ispravak, ili vaša vlastita slika mjesta, mijenja ih sve.
      Odaberite drugo mjesto ili upišite novo da premjestite samo ovu scenu.
+     **How it is played** ono je što tražite od glumaca: napišite to na svoj način, zatim ⇄ uz scenu iz toga ponovno izrađuje njezine kadrove.
+     The scene also has its music and its ambience: the text of each one and a player. Untick it for a scene without it, correct the text then ⇄, or drop a file of your own on it.
+     - **The script of the scene**, shot by shot: click a shot or its picture to correct it. ✂ cuts a scene or a shot in two, ⤒ joins it to the one before it, **In the movie** leaves a shot out or puts it back.
+     **Who says it** is where you check the dialogue: pick somebody, or type a new name, which adds this character. Tick the box under it first to give the new name to all the lines of the old one. **—** is nobody: the off voice tells it.
      Tekst e-knjige može biti **prompt** umjesto replike: odaberite 🎬 **Prompt** kao glas njegova kadra. Njegov je tekst tada ono što slika prikazuje i kako se miče, onoliko sekundi koliko odaberete, i nitko ga ne čita.
      U samoj e-knjizi, ili u njezinim poglavljima u sučelju, `[prompt]...[/prompt]` oko teksta čini isto, pa i oko teksta koji dodate: `[prompt:6]A castle in the fog, ravens around the tower.[/prompt]`.
      LLM ga samo prevodi na engleski.
-     Gumb 🎬 uz scenu čini to za cijelo njezino pripovijedanje, a uklanjanje oznake **The off voice reads the narration** na stranici glasova izostavlja ga iz cijelog filma: čuju se samo likovi.
+     The button 🎬 of a scene does it for all its narration, and unticking **The off voice reads the narration** in **The whole movie** leaves it out of all of it: only the characters are heard.
      Audioknjiga ima iste tišine, a titlovi ondje nemaju ništa.
-     Na stranici glasova čujete uzorak svakog glasa, ⇄ bira drugi, a na popisu su i glasovi koje ste prenijeli na glavnoj stranici.
-     Slike imaju dvije stranice. **Looks**: likovi i mjesta u stilu filma, i još jednom za svaki drugi stil koji neko poglavlje ima. **Pictures**: kadrovi, scena po scena; pri otvaranju se crta samo prva scena, kao uzorak.
-     Ispravite engleski tekst ili svjetlo, ⇄ pokraj teksta ponovno crta tu sliku, ⇄ ispod popisa ono što nedostaje u sceni, ili cijelu scenu na drugi način.
-     Ispustite vlastitu sliku na prikazanu da je zamijenite. 🡆 crta sve koje nedostaju, zatim izrađuje audioknjigu i njezin film.
-     Popisi uz **Storyboard** biraju model slika, ili nikakve slike, i veličinu filma, ili nikakav film.
-     Reproducira se iznad audioknjige, ↧ daje oboje. Da ispravite rečenicu, zaustavite film na njoj, ✎ pa ⇄: audioknjiga i film izrađuju se ponovno, ponovno se animira samo slika te rečenice.
-     Sve je kao što je bilo za cijelo poglavlje: njegovi glasovi, postavke TTS pogona u trenutku pretvorbe, što god glavna stranica sada imala, i njegov stil.
-     Slika se ne crta ponovno.
-     Sljedeći popis, kad postoji film, njegov je **pokret**: spori zum, tko govori, ili svaki kadar. Stranica slika tada ima pokret svakog kadra: **automatski** (replika nekoga tko se vidi dovoljno izbliza govori, ostalo se miče ili ne kako kaže popis), govori, miče se ili samo spori zum, i što se miče, na engleskom.
+     - **The pictures** are where they belong: in the sheet of the character, of the place or of the shot. The characters and the places are drawn once more for each other style a chapter has.
+     Lik ili mjesto ima po jednu sliku za svaki stil u kojem se vidi, s istim izgledom i istim riječima. Vaše vlastite slike ostaju kakve jesu u svakom stilu.
+     Correct the English text, or the light of the scene, and ⇄ beside the text draws this one again. 🖼, on top of the panel, makes all the pictures and the sounds this chapter misses.
+     Drop a picture of your own on the one shown to replace it. To keep a drawn one whatever you correct later, download it and drop it back: it is yours then.
+     - **The motion** of the movie is slow zoom, who speaks, or every shot. Each shot then has its own: **automatic** (a speech of somebody seen from near enough speaks, the rest moves or not as the list says), speaks, moves or slow zoom only, and what moves, in English.
      Kad je film gotov, ✎ ima oboje za kadar te rečenice: ✔ ih zadržava, ⇄ ponovno izrađuje taj kadar.
      ✔ bez promjene daje novi pokušaj.
-     Popis pokraj njega njegov je **zvuk**: samo glasovi, glazba, ambijent, ili oboje. Stranica nakon slika tada ima, scenu po scenu, tekst svakoga od njih i svirač: uklonite oznaku za scenu bez njega, ispravite tekst pa ⇄, ili na njega ispustite vlastitu datoteku.
-     Stil glazbe i glasnoće na vrhu vrijede za cijeli film, a one pokraj popisa samo za poglavlje te scene, kao na stranici poglavlja.
-     ⇄ ispod popisa izrađuje ono što nedostaje u svim scenama, da to čujete prije nego što to učini 🡆.
+     - **Files**: under the list of the chapters, ↧ downloads the project, 🡅 takes one back, and 📜 downloads the script of the whole movie to read or print it, in [Fountain](https://fountain.io), the text format of the programs for scripts.
+     - **The movie** is played above the audiobook, ↧ gives both. To correct a sentence, stop the movie on it, ✎ then ⇄: the audiobook and the movie are made again, only the picture of this sentence is animated again.
+     Sve je kao što je bilo za cijelo poglavlje: njegovi glasovi, postavke TTS pogona u trenutku pretvorbe, što god glavna stranica sada imala, i njegov stil.
+     Slika se ne crta ponovno.
    - **Način bez sučelja**: isti su listovi u datoteci projekta, `<ebook name>.story.json`
      Opcija `--story` treba `--output_format` s videom: `mp4` (zadano), `mov` ili `webm`.
      1. Napišite tko izgovara svaku repliku i ondje stanite:
@@ -477,12 +481,12 @@ Kako se koristi:
      ```bash
      ./ebook2videobook.command --headless --ebook '/path/to/file' --language eng --story --movie_sound all --music_volume 80
      ```
-     Sučelje prima istu datoteku (🡅 i ↧ na stranici poglavlja), ili njezin zip sa slikama i zvukovima (↧ na njihovim stranicama).
+     The interface takes the same file (🡅 and ↧ under the list of the chapters), or a zip of it with its pictures and sounds, which ↧ gives once it has some.
    - **LLM**: preuzima se pri prvoj uporabi (2,7 GB za najmanji), a pokreće ga llama.cpp na vašem GPU-u, ili sporo na CPU-u. `--llm_model` bira drugi, pa i bilo koju `.gguf` datoteku.
      Na Macu s Intelovim CPU-om llama.cpp nema paket: prvi se put prevodi, 5 do 30 minuta, pomoću `cmake` koji instalira e2v i prevoditelja sustava macOS (`xcode-select --install`).
      LLM je na tim računalima spor, osobito s 8 GB RAM-a: poslužitelj mu može biti drugo računalo, pogledajte u nastavku.
    - **Vaše slike** likova i mjesta, JPEG, PNG ili WebP: LLM pogleda svaku i napiše što vidi, i te su riječi, a ne one s lista, u promptu svakog kadra s tim likom ili tim mjestom.
-     Možete ih ispraviti na stranici Looks. `flux2-klein` crta i prema samoj slici: isto lice, ista odjeća.
+     You can correct them in the sheet of the character or of the place. `flux2-klein` also draws from the picture itself: same face, same clothes.
      `dreamshaper-lcm` preuzima lice i kosu s vaše slike lika, a za odjeću i mjesta ima samo riječi.
      Najbolje radi jedno lice koje gleda u kameru, ne predaleko. Da bi vidio, LLM treba još jednu datoteku, koja se preuzima prvi put (0,7 GB za najmanji). Vaša vlastita `.gguf` datoteka treba pokraj sebe svoju `mmproj` datoteku, a vaš vlastiti poslužitelj model koji čita slike: bez toga se koriste riječi s lista i dobit ćete obavijest.
    - **Vaš vlastiti LLM poslužitelj** (Ollama, LM Studio, vLLM, API u oblaku...): `--llm_url`, i za web-sučelje. Tekst e-knjige i vaše slike likova i mjesta šalju se tom poslužitelju.
@@ -933,6 +937,72 @@ examples:
   translate_ebook.py --list --from eng
 ```
 
+<a id="summarize-ebook"></a>
+### Summarize an ebook out of e2v: `tools/summarize_ebook/summarize_ebook.py`
+Writes a short ebook from a long one: what happens in the whole book, then in each of its chapters, in a few sentences.
+Give this short ebook to e2v to hear it, or to make a short movie of it with the [storyboard](#storyboard).
+It reads every format e2v reads, and the LLM is the one of the storyboard: downloaded on first use, on this machine, or your own server with `--llm_url`.
+   - **Linux/MacOS**
+     ```bash
+     ./python_env/bin/python tools/summarize_ebook/summarize_ebook.py '/path/to/book.epub'
+     ```
+   - **Windows**
+     ```bash
+     python_env\Scripts\python.exe tools\summarize_ebook\summarize_ebook.py "C:\path\to\book.epub"
+     ```
+   - The summary is `<ebook name>.summary.epub`, beside the ebook. `-o` gives another name, `.txt` for a plain text.
+   - `--sentences` is the length: 6 sentences at most for each chapter by default, up to 30.
+   - `--to fra` tells it in another language than the one of the ebook. The titles of the chapters stay as they are.
+   - `--language` is needed for a PDF, TXT, DOCX... which does not say its language.
+   - `--list_chapters` prints the chapters, `--chapters 3-14` takes only these ones: without the preface or the index.
+   - Chapters of less than 600 letters, a title page or a dedication, are left out, and the licence of Project Gutenberg too.
+   - Interrupted, the same command goes on where it stopped.
+   - **Speed**: on 4 CPU cores with the smallest LLM, a novel of 26,000 words (12 chapters) took 20 minutes. A GPU is much faster, and a larger LLM makes fewer mistakes: the smallest one sometimes mixes up who does what.
+```bash
+usage: summarize_ebook.py [-h] [-o OUTPUT] [-l LANGUAGE] [--to LANGUAGE] [--sentences SENTENCES]
+                          [--chapters CHAPTERS] [--list_chapters] [--overwrite] [--no_cache]
+                          [--device DEVICE] [--llm_model LLM_MODEL] [--llm_url LLM_URL]
+                          ebook
+
+Summarize an entire ebook, out of e2v, with the LLM of its storyboard, on this machine or on your own server.
+It writes a short ebook: what happens in the whole book, then in each of its chapters. Give it to e2v to
+hear it, or to make a short movie of it.
+It reads every format e2v reads. Interrupted, the same command goes on where it stopped.
+
+positional arguments:
+  ebook                 Ebook to summarize, in any format e2v reads
+
+options:
+  -h, --help            show this help message and exit
+  -o OUTPUT, --output OUTPUT
+                        Summary to write, .epub or .txt (default: <ebook name>.summary.epub beside the
+                        ebook)
+  -l LANGUAGE, --language LANGUAGE
+                        Language of the ebook, ISO-639-1 or ISO-639-3 code (default: the one the ebook says.
+                        PDF, TXT, DOCX... do not say it)
+  --to LANGUAGE         Language of the summary (default: the one of the ebook)
+  --sentences SENTENCES
+                        Sentences for each chapter at most, 1 to 30 (default: 6)
+  --chapters CHAPTERS   Chapters to summarize, as numbered by --list_chapters, i.e. 3-14,16 (default: all of
+                        them)
+  --list_chapters       Print the chapters of the ebook and stop
+  --overwrite           Write the summary again even if it exists
+  --no_cache            Ask the LLM again: without it, what was already summarized the same way is taken as
+                        it is
+  --device DEVICE       Device of the LLM, named as in e2v (default: the one e2v was installed for)
+  --llm_model LLM_MODEL
+                        LLM, as e2v's --llm_model (default: e2v's own)
+  --llm_url LLM_URL     OpenAI compatible server to use instead, as e2v's --llm_url, i.e.
+                        http://localhost:11434/v1 for Ollama. The text of the ebook is sent to it
+
+examples:
+  summarize_ebook.py book.epub
+  summarize_ebook.py book.epub --to fra --sentences 12
+  summarize_ebook.py book.txt --language eng -o /path/to/short.txt
+  summarize_ebook.py book.epub --list_chapters
+  summarize_ebook.py book.epub --chapters 3-14,16 --llm_url http://localhost:11434/v1
+```
+
 <a id="check-audiobook-hallucinations"></a>
 ### Provjerite ima li u audio knjizi halucinacija: `tools/check_audiobook_hallucinations.py`
 Navodi rečenice dovršene e2v audioknjige koje ne izgovaraju svoj tekst: brbljanje, riječ ili fraza izgovorena dvaput
@@ -1009,8 +1079,8 @@ examples:
 Izrađuje film jednog poglavlja: [storyboard](#storyboard), bez pretvaranja cijele e-knjige, da na njemu isprobate glasove i slike: jedan glas po liku, jedna slika po kadru sa sporim zumom ili panoramom, titlovi koji se mogu isključiti.
 Čita `<ebook name>.story.json`, ispravljen ili ne: odande dolazi tko govori, kadrovi i što prikazuju.
 Modeli i paketi preuzimaju se pri prvoj uporabi.
-   1. Svaki lik koji govori ima glas odabran za njega u storyboardu (`--story_step voices` ili stranica glasova), inače dobiva glas iz `voices/` svoje dobi i spola, samo za riječi koje izgovara: „rekla je Ana” ostaje glasu pripovjedača. e2v izgovara poglavlje pogonom iz `--tts_engine` (isprobano samo s XTTS-om) i dobiva opcije koje ovaj alat ne poznaje (`--speed`, `--temperature`...).
-   2. Kadrovi imaju slike iz storyboarda (`--story_step images` ili stranica slika). One koje nedostaju crtaju se na isti način, pokraj storyboarda, pomoću LLM-a (`--llm_model`, `--llm_url`) i modela slika (`--image_model`) iz e2v.
+   1. Each character who speaks has the voice picked for it in the storyboard (`--story_step voices` or the interface), else it gets one of `voices/` of its age and gender, for the words it says only: "said Anna" stays in the narrator's voice. e2v speaks the chapter with the engine of `--tts_engine` (tried with XTTS only), the options this tool does not know (`--speed`, `--temperature`...) are given to it.
+   2. The shots have the pictures of the storyboard (`--story_step images` or the interface). The missing ones are drawn the same way, beside the storyboard, with the LLM (`--llm_model`, `--llm_url`) and the image model (`--image_model`) of e2v.
    3. Slaže se kao film cijele e-knjige, svaka se slika mijenja kad počne njezin kadar.
 
    - **Linux/MacOS**

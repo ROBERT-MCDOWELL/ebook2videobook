@@ -104,6 +104,7 @@ https://github.com/user-attachments/assets/81c4baad-117e-4db5-ac86-efc2b7fea921
 - [Tools](#tools)
   - [Preload models for offline installs](#preload-models)
   - [Translate ebooks out of e2v](#translate-ebooks)
+  - [Summarize an ebook out of e2v](#summarize-ebook)
   - [Check an audiobook for hallucinations](#check-audiobook-hallucinations)
   - [Turn a chapter of the storyboard into a video](#chapter2video)
   
@@ -131,7 +132,7 @@ https://github.com/user-attachments/assets/81c4baad-117e-4db5-ac86-efc2b7fea921
 - 🌐 **Поддерживает 1696 языков** ([supported languages list](https://dl.fbaipublicfiles.com/mms/tts/all-tts-languages.html))
 - 💻 **Дружелюбен к слабым ресурсам** — работает на **2 ГБ ОЗУ / 1 ГБ VRAM (минимум)**
 - 🎵 **Форматы вывода аудиокниги**: mono or stereo `aac`, `flac`, `mp3`, `m4b`, `m4a`, `mp4`, `mov`, `ogg`, `wav`, `webm`
-- 🎭 **Раскадровка книги**, которую составляет LLM на этом компьютере или на вашем собственном сервере: кто произносит каждую реплику, персонажи, сцены и планы, затем один голос на персонажа, одна картинка на план, музыка и звуки места для каждой сцены; всё это можно исправить и закрепить до фильма ([see below](#storyboard))
+- 🎭 **Storyboard of the ebook** made by an LLM, on this machine or on your own server: who says each line, characters, scenes and shots, then one voice per character, one picture per shot and the music and the ambience of each scene, to correct before the movie ([see below](#storyboard))
 - 🎬 **Фильм по книге** (`mp4`), создаётся вместе с аудиокнигой: картинки планов в медленном движении или оживлённые видеомоделью, с губами в такт голосу (GPU), голоса, главы и субтитры ([see below](#storyboard))
 - 🧠 **Поддержка тегов SML** — точный контроль над прерываниями, паузами, сменой голоса и многим другим ([see below](#sml-tags-available))
 - 🧩 **Необязательная пользовательская модель** с использованием вашей собственной обученной модели (XTTSv2, VITS, FAIRSEQ, PIPER, others on request)
@@ -338,7 +339,7 @@ https://github.com/user-attachments/assets/81c4baad-117e-4db5-ac86-efc2b7fea921
 
 | Type | `--ebook_type` | How it is read |
 |---|---|---|
-| Automatic | `auto` | The LLM tells the type once, from a few extracts. You are told which one, and the title of the chapters page has it |
+| Automatic | `auto` | The LLM tells the type once, from a few extracts. You are told which one, and the title of the storyboard has it |
 | Novel | `novel` | An invented story: who says each line, its characters, its scenes as actors play them |
 | Children's story | `children` | The same, with simple actions and big gestures, nothing more frightening than the text |
 | Narrative | `narrative` | A true story (biography, memoir, history, travel): the same, its people, places and dates as they were, nothing made more dramatic |
@@ -363,54 +364,57 @@ GPU для этого не нужен.
 С GPU от 12 ГБ видеомодель может **привести планы в движение**, каждый по его картинке: персонаж, которого видно говорящим, произносит свои слова, губы следуют его голосу, и он неподвижен, пока продолжает рассказчик (`said Alice`), а остальные планы движутся так, как написала LLM: жест, листья, свет.
 
 Как этим пользоваться:
-   - **Веб-интерфейс**: отметьте **Раскадровка** и запустите преобразование. После предпросмотра глав, если он включён, LLM читает диалоги, персонажей и сцены: это занимает некоторое время.
-     Затем, ещё до озвучивания, показываются главы, сценарий, голоса, картинки и звуки. Читаются только оставленные вами главы. Исправьте что хотите, 🡆 ведёт дальше, 🡄 возвращает назад.
-     То, что вы исправили, **закреплено** (🔒), флажок ставится сам: при повторном чтении книги (⇄) это сохраняется, заменяется только остальное. Снимите флажок, чтобы ⇄ заменило и это.
-     Страница **глав** показывает по одной главе, выбранной в списке, или весь фильм: персонажей, которые там есть, сцены и их места. 🡆 ведёт дальше со всеми главами.
+   - **Web interface**: tick **Storyboard** and convert. After the preview of the chapters, if it is enabled, the LLM reads the dialogue, the characters, what happens and the scenes: this takes a while. Only the chapters you kept are read.
+     Then the storyboard is shown, one page for everything. **On top**, what happens in the whole ebook. **Below it**, the list of the chapters, and beside it the panel of the selected one: its summary, its options, its characters, its scenes and their shots.
+     🡆 does the next step and comes back to the same panel, with more in it: the shots of each scene and the voices, a picture of each character and place, then the pictures and the sounds of one scene, as a sample. The text above 🡆 says which one comes next.
+     The last 🡆 makes all that is still missing, then the audiobook and its movie. 🡄 goes back to the main page, your changes are saved.
+     You can correct anything at any time, 🡆 then only makes again what your correction changes. Click a title in the panel to fold its part.
+     What you corrected stays, there is nothing to tick: what has 🔒 in a list is kept, the ⇄ under this list replaces only the rest.
+     To let go of a voice, a picture or a sound, the ⇄ beside it makes another one. A scene stays as you corrected it, until you correct it again.
+     The English text of a picture or of a sound stays too, until the character, the place or the scene it tells about changes.
+     The summaries are told in the language of the interface. A very short chapter has none. They are only there to help you: the movie does not use them, and the command line does not make them.
      Пока отмечена **Раскадровка**, можно выбрать только выходной формат с видео: `mp4`, `mov` или `webm`.
-     Списки рядом с **Раскадровка** на главной странице относятся ко всему фильму: тип книги, LLM, картинки и их **стиль**, размер фильма, его движение и звук.
+     - **The options of the movie**. The lists beside **Storyboard**, on the main page, are for the whole movie: the type of the ebook, the LLM, the image model or no pictures at all, the **style** of the pictures, the size of the movie or no movie, its motion and its sound.
      Стиль — кино, 3D-анимация, мультфильм, любой другой из списка или ваши собственные слова по-английски. Автоматически: LLM выбирает тот, что подходит книге.
-     На странице глав у каждой главы свои стиль, движение и звук, все в положении **Авто**: как указано на главной странице, даже если вы измените это там позже. Выберите другое значение, и оно будет только у этой главы.
-     У главы с музыкой или звуками места есть также свой стиль музыки и своя громкость, тоже **Авто**: как указано на странице звуков для всего фильма. Выберите их или введите.
+     Each chapter has its own style, motion and sound on top of its panel, all on **Auto**: as the main page says, also when you change it there later. Pick another one, and only this chapter has it.
+     A chapter with music or ambience also has its own style of the music and its own volumes, on **Auto** too: as **The whole movie** says. Pick or type them.
      LLM, модель изображений и размер для всех одни и те же: LLM читает всю книгу, персонажа рисует одна модель, а у фильма один размер.
-     У персонажа или места по одной картинке на каждый стиль, в котором они видны, с той же внешностью и теми же словами. Ваши собственные картинки в любом стиле остаются как есть.
-     Персонаж во всех главах один и тот же, место тоже: исправление меняет их везде.
-     ✚ добавляет персонажа, 🗑 удаляет. Повторное чтение может найти его снова: чтобы убрать его насовсем, лучше снимите флажок **В фильме**.
-     Флажка, чтобы закрепить персонажа, нет: он один и тот же для всей книги. ⇄ сохраняет тех, кого вы исправили, а 🡆 закрепляет всех (🔒): с этого момента повторное чтение или другие главы только добавляют новых.
-     Их по-прежнему можно исправлять. Чтобы персонаж был прочитан заново, 🗑, затем ⇄.
-     Перетащите **свою картинку персонажа** на его карточку, и он будет выглядеть так во всём фильме: см. **Ваши картинки** ниже.
-     Введите **длину фильма**, всего целиком, затем ✂: каждая сцена остаётся (✔), сокращается (✂) или убирается (✖) в зависимости от того, что без неё теряет история, последняя всегда важна.
-     Это предложение: измените его для любой сцены и отметьте, что читать в сокращённой. Ваш выбор сохраняется (🔒) при другой длине, ✂ компенсирует его за счёт других сцен.
+     - **The whole movie**, under the summary: click it to open it. Type the **length of the movie**, then ✂: each scene is kept (✔), shortened (✂) or left out (✖), from what the story loses without it, the last one always counts.
+     This is a proposal: change it for any scene. Your choices stay (🔒) with another length, ✂ makes up for them with the other scenes. **Auto** takes yours back: the scene is what the length of the movie gives it.
      Длина приблизительная: 13 букв в секунду и секунда тишины между двумя планами; с медленным голосом фильм будет длиннее.
      Убираются целые предложения, а не их части, и взамен ничего не пишется: прочитайте, что осталось от важной сцены, маленькая LLM может убрать то, о чём говорится в одном из следующих предложений.
      То, что убрано, не читается, не рисуется и не попадает в аудиокнигу, но остаётся в файле проекта: верните это, когда захотите, и 🡆 сделает только недостающее.
-     💬 открывает **диалоги**, чтобы проверить, кто произносит каждую реплику: выберите главу, затем реплику, и текст рядом покажет, где она сказана. Выберите, кто её произносит, или введите новое имя, тогда этот персонаж будет добавлен; отметьте флажок под ним, чтобы дать новое имя всем репликам старого.
-     **Рассказчик** убирает реплику из диалогов. Список говорящих показывает реплики только одного из них.
-     Реплика, исправленная здесь или на странице сценария, исправлена и там, и там. 🡄 возвращает к главам.
-     На странице **сценария** вверху карточка сцены, а под ней её сценарий, план за планом: нажмите на план, чтобы исправить его. ✂ делит сцену или план надвое, ⤒ присоединяет к предыдущему, **В фильме** убирает план или возвращает его.
-     **Как её играют** — то, о чём вы просите актёров: напишите по-своему, а затем ⇄ этой сцены сделает по этому тексту её планы заново.
-     📜 скачивает сценарий всего фильма, чтобы прочитать или распечатать его, в [Fountain](https://fountain.io) — текстовом формате программ для сценариев.
+     To tell the story in other, fewer words instead, [summarize the ebook](#summarize-ebook) first and convert its summary.
+     It also has the narration, read by the off voice or not, and once there are sounds the style of the music (**Automatic**: the LLM picks the one that suits the book) and the volumes.
+     - **Characters**: the ones who are in this chapter. A character is the same one in every chapter, and a place too: a correction changes it everywhere.
+     ✚ добавляет персонажа, 🗑 удаляет. Повторное чтение может найти его снова: чтобы убрать его насовсем, лучше снимите флажок **В фильме**.
+     ⇄ looks for the characters of the whole ebook again. It keeps the ones you corrected, and once you go on with 🡆 it keeps them all (🔒): from then on, another reading or other chapters only add new ones.
+     Их по-прежнему можно исправлять. Чтобы персонаж был прочитан заново, 🗑, затем ⇄.
+     Перетащите **свою картинку персонажа** на его карточку, и он будет выглядеть так во всём фильме: см. **Ваши картинки** ниже.
+     The sheet also has the voice: hear a sample of it, pick another one, or let ⇄ do it. The list also has the voices you uploaded on the main page. The off voice is on top of the characters.
+     - **Scenes**: the ones of this chapter, ⇄ under the list looks for them again.
      **Место** сцены — это где она происходит, как декорация в кино. У всех сцен с одним и тем же местом общие его вид и картинка: исправление или ваша собственная картинка места меняет их все.
      Выберите другое место или введите новое, чтобы перенести только эту сцену.
+     **Как её играют** — то, о чём вы просите актёров: напишите по-своему, а затем ⇄ этой сцены сделает по этому тексту её планы заново.
+     The scene also has its music and its ambience: the text of each one and a player. Untick it for a scene without it, correct the text then ⇄, or drop a file of your own on it.
+     - **The script of the scene**, shot by shot: click a shot or its picture to correct it. ✂ cuts a scene or a shot in two, ⤒ joins it to the one before it, **In the movie** leaves a shot out or puts it back.
+     **Who says it** is where you check the dialogue: pick somebody, or type a new name, which adds this character. Tick the box under it first to give the new name to all the lines of the old one. **—** is nobody: the off voice tells it.
      Текст книги может быть **промптом**, а не репликой: выберите 🎬 **Промпт** как голос его плана. Тогда его текст — это то, что показывает картинка и как она движется, столько секунд, сколько вы выберете, и никто его не читает.
      В самой книге или в её главах в интерфейсе `[prompt]...[/prompt]` вокруг текста делает то же самое, в том числе вокруг добавленного вами: `[prompt:6]A castle in the fog, ravens around the tower.[/prompt]`.
      LLM только переводит его на английский.
-     Кнопка 🎬 сцены делает это для всего её повествования, а если снять флажок **Закадровый голос читает повествование** на странице голосов, оно убирается из всего фильма: слышны только персонажи.
+     The button 🎬 of a scene does it for all its narration, and unticking **The off voice reads the narration** in **The whole movie** leaves it out of all of it: only the characters are heard.
      В аудиокниге те же паузы, в субтитрах там ничего нет.
-     На странице голосов можно прослушать образец каждого голоса, ⇄ выбирает другой, а в списке есть и голоса, загруженные вами на главной странице.
-     У картинок две страницы. **Внешний вид**: персонажи и места в стиле фильма и ещё раз для каждого другого стиля, который есть у какой-либо главы. **Картинки**: планы, сцена за сценой; при открытии рисуется только первая сцена, как образец.
-     Исправьте английский текст или свет; ⇄ рядом с текстом перерисует эту картинку, ⇄ под списком — то, чего не хватает в сцене, или всю сцену по-другому.
-     Перетащите свою картинку на показанную, чтобы заменить её. 🡆 рисует все недостающие, затем делает аудиокнигу и фильм по ней.
-     В списках **Раскадровка** выбирают модель изображений или вовсе никаких картинок, а также размер фильма или никакого фильма.
-     Он воспроизводится над аудиокнигой, ↧ даёт и то, и другое. Чтобы исправить предложение, остановите на нём фильм, ✎, затем ⇄: аудиокнига и фильм создаются заново, а движение делается заново только для картинки этого предложения.
-     Всё остаётся таким, каким было для всей главы: её голоса, настройки движка TTS на момент преобразования, что бы ни стояло сейчас на главной странице, и её стиль.
-     Картинка заново не рисуется.
-     Следующий список, когда фильм есть, — его **движение**: медленный наезд, кто говорит или каждый план. Тогда на странице картинок есть движение каждого плана: **автоматически** (реплика того, кого видно достаточно близко, говорит, остальное движется или нет, как указано в списке), говорит, движется или только медленный наезд, и что движется, по-английски.
+     - **The pictures** are where they belong: in the sheet of the character, of the place or of the shot. The characters and the places are drawn once more for each other style a chapter has.
+     У персонажа или места по одной картинке на каждый стиль, в котором они видны, с той же внешностью и теми же словами. Ваши собственные картинки в любом стиле остаются как есть.
+     Correct the English text, or the light of the scene, and ⇄ beside the text draws this one again. 🖼, on top of the panel, makes all the pictures and the sounds this chapter misses.
+     Drop a picture of your own on the one shown to replace it. To keep a drawn one whatever you correct later, download it and drop it back: it is yours then.
+     - **The motion** of the movie is slow zoom, who speaks, or every shot. Each shot then has its own: **automatic** (a speech of somebody seen from near enough speaks, the rest moves or not as the list says), speaks, moves or slow zoom only, and what moves, in English.
      Когда фильм готов, в ✎ есть и то, и другое для плана этого предложения: ✔ сохраняет их, ⇄ делает этот план заново.
      ✔ без изменений — это ещё один дубль.
-     Список рядом — его **звук**: только голоса, музыка, звуки места или и то, и другое. Тогда на странице после картинок есть, сцена за сценой, текст каждого из них и проигрыватель: снимите флажок для сцены, где этого не нужно, исправьте текст, затем ⇄, или перетащите туда свой файл.
-     Стиль музыки и громкость вверху относятся ко всему фильму, а те, что рядом со списком, — только к главе этой сцены, как на странице глав.
-     ⇄ под списком делает то, чего не хватает во всех сценах, чтобы прослушать это раньше, чем это сделает 🡆.
+     - **Files**: under the list of the chapters, ↧ downloads the project, 🡅 takes one back, and 📜 downloads the script of the whole movie to read or print it, in [Fountain](https://fountain.io), the text format of the programs for scripts.
+     - **The movie** is played above the audiobook, ↧ gives both. To correct a sentence, stop the movie on it, ✎ then ⇄: the audiobook and the movie are made again, only the picture of this sentence is animated again.
+     Всё остаётся таким, каким было для всей главы: её голоса, настройки движка TTS на момент преобразования, что бы ни стояло сейчас на главной странице, и её стиль.
+     Картинка заново не рисуется.
    - **Режим без интерфейса**: те же карточки находятся в файле проекта, `<ebook name>.story.json`
      Для параметра `--story` нужен `--output_format` с видео: `mp4` (по умолчанию), `mov` или `webm`.
      1. Записать, кто произносит каждую реплику, и остановиться на этом:
@@ -477,12 +481,12 @@ GPU для этого не нужен.
      ```bash
      ./ebook2videobook.command --headless --ebook '/path/to/file' --language eng --story --movie_sound all --music_volume 80
      ```
-     Интерфейс принимает тот же файл (🡅 и ↧ на странице глав) или его zip с картинками и звуками (↧ на их страницах).
+     The interface takes the same file (🡅 and ↧ under the list of the chapters), or a zip of it with its pictures and sounds, which ↧ gives once it has some.
    - **LLM**: скачивается при первом использовании (2,7 ГБ для самой маленькой) и запускается через llama.cpp на вашем GPU или медленно на CPU. `--llm_model` выбирает другую, в том числе любой файл `.gguf`.
      Для Mac с процессором Intel у llama.cpp нет пакета: в первый раз он компилируется, от 5 до 30 минут, с помощью `cmake`, который устанавливает e2v, и компилятора macOS (`xcode-select --install`).
      На таких компьютерах LLM работает медленно, особенно с 8 ГБ ОЗУ: её сервером может быть другой компьютер, см. ниже.
    - **Ваши картинки** персонажей и мест, JPEG, PNG или WebP: LLM смотрит на каждую и пишет, что видит, и именно эти слова, а не слова карточки, попадают в промпт каждого плана с этим персонажем или местом.
-     Их можно исправить на странице внешнего вида. `flux2-klein` рисует и по самой картинке: то же лицо, та же одежда.
+     You can correct them in the sheet of the character or of the place. `flux2-klein` also draws from the picture itself: same face, same clothes.
      `dreamshaper-lcm` берёт лицо и волосы с вашей картинки персонажа, а для одежды и мест у него есть только слова.
      Лучше всего подходит одно лицо, смотрящее в камеру, не слишком далеко. Чтобы видеть, LLM нужен ещё один файл, он скачивается в первый раз (0,7 ГБ для самой маленькой). Вашему собственному файлу `.gguf` нужен рядом его файл `mmproj`, а вашему серверу — модель, которая читает картинки: без этого используются слова карточки, и вы получите сообщение.
    - **Ваш собственный сервер LLM** (Ollama, LM Studio, vLLM, облачный API...): `--llm_url`, в том числе для веб-интерфейса. Текст книги и ваши картинки персонажей и мест отправляются на этот сервер.
@@ -933,6 +937,72 @@ examples:
   translate_ebook.py --list --from eng
 ```
 
+<a id="summarize-ebook"></a>
+### Summarize an ebook out of e2v: `tools/summarize_ebook/summarize_ebook.py`
+Writes a short ebook from a long one: what happens in the whole book, then in each of its chapters, in a few sentences.
+Give this short ebook to e2v to hear it, or to make a short movie of it with the [storyboard](#storyboard).
+It reads every format e2v reads, and the LLM is the one of the storyboard: downloaded on first use, on this machine, or your own server with `--llm_url`.
+   - **Linux/MacOS**
+     ```bash
+     ./python_env/bin/python tools/summarize_ebook/summarize_ebook.py '/path/to/book.epub'
+     ```
+   - **Windows**
+     ```bash
+     python_env\Scripts\python.exe tools\summarize_ebook\summarize_ebook.py "C:\path\to\book.epub"
+     ```
+   - The summary is `<ebook name>.summary.epub`, beside the ebook. `-o` gives another name, `.txt` for a plain text.
+   - `--sentences` is the length: 6 sentences at most for each chapter by default, up to 30.
+   - `--to fra` tells it in another language than the one of the ebook. The titles of the chapters stay as they are.
+   - `--language` is needed for a PDF, TXT, DOCX... which does not say its language.
+   - `--list_chapters` prints the chapters, `--chapters 3-14` takes only these ones: without the preface or the index.
+   - Chapters of less than 600 letters, a title page or a dedication, are left out, and the licence of Project Gutenberg too.
+   - Interrupted, the same command goes on where it stopped.
+   - **Speed**: on 4 CPU cores with the smallest LLM, a novel of 26,000 words (12 chapters) took 20 minutes. A GPU is much faster, and a larger LLM makes fewer mistakes: the smallest one sometimes mixes up who does what.
+```bash
+usage: summarize_ebook.py [-h] [-o OUTPUT] [-l LANGUAGE] [--to LANGUAGE] [--sentences SENTENCES]
+                          [--chapters CHAPTERS] [--list_chapters] [--overwrite] [--no_cache]
+                          [--device DEVICE] [--llm_model LLM_MODEL] [--llm_url LLM_URL]
+                          ebook
+
+Summarize an entire ebook, out of e2v, with the LLM of its storyboard, on this machine or on your own server.
+It writes a short ebook: what happens in the whole book, then in each of its chapters. Give it to e2v to
+hear it, or to make a short movie of it.
+It reads every format e2v reads. Interrupted, the same command goes on where it stopped.
+
+positional arguments:
+  ebook                 Ebook to summarize, in any format e2v reads
+
+options:
+  -h, --help            show this help message and exit
+  -o OUTPUT, --output OUTPUT
+                        Summary to write, .epub or .txt (default: <ebook name>.summary.epub beside the
+                        ebook)
+  -l LANGUAGE, --language LANGUAGE
+                        Language of the ebook, ISO-639-1 or ISO-639-3 code (default: the one the ebook says.
+                        PDF, TXT, DOCX... do not say it)
+  --to LANGUAGE         Language of the summary (default: the one of the ebook)
+  --sentences SENTENCES
+                        Sentences for each chapter at most, 1 to 30 (default: 6)
+  --chapters CHAPTERS   Chapters to summarize, as numbered by --list_chapters, i.e. 3-14,16 (default: all of
+                        them)
+  --list_chapters       Print the chapters of the ebook and stop
+  --overwrite           Write the summary again even if it exists
+  --no_cache            Ask the LLM again: without it, what was already summarized the same way is taken as
+                        it is
+  --device DEVICE       Device of the LLM, named as in e2v (default: the one e2v was installed for)
+  --llm_model LLM_MODEL
+                        LLM, as e2v's --llm_model (default: e2v's own)
+  --llm_url LLM_URL     OpenAI compatible server to use instead, as e2v's --llm_url, i.e.
+                        http://localhost:11434/v1 for Ollama. The text of the ebook is sent to it
+
+examples:
+  summarize_ebook.py book.epub
+  summarize_ebook.py book.epub --to fra --sentences 12
+  summarize_ebook.py book.txt --language eng -o /path/to/short.txt
+  summarize_ebook.py book.epub --list_chapters
+  summarize_ebook.py book.epub --chapters 3-14,16 --llm_url http://localhost:11434/v1
+```
+
 <a id="check-audiobook-hallucinations"></a>
 ### Проверьте аудиокнигу на наличие галлюцинаций: `tools/check_audiobook_hallucinations.py`
 Перечисляет предложения завершенной аудиокниги e2v, в которых не произносится текст: бессвязная речь, слово или фраза, произнесенные дважды
@@ -1009,8 +1079,8 @@ examples:
 Создаёт фильм из одной главы по файлу [storyboard](#storyboard) без преобразования всей книги, чтобы попробовать на ней голоса и картинки: один голос на персонажа, одна картинка на план с медленным наездом или панорамой, отключаемые субтитры.
 Он читает `<ebook name>.story.json`, исправленный или нет: оттуда берётся, кто говорит, планы и что они показывают.
 Модели и пакеты скачиваются при первом использовании.
-   1. У каждого говорящего персонажа голос, выбранный для него в раскадровке (`--story_step voices` или страница голосов), иначе он получает голос из `voices/` по своему возрасту и полу, только для слов, которые произносит: «сказала Анна» остаётся за голосом рассказчика. e2v озвучивает главу движком из `--tts_engine` (проверено только с XTTS), ему передаются параметры, которых этот инструмент не знает (`--speed`, `--temperature`...).
-   2. У планов картинки из раскадровки (`--story_step images` или страница картинок). Недостающие рисуются так же, рядом с раскадровкой, с помощью LLM (`--llm_model`, `--llm_url`) и модели изображений (`--image_model`) из e2v.
+   1. Each character who speaks has the voice picked for it in the storyboard (`--story_step voices` or the interface), else it gets one of `voices/` of its age and gender, for the words it says only: "said Anna" stays in the narrator's voice. e2v speaks the chapter with the engine of `--tts_engine` (tried with XTTS only), the options this tool does not know (`--speed`, `--temperature`...) are given to it.
+   2. The shots have the pictures of the storyboard (`--story_step images` or the interface). The missing ones are drawn the same way, beside the storyboard, with the LLM (`--llm_model`, `--llm_url`) and the image model (`--image_model`) of e2v.
    3. Он собирается так же, как фильм по целой книге: каждая картинка сменяется, когда начинается её план.
 
    - **Linux/MacOS**

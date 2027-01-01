@@ -104,6 +104,7 @@ https://github.com/user-attachments/assets/81c4baad-117e-4db5-ac86-efc2b7fea921
 - [Tools](#tools)
   - [Preload models for offline installs](#preload-models)
   - [Translate ebooks out of e2v](#translate-ebooks)
+  - [Summarize an ebook out of e2v](#summarize-ebook)
   - [Check an audiobook for hallucinations](#check-audiobook-hallucinations)
   - [Turn a chapter of the storyboard into a video](#chapter2video)
   
@@ -131,7 +132,7 @@ https://github.com/user-attachments/assets/81c4baad-117e-4db5-ac86-efc2b7fea921
 - 🌐 **Mendukung 1696 bahasa** ([supported languages list](https://dl.fbaipublicfiles.com/mms/tts/all-tts-languages.html))
 - 💻 **Ramah sumber daya rendah** — berjalan pada **2 GB RAM / 1 GB VRAM (minimum)**
 - 🎵 **Format keluaran buku audio**: mono or stereo `aac`, `flac`, `mp3`, `m4b`, `m4a`, `mp4`, `mov`, `ogg`, `wav`, `webm`
-- 🎭 **Papan cerita ebook** yang dibuat oleh LLM, di mesin ini atau di server Anda sendiri: siapa yang mengucapkan setiap dialog, tokoh, adegan dan shot, lalu satu suara per tokoh, satu gambar per shot serta musik dan suasana setiap adegan, untuk dikoreksi dan dikunci sebelum filmnya dibuat ([see below](#storyboard))
+- 🎭 **Storyboard of the ebook** made by an LLM, on this machine or on your own server: who says each line, characters, scenes and shots, then one voice per character, one picture per shot and the music and the ambience of each scene, to correct before the movie ([see below](#storyboard))
 - 🎬 **Film dari ebook** (`mp4`), dibuat bersama buku audionya: gambar setiap shot dalam gerakan lambat, atau digerakkan oleh model video dengan bibir mengikuti suara (GPU), suara, bab, dan subtitle ([see below](#storyboard))
 - 🧠 **Tag SML didukung** — kontrol terperinci atas jeda, hentian, peralihan suara, dan lainnya ([see below](#sml-tags-available))
 - 🧩 **Model kustom opsional** menggunakan model latih Anda sendiri (XTTSv2, VITS, FAIRSEQ, PIPER, others on request)
@@ -338,7 +339,7 @@ Dari ebook menjadi film: LLM membaca seluruh ebook dan menulis
 
 | Type | `--ebook_type` | How it is read |
 |---|---|---|
-| Automatic | `auto` | The LLM tells the type once, from a few extracts. You are told which one, and the title of the chapters page has it |
+| Automatic | `auto` | The LLM tells the type once, from a few extracts. You are told which one, and the title of the storyboard has it |
 | Novel | `novel` | An invented story: who says each line, its characters, its scenes as actors play them |
 | Children's story | `children` | The same, with simple actions and big gestures, nothing more frightening than the text |
 | Narrative | `narrative` | A true story (biography, memoir, history, travel): the same, its people, places and dates as they were, nothing made more dramatic |
@@ -363,54 +364,57 @@ Tidak memerlukan GPU.
 Dengan GPU 12 GB atau lebih, model video bisa **menggerakkan shot-shotnya**, masing-masing dari gambarnya: tokoh yang terlihat berbicara mengucapkan kata-katanya, bibirnya mengikuti suaranya, diam saat narator melanjutkan (`said Alice`), dan shot lainnya bergerak seperti yang ditulis LLM: sebuah gerak tangan, dedaunan, cahaya.
 
 Cara memakainya:
-   - **Antarmuka web**: centang **Papan cerita** lalu konversi. Setelah pratinjau bab, jika diaktifkan, LLM membaca dialog, tokoh, dan adegan: ini perlu waktu.
-     Lalu ditampilkan bab, naskah, suara, gambar, dan bunyinya, sebelum ada ucapan apa pun yang dibuat. Hanya bab yang Anda pertahankan yang dibaca. Koreksi yang Anda mau, 🡆 melanjutkan, 🡄 kembali.
-     Yang Anda koreksi menjadi **terkunci** (🔒), kotaknya tercentang sendiri: membaca ulang ebook (⇄) mempertahankannya dan hanya mengganti sisanya. Hapus centangnya agar ⇄ menggantinya juga.
-     Halaman **bab** menampilkan satu bab setiap kali, dipilih dari daftarnya, atau seluruh film: tokoh yang ada di sana, adegan dan tempatnya. 🡆 melanjutkan dengan semua bab.
+   - **Web interface**: tick **Storyboard** and convert. After the preview of the chapters, if it is enabled, the LLM reads the dialogue, the characters, what happens and the scenes: this takes a while. Only the chapters you kept are read.
+     Then the storyboard is shown, one page for everything. **On top**, what happens in the whole ebook. **Below it**, the list of the chapters, and beside it the panel of the selected one: its summary, its options, its characters, its scenes and their shots.
+     🡆 does the next step and comes back to the same panel, with more in it: the shots of each scene and the voices, a picture of each character and place, then the pictures and the sounds of one scene, as a sample. The text above 🡆 says which one comes next.
+     The last 🡆 makes all that is still missing, then the audiobook and its movie. 🡄 goes back to the main page, your changes are saved.
+     You can correct anything at any time, 🡆 then only makes again what your correction changes. Click a title in the panel to fold its part.
+     What you corrected stays, there is nothing to tick: what has 🔒 in a list is kept, the ⇄ under this list replaces only the rest.
+     To let go of a voice, a picture or a sound, the ⇄ beside it makes another one. A scene stays as you corrected it, until you correct it again.
+     The English text of a picture or of a sound stays too, until the character, the place or the scene it tells about changes.
+     The summaries are told in the language of the interface. A very short chapter has none. They are only there to help you: the movie does not use them, and the command line does not make them.
      Selama **Papan cerita** dicentang, Anda hanya bisa memilih format keluaran dengan video: `mp4`, `mov`, atau `webm`.
-     Daftar di sebelah **Papan cerita**, di halaman utama, berlaku untuk seluruh film: jenis ebook, LLM, gambar dan **gayanya**, ukuran film, gerakannya, dan suaranya.
+     - **The options of the movie**. The lists beside **Storyboard**, on the main page, are for the whole movie: the type of the ebook, the LLM, the image model or no pictures at all, the **style** of the pictures, the size of the movie or no movie, its motion and its sound.
      Gayanya sinematik, animasi 3D, kartun, yang lain dari daftar, atau kata-kata Anda sendiri dalam bahasa Inggris. Otomatis: LLM memilih yang cocok dengan bukunya.
-     Di halaman bab, setiap bab punya gaya, gerakan, dan suaranya sendiri, semuanya **Otomatis**: mengikuti halaman utama, juga bila Anda mengubahnya di sana nanti. Pilih yang lain, dan hanya bab ini yang memakainya.
-     Bab dengan musik atau suasana juga punya gaya musik dan volumenya sendiri, juga **Otomatis**: mengikuti halaman suara untuk seluruh film. Pilih atau ketikkan.
+     Each chapter has its own style, motion and sound on top of its panel, all on **Auto**: as the main page says, also when you change it there later. Pick another one, and only this chapter has it.
+     A chapter with music or ambience also has its own style of the music and its own volumes, on **Auto** too: as **The whole movie** says. Pick or type them.
      LLM, model gambar, dan ukurannya sama untuk semuanya: LLM membaca seluruh ebook, seorang tokoh digambar oleh satu model, dan sebuah film punya satu ukuran.
-     Tokoh atau tempat punya satu gambar untuk setiap gaya tempat ia terlihat, dengan penampilan dan kata-kata yang sama. Gambar Anda sendiri tetap apa adanya di setiap gaya.
-     Seorang tokoh sama di setiap bab, begitu juga sebuah tempat: satu koreksi mengubahnya di mana-mana.
-     ✚ menambahkan tokoh dan 🗑 menghapusnya. Pembacaan lain bisa menemukannya lagi: sebagai gantinya, hapus centang **Dalam film** untuk mengeluarkannya selamanya.
-     Tidak ada kotak untuk mengunci tokoh: ia sama untuk seluruh ebook. ⇄ mempertahankan yang Anda koreksi, dan 🡆 mengunci semuanya (🔒): sejak itu, pembacaan lain atau bab lain hanya menambahkan yang baru.
-     Anda tetap bisa mengoreksinya. Agar salah satunya dibaca ulang, 🗑 lalu ⇄.
-     Jatuhkan **gambar Anda untuk seorang tokoh** ke lembarnya, dan ia berpenampilan seperti itu di seluruh film: lihat **Gambar Anda** di bawah.
-     Ketik **durasi film**, seluruhnya, lalu ✂: setiap adegan dipertahankan (✔), dipersingkat (✂), atau dihilangkan (✖), berdasarkan apa yang hilang dari cerita tanpanya, yang terakhir selalu penting.
-     Ini sebuah usulan: ubahlah untuk adegan mana pun, dan centang apa yang dibaca dari adegan yang dipersingkat. Pilihan Anda tetap (🔒) dengan durasi lain, ✂ mengimbanginya dengan adegan-adegan lain.
+     - **The whole movie**, under the summary: click it to open it. Type the **length of the movie**, then ✂: each scene is kept (✔), shortened (✂) or left out (✖), from what the story loses without it, the last one always counts.
+     This is a proposal: change it for any scene. Your choices stay (🔒) with another length, ✂ makes up for them with the other scenes. **Auto** takes yours back: the scene is what the length of the movie gives it.
      Durasinya perkiraan, 13 huruf per detik dan satu detik hening di antara dua shot: suara yang lambat membuat film lebih panjang.
      Yang dihilangkan selalu kalimat utuh, tidak pernah sebagian, dan tidak ada yang ditulis sebagai gantinya: baca yang tersisa dari adegan yang penting, LLM kecil bisa menghilangkan hal yang dibicarakan kalimat berikutnya.
      Yang dihilangkan tidak dibacakan, tidak digambar, dan tidak ada di buku audio, tetapi tetap ada di file proyek: kembalikan kapan pun Anda mau, 🡆 lalu hanya membuat yang belum ada.
-     💬 membuka **dialog**, untuk memeriksa siapa yang mengucapkan setiap dialog: pilih bab, lalu sebuah dialog, dan teks di sebelahnya menunjukkan di mana itu diucapkan. Pilih siapa yang mengucapkannya, atau ketik nama baru, yang menambahkan tokoh ini; centang kotak di bawahnya untuk memberi nama baru itu ke semua dialog milik nama lama.
-     **Narator** mengeluarkan baris itu dari dialog. Daftar pembicara hanya menampilkan dialog salah satu dari mereka.
-     Dialog yang dikoreksi di sini, atau di halaman naskah, terkoreksi di keduanya. 🡄 kembali ke bab.
-     Di halaman **naskah**, lembar adegan ada di atas, dan di bawahnya naskahnya, shot demi shot: klik sebuah shot untuk mengoreksinya. ✂ memotong adegan atau shot menjadi dua, ⤒ menggabungkannya dengan yang sebelumnya, **Dalam film** mengeluarkan sebuah shot atau mengembalikannya.
-     **Cara dimainkan** adalah apa yang Anda minta dari para aktor: tulis dengan cara Anda, lalu ⇄ milik adegan membuat ulang shot-shotnya dari situ.
-     📜 mengunduh naskah seluruh film untuk dibaca atau dicetak, dalam [Fountain](https://fountain.io), format teks untuk program penulisan naskah.
+     To tell the story in other, fewer words instead, [summarize the ebook](#summarize-ebook) first and convert its summary.
+     It also has the narration, read by the off voice or not, and once there are sounds the style of the music (**Automatic**: the LLM picks the one that suits the book) and the volumes.
+     - **Characters**: the ones who are in this chapter. A character is the same one in every chapter, and a place too: a correction changes it everywhere.
+     ✚ menambahkan tokoh dan 🗑 menghapusnya. Pembacaan lain bisa menemukannya lagi: sebagai gantinya, hapus centang **Dalam film** untuk mengeluarkannya selamanya.
+     ⇄ looks for the characters of the whole ebook again. It keeps the ones you corrected, and once you go on with 🡆 it keeps them all (🔒): from then on, another reading or other chapters only add new ones.
+     Anda tetap bisa mengoreksinya. Agar salah satunya dibaca ulang, 🗑 lalu ⇄.
+     Jatuhkan **gambar Anda untuk seorang tokoh** ke lembarnya, dan ia berpenampilan seperti itu di seluruh film: lihat **Gambar Anda** di bawah.
+     The sheet also has the voice: hear a sample of it, pick another one, or let ⇄ do it. The list also has the voices you uploaded on the main page. The off voice is on top of the characters.
+     - **Scenes**: the ones of this chapter, ⇄ under the list looks for them again.
      **Tempat** sebuah adegan adalah di mana adegan itu berlangsung, seperti set film. Semua adegan dengan tempat yang sama berbagi rupa dan gambarnya: satu koreksi, atau gambar tempat itu dari Anda sendiri, mengubah semuanya.
      Pilih tempat lain, atau ketik yang baru, untuk memindahkan adegan ini saja.
+     **Cara dimainkan** adalah apa yang Anda minta dari para aktor: tulis dengan cara Anda, lalu ⇄ milik adegan membuat ulang shot-shotnya dari situ.
+     The scene also has its music and its ambience: the text of each one and a player. Untick it for a scene without it, correct the text then ⇄, or drop a file of your own on it.
+     - **The script of the scene**, shot by shot: click a shot or its picture to correct it. ✂ cuts a scene or a shot in two, ⤒ joins it to the one before it, **In the movie** leaves a shot out or puts it back.
+     **Who says it** is where you check the dialogue: pick somebody, or type a new name, which adds this character. Tick the box under it first to give the new name to all the lines of the old one. **—** is nobody: the off voice tells it.
      Sebuah teks ebook bisa menjadi **prompt** alih-alih ucapan: pilih 🎬 **Prompt** sebagai suara shotnya. Teksnya lalu menjadi apa yang ditampilkan gambar, dan bagaimana ia bergerak, selama detik yang Anda pilih, dan tidak ada yang membacakannya.
      Di dalam ebook itu sendiri, atau di bab-babnya di antarmuka, `[prompt]...[/prompt]` yang mengapit sebuah teks melakukan hal yang sama, juga yang mengapit teks yang Anda tambahkan: `[prompt:6]A castle in the fog, ravens around the tower.[/prompt]`.
      LLM hanya menerjemahkannya ke bahasa Inggris.
-     Tombol 🎬 sebuah adegan melakukannya untuk semua narasinya, dan menghapus centang **Suara narasi membacakan narasinya** di halaman suara mengeluarkannya dari seluruh film: hanya para tokoh yang terdengar.
+     The button 🎬 of a scene does it for all its narration, and unticking **The off voice reads the narration** in **The whole movie** leaves it out of all of it: only the characters are heard.
      Buku audio punya keheningan yang sama, subtitle tidak punya apa-apa di sana.
-     Di halaman suara Anda mendengar contoh setiap suara, ⇄ memilih yang lain, dan daftarnya juga berisi suara yang Anda unggah di halaman utama.
-     Gambar punya dua halaman. **Penampilan**: tokoh dan tempat dalam gaya film, dan sekali lagi untuk setiap gaya lain yang dimiliki sebuah bab. **Gambar**: shot-shotnya, adegan demi adegan; hanya adegan pertama yang digambar saat dibuka, sebagai contoh.
-     Koreksi teks bahasa Inggrisnya atau cahayanya, ⇄ di sebelah teks menggambar ulang yang ini, ⇄ di bawah daftar menggambar yang belum ada di adegan itu, atau semuanya dengan cara lain.
-     Jatuhkan gambar Anda sendiri ke gambar yang ditampilkan untuk menggantinya. 🡆 menggambar semua yang belum ada, lalu membuat buku audio dan filmnya.
-     Daftar **Papan cerita** memilih model gambar, atau tanpa gambar sama sekali, dan ukuran film, atau tanpa film.
-     Film diputar di atas buku audio, ↧ memberikan keduanya. Untuk mengoreksi sebuah kalimat, hentikan film di situ, ✎ lalu ⇄: buku audio dan film dibuat ulang, hanya gambar kalimat ini yang dianimasikan ulang.
-     Semuanya seperti untuk seluruh bab: suaranya, pengaturan mesin TTS saat bab itu dikonversi, apa pun isi halaman utama sekarang, dan gayanya.
-     Gambarnya tidak digambar ulang.
-     Daftar berikutnya, begitu ada film, adalah **gerakannya**: zoom lambat, yang berbicara, atau setiap shot. Halaman gambar lalu memuat gerakan setiap shot: **otomatis** (ucapan seseorang yang terlihat cukup dekat berbicara, sisanya bergerak atau tidak sesuai daftar), berbicara, bergerak, atau hanya zoom lambat, dan apa yang bergerak, dalam bahasa Inggris.
+     - **The pictures** are where they belong: in the sheet of the character, of the place or of the shot. The characters and the places are drawn once more for each other style a chapter has.
+     Tokoh atau tempat punya satu gambar untuk setiap gaya tempat ia terlihat, dengan penampilan dan kata-kata yang sama. Gambar Anda sendiri tetap apa adanya di setiap gaya.
+     Correct the English text, or the light of the scene, and ⇄ beside the text draws this one again. 🖼, on top of the panel, makes all the pictures and the sounds this chapter misses.
+     Drop a picture of your own on the one shown to replace it. To keep a drawn one whatever you correct later, download it and drop it back: it is yours then.
+     - **The motion** of the movie is slow zoom, who speaks, or every shot. Each shot then has its own: **automatic** (a speech of somebody seen from near enough speaks, the rest moves or not as the list says), speaks, moves or slow zoom only, and what moves, in English.
      Setelah film dibuat, ✎ memuat keduanya untuk shot kalimat itu: ✔ mempertahankannya, ⇄ membuat ulang shot ini.
      ✔ tanpa perubahan berarti pengambilan lain.
-     Daftar di sebelahnya adalah **suaranya**: hanya suara tokoh, musik, suasana, atau keduanya. Halaman setelah gambar lalu memuat, adegan demi adegan, teks masing-masing dan sebuah pemutar: hapus centangnya untuk adegan tanpa itu, koreksi teksnya lalu ⇄, atau jatuhkan file Anda sendiri ke situ.
-     Gaya musik dan volume di bagian atas berlaku untuk seluruh film, yang di sebelah daftar hanya untuk bab dari adegan ini, seperti di halaman bab.
-     ⇄ di bawah daftar membuat yang belum ada di semua adegan, untuk didengarkan sebelum 🡆 melakukannya.
+     - **Files**: under the list of the chapters, ↧ downloads the project, 🡅 takes one back, and 📜 downloads the script of the whole movie to read or print it, in [Fountain](https://fountain.io), the text format of the programs for scripts.
+     - **The movie** is played above the audiobook, ↧ gives both. To correct a sentence, stop the movie on it, ✎ then ⇄: the audiobook and the movie are made again, only the picture of this sentence is animated again.
+     Semuanya seperti untuk seluruh bab: suaranya, pengaturan mesin TTS saat bab itu dikonversi, apa pun isi halaman utama sekarang, dan gayanya.
+     Gambarnya tidak digambar ulang.
    - **Mode tanpa antarmuka**: lembar yang sama ada di file proyek, `<ebook name>.story.json`
      Opsi `--story` memerlukan `--output_format` dengan video: `mp4` (bawaan), `mov`, atau `webm`.
      1. Menulis siapa yang mengucapkan setiap dialog dan berhenti di situ:
@@ -477,12 +481,12 @@ Cara memakainya:
      ```bash
      ./ebook2videobook.command --headless --ebook '/path/to/file' --language eng --story --movie_sound all --music_volume 80
      ```
-     Antarmuka menerima file yang sama (🡅 dan ↧ di halaman bab), atau zip-nya beserta gambar dan suaranya (↧ di halaman masing-masing).
+     The interface takes the same file (🡅 and ↧ under the list of the chapters), or a zip of it with its pictures and sounds, which ↧ gives once it has some.
    - **LLM**: diunduh saat pertama kali dipakai (2,7 GB untuk yang terkecil) dan dijalankan oleh llama.cpp di GPU Anda, atau dengan lambat di CPU. `--llm_model` memilih yang lain, juga file `.gguf` mana pun.
      Di Mac dengan CPU Intel, llama.cpp tidak punya paket: ia dikompilasi saat pertama kali, 5 sampai 30 menit, dengan `cmake` yang dipasang e2v dan kompiler macOS (`xcode-select --install`).
      LLM lambat di mesin-mesin ini, terutama dengan RAM 8 GB: komputer lain bisa menjadi servernya, lihat di bawah.
    - **Gambar Anda** untuk tokoh dan tempat, JPEG, PNG, atau WebP: LLM melihat masing-masing dan menulis apa yang dilihatnya, dan kata-kata inilah, bukan kata-kata di lembarnya, yang masuk ke prompt setiap shot dengan tokoh atau tempat ini.
-     Anda bisa mengoreksinya di halaman penampilan. `flux2-klein` juga menggambar dari gambarnya sendiri: wajah yang sama, pakaian yang sama.
+     You can correct them in the sheet of the character or of the place. `flux2-klein` also draws from the picture itself: same face, same clothes.
      `dreamshaper-lcm` mengambil wajah dan rambut dari gambar Anda untuk seorang tokoh, dan hanya punya kata-kata untuk pakaian dan tempat.
      Satu wajah yang menatap kamera, tidak terlalu jauh, memberi hasil terbaik. Untuk bisa melihat, LLM memerlukan satu file lagi, diunduh saat pertama kali (0,7 GB untuk yang terkecil). File `.gguf` milik Anda memerlukan file `mmproj`-nya di sebelahnya, server Anda sendiri memerlukan model yang membaca gambar: tanpanya, kata-kata di lembar dipakai dan Anda diberi tahu.
    - **Server LLM Anda sendiri** (Ollama, LM Studio, vLLM, API cloud...): `--llm_url`, juga untuk antarmuka web. Teks ebook, serta gambar tokoh dan tempat Anda, dikirim ke server itu.
@@ -933,6 +937,72 @@ examples:
   translate_ebook.py --list --from eng
 ```
 
+<a id="summarize-ebook"></a>
+### Summarize an ebook out of e2v: `tools/summarize_ebook/summarize_ebook.py`
+Writes a short ebook from a long one: what happens in the whole book, then in each of its chapters, in a few sentences.
+Give this short ebook to e2v to hear it, or to make a short movie of it with the [storyboard](#storyboard).
+It reads every format e2v reads, and the LLM is the one of the storyboard: downloaded on first use, on this machine, or your own server with `--llm_url`.
+   - **Linux/MacOS**
+     ```bash
+     ./python_env/bin/python tools/summarize_ebook/summarize_ebook.py '/path/to/book.epub'
+     ```
+   - **Windows**
+     ```bash
+     python_env\Scripts\python.exe tools\summarize_ebook\summarize_ebook.py "C:\path\to\book.epub"
+     ```
+   - The summary is `<ebook name>.summary.epub`, beside the ebook. `-o` gives another name, `.txt` for a plain text.
+   - `--sentences` is the length: 6 sentences at most for each chapter by default, up to 30.
+   - `--to fra` tells it in another language than the one of the ebook. The titles of the chapters stay as they are.
+   - `--language` is needed for a PDF, TXT, DOCX... which does not say its language.
+   - `--list_chapters` prints the chapters, `--chapters 3-14` takes only these ones: without the preface or the index.
+   - Chapters of less than 600 letters, a title page or a dedication, are left out, and the licence of Project Gutenberg too.
+   - Interrupted, the same command goes on where it stopped.
+   - **Speed**: on 4 CPU cores with the smallest LLM, a novel of 26,000 words (12 chapters) took 20 minutes. A GPU is much faster, and a larger LLM makes fewer mistakes: the smallest one sometimes mixes up who does what.
+```bash
+usage: summarize_ebook.py [-h] [-o OUTPUT] [-l LANGUAGE] [--to LANGUAGE] [--sentences SENTENCES]
+                          [--chapters CHAPTERS] [--list_chapters] [--overwrite] [--no_cache]
+                          [--device DEVICE] [--llm_model LLM_MODEL] [--llm_url LLM_URL]
+                          ebook
+
+Summarize an entire ebook, out of e2v, with the LLM of its storyboard, on this machine or on your own server.
+It writes a short ebook: what happens in the whole book, then in each of its chapters. Give it to e2v to
+hear it, or to make a short movie of it.
+It reads every format e2v reads. Interrupted, the same command goes on where it stopped.
+
+positional arguments:
+  ebook                 Ebook to summarize, in any format e2v reads
+
+options:
+  -h, --help            show this help message and exit
+  -o OUTPUT, --output OUTPUT
+                        Summary to write, .epub or .txt (default: <ebook name>.summary.epub beside the
+                        ebook)
+  -l LANGUAGE, --language LANGUAGE
+                        Language of the ebook, ISO-639-1 or ISO-639-3 code (default: the one the ebook says.
+                        PDF, TXT, DOCX... do not say it)
+  --to LANGUAGE         Language of the summary (default: the one of the ebook)
+  --sentences SENTENCES
+                        Sentences for each chapter at most, 1 to 30 (default: 6)
+  --chapters CHAPTERS   Chapters to summarize, as numbered by --list_chapters, i.e. 3-14,16 (default: all of
+                        them)
+  --list_chapters       Print the chapters of the ebook and stop
+  --overwrite           Write the summary again even if it exists
+  --no_cache            Ask the LLM again: without it, what was already summarized the same way is taken as
+                        it is
+  --device DEVICE       Device of the LLM, named as in e2v (default: the one e2v was installed for)
+  --llm_model LLM_MODEL
+                        LLM, as e2v's --llm_model (default: e2v's own)
+  --llm_url LLM_URL     OpenAI compatible server to use instead, as e2v's --llm_url, i.e.
+                        http://localhost:11434/v1 for Ollama. The text of the ebook is sent to it
+
+examples:
+  summarize_ebook.py book.epub
+  summarize_ebook.py book.epub --to fra --sentences 12
+  summarize_ebook.py book.txt --language eng -o /path/to/short.txt
+  summarize_ebook.py book.epub --list_chapters
+  summarize_ebook.py book.epub --chapters 3-14,16 --llm_url http://localhost:11434/v1
+```
+
 <a id="check-audiobook-hallucinations"></a>
 ### Periksa apakah ada halusinasi dalam buku audio: `tools/check_audiobook_hallucinations.py`
 Mencantumkan kalimat-kalimat dari buku audio e2v yang sudah selesai yang tidak mengucapkan teksnya: gumaman, kata atau frasa yang diucapkan dua kali
@@ -1009,8 +1079,8 @@ examples:
 Membuat film dari satu bab [storyboard](#storyboard) tanpa mengonversi seluruh ebook, untuk mencoba suara dan gambar dengannya: satu suara per tokoh, satu gambar per shot dengan zoom atau pan lambat, subtitle yang bisa dimatikan.
 Ia membaca `<ebook name>.story.json`, sudah dikoreksi atau belum: siapa yang berbicara, shot-shotnya, dan apa yang ditampilkan berasal dari sana.
 Model dan paket diunduh saat pertama kali dipakai.
-   1. Setiap tokoh yang berbicara memakai suara yang dipilih untuknya di papan cerita (`--story_step voices` atau halaman suara), kalau tidak ia mendapat satu dari `voices/` sesuai usia dan jenis kelaminnya, hanya untuk kata-kata yang diucapkannya: "kata Anna" tetap dengan suara narator. e2v mengucapkan bab itu dengan mesin dari `--tts_engine` (baru dicoba dengan XTTS), opsi yang tidak dikenal alat ini (`--speed`, `--temperature`...) diteruskan kepadanya.
-   2. Shot-shotnya memakai gambar dari papan cerita (`--story_step images` atau halaman gambar). Yang belum ada digambar dengan cara yang sama, di sebelah papan cerita, dengan LLM (`--llm_model`, `--llm_url`) dan model gambar (`--image_model`) milik e2v.
+   1. Each character who speaks has the voice picked for it in the storyboard (`--story_step voices` or the interface), else it gets one of `voices/` of its age and gender, for the words it says only: "said Anna" stays in the narrator's voice. e2v speaks the chapter with the engine of `--tts_engine` (tried with XTTS only), the options this tool does not know (`--speed`, `--temperature`...) are given to it.
+   2. The shots have the pictures of the storyboard (`--story_step images` or the interface). The missing ones are drawn the same way, beside the storyboard, with the LLM (`--llm_model`, `--llm_url`) and the image model (`--image_model`) of e2v.
    3. Film disusun seperti film seluruh ebook, setiap gambar berganti saat shotnya dimulai.
 
    - **Linux/MacOS**

@@ -104,6 +104,7 @@ https://github.com/user-attachments/assets/81c4baad-117e-4db5-ac86-efc2b7fea921
 - [Tools](#tools)
   - [Preload models for offline installs](#preload-models)
   - [Translate ebooks out of e2v](#translate-ebooks)
+  - [Summarize an ebook out of e2v](#summarize-ebook)
   - [Check an audiobook for hallucinations](#check-audiobook-hallucinations)
   - [Turn a chapter of the storyboard into a video](#chapter2video)
   
@@ -131,7 +132,7 @@ https://github.com/user-attachments/assets/81c4baad-117e-4db5-ac86-efc2b7fea921
 - 🌐 **1696 dili destekler** ([supported languages list](https://dl.fbaipublicfiles.com/mms/tts/all-tts-languages.html))
 - 💻 **Düşük kaynak dostu** — **2 GB RAM / 1 GB VRAM (minimum)** ile çalışır
 - 🎵 **Sesli kitap çıktı biçimleri**: mono or stereo , , , , , , , , , `aac` `flac` `mp3` `m4b` `m4a` `mp4` `mov` `ogg` `wav` `webm`
-- 🎭 Bu makinede ya da kendi sunucunuzda bir LLM'in hazırladığı **e-kitabın resimli senaryosu**: her repliği kimin söylediği, karakterler, sahneler ve çekimler, sonra karakter başına bir ses, çekim başına bir resim ve her sahnenin müziği ile ortam sesi; filmden önce düzeltilip kilitlenebilir ([see below](#storyboard))
+- 🎭 **Storyboard of the ebook** made by an LLM, on this machine or on your own server: who says each line, characters, scenes and shots, then one voice per character, one picture per shot and the music and the ambience of each scene, to correct before the movie ([see below](#storyboard))
 - 🎬 Sesli kitapla birlikte yapılan **e-kitabın filmi** (`mp4`): yavaş hareket eden ya da bir video modelinin dudakları sese uydurarak canlandırdığı çekim resimleri (GPU), sesler, bölümler ve altyazılar ([see below](#storyboard))
 - 🧠 **SML etiketleri desteklenir** — kesintiler, duraklamalar, ses değiştirme ve daha fazlasının ince ayarlı kontrolü () [see below](#sml-tags-available)
 - 🧩 **İsteğe bağlı özel model** kendi eğittiğiniz modeli kullanarak (XTTSv2, VITS, FAIRSEQ, PIPER, others on request)
@@ -338,7 +339,7 @@ E-kitaptan filme: bir LLM tüm e-kitabı okur ve şunları yazar:
 
 | Type | `--ebook_type` | How it is read |
 |---|---|---|
-| Automatic | `auto` | The LLM tells the type once, from a few extracts. You are told which one, and the title of the chapters page has it |
+| Automatic | `auto` | The LLM tells the type once, from a few extracts. You are told which one, and the title of the storyboard has it |
 | Novel | `novel` | An invented story: who says each line, its characters, its scenes as actors play them |
 | Children's story | `children` | The same, with simple actions and big gestures, nothing more frightening than the text |
 | Narrative | `narrative` | A true story (biography, memoir, history, travel): the same, its people, places and dates as they were, nothing made more dramatic |
@@ -363,54 +364,57 @@ GPU gerektirmez.
 12 GB ya da daha büyük bir GPU ile bir video modeli **çekimleri hareketlendirebilir**, her birini kendi resminden: konuştuğu görülen karakter sözlerini söyler, dudakları sesine uyar, anlatıcı sürdürürken kıpırdamaz (`said Alice`), öteki çekimler ise LLM'in yazdığı gibi hareket eder: bir el hareketi, yapraklar, ışık.
 
 Nasıl kullanılır:
-   - **Web arayüzü**: **Resimli senaryo** kutusunu işaretleyip dönüştürün. Etkinse bölümlerin ön izlemesinden sonra LLM diyalogları, karakterleri ve sahneleri okur: bu biraz zaman alır.
-     Sonra, daha hiçbir konuşma üretilmeden bölümler, senaryo, sesler, resimler ve ses efektleri gösterilir. Yalnızca tuttuğunuz bölümler okunur. İstediğinizi düzeltin, 🡆 ilerler, 🡄 geri döner.
-     Düzelttikleriniz **kilitlidir** (🔒), kutu kendiliğinden işaretlenir: e-kitabı yeniden okumak (⇄) bunları korur, yalnızca geri kalanı değiştirir. ⇄ bunu da değiştirsin istiyorsanız işareti kaldırın.
-     **Bölümler** sayfası, listesinden seçilen bir bölümü ya da tüm filmi gösterir: orada bulunan karakterler, sahneleri ve yerleri. 🡆 bütün bölümlerle ilerler.
+   - **Web interface**: tick **Storyboard** and convert. After the preview of the chapters, if it is enabled, the LLM reads the dialogue, the characters, what happens and the scenes: this takes a while. Only the chapters you kept are read.
+     Then the storyboard is shown, one page for everything. **On top**, what happens in the whole ebook. **Below it**, the list of the chapters, and beside it the panel of the selected one: its summary, its options, its characters, its scenes and their shots.
+     🡆 does the next step and comes back to the same panel, with more in it: the shots of each scene and the voices, a picture of each character and place, then the pictures and the sounds of one scene, as a sample. The text above 🡆 says which one comes next.
+     The last 🡆 makes all that is still missing, then the audiobook and its movie. 🡄 goes back to the main page, your changes are saved.
+     You can correct anything at any time, 🡆 then only makes again what your correction changes. Click a title in the panel to fold its part.
+     What you corrected stays, there is nothing to tick: what has 🔒 in a list is kept, the ⇄ under this list replaces only the rest.
+     To let go of a voice, a picture or a sound, the ⇄ beside it makes another one. A scene stays as you corrected it, until you correct it again.
+     The English text of a picture or of a sound stays too, until the character, the place or the scene it tells about changes.
+     The summaries are told in the language of the interface. A very short chapter has none. They are only there to help you: the movie does not use them, and the command line does not make them.
      **Resimli senaryo** işaretliyken yalnızca videolu bir çıktı biçimi seçebilirsiniz: `mp4`, `mov` ya da `webm`.
-     Ana sayfada **Resimli senaryo** yanındaki listeler tüm film içindir: e-kitabın türü, LLM, resimler ve **stilleri**, filmin boyutu, hareketi ve sesi.
+     - **The options of the movie**. The lists beside **Storyboard**, on the main page, are for the whole movie: the type of the ebook, the LLM, the image model or no pictures at all, the **style** of the pictures, the size of the movie or no movie, its motion and its sound.
      Stil sinema, 3D animasyon, çizgi film, listedeki başka biri ya da İngilizce kendi sözlerinizdir. Otomatik: LLM kitaba uyanı seçer.
-     Bölümler sayfasında her bölümün kendi stili, hareketi ve sesi vardır, hepsi **Otomatik** durumdadır: ana sayfa ne diyorsa o, orada sonradan değiştirseniz bile. Başkasını seçerseniz yalnızca bu bölümde geçerli olur.
-     Müziği ya da ortam sesi olan bir bölümün kendi müzik stili ve kendi ses düzeyleri de vardır, bunlar da **Otomatik** durumdadır: ses sayfası tüm film için ne diyorsa o. Bunları seçin ya da yazın.
+     Each chapter has its own style, motion and sound on top of its panel, all on **Auto**: as the main page says, also when you change it there later. Pick another one, and only this chapter has it.
+     A chapter with music or ambience also has its own style of the music and its own volumes, on **Auto** too: as **The whole movie** says. Pick or type them.
      LLM, görüntü modeli ve boyut hepsi için aynıdır: LLM tüm e-kitabı okur, bir karakteri tek bir model çizer, bir filmin de tek bir boyutu vardır.
-     Bir karakterin ya da yerin, göründüğü her stil için aynı görünüşte ve aynı sözlerle bir resmi vardır. Kendi resimleriniz her stilde olduğu gibi kalır.
-     Bir karakter her bölümde aynıdır, bir yer de öyle: bir düzeltme onu her yerde değiştirir.
-     ✚ bir karakter ekler, 🗑 birini siler. Yeniden okuma onu tekrar bulabilir: tümüyle dışarıda bırakmak için bunun yerine **Filmde** işaretini kaldırın.
-     Bir karakteri kilitlemek için kutu yoktur: tüm e-kitap boyunca aynıdır. ⇄ düzelttiklerinizi korur, 🡆 ise hepsini kilitler (🔒): bundan sonra yeniden okuma ya da başka bölümler yalnızca yenilerini ekler.
-     Onları yine de düzeltebilirsiniz. Birinin yeniden okunması için önce 🗑, sonra ⇄.
-     **Bir karakterin size ait resmini** kartının üzerine bırakın, tüm filmde öyle görünür: aşağıdaki **Resimleriniz** bölümüne bakın.
-     **Filmin uzunluğunu**, tamamının uzunluğunu yazın, sonra ✂: hikâyenin onsuz ne kaybettiğine göre her sahne tutulur (✔), kısaltılır (✂) ya da çıkarılır (✖), sonuncusu her zaman önemlidir.
-     Bu bir öneridir: istediğiniz sahne için değiştirin ve kısaltılan birinde ne okunacağını işaretleyin. Başka bir uzunlukta da seçimleriniz kalır (🔒), ✂ farkı öteki sahnelerle kapatır.
+     - **The whole movie**, under the summary: click it to open it. Type the **length of the movie**, then ✂: each scene is kept (✔), shortened (✂) or left out (✖), from what the story loses without it, the last one always counts.
+     This is a proposal: change it for any scene. Your choices stay (🔒) with another length, ✂ makes up for them with the other scenes. **Auto** takes yours back: the scene is what the length of the movie gives it.
      Uzunluk bir tahmindir, saniyede 13 harf ve iki çekim arasında bir saniye sessizlik: yavaş bir ses filmi uzatır.
      Bütün cümleler çıkar, asla bir parçası değil, yerlerine de hiçbir şey yazılmaz: önemli bir sahneden geriye kalanı okuyun, küçük bir LLM sonraki bir cümlenin sözünü ettiği bir şeyi çıkarabilir.
      Çıkarılan şey okunmaz, çizilmez, sesli kitapta da yer almaz, ama proje dosyasında kalır: istediğiniz zaman geri koyun, 🡆 o zaman yalnızca eksik olanı yapar.
-     💬, her repliği kimin söylediğini denetlemek için **diyalogları** açar: bir bölüm, sonra bir replik seçin, yanındaki metin nerede söylendiğini gösterir. Kimin söylediğini seçin ya da yeni bir ad yazın, bu o karakteri ekler; yeni adı eskisinin bütün repliklerine vermek için altındaki kutuyu işaretleyin.
-     **Anlatıcı** repliği diyaloglardan çıkarır. Konuşanlar listesi yalnızca içlerinden birinin repliklerini gösterir.
-     Burada ya da senaryo sayfasında düzeltilen bir replik ikisinde de düzelmiş olur. 🡄 bölümlere geri döner.
-     **Senaryo** sayfasında bir sahnenin kartı üstte, altında da çekim çekim senaryosu bulunur: düzeltmek için bir çekime tıklayın. ✂ bir sahneyi ya da çekimi ikiye böler, ⤒ onu bir öncekine birleştirir, **Filmde** bir çekimi dışarıda bırakır ya da geri koyar.
-     **Nasıl oynanıyor**, oyunculardan ne istediğinizdir: kendi bildiğiniz gibi yazın, sonra sahnenin ⇄ düğmesi çekimlerini ondan yeniden yapar.
-     📜 okumak ya da yazdırmak için tüm filmin senaryosunu, senaryo programlarının metin biçimi olan [Fountain](https://fountain.io) biçiminde indirir.
+     To tell the story in other, fewer words instead, [summarize the ebook](#summarize-ebook) first and convert its summary.
+     It also has the narration, read by the off voice or not, and once there are sounds the style of the music (**Automatic**: the LLM picks the one that suits the book) and the volumes.
+     - **Characters**: the ones who are in this chapter. A character is the same one in every chapter, and a place too: a correction changes it everywhere.
+     ✚ bir karakter ekler, 🗑 birini siler. Yeniden okuma onu tekrar bulabilir: tümüyle dışarıda bırakmak için bunun yerine **Filmde** işaretini kaldırın.
+     ⇄ looks for the characters of the whole ebook again. It keeps the ones you corrected, and once you go on with 🡆 it keeps them all (🔒): from then on, another reading or other chapters only add new ones.
+     Onları yine de düzeltebilirsiniz. Birinin yeniden okunması için önce 🗑, sonra ⇄.
+     **Bir karakterin size ait resmini** kartının üzerine bırakın, tüm filmde öyle görünür: aşağıdaki **Resimleriniz** bölümüne bakın.
+     The sheet also has the voice: hear a sample of it, pick another one, or let ⇄ do it. The list also has the voices you uploaded on the main page. The off voice is on top of the characters.
+     - **Scenes**: the ones of this chapter, ⇄ under the list looks for them again.
      Bir sahnenin **yeri**, bir film seti gibi, geçtiği yerdir. Aynı yerde geçen bütün sahneler onun görünüşünü ve resmini paylaşır: bir düzeltme ya da oranın size ait bir resmi hepsini değiştirir.
      Yalnızca bu sahneyi taşımak için başka bir yer seçin ya da yenisini yazın.
+     **Nasıl oynanıyor**, oyunculardan ne istediğinizdir: kendi bildiğiniz gibi yazın, sonra sahnenin ⇄ düğmesi çekimlerini ondan yeniden yapar.
+     The scene also has its music and its ambience: the text of each one and a player. Untick it for a scene without it, correct the text then ⇄, or drop a file of your own on it.
+     - **The script of the scene**, shot by shot: click a shot or its picture to correct it. ✂ cuts a scene or a shot in two, ⤒ joins it to the one before it, **In the movie** leaves a shot out or puts it back.
+     **Who says it** is where you check the dialogue: pick somebody, or type a new name, which adds this character. Tick the box under it first to give the new name to all the lines of the old one. **—** is nobody: the off voice tells it.
      E-kitabın bir metni replik yerine **istem** olabilir: çekiminin sesi olarak 🎬 **İstem** seçin. O zaman metni, resmin ne gösterdiği ve nasıl hareket ettiğidir, seçtiğiniz saniye boyunca sürer ve onu kimse okumaz.
      E-kitabın kendisinde ya da arayüzdeki bölümlerinde bir metni saran `[prompt]...[/prompt]` aynı işi yapar, sizin eklediğiniz bir metni saranlar da: `[prompt:6]A castle in the fog, ravens around the tower.[/prompt]`.
      LLM onu yalnızca İngilizceye çevirir.
-     Bir sahnenin 🎬 düğmesi bunu bütün anlatımı için yapar, sesler sayfasında **Anlatımı dış ses okur** işaretini kaldırmak da onu tüm filmden çıkarır: yalnızca karakterler duyulur.
+     The button 🎬 of a scene does it for all its narration, and unticking **The off voice reads the narration** in **The whole movie** leaves it out of all of it: only the characters are heard.
      Sesli kitapta da aynı sessizlikler vardır, altyazılarda orada bir şey yoktur.
-     Sesler sayfasında her sesin bir örneğini duyarsınız, ⇄ başka birini seçer, listede ana sayfada yüklediğiniz sesler de vardır.
-     Resimlerin iki sayfası vardır. **Görünüşler**: filmin stilinde karakterler ve yerler, bir bölümün sahip olduğu her başka stil için de bir kez daha. **Resimler**: sahne sahne çekimler; açıldığında örnek olarak yalnızca ilk sahne çizilir.
-     İngilizce metni ya da ışığı düzeltin, metnin yanındaki ⇄ bu resmi yeniden çizer, listenin altındaki ⇄ ise sahnede eksik olanı ya da tüm sahneyi başka bir biçimde.
-     Değiştirmek için gösterilen resmin üzerine kendi resminizi bırakın. 🡆 eksiklerin hepsini çizer, sonra sesli kitabı ve filmini yapar.
-     **Resimli senaryo** listeleri görüntü modelini ya da hiç resim olmamasını, filmin boyutunu ya da film olmamasını seçer.
-     Film sesli kitabın üstünde oynatılır, ↧ ikisini de verir. Bir cümleyi düzeltmek için filmi onun üzerinde durdurun, ✎, sonra ⇄: sesli kitap ve film yeniden yapılır, yalnızca bu cümlenin resmi yeniden hareketlendirilir.
-     Her şey tüm bölüm için nasılsa öyledir: sesleri, ana sayfada şimdi ne olursa olsun dönüştürüldüğü andaki TTS motoru ayarları ve stili.
-     Resim yeniden çizilmez.
-     Bir film olduğunda sonraki liste onun **hareketidir**: yavaş yakınlaşma, konuşan ya da her çekim. O zaman resimler sayfasında her çekimin hareketi bulunur: **otomatik** (yeterince yakından görünen birinin repliği konuşur, geri kalan listenin dediği gibi hareket eder ya da etmez), konuşur, hareket eder ya da yalnızca yavaş yakınlaşma, bir de İngilizce olarak neyin hareket ettiği.
+     - **The pictures** are where they belong: in the sheet of the character, of the place or of the shot. The characters and the places are drawn once more for each other style a chapter has.
+     Bir karakterin ya da yerin, göründüğü her stil için aynı görünüşte ve aynı sözlerle bir resmi vardır. Kendi resimleriniz her stilde olduğu gibi kalır.
+     Correct the English text, or the light of the scene, and ⇄ beside the text draws this one again. 🖼, on top of the panel, makes all the pictures and the sounds this chapter misses.
+     Drop a picture of your own on the one shown to replace it. To keep a drawn one whatever you correct later, download it and drop it back: it is yours then.
+     - **The motion** of the movie is slow zoom, who speaks, or every shot. Each shot then has its own: **automatic** (a speech of somebody seen from near enough speaks, the rest moves or not as the list says), speaks, moves or slow zoom only, and what moves, in English.
      Film yapıldığında ✎ cümlenin çekimi için ikisini de içerir: ✔ onları korur, ⇄ bu çekimi yeniden yapar.
      Değişiklik yapmadan ✔ yeni bir deneme demektir.
-     Yanındaki liste onun **sesidir**: yalnızca sesler, müzik, ortam sesi ya da ikisi birden. O zaman resimlerden sonraki sayfada, sahne sahne, her birinin metni ve bir oynatıcı bulunur: istemediğiniz sahnede işaretini kaldırın, metni düzeltip ⇄ düğmesine basın ya da üzerine kendi dosyanızı bırakın.
-     Üstteki müzik stili ve ses düzeyleri tüm film içindir, listenin yanındakiler ise bölümler sayfasındaki gibi yalnızca bu sahnenin bölümü içindir.
-     Listenin altındaki ⇄ bütün sahnelerde eksik olanı yapar; böylece 🡆 yapmadan önce dinleyebilirsiniz.
+     - **Files**: under the list of the chapters, ↧ downloads the project, 🡅 takes one back, and 📜 downloads the script of the whole movie to read or print it, in [Fountain](https://fountain.io), the text format of the programs for scripts.
+     - **The movie** is played above the audiobook, ↧ gives both. To correct a sentence, stop the movie on it, ✎ then ⇄: the audiobook and the movie are made again, only the picture of this sentence is animated again.
+     Her şey tüm bölüm için nasılsa öyledir: sesleri, ana sayfada şimdi ne olursa olsun dönüştürüldüğü andaki TTS motoru ayarları ve stili.
+     Resim yeniden çizilmez.
    - **Arayüzsüz mod**: aynı kartlar bir proje dosyasında bulunur, `<ebook name>.story.json`
      `--story` seçeneği videolu bir `--output_format` gerektirir: `mp4` (varsayılan), `mov` ya da `webm`.
      1. Her repliği kimin söylediğini yazıp orada durmak için:
@@ -477,12 +481,12 @@ Nasıl kullanılır:
      ```bash
      ./ebook2videobook.command --headless --ebook '/path/to/file' --language eng --story --movie_sound all --music_volume 80
      ```
-     Arayüz aynı dosyayı (bölümler sayfasındaki 🡅 ve ↧) ya da onun resimleri ve sesleriyle birlikte zip'ini (kendi sayfalarındaki ↧) alır.
+     The interface takes the same file (🡅 and ↧ under the list of the chapters), or a zip of it with its pictures and sounds, which ↧ gives once it has some.
    - **LLM**: ilk kullanımda indirilir (en küçüğü 2,7 GB), llama.cpp ile GPU'nuzda ya da yavaşça CPU'da çalıştırılır. `--llm_model` başka birini, herhangi bir `.gguf` dosyasını da seçer.
      Intel CPU'lu bir Mac için llama.cpp'nin paketi yoktur: ilk seferinde, e2v'nin kurduğu `cmake` ve macOS derleyicisi (`xcode-select --install`) ile 5 ile 30 dakika arasında derlenir.
      LLM bu makinelerde, özellikle de 8 GB RAM ile yavaştır: başka bir bilgisayar onun sunucusu olabilir, aşağıya bakın.
    - **Resimleriniz**, yani karakterlerin ve yerlerin size ait resimleri, JPEG, PNG ya da WebP: LLM her birine bakar ve gördüğünü yazar; bu karakterin ya da yerin bulunduğu her çekimin isteminde karttaki sözler değil, bu sözler yer alır.
-     Bunları görünüşler sayfasında düzeltebilirsiniz. `flux2-klein` resmin kendisinden de çizer: aynı yüz, aynı giysiler.
+     You can correct them in the sheet of the character or of the place. `flux2-klein` also draws from the picture itself: same face, same clothes.
      `dreamshaper-lcm` bir karakterin resminden yüzü ve saçı alır, giysiler ve yerler için elinde yalnızca sözler vardır.
      En iyisi, kameraya bakan ve çok uzakta olmayan tek bir yüzdür. LLM'in görebilmesi için ilk seferinde indirilen bir dosya daha gerekir (en küçüğü için 0,7 GB). Kendi `.gguf` dosyanızın yanında `mmproj` dosyası, kendi sunucunuzda da resim okuyan bir model gerekir: yoksa karttaki sözler kullanılır ve size bildirilir.
    - **Kendi LLM sunucunuz** (Ollama, LM Studio, vLLM, bir bulut API'si...): `--llm_url`, web arayüzü için de. E-kitabın metni ile karakter ve yer resimleriniz o sunucuya gönderilir.
@@ -933,6 +937,72 @@ examples:
   translate_ebook.py --list --from eng
 ```
 
+<a id="summarize-ebook"></a>
+### Summarize an ebook out of e2v: `tools/summarize_ebook/summarize_ebook.py`
+Writes a short ebook from a long one: what happens in the whole book, then in each of its chapters, in a few sentences.
+Give this short ebook to e2v to hear it, or to make a short movie of it with the [storyboard](#storyboard).
+It reads every format e2v reads, and the LLM is the one of the storyboard: downloaded on first use, on this machine, or your own server with `--llm_url`.
+   - **Linux/MacOS**
+     ```bash
+     ./python_env/bin/python tools/summarize_ebook/summarize_ebook.py '/path/to/book.epub'
+     ```
+   - **Windows**
+     ```bash
+     python_env\Scripts\python.exe tools\summarize_ebook\summarize_ebook.py "C:\path\to\book.epub"
+     ```
+   - The summary is `<ebook name>.summary.epub`, beside the ebook. `-o` gives another name, `.txt` for a plain text.
+   - `--sentences` is the length: 6 sentences at most for each chapter by default, up to 30.
+   - `--to fra` tells it in another language than the one of the ebook. The titles of the chapters stay as they are.
+   - `--language` is needed for a PDF, TXT, DOCX... which does not say its language.
+   - `--list_chapters` prints the chapters, `--chapters 3-14` takes only these ones: without the preface or the index.
+   - Chapters of less than 600 letters, a title page or a dedication, are left out, and the licence of Project Gutenberg too.
+   - Interrupted, the same command goes on where it stopped.
+   - **Speed**: on 4 CPU cores with the smallest LLM, a novel of 26,000 words (12 chapters) took 20 minutes. A GPU is much faster, and a larger LLM makes fewer mistakes: the smallest one sometimes mixes up who does what.
+```bash
+usage: summarize_ebook.py [-h] [-o OUTPUT] [-l LANGUAGE] [--to LANGUAGE] [--sentences SENTENCES]
+                          [--chapters CHAPTERS] [--list_chapters] [--overwrite] [--no_cache]
+                          [--device DEVICE] [--llm_model LLM_MODEL] [--llm_url LLM_URL]
+                          ebook
+
+Summarize an entire ebook, out of e2v, with the LLM of its storyboard, on this machine or on your own server.
+It writes a short ebook: what happens in the whole book, then in each of its chapters. Give it to e2v to
+hear it, or to make a short movie of it.
+It reads every format e2v reads. Interrupted, the same command goes on where it stopped.
+
+positional arguments:
+  ebook                 Ebook to summarize, in any format e2v reads
+
+options:
+  -h, --help            show this help message and exit
+  -o OUTPUT, --output OUTPUT
+                        Summary to write, .epub or .txt (default: <ebook name>.summary.epub beside the
+                        ebook)
+  -l LANGUAGE, --language LANGUAGE
+                        Language of the ebook, ISO-639-1 or ISO-639-3 code (default: the one the ebook says.
+                        PDF, TXT, DOCX... do not say it)
+  --to LANGUAGE         Language of the summary (default: the one of the ebook)
+  --sentences SENTENCES
+                        Sentences for each chapter at most, 1 to 30 (default: 6)
+  --chapters CHAPTERS   Chapters to summarize, as numbered by --list_chapters, i.e. 3-14,16 (default: all of
+                        them)
+  --list_chapters       Print the chapters of the ebook and stop
+  --overwrite           Write the summary again even if it exists
+  --no_cache            Ask the LLM again: without it, what was already summarized the same way is taken as
+                        it is
+  --device DEVICE       Device of the LLM, named as in e2v (default: the one e2v was installed for)
+  --llm_model LLM_MODEL
+                        LLM, as e2v's --llm_model (default: e2v's own)
+  --llm_url LLM_URL     OpenAI compatible server to use instead, as e2v's --llm_url, i.e.
+                        http://localhost:11434/v1 for Ollama. The text of the ebook is sent to it
+
+examples:
+  summarize_ebook.py book.epub
+  summarize_ebook.py book.epub --to fra --sentences 12
+  summarize_ebook.py book.txt --language eng -o /path/to/short.txt
+  summarize_ebook.py book.epub --list_chapters
+  summarize_ebook.py book.epub --chapters 3-14,16 --llm_url http://localhost:11434/v1
+```
+
 <a id="check-audiobook-hallucinations"></a>
 ### Bir sesli kitapta halüsinasyon olup olmadığını kontrol edin: `tools/check_audiobook_hallucinations.py`
 Tamamlanmış bir e2v sesli kitabının metnini okumayan cümlelerini listeler: gevezelik, iki kez söylenen bir kelime veya ifade
@@ -1009,8 +1079,8 @@ examples:
 Üzerinde sesleri ve resimleri denemek için, tüm e-kitabı dönüştürmeden [storyboard](#storyboard) içindeki tek bir bölümün filmini yapar: karakter başına bir ses, çekim başına yavaş yakınlaşan ya da kayan bir resim, kapatılabilir altyazılar.
 Düzeltilmiş olsun olmasın `<ebook name>.story.json` dosyasını okur: kimin konuştuğu, çekimler ve ne gösterdikleri oradan gelir.
 Modeller ve paketler ilk kullanımda indirilir.
-   1. Konuşan her karakterin sesi, resimli senaryoda onun için seçilendir (`--story_step voices` ya da sesler sayfası), yoksa yalnızca söylediği sözler için `voices/` klasöründen yaşına ve cinsiyetine uygun bir ses alır: “dedi Anna” anlatıcının sesinde kalır. Bölümü e2v, `--tts_engine` motoruyla seslendirir (yalnızca XTTS ile denendi), bu aracın bilmediği seçenekler (`--speed`, `--temperature`...) ona aktarılır.
-   2. Çekimlerin resimleri resimli senaryodakilerdir (`--story_step images` ya da resimler sayfası). Eksikler, resimli senaryonun yanına, e2v'nin LLM'i (`--llm_model`, `--llm_url`) ve görüntü modeli (`--image_model`) ile aynı biçimde çizilir.
+   1. Each character who speaks has the voice picked for it in the storyboard (`--story_step voices` or the interface), else it gets one of `voices/` of its age and gender, for the words it says only: "said Anna" stays in the narrator's voice. e2v speaks the chapter with the engine of `--tts_engine` (tried with XTTS only), the options this tool does not know (`--speed`, `--temperature`...) are given to it.
+   2. The shots have the pictures of the storyboard (`--story_step images` or the interface). The missing ones are drawn the same way, beside the storyboard, with the LLM (`--llm_model`, `--llm_url`) and the image model (`--image_model`) of e2v.
    3. Tüm bir e-kitabın filmi gibi birleştirilir, her resim kendi çekimi başladığında değişir.
 
    - **Linux/MacOS**

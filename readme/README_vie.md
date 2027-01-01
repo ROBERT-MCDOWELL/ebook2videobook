@@ -104,6 +104,7 @@ https://github.com/user-attachments/assets/81c4baad-117e-4db5-ac86-efc2b7fea921
 - [Tools](#tools)
   - [Preload models for offline installs](#preload-models)
   - [Translate ebooks out of e2v](#translate-ebooks)
+  - [Summarize an ebook out of e2v](#summarize-ebook)
   - [Check an audiobook for hallucinations](#check-audiobook-hallucinations)
   - [Turn a chapter of the storyboard into a video](#chapter2video)
   
@@ -131,7 +132,7 @@ https://github.com/user-attachments/assets/81c4baad-117e-4db5-ac86-efc2b7fea921
 - 🌐 **Hỗ trợ 1.696 ngôn ngữ** ([supported languages list](https://dl.fbaipublicfiles.com/mms/tts/all-tts-languages.html))
 - 💻 **Thân thiện với tài nguyên thấp** — chạy trên **2 GB RAM / 1 GB VRAM (tối thiểu)**
 - 🎵 **Định dạng đầu ra sách nói**: mono or stereo `aac`, `flac`, `mp3`, `m4b`, `m4a`, `mp4`, `mov`, `ogg`, `wav`, `webm`
-- 🎭 **Storyboard của ebook** do một LLM tạo ra, trên máy này hoặc trên máy chủ của riêng bạn: ai nói từng câu thoại, nhân vật, cảnh và cú máy, rồi mỗi nhân vật một giọng, mỗi cú máy một hình cùng nhạc và âm thanh nền của từng cảnh, để sửa và khóa lại trước khi làm phim ([see below](#storyboard))
+- 🎭 **Storyboard of the ebook** made by an LLM, on this machine or on your own server: who says each line, characters, scenes and shots, then one voice per character, one picture per shot and the music and the ambience of each scene, to correct before the movie ([see below](#storyboard))
 - 🎬 **Phim từ ebook** (`mp4`), được làm cùng với sách nói: hình của các cú máy chuyển động chậm, hoặc được một mô hình video làm cho chuyển động với môi khớp theo giọng (GPU), các giọng, các chương và phụ đề ([see below](#storyboard))
 - 🧠 **Hỗ trợ thẻ SML** — kiểm soát chi tiết các điểm ngắt, khoảng dừng, chuyển giọng và hơn thế nữa ([see below](#sml-tags-available))
 - 🧩 **Mô hình tùy chỉnh tùy chọn** bằng mô hình do bạn tự huấn luyện (XTTSv2, VITS, FAIRSEQ, PIPER, others on request)
@@ -338,7 +339,7 @@ Từ ebook đến phim: một LLM đọc toàn bộ ebook và viết ra
 
 | Type | `--ebook_type` | How it is read |
 |---|---|---|
-| Automatic | `auto` | The LLM tells the type once, from a few extracts. You are told which one, and the title of the chapters page has it |
+| Automatic | `auto` | The LLM tells the type once, from a few extracts. You are told which one, and the title of the storyboard has it |
 | Novel | `novel` | An invented story: who says each line, its characters, its scenes as actors play them |
 | Children's story | `children` | The same, with simple actions and big gestures, nothing more frightening than the text |
 | Narrative | `narrative` | A true story (biography, memoir, history, travel): the same, its people, places and dates as they were, nothing made more dramatic |
@@ -363,54 +364,57 @@ Không cần GPU.
 Với GPU 12 GB trở lên, một mô hình video có thể **làm các cú máy chuyển động**, mỗi cú máy từ hình của nó: nhân vật được thấy đang nói sẽ nói lời của mình, môi khớp theo giọng, đứng yên trong khi người kể chuyện nói tiếp (`said Alice`), còn các cú máy khác chuyển động như LLM đã viết: một cử chỉ, lá cây, ánh sáng.
 
 Cách sử dụng:
-   - **Giao diện web**: đánh dấu **Storyboard** rồi chuyển đổi. Sau phần xem trước các chương, nếu được bật, LLM đọc lời thoại, nhân vật và các cảnh: việc này mất một lúc.
-     Sau đó các chương, kịch bản, giọng, hình và âm thanh được hiện ra, trước khi tạo bất kỳ lời nói nào. Chỉ những chương bạn giữ lại mới được đọc. Sửa những gì bạn muốn, 🡆 đi tiếp, 🡄 quay lại.
-     Những gì bạn đã sửa thì **bị khóa** (🔒), ô được tự đánh dấu: đọc lại ebook (⇄) giữ nguyên chúng và chỉ thay phần còn lại. Bỏ đánh dấu để ⇄ thay cả chúng.
-     Trang **các chương** hiện từng chương một, chọn trong danh sách, hoặc cả bộ phim: các nhân vật có mặt, các cảnh và địa điểm. 🡆 đi tiếp với tất cả các chương.
+   - **Web interface**: tick **Storyboard** and convert. After the preview of the chapters, if it is enabled, the LLM reads the dialogue, the characters, what happens and the scenes: this takes a while. Only the chapters you kept are read.
+     Then the storyboard is shown, one page for everything. **On top**, what happens in the whole ebook. **Below it**, the list of the chapters, and beside it the panel of the selected one: its summary, its options, its characters, its scenes and their shots.
+     🡆 does the next step and comes back to the same panel, with more in it: the shots of each scene and the voices, a picture of each character and place, then the pictures and the sounds of one scene, as a sample. The text above 🡆 says which one comes next.
+     The last 🡆 makes all that is still missing, then the audiobook and its movie. 🡄 goes back to the main page, your changes are saved.
+     You can correct anything at any time, 🡆 then only makes again what your correction changes. Click a title in the panel to fold its part.
+     What you corrected stays, there is nothing to tick: what has 🔒 in a list is kept, the ⇄ under this list replaces only the rest.
+     To let go of a voice, a picture or a sound, the ⇄ beside it makes another one. A scene stays as you corrected it, until you correct it again.
+     The English text of a picture or of a sound stays too, until the character, the place or the scene it tells about changes.
+     The summaries are told in the language of the interface. A very short chapter has none. They are only there to help you: the movie does not use them, and the command line does not make them.
      Khi **Storyboard** được đánh dấu, bạn chỉ có thể chọn định dạng đầu ra có video: `mp4`, `mov` hoặc `webm`.
-     Các danh sách bên cạnh **Storyboard**, trên trang chính, áp dụng cho cả bộ phim: loại ebook, LLM, các hình và **phong cách** của chúng, kích thước phim, chuyển động và âm thanh.
+     - **The options of the movie**. The lists beside **Storyboard**, on the main page, are for the whole movie: the type of the ebook, the LLM, the image model or no pictures at all, the **style** of the pictures, the size of the movie or no movie, its motion and its sound.
      Phong cách là điện ảnh, hoạt hình 3D, hoạt hình, bất kỳ mục nào khác trong danh sách, hoặc lời của bạn bằng tiếng Anh. Tự động: LLM chọn phong cách hợp với cuốn sách.
-     Trên trang các chương, mỗi chương có phong cách, chuyển động và âm thanh riêng, tất cả đều ở **Auto**: theo trang chính, kể cả khi bạn thay đổi ở đó về sau. Chọn cái khác thì chỉ chương này có nó.
-     Một chương có nhạc hoặc âm thanh nền cũng có phong cách nhạc riêng và âm lượng riêng, cũng ở **Auto**: theo trang âm thanh dành cho cả bộ phim. Hãy chọn hoặc gõ vào.
+     Each chapter has its own style, motion and sound on top of its panel, all on **Auto**: as the main page says, also when you change it there later. Pick another one, and only this chapter has it.
+     A chapter with music or ambience also has its own style of the music and its own volumes, on **Auto** too: as **The whole movie** says. Pick or type them.
      LLM, mô hình ảnh và kích thước là như nhau cho tất cả: LLM đọc toàn bộ ebook, một nhân vật do một mô hình vẽ, và một bộ phim có một kích thước.
-     Một nhân vật hay địa điểm có một hình cho mỗi phong cách mà nó xuất hiện, với cùng vẻ ngoài và cùng lời mô tả. Hình của riêng bạn giữ nguyên trong mọi phong cách.
-     Một nhân vật là như nhau trong mọi chương, địa điểm cũng vậy: một chỗ sửa sẽ thay đổi ở khắp nơi.
-     ✚ thêm một nhân vật và 🗑 xóa một nhân vật. Lần đọc khác có thể tìm lại nhân vật đó: thay vào đó hãy bỏ đánh dấu **In the movie** để loại hẳn.
-     Không có ô để khóa nhân vật: nhân vật là như nhau trong cả ebook. ⇄ giữ những nhân vật bạn đã sửa, và 🡆 khóa tất cả (🔒): từ đó trở đi, lần đọc khác hoặc các chương khác chỉ thêm nhân vật mới.
-     Bạn vẫn có thể sửa họ. Để một nhân vật được đọc lại, 🗑 rồi ⇄.
-     Thả **hình của bạn cho một nhân vật** lên phiếu của nhân vật đó, và nhân vật có vẻ ngoài ấy trong cả bộ phim: xem **Hình của bạn** bên dưới.
-     Gõ **độ dài của phim**, toàn bộ phim, rồi ✂: mỗi cảnh được giữ (✔), rút ngắn (✂) hoặc bỏ ra (✖), dựa trên những gì câu chuyện mất đi khi thiếu nó, cảnh cuối luôn được tính là quan trọng.
-     Đây là một đề xuất: bạn có thể đổi cho bất kỳ cảnh nào, và đánh dấu những gì được đọc trong một cảnh rút ngắn. Lựa chọn của bạn được giữ (🔒) khi đổi độ dài, ✂ bù lại bằng các cảnh khác.
+     - **The whole movie**, under the summary: click it to open it. Type the **length of the movie**, then ✂: each scene is kept (✔), shortened (✂) or left out (✖), from what the story loses without it, the last one always counts.
+     This is a proposal: change it for any scene. Your choices stay (🔒) with another length, ✂ makes up for them with the other scenes. **Auto** takes yours back: the scene is what the length of the movie gives it.
      Độ dài là ước tính, 13 chữ cái mỗi giây và một giây im lặng giữa hai cú máy: giọng chậm làm phim dài hơn.
      Chỉ bỏ trọn câu, không bao giờ bỏ một phần câu, và không viết gì thay vào: hãy đọc những gì còn lại của một cảnh quan trọng, một LLM nhỏ có thể bỏ mất điều mà một câu sau nhắc tới.
      Những gì bị bỏ ra thì không được đọc, không được vẽ và không có trong sách nói, nhưng vẫn nằm trong tệp dự án: đưa trở lại bất cứ khi nào bạn muốn, khi đó 🡆 chỉ làm phần còn thiếu.
-     💬 mở **lời thoại**, để kiểm tra ai nói từng câu: chọn một chương, rồi một câu, và văn bản bên cạnh cho thấy câu đó được nói ở đâu. Chọn người nói, hoặc gõ một tên mới, việc này sẽ thêm nhân vật đó; đánh dấu ô bên dưới để gán tên mới cho mọi câu thoại của tên cũ.
-     **Narrator** đưa câu đó ra khỏi lời thoại. Danh sách người nói chỉ hiện các câu thoại của một người trong số họ.
-     Một câu thoại được sửa ở đây, hoặc trên trang kịch bản, thì được sửa ở cả hai. 🡄 quay lại các chương.
-     Trên trang **kịch bản**, phiếu của cảnh nằm ở trên, và bên dưới là kịch bản của nó, từng cú máy một: nhấp vào một cú máy để sửa. ✂ cắt một cảnh hoặc một cú máy làm đôi, ⤒ nối nó với cái đứng trước, **In the movie** bỏ một cú máy ra hoặc đưa nó trở lại.
-     **How it is played** là điều bạn yêu cầu ở diễn viên: hãy viết theo cách của bạn, rồi ⇄ của cảnh sẽ làm lại các cú máy từ đó.
-     📜 tải xuống kịch bản của cả bộ phim để đọc hoặc in, ở dạng [Fountain](https://fountain.io), định dạng văn bản của các phần mềm viết kịch bản.
+     To tell the story in other, fewer words instead, [summarize the ebook](#summarize-ebook) first and convert its summary.
+     It also has the narration, read by the off voice or not, and once there are sounds the style of the music (**Automatic**: the LLM picks the one that suits the book) and the volumes.
+     - **Characters**: the ones who are in this chapter. A character is the same one in every chapter, and a place too: a correction changes it everywhere.
+     ✚ thêm một nhân vật và 🗑 xóa một nhân vật. Lần đọc khác có thể tìm lại nhân vật đó: thay vào đó hãy bỏ đánh dấu **In the movie** để loại hẳn.
+     ⇄ looks for the characters of the whole ebook again. It keeps the ones you corrected, and once you go on with 🡆 it keeps them all (🔒): from then on, another reading or other chapters only add new ones.
+     Bạn vẫn có thể sửa họ. Để một nhân vật được đọc lại, 🗑 rồi ⇄.
+     Thả **hình của bạn cho một nhân vật** lên phiếu của nhân vật đó, và nhân vật có vẻ ngoài ấy trong cả bộ phim: xem **Hình của bạn** bên dưới.
+     The sheet also has the voice: hear a sample of it, pick another one, or let ⇄ do it. The list also has the voices you uploaded on the main page. The off voice is on top of the characters.
+     - **Scenes**: the ones of this chapter, ⇄ under the list looks for them again.
      **Địa điểm** của một cảnh là nơi nó diễn ra, như bối cảnh của một bộ phim. Mọi cảnh có cùng địa điểm dùng chung vẻ ngoài và hình của nó: một chỗ sửa, hoặc hình của riêng bạn cho địa điểm đó, sẽ thay đổi tất cả.
      Chọn địa điểm khác, hoặc gõ một địa điểm mới, để chỉ chuyển cảnh này.
+     **How it is played** là điều bạn yêu cầu ở diễn viên: hãy viết theo cách của bạn, rồi ⇄ của cảnh sẽ làm lại các cú máy từ đó.
+     The scene also has its music and its ambience: the text of each one and a player. Untick it for a scene without it, correct the text then ⇄, or drop a file of your own on it.
+     - **The script of the scene**, shot by shot: click a shot or its picture to correct it. ✂ cuts a scene or a shot in two, ⤒ joins it to the one before it, **In the movie** leaves a shot out or puts it back.
+     **Who says it** is where you check the dialogue: pick somebody, or type a new name, which adds this character. Tick the box under it first to give the new name to all the lines of the old one. **—** is nobody: the off voice tells it.
      Một đoạn văn của ebook có thể là **prompt** thay vì câu thoại: chọn 🎬 **Prompt** làm giọng của cú máy đó. Khi ấy đoạn văn là những gì hình cho thấy, và hình chuyển động ra sao, trong số giây bạn chọn, và không ai đọc nó.
      Ngay trong ebook, hoặc trong các chương của nó trên giao diện, `[prompt]...[/prompt]` bao quanh một đoạn văn cũng có tác dụng như vậy, kể cả quanh đoạn bạn thêm vào: `[prompt:6]A castle in the fog, ravens around the tower.[/prompt]`.
      LLM chỉ dịch nó sang tiếng Anh.
-     Nút 🎬 của một cảnh làm điều đó cho toàn bộ lời kể của cảnh, và bỏ đánh dấu **The off voice reads the narration** trên trang giọng sẽ loại lời kể khỏi cả bộ phim: chỉ nghe thấy các nhân vật.
+     The button 🎬 of a scene does it for all its narration, and unticking **The off voice reads the narration** in **The whole movie** leaves it out of all of it: only the characters are heard.
      Sách nói có cùng những khoảng lặng đó, phụ đề không có gì ở đó.
-     Trên trang giọng, bạn nghe được mẫu của từng giọng, ⇄ chọn giọng khác, và danh sách cũng có các giọng bạn đã tải lên ở trang chính.
-     Phần hình có hai trang. **Looks**: các nhân vật và địa điểm theo phong cách của phim, và thêm một lần nữa cho mỗi phong cách khác mà một chương sử dụng. **Pictures**: các cú máy, từng cảnh một; khi mở ra chỉ cảnh đầu tiên được vẽ, để làm mẫu.
-     Sửa đoạn văn tiếng Anh hoặc ánh sáng, ⇄ bên cạnh đoạn văn vẽ lại hình này, ⇄ dưới danh sách vẽ những gì còn thiếu trong cảnh, hoặc vẽ lại tất cả theo cách khác.
-     Thả một hình của riêng bạn lên hình đang hiện để thay nó. 🡆 vẽ tất cả hình còn thiếu, rồi làm sách nói và bộ phim.
-     Các danh sách của **Storyboard** chọn mô hình ảnh, hoặc không có hình nào, và kích thước phim, hoặc không làm phim.
-     Phim được phát phía trên sách nói, ↧ cho cả hai. Để sửa một câu, hãy dừng phim ở câu đó, ✎ rồi ⇄: sách nói và phim được làm lại, chỉ hình của câu này được tạo chuyển động lại.
-     Mọi thứ giống như khi làm cả chương: các giọng, các thiết lập của engine TTS lúc chuyển đổi, bất kể trang chính hiện có gì, và phong cách của chương.
-     Hình không được vẽ lại.
-     Danh sách tiếp theo, khi đã có phim, là **chuyển động**: zoom chậm, người đang nói, hoặc mọi cú máy. Khi đó trang hình có chuyển động của từng cú máy: **tự động** (câu thoại của người được thấy đủ gần thì nói, phần còn lại chuyển động hay không theo danh sách), nói, chuyển động hoặc chỉ zoom chậm, và cái gì chuyển động, bằng tiếng Anh.
+     - **The pictures** are where they belong: in the sheet of the character, of the place or of the shot. The characters and the places are drawn once more for each other style a chapter has.
+     Một nhân vật hay địa điểm có một hình cho mỗi phong cách mà nó xuất hiện, với cùng vẻ ngoài và cùng lời mô tả. Hình của riêng bạn giữ nguyên trong mọi phong cách.
+     Correct the English text, or the light of the scene, and ⇄ beside the text draws this one again. 🖼, on top of the panel, makes all the pictures and the sounds this chapter misses.
+     Drop a picture of your own on the one shown to replace it. To keep a drawn one whatever you correct later, download it and drop it back: it is yours then.
+     - **The motion** of the movie is slow zoom, who speaks, or every shot. Each shot then has its own: **automatic** (a speech of somebody seen from near enough speaks, the rest moves or not as the list says), speaks, moves or slow zoom only, and what moves, in English.
      Khi phim đã làm xong, ✎ có cả hai cho cú máy của câu đó: ✔ giữ chúng, ⇄ làm lại cú máy này.
      ✔ mà không thay đổi gì là một lần quay khác.
-     Danh sách bên cạnh là **âm thanh**: chỉ giọng nói, nhạc, âm thanh nền, hoặc cả hai. Khi đó trang sau phần hình có, theo từng cảnh, đoạn văn của mỗi loại và một trình phát: bỏ đánh dấu với cảnh không cần, sửa đoạn văn rồi ⇄, hoặc thả tệp của riêng bạn lên đó.
-     Phong cách nhạc và âm lượng ở trên cùng áp dụng cho cả bộ phim, những cái bên cạnh danh sách chỉ cho chương của cảnh này, như trên trang các chương.
-     ⇄ dưới danh sách làm những gì còn thiếu trong mọi cảnh, để bạn nghe trước khi 🡆 làm việc đó.
+     - **Files**: under the list of the chapters, ↧ downloads the project, 🡅 takes one back, and 📜 downloads the script of the whole movie to read or print it, in [Fountain](https://fountain.io), the text format of the programs for scripts.
+     - **The movie** is played above the audiobook, ↧ gives both. To correct a sentence, stop the movie on it, ✎ then ⇄: the audiobook and the movie are made again, only the picture of this sentence is animated again.
+     Mọi thứ giống như khi làm cả chương: các giọng, các thiết lập của engine TTS lúc chuyển đổi, bất kể trang chính hiện có gì, và phong cách của chương.
+     Hình không được vẽ lại.
    - **Chế độ không giao diện**: cùng những phiếu ấy nằm trong một tệp dự án, `<ebook name>.story.json`
      Tùy chọn `--story` cần `--output_format` có video: `mp4` (mặc định), `mov` hoặc `webm`.
      1. Viết ra ai nói từng câu thoại rồi dừng ở đó:
@@ -477,12 +481,12 @@ Cách sử dụng:
      ```bash
      ./ebook2videobook.command --headless --ebook '/path/to/file' --language eng --story --movie_sound all --music_volume 80
      ```
-     Giao diện nhận cùng tệp đó (🡅 và ↧ trên trang các chương), hoặc một tệp zip gồm cả hình và âm thanh (↧ trên các trang tương ứng).
+     The interface takes the same file (🡅 and ↧ under the list of the chapters), or a zip of it with its pictures and sounds, which ↧ gives once it has some.
    - **LLM**: được tải xuống ở lần dùng đầu tiên (2,7 GB với mô hình nhỏ nhất) và chạy bằng llama.cpp trên GPU của bạn, hoặc chạy chậm trên CPU. `--llm_model` chọn mô hình khác, kể cả bất kỳ tệp `.gguf` nào.
      Trên máy Mac dùng CPU Intel, llama.cpp không có gói sẵn: nó được biên dịch ở lần đầu, từ 5 đến 30 phút, bằng `cmake` do e2v cài đặt và trình biên dịch của macOS (`xcode-select --install`).
      LLM chạy chậm trên những máy này, nhất là với 8 GB RAM: một máy tính khác có thể làm máy chủ cho nó, xem bên dưới.
    - **Hình của bạn** cho nhân vật và địa điểm, JPEG, PNG hoặc WebP: LLM xem từng hình và viết ra những gì nó thấy, và chính những lời này, không phải lời trên phiếu, nằm trong prompt của mọi cú máy có nhân vật hoặc địa điểm đó.
-     Bạn có thể sửa chúng trên trang Looks. `flux2-klein` còn vẽ từ chính hình đó: cùng khuôn mặt, cùng quần áo.
+     You can correct them in the sheet of the character or of the place. `flux2-klein` also draws from the picture itself: same face, same clothes.
      `dreamshaper-lcm` lấy khuôn mặt và mái tóc từ hình của bạn cho nhân vật, còn quần áo và địa điểm thì chỉ dựa vào lời mô tả.
      Một khuôn mặt nhìn vào máy ảnh, không quá xa, cho kết quả tốt nhất. Để nhìn được, LLM cần thêm một tệp, tải xuống ở lần đầu (0,7 GB với mô hình nhỏ nhất). Tệp `.gguf` của riêng bạn cần có tệp `mmproj` bên cạnh, máy chủ của riêng bạn cần một mô hình đọc được hình: nếu không có, lời trên phiếu được dùng và bạn được báo.
    - **Máy chủ LLM của riêng bạn** (Ollama, LM Studio, vLLM, một API đám mây...): `--llm_url`, dùng được cả cho giao diện web. Văn bản của ebook, cùng hình của bạn cho nhân vật và địa điểm, được gửi đến máy chủ đó.
@@ -933,6 +937,72 @@ examples:
   translate_ebook.py --list --from eng
 ```
 
+<a id="summarize-ebook"></a>
+### Summarize an ebook out of e2v: `tools/summarize_ebook/summarize_ebook.py`
+Writes a short ebook from a long one: what happens in the whole book, then in each of its chapters, in a few sentences.
+Give this short ebook to e2v to hear it, or to make a short movie of it with the [storyboard](#storyboard).
+It reads every format e2v reads, and the LLM is the one of the storyboard: downloaded on first use, on this machine, or your own server with `--llm_url`.
+   - **Linux/MacOS**
+     ```bash
+     ./python_env/bin/python tools/summarize_ebook/summarize_ebook.py '/path/to/book.epub'
+     ```
+   - **Windows**
+     ```bash
+     python_env\Scripts\python.exe tools\summarize_ebook\summarize_ebook.py "C:\path\to\book.epub"
+     ```
+   - The summary is `<ebook name>.summary.epub`, beside the ebook. `-o` gives another name, `.txt` for a plain text.
+   - `--sentences` is the length: 6 sentences at most for each chapter by default, up to 30.
+   - `--to fra` tells it in another language than the one of the ebook. The titles of the chapters stay as they are.
+   - `--language` is needed for a PDF, TXT, DOCX... which does not say its language.
+   - `--list_chapters` prints the chapters, `--chapters 3-14` takes only these ones: without the preface or the index.
+   - Chapters of less than 600 letters, a title page or a dedication, are left out, and the licence of Project Gutenberg too.
+   - Interrupted, the same command goes on where it stopped.
+   - **Speed**: on 4 CPU cores with the smallest LLM, a novel of 26,000 words (12 chapters) took 20 minutes. A GPU is much faster, and a larger LLM makes fewer mistakes: the smallest one sometimes mixes up who does what.
+```bash
+usage: summarize_ebook.py [-h] [-o OUTPUT] [-l LANGUAGE] [--to LANGUAGE] [--sentences SENTENCES]
+                          [--chapters CHAPTERS] [--list_chapters] [--overwrite] [--no_cache]
+                          [--device DEVICE] [--llm_model LLM_MODEL] [--llm_url LLM_URL]
+                          ebook
+
+Summarize an entire ebook, out of e2v, with the LLM of its storyboard, on this machine or on your own server.
+It writes a short ebook: what happens in the whole book, then in each of its chapters. Give it to e2v to
+hear it, or to make a short movie of it.
+It reads every format e2v reads. Interrupted, the same command goes on where it stopped.
+
+positional arguments:
+  ebook                 Ebook to summarize, in any format e2v reads
+
+options:
+  -h, --help            show this help message and exit
+  -o OUTPUT, --output OUTPUT
+                        Summary to write, .epub or .txt (default: <ebook name>.summary.epub beside the
+                        ebook)
+  -l LANGUAGE, --language LANGUAGE
+                        Language of the ebook, ISO-639-1 or ISO-639-3 code (default: the one the ebook says.
+                        PDF, TXT, DOCX... do not say it)
+  --to LANGUAGE         Language of the summary (default: the one of the ebook)
+  --sentences SENTENCES
+                        Sentences for each chapter at most, 1 to 30 (default: 6)
+  --chapters CHAPTERS   Chapters to summarize, as numbered by --list_chapters, i.e. 3-14,16 (default: all of
+                        them)
+  --list_chapters       Print the chapters of the ebook and stop
+  --overwrite           Write the summary again even if it exists
+  --no_cache            Ask the LLM again: without it, what was already summarized the same way is taken as
+                        it is
+  --device DEVICE       Device of the LLM, named as in e2v (default: the one e2v was installed for)
+  --llm_model LLM_MODEL
+                        LLM, as e2v's --llm_model (default: e2v's own)
+  --llm_url LLM_URL     OpenAI compatible server to use instead, as e2v's --llm_url, i.e.
+                        http://localhost:11434/v1 for Ollama. The text of the ebook is sent to it
+
+examples:
+  summarize_ebook.py book.epub
+  summarize_ebook.py book.epub --to fra --sentences 12
+  summarize_ebook.py book.txt --language eng -o /path/to/short.txt
+  summarize_ebook.py book.epub --list_chapters
+  summarize_ebook.py book.epub --chapters 3-14,16 --llm_url http://localhost:11434/v1
+```
+
 <a id="check-audiobook-hallucinations"></a>
 ### Kiểm tra xem sách nói có bị ảo giác không: `tools/check_audiobook_hallucinations.py`
 Liệt kê các câu trong một cuốn sách nói e2v đã hoàn thành mà không đọc đúng nội dung: nói lắp bắp, nói một từ hoặc một cụm từ hai lần
@@ -1009,8 +1079,8 @@ examples:
 Làm phim cho một chương của [storyboard](#storyboard) mà không chuyển đổi cả ebook, để thử giọng và hình trên đó: mỗi nhân vật một giọng, mỗi cú máy một hình với zoom hoặc lia chậm, phụ đề có thể tắt.
 Nó đọc `<ebook name>.story.json`, đã sửa hay chưa: ai nói, các cú máy và những gì chúng cho thấy đều lấy từ đó.
 Các mô hình và gói được tải xuống ở lần dùng đầu tiên.
-   1. Mỗi nhân vật có lời thoại dùng giọng đã chọn cho họ trong storyboard (`--story_step voices` hoặc trang giọng), nếu không thì nhận một giọng trong `voices/` đúng tuổi và giới tính, chỉ cho những lời họ nói: "Anna nói" vẫn là giọng của người kể chuyện. e2v đọc chương bằng engine của `--tts_engine` (mới chỉ thử với XTTS), những tùy chọn mà công cụ này không biết (`--speed`, `--temperature`...) được chuyển cho nó.
-   2. Các cú máy dùng hình của storyboard (`--story_step images` hoặc trang hình). Hình còn thiếu được vẽ theo cùng cách, bên cạnh storyboard, bằng LLM (`--llm_model`, `--llm_url`) và mô hình ảnh (`--image_model`) của e2v.
+   1. Each character who speaks has the voice picked for it in the storyboard (`--story_step voices` or the interface), else it gets one of `voices/` of its age and gender, for the words it says only: "said Anna" stays in the narrator's voice. e2v speaks the chapter with the engine of `--tts_engine` (tried with XTTS only), the options this tool does not know (`--speed`, `--temperature`...) are given to it.
+   2. The shots have the pictures of the storyboard (`--story_step images` or the interface). The missing ones are drawn the same way, beside the storyboard, with the LLM (`--llm_model`, `--llm_url`) and the image model (`--image_model`) of e2v.
    3. Phim được ghép như phim của cả một ebook, mỗi hình đổi khi cú máy của nó bắt đầu.
 
    - **Linux/MacOS**

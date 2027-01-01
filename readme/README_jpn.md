@@ -104,6 +104,7 @@ https://github.com/user-attachments/assets/81c4baad-117e-4db5-ac86-efc2b7fea921
 - [Tools](#tools)
   - [Preload models for offline installs](#preload-models)
   - [Translate ebooks out of e2v](#translate-ebooks)
+  - [Summarize an ebook out of e2v](#summarize-ebook)
   - [Check an audiobook for hallucinations](#check-audiobook-hallucinations)
   - [Turn a chapter of the storyboard into a video](#chapter2video)
   
@@ -131,7 +132,7 @@ https://github.com/user-attachments/assets/81c4baad-117e-4db5-ac86-efc2b7fea921
 - 🌐 **1696言語をサポート** ([supported languages list](https://dl.fbaipublicfiles.com/mms/tts/all-tts-languages.html))
 - 💻 **低リソースに優しい** — **2 GB RAM / 1 GB VRAM**（最小）で動作
 - 🎵 **オーディオブックの出力形式**: mono or stereo , , , , , , , , , `aac` `flac` `mp3` `m4b` `m4a` `mp4` `mov` `ogg` `wav` `webm`
-- 🎭 LLMが作る**電子書籍の絵コンテ**（このマシンまたは自分のサーバーで動作）: 各セリフを誰が言うか、登場人物、シーン、ショット、続いて登場人物ごとに1つの声、ショットごとに1枚の画像、各シーンの音楽と環境音。映画にする前に修正してロックできます ([see below](#storyboard))
+- 🎭 **Storyboard of the ebook** made by an LLM, on this machine or on your own server: who says each line, characters, scenes and shots, then one voice per character, one picture per shot and the music and the ambience of each scene, to correct before the movie ([see below](#storyboard))
 - 🎬 **電子書籍の映画** (`mp4`)。オーディオブックと一緒に作られます: ゆっくり動くショットの画像、または動画モデルが声に唇を合わせて動かす映像（GPU）、声、章、字幕 ([see below](#storyboard))
 - 🧠 **SMLタグ対応** — 中断、一時停止、音声切り替えなどのきめ細かな制御 () [see below](#sml-tags-available)
 - 🧩 独自の学習済みモデルを使用した**任意のカスタムモデル** (XTTSv2, VITS, FAIRSEQ, PIPER, others on request)
@@ -338,7 +339,7 @@ Webページが新しい接続ソケットに再接続できるようにする�
 
 | Type | `--ebook_type` | How it is read |
 |---|---|---|
-| Automatic | `auto` | The LLM tells the type once, from a few extracts. You are told which one, and the title of the chapters page has it |
+| Automatic | `auto` | The LLM tells the type once, from a few extracts. You are told which one, and the title of the storyboard has it |
 | Novel | `novel` | An invented story: who says each line, its characters, its scenes as actors play them |
 | Children's story | `children` | The same, with simple actions and big gestures, nothing more frightening than the text |
 | Narrative | `narrative` | A true story (biography, memoir, history, travel): the same, its people, places and dates as they were, nothing made more dramatic |
@@ -363,54 +364,57 @@ GPUは必要ありません。
 12 GB以上のGPUがあれば、動画モデルで各ショットをその画像から**動かす**ことができます。話している姿が映る登場人物は、唇を声に合わせて自分の言葉を話し、語り手が続ける間は静止します (`said Alice`)。ほかのショットはLLMが書いたとおりに動きます（しぐさ、木の葉、光など）。
 
 使い方:
-   - **Webインターフェース**: **絵コンテ** にチェックを入れて変換します。章のプレビューが有効ならその後で、LLMがセリフ、登場人物、シーンを読みます。これにはしばらく時間がかかります。
-     その後、音声を作る前に、章、脚本、声、画像、音が表示されます。読まれるのは残した章だけです。必要なところを修正してください。🡆 で進み、🡄 で戻ります。
-     修正したものは**ロック**され (🔒)、チェックは自動で入ります。電子書籍を読み直しても (⇄) それは保たれ、残りだけが置き換わります。⇄ でそれも置き換えたいときは、チェックを外してください。
-     **章** のページには、一覧で選んだ章が1つずつ、または映画全体が表示されます。そこにいる登場人物、シーンとその場所です。🡆 ですべての章が次へ進みます。
+   - **Web interface**: tick **Storyboard** and convert. After the preview of the chapters, if it is enabled, the LLM reads the dialogue, the characters, what happens and the scenes: this takes a while. Only the chapters you kept are read.
+     Then the storyboard is shown, one page for everything. **On top**, what happens in the whole ebook. **Below it**, the list of the chapters, and beside it the panel of the selected one: its summary, its options, its characters, its scenes and their shots.
+     🡆 does the next step and comes back to the same panel, with more in it: the shots of each scene and the voices, a picture of each character and place, then the pictures and the sounds of one scene, as a sample. The text above 🡆 says which one comes next.
+     The last 🡆 makes all that is still missing, then the audiobook and its movie. 🡄 goes back to the main page, your changes are saved.
+     You can correct anything at any time, 🡆 then only makes again what your correction changes. Click a title in the panel to fold its part.
+     What you corrected stays, there is nothing to tick: what has 🔒 in a list is kept, the ⇄ under this list replaces only the rest.
+     To let go of a voice, a picture or a sound, the ⇄ beside it makes another one. A scene stays as you corrected it, until you correct it again.
+     The English text of a picture or of a sound stays too, until the character, the place or the scene it tells about changes.
+     The summaries are told in the language of the interface. A very short chapter has none. They are only there to help you: the movie does not use them, and the command line does not make them.
      **絵コンテ** にチェックが入っている間は、動画を含む出力形式だけを選べます: `mp4`、`mov`、`webm`。
-     メインページの **絵コンテ** の横の一覧は、映画全体のためのものです: 電子書籍の種類、LLM、画像とその**スタイル**、映画のサイズ、動き、音。
+     - **The options of the movie**. The lists beside **Storyboard**, on the main page, are for the whole movie: the type of the ebook, the LLM, the image model or no pictures at all, the **style** of the pictures, the size of the movie or no movie, its motion and its sound.
      スタイルは、映画風、3Dアニメーション、カートゥーン、一覧のほかのもの、または英語で書いた自分の言葉です。自動: LLMが本に合うものを選びます。
-     章のページでは、章ごとにスタイル、動き、音があり、どれも **自動** になっています。これはメインページのとおりという意味で、後でメインページを変更しても従います。別のものを選ぶと、その章だけに適用されます。
-     音楽や環境音のある章には、音楽のスタイルと音量もそれぞれあり、これらも **自動** です。音のページで映画全体に指定したとおりになります。選ぶか入力してください。
+     Each chapter has its own style, motion and sound on top of its panel, all on **Auto**: as the main page says, also when you change it there later. Pick another one, and only this chapter has it.
+     A chapter with music or ambience also has its own style of the music and its own volumes, on **Auto** too: as **The whole movie** says. Pick or type them.
      LLM、画像モデル、サイズはすべての章で同じです。LLMは電子書籍全体を読み、登場人物は1つのモデルが描き、映画のサイズは1つだからです。
-     登場人物や場所には、登場するスタイルごとに1枚の画像があり、外見も言葉も同じです。自分で用意した画像は、どのスタイルでもそのままです。
-     登場人物はどの章でも同じで、場所も同じです。1か所を修正すると、すべてで変わります。
-     ✚ で登場人物を追加し、🗑 で削除します。読み直すとまた見つかることがあるので、完全に外すには代わりに **映画に入れる** のチェックを外してください。
-     登場人物をロックするチェックボックスはありません。電子書籍全体で同じ人物だからです。⇄ は修正した人物を保ち、🡆 は全員をロックします (🔒)。それ以降は、読み直しやほかの章では新しい人物が追加されるだけです。
-     それでも修正はできます。1人を読み直させるには、🗑 の後に ⇄ を押します。
-     **登場人物の自分の画像**をシートにドロップすると、映画全体でその外見になります。下の**自分の画像**を参照してください。
-     **映画の長さ**（全体の長さ）を入力してから ✂ を押します。そのシーンがないと物語が何を失うかに応じて、各シーンは残され (✔)、短くされ (✂)、または省かれます (✖)。最後のシーンは常に重要とみなされます。
-     これは提案です。どのシーンでも変更でき、短くするシーンでは何を読むかにチェックを入れられます。長さを変えても選択は残り (🔒)、✂ がほかのシーンで調整します。
+     - **The whole movie**, under the summary: click it to open it. Type the **length of the movie**, then ✂: each scene is kept (✔), shortened (✂) or left out (✖), from what the story loses without it, the last one always counts.
+     This is a proposal: change it for any scene. Your choices stay (🔒) with another length, ✂ makes up for them with the other scenes. **Auto** takes yours back: the scene is what the length of the movie gives it.
      長さは見積もりで、1秒に13文字、ショットの間に1秒の無音として計算します。ゆっくりした声なら映画は長くなります。
      省かれるのは文全体で、文の一部だけが省かれることはなく、代わりに何かが書かれることもありません。大事なシーンは残った内容を読んでください。小さなLLMは、後の文が触れることを省いてしまう場合があります。
      省かれたものは読まれず、描かれず、オーディオブックにも入りませんが、プロジェクトファイルには残ります。いつでも戻せます。その場合 🡆 は足りないものだけを作ります。
-     💬 で**セリフ**を開き、各セリフを誰が言うか確認します。章を選び、次にセリフを選ぶと、横のテキストにそれが言われる箇所が表示されます。言う人物を選ぶか、新しい名前を入力するとその人物が追加されます。下のチェックボックスにチェックを入れると、古い名前のセリフすべてに新しい名前が付きます。
-     **語り手** を選ぶと、その行はセリフから外れます。話し手の一覧では、そのうち1人のセリフだけを表示できます。
-     ここか脚本のページで修正したセリフは、両方で修正されます。🡄 で章に戻ります。
-     **脚本** のページでは、上にシーンのシート、その下にショットごとの脚本があります。ショットをクリックして修正します。✂ はシーンやショットを2つに分け、⤒ は1つ前とつなげ、**映画に入れる** はショットを外したり戻したりします。
-     **演出** は、俳優に求めることです。自分の言葉で書いてからシーンの ⇄ を押すと、それをもとにショットが作り直されます。
-     📜 は、映画全体の脚本を、読んだり印刷したりできるように [Fountain](https://fountain.io)（脚本ソフト用のテキスト形式）でダウンロードします。
+     To tell the story in other, fewer words instead, [summarize the ebook](#summarize-ebook) first and convert its summary.
+     It also has the narration, read by the off voice or not, and once there are sounds the style of the music (**Automatic**: the LLM picks the one that suits the book) and the volumes.
+     - **Characters**: the ones who are in this chapter. A character is the same one in every chapter, and a place too: a correction changes it everywhere.
+     ✚ で登場人物を追加し、🗑 で削除します。読み直すとまた見つかることがあるので、完全に外すには代わりに **映画に入れる** のチェックを外してください。
+     ⇄ looks for the characters of the whole ebook again. It keeps the ones you corrected, and once you go on with 🡆 it keeps them all (🔒): from then on, another reading or other chapters only add new ones.
+     それでも修正はできます。1人を読み直させるには、🗑 の後に ⇄ を押します。
+     **登場人物の自分の画像**をシートにドロップすると、映画全体でその外見になります。下の**自分の画像**を参照してください。
+     The sheet also has the voice: hear a sample of it, pick another one, or let ⇄ do it. The list also has the voices you uploaded on the main page. The off voice is on top of the characters.
+     - **Scenes**: the ones of this chapter, ⇄ under the list looks for them again.
      シーンの**場所**は、映画のセットのように、そのシーンが起こるところです。同じ場所のシーンは、その様子と画像を共有します。修正や、その場所の自分の画像は、すべてのシーンを変えます。
      このシーンだけを移すには、別の場所を選ぶか、新しい場所を入力します。
+     **演出** は、俳優に求めることです。自分の言葉で書いてからシーンの ⇄ を押すと、それをもとにショットが作り直されます。
+     The scene also has its music and its ambience: the text of each one and a player. Untick it for a scene without it, correct the text then ⇄, or drop a file of your own on it.
+     - **The script of the scene**, shot by shot: click a shot or its picture to correct it. ✂ cuts a scene or a shot in two, ⤒ joins it to the one before it, **In the movie** leaves a shot out or puts it back.
+     **Who says it** is where you check the dialogue: pick somebody, or type a new name, which adds this character. Tick the box under it first to give the new name to all the lines of the old one. **—** is nobody: the off voice tells it.
      電子書籍のテキストは、セリフの代わりに**プロンプト**にもできます。そのショットの声として 🎬 **プロンプト** を選んでください。するとそのテキストは、選んだ秒数の間、画像に何が映り、どう動くかを表すものになり、誰にも読まれません。
      電子書籍そのもの、またはインターフェースの章の中でも、テキストを `[prompt]...[/prompt]` で囲めば同じことができます。自分で追加したテキストを囲むこともできます: `[prompt:6]A castle in the fog, ravens around the tower.[/prompt]`。
      LLMはそれを英語に翻訳するだけです。
-     シーンの 🎬 ボタンは、そのシーンの語り全体に対してこれを行います。声のページで **ナレーションの声が語りを読む** のチェックを外すと、映画全体から語りが外れ、登場人物の声だけが聞こえます。
+     The button 🎬 of a scene does it for all its narration, and unticking **The off voice reads the narration** in **The whole movie** leaves it out of all of it: only the characters are heard.
      オーディオブックにも同じ無音が入り、字幕はその部分には何もありません。
-     声のページではそれぞれの声のサンプルを聞けます。⇄ で別の声を選び、一覧にはメインページでアップロードした声もあります。
-     画像には2つのページがあります。**外見**: 映画のスタイルでの登場人物と場所。章に別のスタイルがあれば、そのスタイルでももう一度描かれます。**画像**: シーンごとのショット。開いたときは、サンプルとして最初のシーンだけが描かれます。
-     英語のテキストや光を修正してください。テキストの横の ⇄ はこの画像を描き直し、一覧の下の ⇄ はシーンに足りないもの、またはシーン全体を別の形で描きます。
-     表示中の画像に自分の画像をドロップすると置き換わります。🡆 は足りない画像をすべて描き、その後オーディオブックとその映画を作ります。
-     **絵コンテ** の一覧では、画像モデル（または画像なし）と、映画のサイズ（または映画なし）を選びます。
-     映画はオーディオブックの上で再生され、↧ で両方を取得できます。文を修正するには、その文で映画を止め、✎ の後に ⇄ を押します。オーディオブックと映画は作り直され、動きを付け直すのはこの文の画像だけです。
-     すべては章全体を作ったときのままです。声、変換時のTTSエンジンの設定（メインページの現在の設定には関係ありません）、スタイルも同じです。
-     画像は描き直されません。
-     映画がある場合、次の一覧は**動き**です: ゆっくりしたズーム、話す人物、またはすべてのショット。すると画像のページにショットごとの動きが表示されます: **自動**（十分近くに映る人物のセリフは話し、残りは一覧のとおり動くか動かないか）、話す、動く、ゆっくりしたズームのみ。何が動くかは英語で書きます。
+     - **The pictures** are where they belong: in the sheet of the character, of the place or of the shot. The characters and the places are drawn once more for each other style a chapter has.
+     登場人物や場所には、登場するスタイルごとに1枚の画像があり、外見も言葉も同じです。自分で用意した画像は、どのスタイルでもそのままです。
+     Correct the English text, or the light of the scene, and ⇄ beside the text draws this one again. 🖼, on top of the panel, makes all the pictures and the sounds this chapter misses.
+     Drop a picture of your own on the one shown to replace it. To keep a drawn one whatever you correct later, download it and drop it back: it is yours then.
+     - **The motion** of the movie is slow zoom, who speaks, or every shot. Each shot then has its own: **automatic** (a speech of somebody seen from near enough speaks, the rest moves or not as the list says), speaks, moves or slow zoom only, and what moves, in English.
      映画ができると、✎ にはその文のショットの両方があります。✔ はそれを保ち、⇄ はこのショットを作り直します。
      変更せずに ✔ を押すと、別テイクになります。
-     その横の一覧は**音**です: 声のみ、音楽、環境音、または両方。すると画像の後のページに、シーンごとにそれぞれのテキストとプレーヤーが表示されます。不要なシーンではチェックを外し、テキストを修正してから ⇄ を押すか、自分のファイルをドロップしてください。
-     上にある音楽のスタイルと音量は映画全体のためのもので、一覧の横にあるものは、章のページと同じく、このシーンの章だけのためのものです。
-     一覧の下の ⇄ は、すべてのシーンに足りないものを作ります。🡆 を押す前に聞くことができます。
+     - **Files**: under the list of the chapters, ↧ downloads the project, 🡅 takes one back, and 📜 downloads the script of the whole movie to read or print it, in [Fountain](https://fountain.io), the text format of the programs for scripts.
+     - **The movie** is played above the audiobook, ↧ gives both. To correct a sentence, stop the movie on it, ✎ then ⇄: the audiobook and the movie are made again, only the picture of this sentence is animated again.
+     すべては章全体を作ったときのままです。声、変換時のTTSエンジンの設定（メインページの現在の設定には関係ありません）、スタイルも同じです。
+     画像は描き直されません。
    - **ヘッドレスモード**: 同じシートがプロジェクトファイル `<ebook name>.story.json` にあります
      オプション `--story` には、動画を含む `--output_format` が必要です: `mp4`（デフォルト）、`mov`、`webm`。
      1. 各セリフを誰が言うかを書き、そこで止める:
@@ -477,12 +481,12 @@ GPUは必要ありません。
      ```bash
      ./ebook2videobook.command --headless --ebook '/path/to/file' --language eng --story --movie_sound all --music_volume 80
      ```
-     インターフェースも同じファイル（章のページの 🡅 と ↧）、または画像と音を含むそのzip（それぞれのページの ↧）を受け付けます。
+     The interface takes the same file (🡅 and ↧ under the list of the chapters), or a zip of it with its pictures and sounds, which ↧ gives once it has some.
    - **LLM**: 初回使用時にダウンロードされ（最小のもので2.7 GB）、llama.cppによってGPUで、またはCPUで低速に実行されます。`--llm_model` で別のLLMを、任意の `.gguf` ファイルも含めて選べます。
      Intel CPUのMacにはllama.cppのパッケージがないため、初回に、e2vがインストールする `cmake` とmacOSのコンパイラ (`xcode-select --install`) を使って5から30分かけてコンパイルされます。
      こうしたマシンではLLMは遅く、特にRAMが8 GBの場合は顕著です。別のコンピューターをサーバーにできます。下を参照してください。
    - 登場人物と場所の**自分の画像**（JPEG、PNG、WebP）: LLMがそれぞれを見て、見えるものを書きます。この登場人物や場所が出るすべてのショットのプロンプトには、シートの言葉ではなく、この言葉が入ります。
-     それらは外見のページで修正できます。`flux2-klein` は画像そのものからも描きます。同じ顔、同じ服になります。
+     You can correct them in the sheet of the character or of the place. `flux2-klein` also draws from the picture itself: same face, same clothes.
      `dreamshaper-lcm` は登場人物の画像から顔と髪を取り込み、服と場所には言葉だけを使います。
      カメラを見ている、遠すぎない1つの顔が最もよい結果になります。画像を見るには、LLMにもう1つのファイルが必要で、初回にダウンロードされます（最小のもので0.7 GB）。自分の `.gguf` ファイルにはその横に `mmproj` ファイルが、自分のサーバーには画像を読めるモデルが必要です。ない場合はシートの言葉が使われ、その旨が通知されます。
    - **自分のLLMサーバー**（Ollama、LM Studio、vLLM、クラウドAPIなど）: `--llm_url`。Webインターフェースでも使えます。電子書籍のテキストと、登場人物や場所の画像は、そのサーバーに送信されます。
@@ -933,6 +937,72 @@ examples:
   translate_ebook.py --list --from eng
 ```
 
+<a id="summarize-ebook"></a>
+### Summarize an ebook out of e2v: `tools/summarize_ebook/summarize_ebook.py`
+Writes a short ebook from a long one: what happens in the whole book, then in each of its chapters, in a few sentences.
+Give this short ebook to e2v to hear it, or to make a short movie of it with the [storyboard](#storyboard).
+It reads every format e2v reads, and the LLM is the one of the storyboard: downloaded on first use, on this machine, or your own server with `--llm_url`.
+   - **Linux/MacOS**
+     ```bash
+     ./python_env/bin/python tools/summarize_ebook/summarize_ebook.py '/path/to/book.epub'
+     ```
+   - **Windows**
+     ```bash
+     python_env\Scripts\python.exe tools\summarize_ebook\summarize_ebook.py "C:\path\to\book.epub"
+     ```
+   - The summary is `<ebook name>.summary.epub`, beside the ebook. `-o` gives another name, `.txt` for a plain text.
+   - `--sentences` is the length: 6 sentences at most for each chapter by default, up to 30.
+   - `--to fra` tells it in another language than the one of the ebook. The titles of the chapters stay as they are.
+   - `--language` is needed for a PDF, TXT, DOCX... which does not say its language.
+   - `--list_chapters` prints the chapters, `--chapters 3-14` takes only these ones: without the preface or the index.
+   - Chapters of less than 600 letters, a title page or a dedication, are left out, and the licence of Project Gutenberg too.
+   - Interrupted, the same command goes on where it stopped.
+   - **Speed**: on 4 CPU cores with the smallest LLM, a novel of 26,000 words (12 chapters) took 20 minutes. A GPU is much faster, and a larger LLM makes fewer mistakes: the smallest one sometimes mixes up who does what.
+```bash
+usage: summarize_ebook.py [-h] [-o OUTPUT] [-l LANGUAGE] [--to LANGUAGE] [--sentences SENTENCES]
+                          [--chapters CHAPTERS] [--list_chapters] [--overwrite] [--no_cache]
+                          [--device DEVICE] [--llm_model LLM_MODEL] [--llm_url LLM_URL]
+                          ebook
+
+Summarize an entire ebook, out of e2v, with the LLM of its storyboard, on this machine or on your own server.
+It writes a short ebook: what happens in the whole book, then in each of its chapters. Give it to e2v to
+hear it, or to make a short movie of it.
+It reads every format e2v reads. Interrupted, the same command goes on where it stopped.
+
+positional arguments:
+  ebook                 Ebook to summarize, in any format e2v reads
+
+options:
+  -h, --help            show this help message and exit
+  -o OUTPUT, --output OUTPUT
+                        Summary to write, .epub or .txt (default: <ebook name>.summary.epub beside the
+                        ebook)
+  -l LANGUAGE, --language LANGUAGE
+                        Language of the ebook, ISO-639-1 or ISO-639-3 code (default: the one the ebook says.
+                        PDF, TXT, DOCX... do not say it)
+  --to LANGUAGE         Language of the summary (default: the one of the ebook)
+  --sentences SENTENCES
+                        Sentences for each chapter at most, 1 to 30 (default: 6)
+  --chapters CHAPTERS   Chapters to summarize, as numbered by --list_chapters, i.e. 3-14,16 (default: all of
+                        them)
+  --list_chapters       Print the chapters of the ebook and stop
+  --overwrite           Write the summary again even if it exists
+  --no_cache            Ask the LLM again: without it, what was already summarized the same way is taken as
+                        it is
+  --device DEVICE       Device of the LLM, named as in e2v (default: the one e2v was installed for)
+  --llm_model LLM_MODEL
+                        LLM, as e2v's --llm_model (default: e2v's own)
+  --llm_url LLM_URL     OpenAI compatible server to use instead, as e2v's --llm_url, i.e.
+                        http://localhost:11434/v1 for Ollama. The text of the ebook is sent to it
+
+examples:
+  summarize_ebook.py book.epub
+  summarize_ebook.py book.epub --to fra --sentences 12
+  summarize_ebook.py book.txt --language eng -o /path/to/short.txt
+  summarize_ebook.py book.epub --list_chapters
+  summarize_ebook.py book.epub --chapters 3-14,16 --llm_url http://localhost:11434/v1
+```
+
 <a id="check-audiobook-hallucinations"></a>
 ### オーディオブックにハルシネーションがないか確認する：`tools/check_audiobook_hallucinations.py`
 テキストが読み上げられない、完了したe2vオーディオブックの文章を一覧表示します：早口言葉、2回読み上げられる単語またはフレーズ
@@ -1009,8 +1079,8 @@ examples:
 電子書籍全体を変換せずに、[storyboard](#storyboard) の1つの章の映画を作り、声と画像を試せます: 登場人物ごとに1つの声、ショットごとにゆっくりしたズームまたはパンの画像1枚、オンオフできる字幕。
 修正済みかどうかにかかわらず `<ebook name>.story.json` を読みます。誰が話すか、ショット、そこに映るものはそこから取られます。
 モデルとパッケージは初回使用時にダウンロードされます。
-   1. 話す登場人物には、絵コンテで選ばれた声（`--story_step voices` または声のページ）が使われ、なければ年齢と性別に合った `voices/` の声が、本人が言う言葉だけに割り当てられます。「とアンナは言った」は語り手の声のままです。章はe2vが `--tts_engine` のエンジンで読み上げ（XTTSでのみ試験済み）、このツールが知らないオプション（`--speed`、`--temperature` など）はe2vに渡されます。
-   2. ショットには絵コンテの画像（`--story_step images` または画像のページ）が使われます。足りないものは、e2vのLLM (`--llm_model`、`--llm_url`) と画像モデル (`--image_model`) で、同じ方法で絵コンテの横に描かれます。
+   1. Each character who speaks has the voice picked for it in the storyboard (`--story_step voices` or the interface), else it gets one of `voices/` of its age and gender, for the words it says only: "said Anna" stays in the narrator's voice. e2v speaks the chapter with the engine of `--tts_engine` (tried with XTTS only), the options this tool does not know (`--speed`, `--temperature`...) are given to it.
+   2. The shots have the pictures of the storyboard (`--story_step images` or the interface). The missing ones are drawn the same way, beside the storyboard, with the LLM (`--llm_model`, `--llm_url`) and the image model (`--image_model`) of e2v.
    3. 電子書籍全体の映画と同じように組み立てられ、各画像はそのショットが始まるときに切り替わります。
 
    - **Linux/MacOS**

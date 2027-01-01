@@ -104,6 +104,7 @@ https://github.com/user-attachments/assets/81c4baad-117e-4db5-ac86-efc2b7fea921
 - [Tools](#tools)
   - [Preload models for offline installs](#preload-models)
   - [Translate ebooks out of e2v](#translate-ebooks)
+  - [Summarize an ebook out of e2v](#summarize-ebook)
   - [Check an audiobook for hallucinations](#check-audiobook-hallucinations)
   - [Turn a chapter of the storyboard into a video](#chapter2video)
   
@@ -131,7 +132,7 @@ https://github.com/user-attachments/assets/81c4baad-117e-4db5-ac86-efc2b7fea921
 - 🌐 **Podporuje 1 696 jazyků** ([supported languages list](https://dl.fbaipublicfiles.com/mms/tts/all-tts-languages.html))
 - 💻 **Vhodné pro omezené zdroje** — běží na **2 GB RAM / 1 GB VRAM (minimum)**
 - 🎵 **Výstupní formáty audioknihy**: mono or stereo `aac`, `flac`, `mp3`, `m4b`, `m4a`, `mp4`, `mov`, `ogg`, `wav`, `webm`
-- 🎭 **Storyboard e-knihy** vytvořený LLM, na tomto počítači nebo na vašem vlastním serveru: kdo říká každou repliku, postavy, scény a záběry, potom jeden hlas na postavu, jeden obrázek na záběr a hudba a ruchy každé scény, k opravení a uzamčení před filmem ([see below](#storyboard))
+- 🎭 **Storyboard of the ebook** made by an LLM, on this machine or on your own server: who says each line, characters, scenes and shots, then one voice per character, one picture per shot and the music and the ambience of each scene, to correct before the movie ([see below](#storyboard))
 - 🎬 **Film z e-knihy** (`mp4`), vytvořený spolu s audioknihou: obrázky záběrů v pomalém pohybu, nebo rozpohybované video modelem se rty podle hlasu (GPU), hlasy, kapitoly a titulky ([see below](#storyboard))
 - 🧠 **Podpora SML tagů** — jemné ovládání přerušení, pauz, přepínání hlasu a dalšího ([see below](#sml-tags-available))
 - 🧩 **Volitelný vlastní model** pomocí vašeho vlastního natrénovaného modelu (XTTSv2, VITS, FAIRSEQ, PIPER, others on request)
@@ -338,7 +339,7 @@ Od e-knihy k filmu: LLM přečte celou e-knihu a napíše
 
 | Type | `--ebook_type` | How it is read |
 |---|---|---|
-| Automatic | `auto` | The LLM tells the type once, from a few extracts. You are told which one, and the title of the chapters page has it |
+| Automatic | `auto` | The LLM tells the type once, from a few extracts. You are told which one, and the title of the storyboard has it |
 | Novel | `novel` | An invented story: who says each line, its characters, its scenes as actors play them |
 | Children's story | `children` | The same, with simple actions and big gestures, nothing more frightening than the text |
 | Narrative | `narrative` | A true story (biography, memoir, history, travel): the same, its people, places and dates as they were, nothing made more dramatic |
@@ -363,54 +364,57 @@ Nepotřebuje GPU.
 S GPU o 12 GB nebo více může video model **uvést záběry do pohybu**, každý z jeho obrázku: postava, kterou je vidět mluvit, říká svá slova, se rty podle svého hlasu, nehybná, když pokračuje vypravěč (`said Alice`), a ostatní záběry se hýbou tak, jak to napsal LLM: gesto, listí, světlo.
 
 Jak se to používá:
-   - **Webové rozhraní**: zaškrtněte **Storyboard** a převádějte. Po náhledu kapitol, pokud je zapnutý, LLM přečte dialogy, postavy a scény: chvíli to trvá.
-     Potom se ukážou kapitoly, scénář, hlasy, obrázky a zvuky, dřív než vznikne jakákoli řeč. Čtou se jen kapitoly, které jste si ponechali. Opravte, co chcete, 🡆 pokračuje, 🡄 se vrací.
-     Co jste opravili, je **uzamčené** (🔒), políčko se zaškrtne samo: opětovné čtení e-knihy (⇄) to ponechá a nahradí jen zbytek. Zrušte zaškrtnutí, aby ⇄ nahradilo i to.
-     Stránka **kapitol** ukazuje vždy jednu kapitolu, vybranou ze seznamu, nebo celý film: postavy, které v ní jsou, její scény a jejich místa. 🡆 pokračuje se všemi kapitolami.
+   - **Web interface**: tick **Storyboard** and convert. After the preview of the chapters, if it is enabled, the LLM reads the dialogue, the characters, what happens and the scenes: this takes a while. Only the chapters you kept are read.
+     Then the storyboard is shown, one page for everything. **On top**, what happens in the whole ebook. **Below it**, the list of the chapters, and beside it the panel of the selected one: its summary, its options, its characters, its scenes and their shots.
+     🡆 does the next step and comes back to the same panel, with more in it: the shots of each scene and the voices, a picture of each character and place, then the pictures and the sounds of one scene, as a sample. The text above 🡆 says which one comes next.
+     The last 🡆 makes all that is still missing, then the audiobook and its movie. 🡄 goes back to the main page, your changes are saved.
+     You can correct anything at any time, 🡆 then only makes again what your correction changes. Click a title in the panel to fold its part.
+     What you corrected stays, there is nothing to tick: what has 🔒 in a list is kept, the ⇄ under this list replaces only the rest.
+     To let go of a voice, a picture or a sound, the ⇄ beside it makes another one. A scene stays as you corrected it, until you correct it again.
+     The English text of a picture or of a sound stays too, until the character, the place or the scene it tells about changes.
+     The summaries are told in the language of the interface. A very short chapter has none. They are only there to help you: the movie does not use them, and the command line does not make them.
      Když je **Storyboard** zaškrtnutý, můžete vybrat jen výstupní formát s videem: `mp4`, `mov` nebo `webm`.
-     Seznamy vedle **Storyboard** na hlavní stránce platí pro celý film: druh e-knihy, LLM, obrázky a jejich **styl**, velikost filmu, jeho pohyb a jeho zvuk.
+     - **The options of the movie**. The lists beside **Storyboard**, on the main page, are for the whole movie: the type of the ebook, the LLM, the image model or no pictures at all, the **style** of the pictures, the size of the movie or no movie, its motion and its sound.
      Styl je hraný film, 3D animace, kreslený film, kterýkoli jiný ze seznamu, nebo vaše vlastní slova v angličtině. Automaticky: LLM vybere ten, který se ke knize hodí.
-     Na stránce kapitol má každá kapitola vlastní styl, pohyb a zvuk, vše na **Auto**: tak, jak říká hlavní stránka, i když to tam později změníte. Vyberte něco jiného a bude to mít jen tato kapitola.
-     Kapitola s hudbou nebo ruchy má také vlastní styl hudby a vlastní hlasitosti, i ty na **Auto**: tak, jak říká stránka zvuků pro celý film. Vyberte je nebo napište.
+     Each chapter has its own style, motion and sound on top of its panel, all on **Auto**: as the main page says, also when you change it there later. Pick another one, and only this chapter has it.
+     A chapter with music or ambience also has its own style of the music and its own volumes, on **Auto** too: as **The whole movie** says. Pick or type them.
      LLM, obrazový model a velikost jsou pro všechny stejné: LLM čte celou e-knihu, postavu kreslí jeden model a film má jednu velikost.
-     Postava nebo místo má jeden obrázek pro každý styl, ve kterém je vidět, se stejným vzhledem a stejnými slovy. Vaše vlastní obrázky zůstávají v každém stylu takové, jaké jsou.
-     Postava je v každé kapitole stejná a místo také: oprava je změní všude.
-     ✚ přidá postavu a 🗑 ji smaže. Další čtení ji může znovu najít: raději zrušte zaškrtnutí **In the movie**, abyste ji vynechali nadobro.
-     Políčko pro uzamčení postavy neexistuje: je stejná pro celou e-knihu. ⇄ ponechá ty, které jste opravili, a 🡆 je uzamkne všechny (🔒): od té doby další čtení nebo jiné kapitoly jen přidávají nové.
-     Stále je můžete opravovat. Aby se některá přečetla znovu, 🗑 a pak ⇄.
-     Přetáhněte **svůj obrázek postavy** na její list a bude tak vypadat v celém filmu: viz **Vaše obrázky** níže.
-     Napište **délku filmu**, celkovou, a pak ✂: každá scéna se ponechá (✔), zkrátí (✂) nebo vynechá (✖), podle toho, co příběh bez ní ztratí, poslední se počítá vždy.
-     Je to návrh: změňte ho u kterékoli scény a zaškrtněte, co se čte ze scény, která se zkracuje. Vaše volby zůstávají (🔒) i při jiné délce, ✂ je vyrovná ostatními scénami.
+     - **The whole movie**, under the summary: click it to open it. Type the **length of the movie**, then ✂: each scene is kept (✔), shortened (✂) or left out (✖), from what the story loses without it, the last one always counts.
+     This is a proposal: change it for any scene. Your choices stay (🔒) with another length, ✂ makes up for them with the other scenes. **Auto** takes yours back: the scene is what the length of the movie gives it.
      Délka je odhad, 13 písmen za sekundu a sekunda ticha mezi dvěma záběry: pomalý hlas dělá film delší.
      Vypadávají celé věty, nikdy jejich část, a na jejich místo se nic nepíše: přečtěte si, co zbylo z důležité scény, malý LLM může vynechat něco, o čem mluví pozdější věta.
      Co je vynecháno, se nečte, nekreslí ani není v audioknize, ale zůstává v souboru projektu: vraťte to, kdykoli chcete, 🡆 pak udělá jen to, co chybí.
-     💬 otevře **dialogy**, abyste zkontrolovali, kdo říká každou repliku: vyberte kapitolu, pak repliku a text vedle ukáže, kde zazní. Vyberte, kdo ji říká, nebo napište nové jméno, čímž postavu přidáte; zaškrtněte políčko pod tím, aby nové jméno dostaly všechny repliky toho starého.
-     **Narrator** vyjme repliku z dialogů. Seznam mluvčích ukáže jen repliky jednoho z nich.
-     Replika opravená zde nebo na stránce scénáře je opravená na obou místech. 🡄 se vrací ke kapitolám.
-     Na stránce **scénáře** je nahoře list scény a pod ním její scénář, záběr po záběru: klikněte na záběr a opravte ho. ✂ rozdělí scénu nebo záběr na dva, ⤒ ho připojí k předchozímu, **In the movie** záběr vynechá nebo vrátí.
-     **How it is played** je to, co chcete po hercích: napište to po svém a ⇄ u scény z toho její záběry udělá znovu.
-     📜 stáhne scénář celého filmu ke čtení nebo k tisku, ve formátu [Fountain](https://fountain.io), což je textový formát programů pro scénáře.
+     To tell the story in other, fewer words instead, [summarize the ebook](#summarize-ebook) first and convert its summary.
+     It also has the narration, read by the off voice or not, and once there are sounds the style of the music (**Automatic**: the LLM picks the one that suits the book) and the volumes.
+     - **Characters**: the ones who are in this chapter. A character is the same one in every chapter, and a place too: a correction changes it everywhere.
+     ✚ přidá postavu a 🗑 ji smaže. Další čtení ji může znovu najít: raději zrušte zaškrtnutí **In the movie**, abyste ji vynechali nadobro.
+     ⇄ looks for the characters of the whole ebook again. It keeps the ones you corrected, and once you go on with 🡆 it keeps them all (🔒): from then on, another reading or other chapters only add new ones.
+     Stále je můžete opravovat. Aby se některá přečetla znovu, 🗑 a pak ⇄.
+     Přetáhněte **svůj obrázek postavy** na její list a bude tak vypadat v celém filmu: viz **Vaše obrázky** níže.
+     The sheet also has the voice: hear a sample of it, pick another one, or let ⇄ do it. The list also has the voices you uploaded on the main page. The off voice is on top of the characters.
+     - **Scenes**: the ones of this chapter, ⇄ under the list looks for them again.
      **Místo** scény je tam, kde se odehrává, jako filmová kulisa. Všechny scény se stejným místem sdílejí jeho vzhled a jeho obrázek: oprava nebo váš vlastní obrázek místa je změní všechny.
      Vyberte jiné místo nebo napište nové, abyste přesunuli jen tuto scénu.
+     **How it is played** je to, co chcete po hercích: napište to po svém a ⇄ u scény z toho její záběry udělá znovu.
+     The scene also has its music and its ambience: the text of each one and a player. Untick it for a scene without it, correct the text then ⇄, or drop a file of your own on it.
+     - **The script of the scene**, shot by shot: click a shot or its picture to correct it. ✂ cuts a scene or a shot in two, ⤒ joins it to the one before it, **In the movie** leaves a shot out or puts it back.
+     **Who says it** is where you check the dialogue: pick somebody, or type a new name, which adds this character. Tick the box under it first to give the new name to all the lines of the old one. **—** is nobody: the off voice tells it.
      Text e-knihy může být **prompt** místo promluvy: jako hlas jeho záběru vyberte 🎬 **Prompt**. Jeho text je pak to, co obrázek ukazuje a jak se hýbe, po tolik sekund, kolik zvolíte, a nikdo ho nečte.
      V samotné e-knize nebo v jejích kapitolách v rozhraní dělá `[prompt]...[/prompt]` kolem textu totéž, i kolem textu, který přidáte: `[prompt:6]A castle in the fog, ravens around the tower.[/prompt]`.
      LLM ho jen přeloží do angličtiny.
-     Tlačítko 🎬 u scény to udělá pro celé její vyprávění a zrušení zaškrtnutí **The off voice reads the narration** na stránce hlasů ho vynechá z celého filmu: jsou slyšet jen postavy.
+     The button 🎬 of a scene does it for all its narration, and unticking **The off voice reads the narration** in **The whole movie** leaves it out of all of it: only the characters are heard.
      Audiokniha má stejná ticha, titulky tam nemají nic.
-     Na stránce hlasů slyšíte ukázku každého hlasu, ⇄ vybere jiný a v seznamu jsou i hlasy, které jste nahráli na hlavní stránce.
-     Obrázky mají dvě stránky. **Looks**: postavy a místa ve stylu filmu a ještě jednou pro každý další styl, který má některá kapitola. **Pictures**: záběry, scénu po scéně; při otevření se kreslí jen první scéna, jako ukázka.
-     Opravte anglický text nebo světlo, ⇄ vedle textu nakreslí tento obrázek znovu, ⇄ pod seznamem to, co ve scéně chybí, nebo celou scénu jinak.
-     Přetáhněte vlastní obrázek na ten zobrazený, abyste ho nahradili. 🡆 nakreslí všechny chybějící, potom vytvoří audioknihu a její film.
-     Seznamy u **Storyboard** vybírají obrazový model, nebo vůbec žádné obrázky, a velikost filmu, nebo žádný film.
-     Přehrává se nad audioknihou, ↧ dá obojí. Chcete-li opravit větu, zastavte na ní film, ✎ a pak ⇄: audiokniha i film se udělají znovu, znovu se rozpohybuje jen obrázek této věty.
-     Vše je tak, jak to bylo pro celou kapitolu: její hlasy, nastavení TTS enginu v době převodu, ať má hlavní stránka teď cokoli, a její styl.
-     Obrázek se znovu nekreslí.
-     Další seznam, jakmile existuje film, je jeho **pohyb**: pomalý zoom, kdo mluví, nebo každý záběr. Stránka obrázků má pak pohyb každého záběru: **automaticky** (promluva někoho, kdo je vidět dost zblízka, mluví, zbytek se hýbe nebo ne, jak říká seznam), mluví, hýbe se nebo jen pomalý zoom, a co se hýbe, anglicky.
+     - **The pictures** are where they belong: in the sheet of the character, of the place or of the shot. The characters and the places are drawn once more for each other style a chapter has.
+     Postava nebo místo má jeden obrázek pro každý styl, ve kterém je vidět, se stejným vzhledem a stejnými slovy. Vaše vlastní obrázky zůstávají v každém stylu takové, jaké jsou.
+     Correct the English text, or the light of the scene, and ⇄ beside the text draws this one again. 🖼, on top of the panel, makes all the pictures and the sounds this chapter misses.
+     Drop a picture of your own on the one shown to replace it. To keep a drawn one whatever you correct later, download it and drop it back: it is yours then.
+     - **The motion** of the movie is slow zoom, who speaks, or every shot. Each shot then has its own: **automatic** (a speech of somebody seen from near enough speaks, the rest moves or not as the list says), speaks, moves or slow zoom only, and what moves, in English.
      Když je film hotový, má ✎ obojí pro záběr dané věty: ✔ to ponechá, ⇄ udělá tento záběr znovu.
      ✔ beze změny dá další pokus.
-     Seznam vedle je jeho **zvuk**: jen hlasy, hudba, ruchy, nebo obojí. Stránka po obrázcích má pak, scénu po scéně, text každého z nich a přehrávač: zrušte zaškrtnutí u scény, která ho mít nemá, opravte text a pak ⇄, nebo na něj přetáhněte vlastní soubor.
-     Styl hudby a hlasitosti nahoře platí pro celý film, ty vedle seznamu jen pro kapitolu této scény, jako na stránce kapitol.
-     ⇄ pod seznamem udělá, co chybí ve všech scénách, abyste to slyšeli dřív, než to udělá 🡆.
+     - **Files**: under the list of the chapters, ↧ downloads the project, 🡅 takes one back, and 📜 downloads the script of the whole movie to read or print it, in [Fountain](https://fountain.io), the text format of the programs for scripts.
+     - **The movie** is played above the audiobook, ↧ gives both. To correct a sentence, stop the movie on it, ✎ then ⇄: the audiobook and the movie are made again, only the picture of this sentence is animated again.
+     Vše je tak, jak to bylo pro celou kapitolu: její hlasy, nastavení TTS enginu v době převodu, ať má hlavní stránka teď cokoli, a její styl.
+     Obrázek se znovu nekreslí.
    - **Režim bez rozhraní**: stejné listy jsou v souboru projektu, `<ebook name>.story.json`
      Volba `--story` potřebuje `--output_format` s videem: `mp4` (výchozí), `mov` nebo `webm`.
      1. Napište, kdo říká každou repliku, a tam skončete:
@@ -477,12 +481,12 @@ Jak se to používá:
      ```bash
      ./ebook2videobook.command --headless --ebook '/path/to/file' --language eng --story --movie_sound all --music_volume 80
      ```
-     Rozhraní přijme stejný soubor (🡅 a ↧ na stránce kapitol), nebo jeho zip s obrázky a zvuky (↧ na jejich stránkách).
+     The interface takes the same file (🡅 and ↧ under the list of the chapters), or a zip of it with its pictures and sounds, which ↧ gives once it has some.
    - **LLM**: stáhne se při prvním použití (2,7 GB u nejmenšího) a spouští ho llama.cpp na vašem GPU, nebo pomalu na CPU. `--llm_model` vybere jiný, i jakýkoli soubor `.gguf`.
      Na Macu s procesorem Intel nemá llama.cpp balíček: poprvé se zkompiluje, 5 až 30 minut, pomocí `cmake`, který nainstaluje e2v, a kompilátoru macOS (`xcode-select --install`).
      LLM je na těchto počítačích pomalý, hlavně s 8 GB RAM: jeho serverem může být jiný počítač, viz níže.
    - **Vaše obrázky** postav a míst, JPEG, PNG nebo WebP: LLM si každý prohlédne a napíše, co vidí, a tato slova, ne ta z listu, jsou v promptu každého záběru s touto postavou nebo tímto místem.
-     Můžete je opravit na stránce Looks. `flux2-klein` kreslí i podle samotného obrázku: stejná tvář, stejné oblečení.
+     You can correct them in the sheet of the character or of the place. `flux2-klein` also draws from the picture itself: same face, same clothes.
      `dreamshaper-lcm` převezme z vašeho obrázku postavy tvář a vlasy a pro oblečení a místa má jen slova.
      Nejlépe funguje jedna tvář, která se dívá do objektivu, ne příliš daleko. Aby LLM viděl, potřebuje ještě jeden soubor, který se poprvé stáhne (0,7 GB u nejmenšího). Váš vlastní soubor `.gguf` potřebuje vedle sebe svůj soubor `mmproj`, váš vlastní server model, který čte obrázky: bez toho se použijí slova z listu a dozvíte se to.
    - **Váš vlastní LLM server** (Ollama, LM Studio, vLLM, cloudové API...): `--llm_url`, i pro webové rozhraní. Text e-knihy a vaše obrázky postav a míst se posílají na tento server.
@@ -933,6 +937,72 @@ examples:
   translate_ebook.py --list --from eng
 ```
 
+<a id="summarize-ebook"></a>
+### Summarize an ebook out of e2v: `tools/summarize_ebook/summarize_ebook.py`
+Writes a short ebook from a long one: what happens in the whole book, then in each of its chapters, in a few sentences.
+Give this short ebook to e2v to hear it, or to make a short movie of it with the [storyboard](#storyboard).
+It reads every format e2v reads, and the LLM is the one of the storyboard: downloaded on first use, on this machine, or your own server with `--llm_url`.
+   - **Linux/MacOS**
+     ```bash
+     ./python_env/bin/python tools/summarize_ebook/summarize_ebook.py '/path/to/book.epub'
+     ```
+   - **Windows**
+     ```bash
+     python_env\Scripts\python.exe tools\summarize_ebook\summarize_ebook.py "C:\path\to\book.epub"
+     ```
+   - The summary is `<ebook name>.summary.epub`, beside the ebook. `-o` gives another name, `.txt` for a plain text.
+   - `--sentences` is the length: 6 sentences at most for each chapter by default, up to 30.
+   - `--to fra` tells it in another language than the one of the ebook. The titles of the chapters stay as they are.
+   - `--language` is needed for a PDF, TXT, DOCX... which does not say its language.
+   - `--list_chapters` prints the chapters, `--chapters 3-14` takes only these ones: without the preface or the index.
+   - Chapters of less than 600 letters, a title page or a dedication, are left out, and the licence of Project Gutenberg too.
+   - Interrupted, the same command goes on where it stopped.
+   - **Speed**: on 4 CPU cores with the smallest LLM, a novel of 26,000 words (12 chapters) took 20 minutes. A GPU is much faster, and a larger LLM makes fewer mistakes: the smallest one sometimes mixes up who does what.
+```bash
+usage: summarize_ebook.py [-h] [-o OUTPUT] [-l LANGUAGE] [--to LANGUAGE] [--sentences SENTENCES]
+                          [--chapters CHAPTERS] [--list_chapters] [--overwrite] [--no_cache]
+                          [--device DEVICE] [--llm_model LLM_MODEL] [--llm_url LLM_URL]
+                          ebook
+
+Summarize an entire ebook, out of e2v, with the LLM of its storyboard, on this machine or on your own server.
+It writes a short ebook: what happens in the whole book, then in each of its chapters. Give it to e2v to
+hear it, or to make a short movie of it.
+It reads every format e2v reads. Interrupted, the same command goes on where it stopped.
+
+positional arguments:
+  ebook                 Ebook to summarize, in any format e2v reads
+
+options:
+  -h, --help            show this help message and exit
+  -o OUTPUT, --output OUTPUT
+                        Summary to write, .epub or .txt (default: <ebook name>.summary.epub beside the
+                        ebook)
+  -l LANGUAGE, --language LANGUAGE
+                        Language of the ebook, ISO-639-1 or ISO-639-3 code (default: the one the ebook says.
+                        PDF, TXT, DOCX... do not say it)
+  --to LANGUAGE         Language of the summary (default: the one of the ebook)
+  --sentences SENTENCES
+                        Sentences for each chapter at most, 1 to 30 (default: 6)
+  --chapters CHAPTERS   Chapters to summarize, as numbered by --list_chapters, i.e. 3-14,16 (default: all of
+                        them)
+  --list_chapters       Print the chapters of the ebook and stop
+  --overwrite           Write the summary again even if it exists
+  --no_cache            Ask the LLM again: without it, what was already summarized the same way is taken as
+                        it is
+  --device DEVICE       Device of the LLM, named as in e2v (default: the one e2v was installed for)
+  --llm_model LLM_MODEL
+                        LLM, as e2v's --llm_model (default: e2v's own)
+  --llm_url LLM_URL     OpenAI compatible server to use instead, as e2v's --llm_url, i.e.
+                        http://localhost:11434/v1 for Ollama. The text of the ebook is sent to it
+
+examples:
+  summarize_ebook.py book.epub
+  summarize_ebook.py book.epub --to fra --sentences 12
+  summarize_ebook.py book.txt --language eng -o /path/to/short.txt
+  summarize_ebook.py book.epub --list_chapters
+  summarize_ebook.py book.epub --chapters 3-14,16 --llm_url http://localhost:11434/v1
+```
+
 <a id="check-audiobook-hallucinations"></a>
 ### Zkontrolujte, zda v audioknize nejsou halucinace: `tools/check_audiobook_hallucinations.py`
 Uvádí věty dokončené audioknihy e2v, které neobsahují text: nesrozumitelná řeč, slovo nebo fráze vyslovená dvakrát
@@ -1009,8 +1079,8 @@ examples:
 Vytvoří film z jedné kapitoly: [storyboard](#storyboard), bez převodu celé e-knihy, abyste na ní vyzkoušeli hlasy a obrázky: jeden hlas na postavu, jeden obrázek na záběr s pomalým zoomem nebo panorámou, vypínatelné titulky.
 Čte `<ebook name>.story.json`, opravený nebo ne: odtud pochází, kdo mluví, záběry a co ukazují.
 Modely a balíčky se stahují při prvním použití.
-   1. Každá mluvící postava má hlas, který je pro ni ve storyboardu vybraný (`--story_step voices` nebo stránka hlasů), jinak dostane hlas z `voices/` podle svého věku a pohlaví, jen pro slova, která říká: „řekla Anna“ zůstává hlasu vypravěče. e2v namluví kapitolu enginem z `--tts_engine` (vyzkoušeno jen s XTTS) a dostane volby, které tento nástroj nezná (`--speed`, `--temperature`...).
-   2. Záběry mají obrázky ze storyboardu (`--story_step images` nebo stránka obrázků). Chybějící se kreslí stejně, vedle storyboardu, pomocí LLM (`--llm_model`, `--llm_url`) a obrazového modelu (`--image_model`) z e2v.
+   1. Each character who speaks has the voice picked for it in the storyboard (`--story_step voices` or the interface), else it gets one of `voices/` of its age and gender, for the words it says only: "said Anna" stays in the narrator's voice. e2v speaks the chapter with the engine of `--tts_engine` (tried with XTTS only), the options this tool does not know (`--speed`, `--temperature`...) are given to it.
+   2. The shots have the pictures of the storyboard (`--story_step images` or the interface). The missing ones are drawn the same way, beside the storyboard, with the LLM (`--llm_model`, `--llm_url`) and the image model (`--image_model`) of e2v.
    3. Skládá se jako film z celé e-knihy, každý obrázek se změní, když začne jeho záběr.
 
    - **Linux/MacOS**

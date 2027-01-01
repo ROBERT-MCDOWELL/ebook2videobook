@@ -104,6 +104,7 @@ https://github.com/user-attachments/assets/81c4baad-117e-4db5-ac86-efc2b7fea921
 - [Tools](#tools)
   - [Preload models for offline installs](#preload-models)
   - [Translate ebooks out of e2v](#translate-ebooks)
+  - [Summarize an ebook out of e2v](#summarize-ebook)
   - [Check an audiobook for hallucinations](#check-audiobook-hallucinations)
   - [Turn a chapter of the storyboard into a video](#chapter2video)
   
@@ -131,7 +132,7 @@ https://github.com/user-attachments/assets/81c4baad-117e-4db5-ac86-efc2b7fea921
 - 🌐 **支持1696种语言** ([supported languages list](https://dl.fbaipublicfiles.com/mms/tts/all-tts-languages.html))
 - 💻 **低资源友好** —运行于**2 GB RAM/1 GB VRAM （最低）**
 - 🎵 **有声读物输出格式** ：单声道或立体声 `aac`, `flac`, `mp3`, `m4b`, `m4a`, `mp4`, `mov`, `ogg`, `wav`, `webm`
-- 🎭 **电子书分镜脚本**由 LLM 在此机器或您的自有服务器上制作：谁说出每一句台词、角色、场景和镜头，然后是每个角色的一个声音、每个镜头的一张图片以及每个场景的音乐和氛围，在电影开始前进行校正和锁定（[see below](#storyboard)）
+- 🎭 **电子书分镜**由大语言模型（LLM）在本机或您的服务器上制作：谁说出每一句台词、角色、场景和镜头，然后是每个角色的声音、每个镜头的画面以及每个场景的音乐和氛围，在电影（[see below](#storyboard)）上映前进行修正
 - 🎬 **电子书的电影**（`mp4`），由有声读物制作而成：慢动作镜头画面，或由视频模型通过嘴唇发声（GPU）、语音、章节和字幕（[see below](#storyboard)）来呈现动态效果
 - 🧠 **支持SML标签** —精细控制中断、暂停、语音切换等([see below](#sml-tags-available))
 - 🧩 **可选的自定义模型**使用您自己的训练模型（ XTTSv2、VITS、FAIRSEQ、PIPER等）
@@ -338,7 +339,7 @@ https://github.com/user-attachments/assets/81c4baad-117e-4db5-ac86-efc2b7fea921
 
 | Type | `--ebook_type` | How it is read |
 |---|---|---|
-| Automatic | `auto` | The LLM tells the type once, from a few extracts. You are told which one, and the title of the chapters page has it |
+| Automatic | `auto` | The LLM tells the type once, from a few extracts. You are told which one, and the title of the storyboard has it |
 | Novel | `novel` | An invented story: who says each line, its characters, its scenes as actors play them |
 | Children's story | `children` | The same, with simple actions and big gestures, nothing more frightening than the text |
 | Narrative | `narrative` | A true story (biography, memoir, history, travel): the same, its people, places and dates as they were, nothing made more dramatic |
@@ -363,54 +364,57 @@ LLM 以英语写下图像模型所读到的内容。
 如果配备 12 GB 或更大的 GPU，视频模型可以**让镜头动起来**，每个镜头都从其图片开始：看到的说话角色会说出其话语，嘴唇与声音同步，而旁白仍在继续（`said Alice`），其他镜头则会按照 LLM 的描述动起来：一个手势、一片树叶、一道光。
 
 使用说明
-   - **Web界面**：勾选**Storyboard**并转换。预览章节后，如果已启用，LLM 将读取对话、角色和场景：这需要一段时间。
-     然后，在任何语音之前，会显示章节、脚本、声音、图片和音效。只会朗读您保留的章节。您可以根据需要进行更正，🡆 表示前进，🡄 表示后退。
-     您已更正的内容已被**锁定** (🔒)，该复选框会自动勾选：再次阅读电子书 (⇄) 将保留该内容，仅替换其余部分。取消勾选，以便⇄也将其替换。
-     **章节**页面一次显示一个章节（从列表中选择）或整部电影：其中的角色、场景及其地点。🡆 继续浏览所有章节。
+   - **Web界面**：勾选**Storyboard**并转换。在预览章节后，如果已启用，LLM将朗读对话、角色、情节和场景：这需要一些时间。只会朗读您保留的章节。
+     然后显示故事板，一页显示所有内容。**在顶部**，显示整本电子书的内容。**在其下方**，是章节列表，旁边是所选章节的面板：其摘要、选项、角色、场景及其镜头。
+     🡆执行下一步，然后返回到同一个面板，其中包含更多内容：每个场景的镜头和声音，每个角色和地点的图片，然后是其中一个场景的图片和声音，作为示例。🡆 上方的文字说明接下来会显示哪一个。
+     最后一个🡆代表所有仍缺失的内容，然后是有声读物和电影。🡄返回主页，您的更改已保存。
+     您可以随时更正任何内容，🡆然后系统只会再次执行您的更正所涉及的更改。点击面板中的标题即可折叠其部分。
+     您已更正的内容将保留，无需勾选：列表中带有🔒的内容将保留，此列表下方的⇄仅替换其余内容。
+     要放弃一个声音、一张图片或一段声音，旁边的⇄会生成另一个。场景会保持您修改后的状态，直到您再次修改。
+     图片或声音的英文文本也会保留，直到其所描述的人物、地点或场景发生变化。
+     摘要以界面语言呈现。非常短的章节没有摘要。它们只是为了帮助您：电影不会使用它们，命令行也不会生成它们。
      勾选**Storyboard**时，您只能选择包含视频的输出格式：`mp4`、`mov`或`webm`。
-     主页上**分镜脚本**旁边的列表适用于整部电影：电子书的类型、LLM、图片及其**风格**、电影的大小、动作和声音。
+     - **电影的选项**。主页上**分镜脚本**旁边的列表适用于整部电影：电子书的类型、LLM、图像模型或完全没有图片、图片的**风格**、电影的大小或没有电影、电影的动作和声音。
      风格可以是电影、3D 动画、卡通、列表中的任何其他风格，也可以用您自己的英文描述。自动：LLM 会选择适合该书的风格。
-     在章节页面上，每个章节都有自己的样式、动作和声音，全部设置为**自动**：正如主页所说，当您稍后在那里更改时也是如此。选择另一个样式，则只有此章节会应用该样式。
-     包含音乐或氛围的章节也有其独特的音乐风格和音量，在**自动**模式下也是如此：正如声音页面对整部电影的描述。选择或输入它们。
+     每个章节在其面板上方都有自己的样式、动作和声音，全部设置为**自动**：正如主页所说，当您稍后在那里更改时也是如此。选择另一个，只有这一章有。
+     包含音乐或氛围的章节也有其独特的音乐风格和音量，在**自动**模式下也是如此：正如**整部电影**所说。选择或键入它们。
      LLM、图像模型和尺寸对于所有这些产品都是一样的：LLM 读取整本电子书，一个模型绘制一个角色，一部电影有一个尺寸。
-     对于一个角色或一个地点，其所出现的每个风格都有一张图片，外观和文字都相同。您自己的图片在每种风格中都保持原样。
-     每个章节中的人物和地点都是相同的：一次更正会将其在所有地方都更改。
-     ✚ 添加一个字符，🗑 删除一个字符。在另一次阅读中可以再次找到它：取消勾选**在电影中**，即可永久将其排除在外。
-     没有锁定字符的方框：整个电子书使用同一个方框。⇄ 保留您已更正的字符，🡆 则锁定所有字符（🔒）：此后，其他阅读或章节只会添加新字符。
-     您仍然可以更正它们。要再次朗读，请先点击🗑，然后点击⇄。
-     将**您的角色图片**拖放到其工作表上，它在整部电影中都会有这样的外观：请参阅下方的**您的图片**。
-     输入**电影的时长**，即整部电影的时长，然后输入✂：每个场景都将被保留（✔）、缩短（✂）或省略（✖），从故事在没有该场景的情况下会失去什么来看，最后一个场景始终最重要。
-     这是一项建议：可针对任何场景进行更改，并勾选已读的缩短场景。您的选择将保持（🔒）另一个长度，✂ 将通过其他场景来弥补。
+     - **整部电影**，位于剧情简介下方：点击即可打开。输入**电影时长**，然后✂：每个场景可保留 (✔)、缩短 (✂) 或省略 (✖)，根据没有该场景时故事会失去什么来决定，最后一个选项始终有效。
+     这是一个建议：可针对任何场景进行更改。您的选择将保持（🔒）另一个时长，✂ 将通过其他场景来弥补。**自动**会撤销您的选择：场景时长由电影时长决定。
      时长为估算值，每秒13个字母，两段镜头之间有一秒的静默：语速较慢，电影时长较长。
      整句话都会消失，绝不会只消失一部分，也不会有任何内容替代它们：阅读一段重要场景的残余内容，一个小型大语言模型可能会省略后面一句所讲的内容。
      被省略的内容既不会被朗读、绘制，也不会出现在有声读物中，但它会保留在项目文件中：您可以随时将其放回，🡆然后仅生成缺失的内容。
-     💬 打开**对话框**，查看每句台词的说话者：选择一个章节，然后选择一句台词，旁边的文字会显示该句台词的说话地点。选择说话者，或输入新名字，即可添加此角色；勾选其下方的复选框，即可将新名字应用于旧角色的所有台词。
-     **旁白**将台词从对话中移除。说话者列表中仅显示其中一个说话者的台词。
-     此处或脚本页面上更正的行在两者中均得到更正。🡄返回章节。
-     在**剧本**页面上，场景的剧本页位于顶部，其下方是按镜头排列的剧本：点击镜头即可进行修改。✂ 将场景或镜头剪成两段，⤒ 将其与前一个镜头合并，**在电影中**可将镜头移除或放回。
-     **如何演绎**是您对演员提出的要求：按您的方式来写，然后场景的⇄会从中再次生成镜头。
-     📜 下载整部电影的脚本，以便阅读或打印，格式为[Fountain](https://fountain.io)，即脚本的文本格式。
+     改为用更少的其他词语来讲述这个故事，先处理[summarize the ebook](#summarize-ebook)，然后转换其摘要。
+     它还包含旁白，可以选择是否由画外音朗读，一旦有声音，就会有音乐的风格（**自动**：LLM 会选择适合该书的风格）和音量。
+     - **角色**：本章中的角色。每个章节中的角色都是同一个角色，地点也是如此：更正会将其在所有地方都更改。
+     ✚ 添加一个字符，🗑 删除一个字符。在另一次阅读中可以再次找到它：取消勾选**在电影中**，即可永久将其排除在外。
+     ⇄ 再次查找整本电子书中的字符。它会保留您已更正的字符，一旦您继续使用🡆，它就会保留所有字符（🔒）：从那时起，另一次阅读或其他章节只会添加新字符。
+     您仍然可以更正它们。要再次朗读，请先点击🗑，然后点击⇄。
+     将**您的角色图片**拖放到其工作表上，它在整部电影中都会有这样的外观：请参阅下方的**您的图片**。
+     该工作表还包含语音：听一段语音样本，选择另一个语音，或让⇄来完成。该列表中还有您在主页上上传的声音。旁白位于角色上方。
+     - **场景**：本章中的场景，⇄在列表中再次查找它们。
      场景的**地点**是场景发生的地方，就像电影的布景一样。所有具有相同地点的场景都具有相同的外观和图片：进行一次更正，或使用您自己的图片，即可更改所有场景。
      选择另一个地点，或输入一个新的地点，仅移动此场景。
+     **如何演绎**是您对演员提出的要求：按您的方式来写，然后场景的⇄会从中再次生成镜头。
+     场景还有自己的音乐和氛围：每个场景的文本和一个播放器。取消勾选即可获得不含该元素的场景，更正文本后点击⇄，或将您自己的文件拖放到该元素上。
+     - **场景的脚本**，逐个镜头：点击镜头或其图片以进行更正。✂ 将场景或镜头剪成两段，⤒ 将其与前一个镜头拼接在一起，**在电影中** 省略镜头或将其放回。
+     **说话人**是您检查对话的地方：选择某个人，或输入一个新名字，即可添加此角色。首先勾选其下方的复选框，将新名称赋予旧角色的所有台词。**—**代表无人：由画外音说出。
      电子书的文本可以是**提示**，而不是旁白：选择🎬 **提示**作为镜头的声音。然后，它的文本就是图片所显示的内容，以及它在您所选的秒数内如何移动，没有人会阅读它。
      在电子书本身中，或在界面的章节中，文本周围的`[prompt]...[/prompt]`具有相同的作用，您添加的文本周围也是如此：`[prompt:6]A castle in the fog, ravens around the tower.[/prompt]`。
      LLM 仅将其翻译成英语。
-     场景的按钮🎬会应用于其所有旁白，而在“语音”页面上取消勾选“**旁白由画外音朗读**”会将旁白从整部电影中移除：只听得到角色的声音。
+     场景的按钮🎬适用于所有旁白，取消勾选**整个电影**中的**旁白由画外音朗读**会将其全部去掉：只听得到角色的声音。
      有声读物中也有同样的停顿，字幕中却没有。
-     在“声音”页面上，您可以听到每个声音的样本，⇄ 可选择另一个声音，该列表还包含您在主页上上传的声音。
-     图片有两页。**外观**：以电影风格呈现的人物和场景，每个章节的每种风格都各有一幅。**图片**：逐个场景的镜头；打开时仅绘制第一个场景，作为示例。
-     更正英文文本，或者将⇄放在文本旁边，再次绘制这个符号，或者将⇄放在场景中缺失内容的列表下方，或者以其他方式处理所有内容。
-     将您自己的图片拖放到显示的图片上以替换它。🡆 绘制所有缺少的图片，然后制作有声读物及其电影。
-     **Storyboard**列表选择图像模型，或完全不使用图像，以及电影的大小，或不使用电影。
-     它在有声读物上方播放，↧ 则两者兼有。要更正一个句子，请在该句子处暂停影片，然后点击✎，再点击⇄：有声读物和影片将重新生成，但只有该句子的画面会重新播放动画。
-     一切都与整章内容保持一致：语音、转换时的TTS引擎设置、主页当前的所有内容及其风格。
-     图片不会再次绘制。
-     下一个列表，一旦有电影，就是其**动作**：慢速缩放、谁在说话，或者每个镜头。然后，图片页面会显示每个镜头的动作：**自动**（从足够近的距离看到某人说话，其余部分根据列表所述移动或不移动）、说话、移动或仅慢速缩放，以及移动的内容（以英语显示）。
+     - **图片**位于其所属的位置：角色、地点或镜头的表格中。对于章节中的每一种风格，都会重新绘制角色和场景。
+     对于一个角色或一个地点，其所出现的每个风格都有一张图片，外观和文字都相同。您自己的图片在每种风格中都保持原样。
+     更正英文文本，或场景的光线，文本旁边的⇄符号会再次绘制这一格。面板顶部的🖼符号会显示本章中缺少的所有图片和声音。
+     将您自己的图片拖放到显示的图片上以替换它。要保留一张已绘制的图片，无论您稍后对其进行何种修改，请将其下载并拖放回来：这样它就归您所有了。
+     - 电影的**运动**是慢速变焦、说话者或每个镜头。然后，每个镜头都有自己的设置：**自动**（从足够近的距离看到某人说话，其余的镜头根据列表的说明移动或不移动）、说话、移动或仅慢速变焦，以及移动的内容（以英文显示）。
      电影制作完成后，✎ 对句子的镜头有以下两种选择：✔ 保留镜头，⇄ 重新拍摄此镜头。
      ✔ 不做更改就是另一个版本。
-     旁边的列表是其**声音**：仅语音、音乐、环境音或两者兼有。图片之后的页面按场景排列，每个场景都有对应的文本和一个播放器：如果某个场景不需要播放器，请取消勾选；如果需要更正文本，请更正后点击⇄；或者将您自己的文件拖放到此处。
-     顶部的音乐风格和音量适用于整部电影，列表旁边的音量仅适用于此场景的章节，如章节页面所示。
-     ⇄ 在列表下方，显示所有场景中缺少的元素，以便在🡆之前听到它们。
+     - **文件**：在章节列表中，↧ 用于下载项目，🡅 用于返回，📜 用于下载整部电影的脚本以供阅读或打印，在[Fountain](https://fountain.io)中，为脚本的节目文本格式。
+     - **影片**在有声读物上方播放，↧可同时播放两者。要更正一个句子，请在该句子处暂停影片，然后点击✎，再点击⇄：有声读物和影片将重新生成，只有该句子的画面会再次播放动画。
+     一切都与整章内容保持一致：语音、转换时的TTS引擎设置、主页当前的所有内容及其风格。
+     图片不会再次绘制。
    - **无界面模式**：同一个项目文件中有相同的工作表，`<ebook name>.story.json`
      选项`--story`需要一个带有视频的`--output_format`：`mp4`（默认）、`mov`或`webm`。
      1. 写下每句话是谁说的，然后停下来：
@@ -477,12 +481,12 @@ LLM 以英语写下图像模型所读到的内容。
      ```bash
      ./ebook2videobook.command --headless --ebook '/path/to/file' --language eng --story --movie_sound all --music_volume 80
      ```
-     界面使用相同的文件（章节页面上的🡅和↧），或包含其图片和声音的压缩文件（其页面上的↧）。
+     界面接受相同的文件（章节列表下的🡅和↧），或包含其图片和声音的压缩文件，如果文件包含图片和声音，则会显示↧。
    - **LLM**：首次使用时下载（最小的为 2.7 GB），由 llama.cpp 在您的 GPU 上运行，或在 CPU 上缓慢运行。`--llm_model` 选择另一个，也可以是任何 `.gguf` 文件。
      在配备英特尔处理器的 Mac 上，llama.cpp 没有软件包：它会在第一次运行时进行编译，耗时 5 至 30 分钟，使用 e2v 安装的`cmake`和 macOS 的编译器（`xcode-select --install`）。
      LLM 在这些机器上运行缓慢，尤其是配备 8 GB RAM 的机器：另一台计算机可以充当其服务器，请参阅下文。
    - **您的图片**，包括人物和地点，格式为JPEG、PNG或WebP：LLM会查看每张图片并写下它所看到的内容，这些文字（而不是表格中的文字）会出现在每张包含此人物或此地点的图片的提示中。
-     您可以在造型页面上更正这些信息。`flux2-klein`也会从图片本身提取信息：相同的面孔，相同的服装。
+     您可以在人物或地点的表格中更正它们。`flux2-klein`也会从图片本身提取信息：相同的面孔，相同的衣着。
      `dreamshaper-lcm`会提取您的人物照片中的面部和头发，只保留服装和地点的文字。
      一张面孔看着摄像头，距离不要太远，效果最佳。要进行识别，LLM还需要一个文件，该文件在第一次使用时下载（最小的文件为0.7 GB）。您的`.gguf`文件需要其`mmproj`文件与之相伴，您的服务器需要一个能够读取图片的模型：如果没有，系统将使用表格中的文字并告知您。
    - **您自己的 LLM 服务器**（Ollama、LM Studio、vLLM、云端 API……）：`--llm_url`，也适用于 Web 界面。电子书的文本以及您的人物和地点图片都会被发送到该服务器。
@@ -933,6 +937,72 @@ examples:
   translate_ebook.py --list --from eng
 ```
 
+<a id="summarize-ebook"></a>
+### 从 e2v 中总结一本电子书：`tools/summarize_ebook/summarize_ebook.py`
+将长篇电子书浓缩为短篇电子书：用几句话概括整本书的内容，然后概括每章的内容。
+将这本简短的电子书交给e2v来朗读，或使用[storyboard](#storyboard)制作成一段简短的视频。
+它可以读取 e2v 可以读取的每种格式，而 LLM 则是故事板的一部分：首次使用时下载，下载到这台机器或您的自有服务器上，并带有`--llm_url`。
+   - **Linux/MacOS**
+     ```bash
+     ./python_env/bin/python tools/summarize_ebook/summarize_ebook.py '/path/to/book.epub'
+     ```
+   - **Windows**
+     ```bash
+     python_env\Scripts\python.exe tools\summarize_ebook\summarize_ebook.py "C:\path\to\book.epub"
+     ```
+   - 摘要为`<ebook name>.summary.epub`，位于电子书旁边。`-o`为纯文本提供了另一个名称`.txt`。
+   - `--sentences`是长度：默认情况下，每章最多6句，最多30句。
+   - `--to fra`以与电子书不同的语言进行讲述。章节标题保持不变。
+   - 对于未注明语言的 PDF、TXT、DOCX……文件，需要`--language`。
+   - `--list_chapters`打印章节，`--chapters 3-14`仅打印以下章节：不含前言或索引。
+   - 篇幅少于600个字母的章节、扉页或致谢辞均被省略，古腾堡计划的许可声明也未列出。
+   - 中断后，同一条命令将从停止处继续执行。
+   - **Speed**: on 4 CPU cores with the smallest LLM, a novel of 26,000 words (12 chapters) took 20 minutes. A GPU is much faster, and a larger LLM makes fewer mistakes: the smallest one sometimes mixes up who does what.
+```bash
+usage: summarize_ebook.py [-h] [-o OUTPUT] [-l LANGUAGE] [--to LANGUAGE] [--sentences SENTENCES]
+                          [--chapters CHAPTERS] [--list_chapters] [--overwrite] [--no_cache]
+                          [--device DEVICE] [--llm_model LLM_MODEL] [--llm_url LLM_URL]
+                          ebook
+
+Summarize an entire ebook, out of e2v, with the LLM of its storyboard, on this machine or on your own server.
+It writes a short ebook: what happens in the whole book, then in each of its chapters. Give it to e2v to
+hear it, or to make a short movie of it.
+It reads every format e2v reads. Interrupted, the same command goes on where it stopped.
+
+positional arguments:
+  ebook                 Ebook to summarize, in any format e2v reads
+
+options:
+  -h, --help            show this help message and exit
+  -o OUTPUT, --output OUTPUT
+                        Summary to write, .epub or .txt (default: <ebook name>.summary.epub beside the
+                        ebook)
+  -l LANGUAGE, --language LANGUAGE
+                        Language of the ebook, ISO-639-1 or ISO-639-3 code (default: the one the ebook says.
+                        PDF, TXT, DOCX... do not say it)
+  --to LANGUAGE         Language of the summary (default: the one of the ebook)
+  --sentences SENTENCES
+                        Sentences for each chapter at most, 1 to 30 (default: 6)
+  --chapters CHAPTERS   Chapters to summarize, as numbered by --list_chapters, i.e. 3-14,16 (default: all of
+                        them)
+  --list_chapters       Print the chapters of the ebook and stop
+  --overwrite           Write the summary again even if it exists
+  --no_cache            Ask the LLM again: without it, what was already summarized the same way is taken as
+                        it is
+  --device DEVICE       Device of the LLM, named as in e2v (default: the one e2v was installed for)
+  --llm_model LLM_MODEL
+                        LLM, as e2v's --llm_model (default: e2v's own)
+  --llm_url LLM_URL     OpenAI compatible server to use instead, as e2v's --llm_url, i.e.
+                        http://localhost:11434/v1 for Ollama. The text of the ebook is sent to it
+
+examples:
+  summarize_ebook.py book.epub
+  summarize_ebook.py book.epub --to fra --sentences 12
+  summarize_ebook.py book.txt --language eng -o /path/to/short.txt
+  summarize_ebook.py book.epub --list_chapters
+  summarize_ebook.py book.epub --chapters 3-14,16 --llm_url http://localhost:11434/v1
+```
+
 <a id="check-audiobook-hallucinations"></a>
 ### 检查有声读物中是否存在幻觉：`tools/check_audiobook_hallucinations.py`
 列出已完成的 e2v 有声读物中未读出其文本的句子：嘟囔、重复读出某个单词或短语
@@ -1009,8 +1079,8 @@ examples:
 将《[storyboard](#storyboard)》的一个章节制作成电影，无需转换整本电子书，即可尝试其中的语音和画面：每个角色一个语音，每个镜头一个画面，带缓慢的缩放或平移，以及柔和的字幕。
 它显示`<ebook name>.story.json`，无论是否经过校正：谁在说话，镜头以及镜头所呈现的内容都源自此处。
 模型和软件包会在首次使用时下载。
-   1. 每个有台词的角色都会使用在分镜（`--story_step voices`或配音页面）中为其选定的声音，否则系统会根据其年龄和性别为其分配`voices/`中的一个声音。仅对于角色所说的台词，只有“安娜说”会使用旁白的声音。e2v使用`--tts_engine`的引擎朗读章节（仅尝试过XTTS），该工具不认识的选项（`--speed`、`--temperature`……）会提供给它。
-   2. 镜头包含分镜脚本的图片（`--story_step images`或图片页面）。缺失的镜头以相同的方式绘制在故事板旁边，使用e2v的LLM（`--llm_model`、`--llm_url`）和图像模型（`--image_model`）。
+   1. Each character who speaks has the voice picked for it in the storyboard (`--story_step voices` or the interface), else it gets one of `voices/` of its age and gender, for the words it says only: "said Anna" stays in the narrator's voice. e2v speaks the chapter with the engine of `--tts_engine` (tried with XTTS only), the options this tool does not know (`--speed`, `--temperature`...) are given to it.
+   2. The shots have the pictures of the storyboard (`--story_step images` or the interface). The missing ones are drawn the same way, beside the storyboard, with the LLM (`--llm_model`, `--llm_url`) and the image model (`--image_model`) of e2v.
    3. 它就像一本电子书的电影一样拼凑而成，每张图片都会在其拍摄开始时发生变化。
 
    - **Linux/MacOS**

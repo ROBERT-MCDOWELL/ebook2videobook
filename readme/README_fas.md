@@ -104,6 +104,7 @@ https://github.com/user-attachments/assets/81c4baad-117e-4db5-ac86-efc2b7fea921
 - [Tools](#tools)
   - [Preload models for offline installs](#preload-models)
   - [Translate ebooks out of e2v](#translate-ebooks)
+  - [Summarize an ebook out of e2v](#summarize-ebook)
   - [Check an audiobook for hallucinations](#check-audiobook-hallucinations)
   - [Turn a chapter of the storyboard into a video](#chapter2video)
   
@@ -131,7 +132,7 @@ https://github.com/user-attachments/assets/81c4baad-117e-4db5-ac86-efc2b7fea921
 - 🌐 **از 1696 زبان پشتیبانی می‌کند** ([supported languages list](https://dl.fbaipublicfiles.com/mms/tts/all-tts-languages.html))
 - 💻 **سازگار با منابع کم** — روی **2 GB RAM / 1 GB VRAM (حداقل)** اجرا می‌شود
 - 🎵 **قالب‌های خروجی کتاب صوتی**: mono or stereo `aac`, `flac`, `mp3`, `m4b`, `m4a`, `mp4`, `mov`, `ogg`, `wav`, `webm`
-- 🎭 **استوری‌بورد کتاب** که یک LLM روی همین دستگاه یا روی سرور خودتان می‌سازد: هر دیالوگ را چه کسی می‌گوید، شخصیت‌ها، صحنه‌ها و نماها، سپس یک صدا برای هر شخصیت، یک تصویر برای هر نما و موسیقی و صدای محیط هر صحنه، تا پیش از فیلم اصلاح و قفل شوند ([see below](#storyboard))
+- 🎭 **Storyboard of the ebook** made by an LLM, on this machine or on your own server: who says each line, characters, scenes and shots, then one voice per character, one picture per shot and the music and the ambience of each scene, to correct before the movie ([see below](#storyboard))
 - 🎬 **فیلم کتاب** (`mp4`)، که همراه کتاب صوتی ساخته می‌شود: تصویر نماها با حرکت آرام، یا به حرکت درآمده با یک مدل ویدیویی که لب‌ها را با صدا هماهنگ می‌کند (GPU)، صداها، فصل‌ها و زیرنویس‌ها ([see below](#storyboard))
 - 🧠 **برچسب‌های SML پشتیبانی می‌شوند** — کنترل دقیق وقفه‌ها، مکث‌ها، تعویض صدا و موارد بیشتر ([see below](#sml-tags-available))
 - 🧩 **مدل سفارشی اختیاری** با استفاده از مدل آموزش‌دیده خودتان (XTTSv2, VITS, FAIRSEQ, PIPER, others on request)
@@ -338,7 +339,7 @@ https://github.com/user-attachments/assets/81c4baad-117e-4db5-ac86-efc2b7fea921
 
 | Type | `--ebook_type` | How it is read |
 |---|---|---|
-| Automatic | `auto` | The LLM tells the type once, from a few extracts. You are told which one, and the title of the chapters page has it |
+| Automatic | `auto` | The LLM tells the type once, from a few extracts. You are told which one, and the title of the storyboard has it |
 | Novel | `novel` | An invented story: who says each line, its characters, its scenes as actors play them |
 | Children's story | `children` | The same, with simple actions and big gestures, nothing more frightening than the text |
 | Narrative | `narrative` | A true story (biography, memoir, history, travel): the same, its people, places and dates as they were, nothing made more dramatic |
@@ -363,54 +364,57 @@ LLM آنچه را مدل تصویر می‌خواند به انگلیسی می�
 با یک GPU با حافظهٔ 12 GB یا بیشتر، یک مدل ویدیویی می‌تواند **نماها را به حرکت درآورد**، هرکدام را از روی تصویر خودش: شخصیتی که در حال حرف زدن دیده می‌شود کلمات خودش را می‌گوید، لب‌هایش با صدایش هماهنگ است و تا وقتی راوی ادامه می‌دهد بی‌حرکت می‌ماند (`said Alice`)، و نماهای دیگر همان‌طور که LLM نوشته حرکت می‌کنند: یک حرکت دست، برگ‌ها، نور.
 
 روش استفاده:
-   - **رابط وب**: **استوری‌بورد** را تیک بزنید و تبدیل کنید. پس از پیش‌نمایش فصل‌ها، اگر فعال باشد، LLM دیالوگ‌ها، شخصیت‌ها و صحنه‌ها را می‌خواند: این کار کمی طول می‌کشد.
-     سپس، پیش از ساخته شدن هر گفتاری، فصل‌ها، فیلم‌نامه، صداها، تصویرها و آواها نشان داده می‌شوند. فقط فصل‌هایی که نگه داشته‌اید خوانده می‌شوند. هرچه می‌خواهید اصلاح کنید، 🡆 به جلو می‌رود و 🡄 به عقب.
-     آنچه اصلاح کرده‌اید **قفل** می‌شود (🔒) و کادر خودبه‌خود تیک می‌خورد: خواندن دوبارهٔ کتاب (⇄) آن را نگه می‌دارد و فقط بقیه را عوض می‌کند. تیک را بردارید تا ⇄ آن را هم عوض کند.
-     صفحهٔ **فصل‌ها** هر بار یک فصل را نشان می‌دهد که از فهرستش انتخاب شده، یا کل فیلم را: شخصیت‌های حاضر، صحنه‌ها و مکان‌هایشان. 🡆 با همهٔ فصل‌ها ادامه می‌دهد.
+   - **Web interface**: tick **Storyboard** and convert. After the preview of the chapters, if it is enabled, the LLM reads the dialogue, the characters, what happens and the scenes: this takes a while. Only the chapters you kept are read.
+     Then the storyboard is shown, one page for everything. **On top**, what happens in the whole ebook. **Below it**, the list of the chapters, and beside it the panel of the selected one: its summary, its options, its characters, its scenes and their shots.
+     🡆 does the next step and comes back to the same panel, with more in it: the shots of each scene and the voices, a picture of each character and place, then the pictures and the sounds of one scene, as a sample. The text above 🡆 says which one comes next.
+     The last 🡆 makes all that is still missing, then the audiobook and its movie. 🡄 goes back to the main page, your changes are saved.
+     You can correct anything at any time, 🡆 then only makes again what your correction changes. Click a title in the panel to fold its part.
+     What you corrected stays, there is nothing to tick: what has 🔒 in a list is kept, the ⇄ under this list replaces only the rest.
+     To let go of a voice, a picture or a sound, the ⇄ beside it makes another one. A scene stays as you corrected it, until you correct it again.
+     The English text of a picture or of a sound stays too, until the character, the place or the scene it tells about changes.
+     The summaries are told in the language of the interface. A very short chapter has none. They are only there to help you: the movie does not use them, and the command line does not make them.
      تا وقتی **استوری‌بورد** تیک دارد، فقط می‌توانید قالب خروجی دارای ویدیو را انتخاب کنید: `mp4`، `mov` یا `webm`.
-     فهرست‌های کنار **استوری‌بورد** در صفحهٔ اصلی برای کل فیلم هستند: نوع کتاب، LLM، تصویرها و **سبک** آن‌ها، اندازهٔ فیلم، حرکت و صدای آن.
+     - **The options of the movie**. The lists beside **Storyboard**, on the main page, are for the whole movie: the type of the ebook, the LLM, the image model or no pictures at all, the **style** of the pictures, the size of the movie or no movie, its motion and its sound.
      سبک می‌تواند سینمایی، انیمیشن 3D، کارتون، هر مورد دیگر فهرست، یا کلمات خودتان به انگلیسی باشد. خودکار: LLM سبکی را که به کتاب می‌آید انتخاب می‌کند.
-     در صفحهٔ فصل‌ها، هر فصل سبک، حرکت و صدای خودش را دارد، همه روی **خودکار**: همان‌طور که صفحهٔ اصلی می‌گوید، حتی اگر بعداً آنجا تغییرش دهید. گزینهٔ دیگری انتخاب کنید تا فقط همین فصل آن را داشته باشد.
-     فصلی که موسیقی یا صدای محیط دارد، سبک موسیقی و میزان صدای خودش را هم دارد، آن‌ها هم روی **خودکار**: همان‌طور که صفحهٔ آواها برای کل فیلم می‌گوید. آن‌ها را انتخاب یا تایپ کنید.
+     Each chapter has its own style, motion and sound on top of its panel, all on **Auto**: as the main page says, also when you change it there later. Pick another one, and only this chapter has it.
+     A chapter with music or ambience also has its own style of the music and its own volumes, on **Auto** too: as **The whole movie** says. Pick or type them.
      LLM، مدل تصویر و اندازه برای همه یکی است: LLM کل کتاب را می‌خواند، هر شخصیت را یک مدل می‌کشد، و فیلم یک اندازه دارد.
-     هر شخصیت یا مکان برای هر سبکی که در آن دیده می‌شود یک تصویر دارد، با همان ظاهر و همان کلمات. تصویرهای خودتان در هر سبکی همان‌طور که هستند می‌مانند.
-     هر شخصیت در همهٔ فصل‌ها همان است، مکان هم همین‌طور: یک اصلاح آن را همه‌جا تغییر می‌دهد.
-     ✚ یک شخصیت اضافه می‌کند و 🗑 یکی را حذف می‌کند. خواندن دوباره ممکن است باز پیدایش کند: برای کنار گذاشتن همیشگی، به‌جای آن تیک **در فیلم** را بردارید.
-     کادری برای قفل کردن شخصیت وجود ندارد: او در کل کتاب همان است. ⇄ کسانی را که اصلاح کرده‌اید نگه می‌دارد و 🡆 همه را قفل می‌کند (🔒): از آن پس، خواندن دوباره یا فصل‌های دیگر فقط شخصیت‌های تازه اضافه می‌کنند.
-     باز هم می‌توانید آن‌ها را اصلاح کنید. برای اینکه یکی دوباره خوانده شود، 🗑 و سپس ⇄.
-     **تصویر خودتان از یک شخصیت** را روی برگه‌اش رها کنید تا در کل فیلم همان ظاهر را داشته باشد: **تصویرهای شما** را در پایین ببینید.
-     **طول فیلم**، یعنی کل آن، را تایپ کنید، سپس ✂: هر صحنه نگه داشته (✔)، کوتاه (✂) یا کنار گذاشته (✖) می‌شود، بر اساس آنچه داستان بدون آن از دست می‌دهد، و آخرین صحنه همیشه مهم است.
-     این یک پیشنهاد است: برای هر صحنه‌ای تغییرش دهید و در صحنهٔ کوتاه‌شده تیک بزنید چه چیزی خوانده شود. انتخاب‌های شما با طول دیگر هم می‌مانند (🔒) و ✂ با صحنه‌های دیگر جبرانشان می‌کند.
+     - **The whole movie**, under the summary: click it to open it. Type the **length of the movie**, then ✂: each scene is kept (✔), shortened (✂) or left out (✖), from what the story loses without it, the last one always counts.
+     This is a proposal: change it for any scene. Your choices stay (🔒) with another length, ✂ makes up for them with the other scenes. **Auto** takes yours back: the scene is what the length of the movie gives it.
      طول فیلم تخمینی است، 13 حرف در ثانیه و یک ثانیه سکوت میان دو نما: صدای کند فیلم را طولانی‌تر می‌کند.
      جمله‌ها کامل حذف می‌شوند، هرگز بخشی از یک جمله، و چیزی به‌جایشان نوشته نمی‌شود: آنچه از یک صحنهٔ مهم مانده بخوانید، یک LLM کوچک ممکن است چیزی را حذف کند که جمله‌ای بعدتر از آن حرف می‌زند.
      آنچه کنار گذاشته شده نه خوانده می‌شود، نه کشیده می‌شود و نه در کتاب صوتی هست، اما در فایل پروژه می‌ماند: هر وقت خواستید برش گردانید، آن‌گاه 🡆 فقط آنچه را کم است می‌سازد.
-     💬 **دیالوگ‌ها** را باز می‌کند تا بررسی کنید هر کدام را چه کسی می‌گوید: یک فصل و سپس یک دیالوگ را انتخاب کنید، متن کنارش نشان می‌دهد کجا گفته شده است. انتخاب کنید چه کسی آن را می‌گوید، یا نام تازه‌ای تایپ کنید تا آن شخصیت اضافه شود؛ کادر زیر آن را تیک بزنید تا نام تازه به همهٔ دیالوگ‌های نام قبلی داده شود.
-     **راوی** آن سطر را از دیالوگ‌ها بیرون می‌برد. فهرست گویندگان فقط دیالوگ‌های یکی از آن‌ها را نشان می‌دهد.
-     دیالوگی که اینجا یا در صفحهٔ فیلم‌نامه اصلاح شود، در هر دو اصلاح می‌شود. 🡄 به فصل‌ها برمی‌گردد.
-     در صفحهٔ **فیلم‌نامه** برگهٔ صحنه در بالاست و زیر آن فیلم‌نامه‌اش، نما به نما: برای اصلاح یک نما روی آن کلیک کنید. ✂ یک صحنه یا نما را دو تکه می‌کند، ⤒ آن را به قبلی می‌چسباند، **در فیلم** یک نما را کنار می‌گذارد یا برمی‌گرداند.
-     **چگونه اجرا می‌شود** چیزی است که از بازیگران می‌خواهید: به شیوهٔ خودتان بنویسید، سپس ⇄ صحنه نماهایش را از روی آن دوباره می‌سازد.
-     📜 فیلم‌نامهٔ کل فیلم را برای خواندن یا چاپ دانلود می‌کند، به [Fountain](https://fountain.io)، قالب متنی برنامه‌های فیلم‌نامه‌نویسی.
+     To tell the story in other, fewer words instead, [summarize the ebook](#summarize-ebook) first and convert its summary.
+     It also has the narration, read by the off voice or not, and once there are sounds the style of the music (**Automatic**: the LLM picks the one that suits the book) and the volumes.
+     - **Characters**: the ones who are in this chapter. A character is the same one in every chapter, and a place too: a correction changes it everywhere.
+     ✚ یک شخصیت اضافه می‌کند و 🗑 یکی را حذف می‌کند. خواندن دوباره ممکن است باز پیدایش کند: برای کنار گذاشتن همیشگی، به‌جای آن تیک **در فیلم** را بردارید.
+     ⇄ looks for the characters of the whole ebook again. It keeps the ones you corrected, and once you go on with 🡆 it keeps them all (🔒): from then on, another reading or other chapters only add new ones.
+     باز هم می‌توانید آن‌ها را اصلاح کنید. برای اینکه یکی دوباره خوانده شود، 🗑 و سپس ⇄.
+     **تصویر خودتان از یک شخصیت** را روی برگه‌اش رها کنید تا در کل فیلم همان ظاهر را داشته باشد: **تصویرهای شما** را در پایین ببینید.
+     The sheet also has the voice: hear a sample of it, pick another one, or let ⇄ do it. The list also has the voices you uploaded on the main page. The off voice is on top of the characters.
+     - **Scenes**: the ones of this chapter, ⇄ under the list looks for them again.
      **مکان** یک صحنه جایی است که در آن رخ می‌دهد، مثل دکور یک فیلم. همهٔ صحنه‌هایی که یک مکان دارند ظاهر و تصویر آن را شریک‌اند: یک اصلاح، یا تصویر خودتان از آن مکان، همه را تغییر می‌دهد.
      برای جابه‌جا کردن فقط همین صحنه، مکان دیگری انتخاب کنید یا مکان تازه‌ای تایپ کنید.
+     **چگونه اجرا می‌شود** چیزی است که از بازیگران می‌خواهید: به شیوهٔ خودتان بنویسید، سپس ⇄ صحنه نماهایش را از روی آن دوباره می‌سازد.
+     The scene also has its music and its ambience: the text of each one and a player. Untick it for a scene without it, correct the text then ⇄, or drop a file of your own on it.
+     - **The script of the scene**, shot by shot: click a shot or its picture to correct it. ✂ cuts a scene or a shot in two, ⤒ joins it to the one before it, **In the movie** leaves a shot out or puts it back.
+     **Who says it** is where you check the dialogue: pick somebody, or type a new name, which adds this character. Tick the box under it first to give the new name to all the lines of the old one. **—** is nobody: the off voice tells it.
      یک متن کتاب می‌تواند به‌جای دیالوگ **پرامپت** باشد: به‌عنوان صدای نمای آن 🎬 **پرامپت** را انتخاب کنید. آن‌گاه متنش همان چیزی است که تصویر نشان می‌دهد و چگونگی حرکت آن، به مدت ثانیه‌هایی که شما انتخاب می‌کنید، و کسی آن را نمی‌خواند.
      در خود کتاب، یا در فصل‌هایش در رابط کاربری، `[prompt]...[/prompt]` دور یک متن همین کار را می‌کند، حتی دور متنی که خودتان اضافه می‌کنید: `[prompt:6]A castle in the fog, ravens around the tower.[/prompt]`.
      LLM فقط آن را به انگلیسی ترجمه می‌کند.
-     دکمهٔ 🎬 یک صحنه این کار را برای همهٔ روایت آن انجام می‌دهد، و برداشتن تیک **صدای خارج از صحنه روایت را می‌خواند** در صفحهٔ صداها روایت را از کل فیلم کنار می‌گذارد: فقط شخصیت‌ها شنیده می‌شوند.
+     The button 🎬 of a scene does it for all its narration, and unticking **The off voice reads the narration** in **The whole movie** leaves it out of all of it: only the characters are heard.
      کتاب صوتی همان سکوت‌ها را دارد و زیرنویس‌ها آنجا چیزی ندارند.
-     در صفحهٔ صداها نمونه‌ای از هر صدا را می‌شنوید، ⇄ صدای دیگری انتخاب می‌کند، و فهرست صداهایی را هم دارد که در صفحهٔ اصلی بارگذاری کرده‌اید.
-     تصویرها دو صفحه دارند. **ظاهرها**: شخصیت‌ها و مکان‌ها به سبک فیلم، و یک بار دیگر برای هر سبک دیگری که یک فصل دارد. **تصویرها**: نماها، صحنه به صحنه؛ هنگام باز شدن فقط صحنهٔ اول به‌عنوان نمونه کشیده می‌شود.
-     متن انگلیسی یا نور را اصلاح کنید، ⇄ کنار متن همین تصویر را دوباره می‌کشد، ⇄ زیر فهرست آنچه را در صحنه کم است، یا همهٔ آن را به شکلی دیگر.
-     برای جایگزین کردن، تصویر خودتان را روی تصویر نشان‌داده‌شده رها کنید. 🡆 همهٔ تصویرهای کم را می‌کشد، سپس کتاب صوتی و فیلمش را می‌سازد.
-     فهرست‌های **استوری‌بورد** مدل تصویر را انتخاب می‌کنند، یا اصلاً بدون تصویر، و اندازهٔ فیلم را، یا بدون فیلم.
-     فیلم بالای کتاب صوتی پخش می‌شود و ↧ هر دو را می‌دهد. برای اصلاح یک جمله، فیلم را روی آن متوقف کنید، ✎ و سپس ⇄: کتاب صوتی و فیلم دوباره ساخته می‌شوند و فقط تصویر همین جمله دوباره به حرکت درمی‌آید.
-     همه‌چیز همان است که برای کل فصل بود: صداهایش، تنظیمات موتور TTS هنگام تبدیل، هرچه هم اکنون در صفحهٔ اصلی باشد، و سبکش.
-     تصویر دوباره کشیده نمی‌شود.
-     فهرست بعدی، وقتی فیلمی هست، **حرکت** آن است: زوم آرام، کسی که حرف می‌زند، یا همهٔ نماها. آن‌گاه صفحهٔ تصویرها حرکت هر نما را دارد: **خودکار** (دیالوگ کسی که از فاصلهٔ کافی نزدیک دیده می‌شود حرف می‌زند، بقیه طبق فهرست حرکت می‌کنند یا نه)، حرف می‌زند، حرکت می‌کند یا فقط زوم آرام، و اینکه چه چیزی حرکت می‌کند، به انگلیسی.
+     - **The pictures** are where they belong: in the sheet of the character, of the place or of the shot. The characters and the places are drawn once more for each other style a chapter has.
+     هر شخصیت یا مکان برای هر سبکی که در آن دیده می‌شود یک تصویر دارد، با همان ظاهر و همان کلمات. تصویرهای خودتان در هر سبکی همان‌طور که هستند می‌مانند.
+     Correct the English text, or the light of the scene, and ⇄ beside the text draws this one again. 🖼, on top of the panel, makes all the pictures and the sounds this chapter misses.
+     Drop a picture of your own on the one shown to replace it. To keep a drawn one whatever you correct later, download it and drop it back: it is yours then.
+     - **The motion** of the movie is slow zoom, who speaks, or every shot. Each shot then has its own: **automatic** (a speech of somebody seen from near enough speaks, the rest moves or not as the list says), speaks, moves or slow zoom only, and what moves, in English.
      پس از ساخته شدن فیلم، ✎ هر دو را برای نمای آن جمله دارد: ✔ نگهشان می‌دارد، ⇄ این نما را دوباره می‌سازد.
      ✔ بدون تغییر یعنی یک برداشت دیگر.
-     فهرست کنارش **صدای** آن است: فقط صداها، موسیقی، صدای محیط، یا هر دو. آن‌گاه صفحهٔ بعد از تصویرها، صحنه به صحنه، متن هرکدام و یک پخش‌کننده را دارد: برای صحنه‌ای که آن را نمی‌خواهد تیکش را بردارید، متن را اصلاح کنید و سپس ⇄، یا فایل خودتان را روی آن رها کنید.
-     سبک موسیقی و میزان صداهای بالا برای کل فیلم هستند، آن‌هایی که کنار فهرست‌اند فقط برای فصل همین صحنه، مثل صفحهٔ فصل‌ها.
-     ⇄ زیر فهرست آنچه را در همهٔ صحنه‌ها کم است می‌سازد تا پیش از آنکه 🡆 این کار را بکند بشنویدشان.
+     - **Files**: under the list of the chapters, ↧ downloads the project, 🡅 takes one back, and 📜 downloads the script of the whole movie to read or print it, in [Fountain](https://fountain.io), the text format of the programs for scripts.
+     - **The movie** is played above the audiobook, ↧ gives both. To correct a sentence, stop the movie on it, ✎ then ⇄: the audiobook and the movie are made again, only the picture of this sentence is animated again.
+     همه‌چیز همان است که برای کل فصل بود: صداهایش، تنظیمات موتور TTS هنگام تبدیل، هرچه هم اکنون در صفحهٔ اصلی باشد، و سبکش.
+     تصویر دوباره کشیده نمی‌شود.
    - **حالت بدون رابط**: همان برگه‌ها در یک فایل پروژه هستند، `<ebook name>.story.json`
      گزینهٔ `--story` به `--output_format` دارای ویدیو نیاز دارد: `mp4` (پیش‌فرض)، `mov` یا `webm`.
      1. نوشتن اینکه هر دیالوگ را چه کسی می‌گوید و توقف در همان‌جا:
@@ -477,12 +481,12 @@ LLM آنچه را مدل تصویر می‌خواند به انگلیسی می�
      ```bash
      ./ebook2videobook.command --headless --ebook '/path/to/file' --language eng --story --movie_sound all --music_volume 80
      ```
-     رابط کاربری همان فایل را می‌پذیرد (🡅 و ↧ در صفحهٔ فصل‌ها)، یا zip آن را همراه تصویرها و آواهایش (↧ در صفحه‌های خودشان).
+     The interface takes the same file (🡅 and ↧ under the list of the chapters), or a zip of it with its pictures and sounds, which ↧ gives once it has some.
    - **LLM**: هنگام اولین استفاده دانلود می‌شود (2.7 GB برای کوچک‌ترین) و llama.cpp آن را روی GPU شما، یا به‌کندی روی CPU اجرا می‌کند. `--llm_model` یکی دیگر را انتخاب می‌کند، حتی هر فایل `.gguf` را.
      برای مک با CPU اینتل، llama.cpp بسته‌ای ندارد: بار اول کامپایل می‌شود، 5 تا 30 دقیقه، با `cmake` که e2v نصب می‌کند و کامپایلر macOS (`xcode-select --install`).
      LLM روی این دستگاه‌ها کند است، به‌ویژه با 8 GB رم: رایانهٔ دیگری می‌تواند سرور آن باشد، پایین را ببینید.
    - **تصویرهای شما** از شخصیت‌ها و مکان‌ها، JPEG، PNG یا WebP: LLM به هرکدام نگاه می‌کند و آنچه می‌بیند می‌نویسد، و همین کلمات، نه کلمات برگه، در پرامپت هر نمایی هستند که این شخصیت یا این مکان را دارد.
-     می‌توانید آن‌ها را در صفحهٔ ظاهرها اصلاح کنید. `flux2-klein` از روی خود تصویر هم می‌کشد: همان چهره، همان لباس.
+     You can correct them in the sheet of the character or of the place. `flux2-klein` also draws from the picture itself: same face, same clothes.
      `dreamshaper-lcm` چهره و موی شخصیت را از تصویر شما می‌گیرد و برای لباس و مکان‌ها فقط کلمات را دارد.
      یک چهرهٔ تنها که به دوربین نگاه می‌کند و خیلی دور نیست بهترین نتیجه را می‌دهد. برای دیدن، LLM به یک فایل دیگر نیاز دارد که بار اول دانلود می‌شود (0.7 GB برای کوچک‌ترین). فایل `.gguf` خودتان باید فایل `mmproj` خود را کنارش داشته باشد و سرور خودتان مدلی که تصویر می‌خواند: بدون آن، کلمات برگه به کار می‌روند و به شما گفته می‌شود.
    - **سرور LLM خودتان** (Ollama، LM Studio، vLLM، یک API ابری...): `--llm_url`، برای رابط وب هم. متن کتاب، و تصویرهای شما از شخصیت‌ها و مکان‌ها، به آن سرور فرستاده می‌شوند.
@@ -933,6 +937,72 @@ examples:
   translate_ebook.py --list --from eng
 ```
 
+<a id="summarize-ebook"></a>
+### Summarize an ebook out of e2v: `tools/summarize_ebook/summarize_ebook.py`
+Writes a short ebook from a long one: what happens in the whole book, then in each of its chapters, in a few sentences.
+Give this short ebook to e2v to hear it, or to make a short movie of it with the [storyboard](#storyboard).
+It reads every format e2v reads, and the LLM is the one of the storyboard: downloaded on first use, on this machine, or your own server with `--llm_url`.
+   - **Linux/MacOS**
+     ```bash
+     ./python_env/bin/python tools/summarize_ebook/summarize_ebook.py '/path/to/book.epub'
+     ```
+   - **Windows**
+     ```bash
+     python_env\Scripts\python.exe tools\summarize_ebook\summarize_ebook.py "C:\path\to\book.epub"
+     ```
+   - The summary is `<ebook name>.summary.epub`, beside the ebook. `-o` gives another name, `.txt` for a plain text.
+   - `--sentences` is the length: 6 sentences at most for each chapter by default, up to 30.
+   - `--to fra` tells it in another language than the one of the ebook. The titles of the chapters stay as they are.
+   - `--language` is needed for a PDF, TXT, DOCX... which does not say its language.
+   - `--list_chapters` prints the chapters, `--chapters 3-14` takes only these ones: without the preface or the index.
+   - Chapters of less than 600 letters, a title page or a dedication, are left out, and the licence of Project Gutenberg too.
+   - Interrupted, the same command goes on where it stopped.
+   - **Speed**: on 4 CPU cores with the smallest LLM, a novel of 26,000 words (12 chapters) took 20 minutes. A GPU is much faster, and a larger LLM makes fewer mistakes: the smallest one sometimes mixes up who does what.
+```bash
+usage: summarize_ebook.py [-h] [-o OUTPUT] [-l LANGUAGE] [--to LANGUAGE] [--sentences SENTENCES]
+                          [--chapters CHAPTERS] [--list_chapters] [--overwrite] [--no_cache]
+                          [--device DEVICE] [--llm_model LLM_MODEL] [--llm_url LLM_URL]
+                          ebook
+
+Summarize an entire ebook, out of e2v, with the LLM of its storyboard, on this machine or on your own server.
+It writes a short ebook: what happens in the whole book, then in each of its chapters. Give it to e2v to
+hear it, or to make a short movie of it.
+It reads every format e2v reads. Interrupted, the same command goes on where it stopped.
+
+positional arguments:
+  ebook                 Ebook to summarize, in any format e2v reads
+
+options:
+  -h, --help            show this help message and exit
+  -o OUTPUT, --output OUTPUT
+                        Summary to write, .epub or .txt (default: <ebook name>.summary.epub beside the
+                        ebook)
+  -l LANGUAGE, --language LANGUAGE
+                        Language of the ebook, ISO-639-1 or ISO-639-3 code (default: the one the ebook says.
+                        PDF, TXT, DOCX... do not say it)
+  --to LANGUAGE         Language of the summary (default: the one of the ebook)
+  --sentences SENTENCES
+                        Sentences for each chapter at most, 1 to 30 (default: 6)
+  --chapters CHAPTERS   Chapters to summarize, as numbered by --list_chapters, i.e. 3-14,16 (default: all of
+                        them)
+  --list_chapters       Print the chapters of the ebook and stop
+  --overwrite           Write the summary again even if it exists
+  --no_cache            Ask the LLM again: without it, what was already summarized the same way is taken as
+                        it is
+  --device DEVICE       Device of the LLM, named as in e2v (default: the one e2v was installed for)
+  --llm_model LLM_MODEL
+                        LLM, as e2v's --llm_model (default: e2v's own)
+  --llm_url LLM_URL     OpenAI compatible server to use instead, as e2v's --llm_url, i.e.
+                        http://localhost:11434/v1 for Ollama. The text of the ebook is sent to it
+
+examples:
+  summarize_ebook.py book.epub
+  summarize_ebook.py book.epub --to fra --sentences 12
+  summarize_ebook.py book.txt --language eng -o /path/to/short.txt
+  summarize_ebook.py book.epub --list_chapters
+  summarize_ebook.py book.epub --chapters 3-14,16 --llm_url http://localhost:11434/v1
+```
+
 <a id="check-audiobook-hallucinations"></a>
 ### یک کتاب صوتی را از نظر توهم بررسی کنید: `tools/check_audiobook_hallucinations.py`
 جملات یک کتاب صوتی e2v تکمیل‌شده را که متن آنها خوانده نمی‌شود، فهرست می‌کند: گفتار نامفهوم، یک کلمه یا عبارت که دو بار گفته می‌شود
@@ -1009,8 +1079,8 @@ examples:
 فیلم یک فصل از [storyboard](#storyboard) را بدون تبدیل کل کتاب می‌سازد تا صداها و تصویرها را روی آن امتحان کنید: یک صدا برای هر شخصیت، یک تصویر برای هر نما با زوم یا حرکت افقی آرام، زیرنویس‌هایی که می‌توان خاموش کرد.
 `<ebook name>.story.json` را می‌خواند، اصلاح‌شده یا نه: اینکه چه کسی حرف می‌زند، نماها و آنچه نشان می‌دهند از آنجا می‌آید.
 مدل‌ها و بسته‌ها هنگام اولین استفاده دانلود می‌شوند.
-   1. هر شخصیتی که حرف می‌زند صدایی را دارد که در استوری‌بورد برایش انتخاب شده (`--story_step voices` یا صفحهٔ صداها)، وگرنه یکی از `voices/` متناسب با سن و جنسیتش می‌گیرد، فقط برای کلماتی که خودش می‌گوید: «آنا گفت» با صدای راوی می‌ماند. e2v فصل را با موتور `--tts_engine` می‌گوید (فقط با XTTS امتحان شده) و گزینه‌هایی که این ابزار نمی‌شناسد (`--speed`، `--temperature`...) به آن داده می‌شوند.
-   2. نماها تصویرهای استوری‌بورد را دارند (`--story_step images` یا صفحهٔ تصویرها). آن‌هایی که نیستند به همان شیوه، کنار استوری‌بورد، با LLM (`--llm_model`، `--llm_url`) و مدل تصویر (`--image_model`) در e2v کشیده می‌شوند.
+   1. Each character who speaks has the voice picked for it in the storyboard (`--story_step voices` or the interface), else it gets one of `voices/` of its age and gender, for the words it says only: "said Anna" stays in the narrator's voice. e2v speaks the chapter with the engine of `--tts_engine` (tried with XTTS only), the options this tool does not know (`--speed`, `--temperature`...) are given to it.
+   2. The shots have the pictures of the storyboard (`--story_step images` or the interface). The missing ones are drawn the same way, beside the storyboard, with the LLM (`--llm_model`, `--llm_url`) and the image model (`--image_model`) of e2v.
    3. مثل فیلم یک کتاب کامل سرهم می‌شود، هر تصویر وقتی نمایش شروع می‌شود عوض می‌شود.
 
    - **Linux/MacOS**

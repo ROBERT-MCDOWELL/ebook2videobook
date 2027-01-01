@@ -104,6 +104,7 @@ https://github.com/user-attachments/assets/81c4baad-117e-4db5-ac86-efc2b7fea921
 - [Tools](#tools)
   - [Preload models for offline installs](#preload-models)
   - [Translate ebooks out of e2v](#translate-ebooks)
+  - [Summarize an ebook out of e2v](#summarize-ebook)
   - [Check an audiobook for hallucinations](#check-audiobook-hallucinations)
   - [Turn a chapter of the storyboard into a video](#chapter2video)
   
@@ -131,7 +132,7 @@ https://github.com/user-attachments/assets/81c4baad-117e-4db5-ac86-efc2b7fea921
 - 🌐 **1696 টি ভাষা সমর্থন করে** ([supported languages list](https://dl.fbaipublicfiles.com/mms/tts/all-tts-languages.html))
 - 💻 **কম সম্পদ-বান্ধব** — **2 GB RAM / 1 GB VRAM (ন্যূনতম)**-এ চলে
 - 🎵 **অডিওবুক আউটপুট ফরম্যাট**: mono or stereo , , , , , , , , , `aac` `flac` `mp3` `m4b` `m4a` `mp4` `mov` `ogg` `wav` `webm`
-- 🎭 **ই-বুকের স্টোরিবোর্ড**, যা এই মেশিনে বা আপনার নিজের সার্ভারে একটি LLM তৈরি করে: কোন সংলাপ কে বলে, চরিত্র, দৃশ্য ও শট, তারপর প্রতি চরিত্রে একটি কণ্ঠ, প্রতি শটে একটি ছবি এবং প্রতিটি দৃশ্যের সঙ্গীত ও পরিবেশের শব্দ, যা চলচ্চিত্রের আগে সংশোধন ও লক করা যায় ([see below](#storyboard))
+- 🎭 **Storyboard of the ebook** made by an LLM, on this machine or on your own server: who says each line, characters, scenes and shots, then one voice per character, one picture per shot and the music and the ambience of each scene, to correct before the movie ([see below](#storyboard))
 - 🎬 **ই-বুকের চলচ্চিত্র** (`mp4`), অডিওবুকের সঙ্গে তৈরি: ধীর গতিতে শটের ছবি, অথবা কণ্ঠের সঙ্গে ঠোঁট মিলিয়ে ভিডিও মডেলের সচল করা ছবি (GPU), কণ্ঠ, অধ্যায় ও সাবটাইটেল ([see below](#storyboard))
 - 🧠 **SML ট্যাগ সমর্থিত** — বিরতি, থামা, ভয়েস পরিবর্তন ইত্যাদির সূক্ষ্ম নিয়ন্ত্রণ () [see below](#sml-tags-available)
 - 🧩 আপনার নিজের প্রশিক্ষিত মডেল ব্যবহার করে **ঐচ্ছিক কাস্টম মডেল** (XTTSv2, VITS, FAIRSEQ, PIPER, others on request)
@@ -338,7 +339,7 @@ https://github.com/user-attachments/assets/81c4baad-117e-4db5-ac86-efc2b7fea921
 
 | Type | `--ebook_type` | How it is read |
 |---|---|---|
-| Automatic | `auto` | The LLM tells the type once, from a few extracts. You are told which one, and the title of the chapters page has it |
+| Automatic | `auto` | The LLM tells the type once, from a few extracts. You are told which one, and the title of the storyboard has it |
 | Novel | `novel` | An invented story: who says each line, its characters, its scenes as actors play them |
 | Children's story | `children` | The same, with simple actions and big gestures, nothing more frightening than the text |
 | Narrative | `narrative` | A true story (biography, memoir, history, travel): the same, its people, places and dates as they were, nothing made more dramatic |
@@ -363,54 +364,57 @@ https://github.com/user-attachments/assets/81c4baad-117e-4db5-ac86-efc2b7fea921
 12 GB বা তার বেশি GPU থাকলে একটি ভিডিও মডেল **শটগুলোকে সচল** করতে পারে, প্রতিটিকে তার ছবি থেকে: যে চরিত্রকে কথা বলতে দেখা যায় সে নিজের কথা বলে, ঠোঁট কণ্ঠের সঙ্গে মেলে, কথক বলে চলার সময় সে স্থির থাকে (`said Alice`), আর অন্য শটগুলো LLM যেমন লিখেছে তেমন নড়ে: কোনো ভঙ্গি, পাতা, আলো।
 
 কীভাবে ব্যবহার করবেন:
-   - **ওয়েব ইন্টারফেস**: **স্টোরিবোর্ড**-এ টিক দিয়ে রূপান্তর করুন। অধ্যায়গুলোর প্রিভিউয়ের পর, যদি তা চালু থাকে, LLM সংলাপ, চরিত্র ও দৃশ্য পড়ে: এতে কিছুটা সময় লাগে।
-     তারপর কোনো কথা তৈরি হওয়ার আগেই অধ্যায়, চিত্রনাট্য, কণ্ঠ, ছবি ও শব্দ দেখানো হয়। শুধু আপনার রাখা অধ্যায়গুলোই পড়া হয়। যা চান সংশোধন করুন, 🡆 সামনে এগোয়, 🡄 পেছনে যায়।
-     আপনি যা সংশোধন করেছেন তা **লক** (🔒) হয়ে যায়, বাক্সে নিজে থেকেই টিক পড়ে: ই-বুক আবার পড়লে (⇄) তা থেকে যায় আর শুধু বাকিটা বদলায়। টিক তুলে দিন, যাতে ⇄ সেটিও বদলাতে পারে।
-     **অধ্যায়** পাতাটি একবারে একটি অধ্যায় দেখায়, তালিকা থেকে বাছা, অথবা পুরো চলচ্চিত্র: সেখানে থাকা চরিত্র, এর দৃশ্য ও সেগুলোর স্থান। 🡆 সব অধ্যায় নিয়ে এগোয়।
+   - **Web interface**: tick **Storyboard** and convert. After the preview of the chapters, if it is enabled, the LLM reads the dialogue, the characters, what happens and the scenes: this takes a while. Only the chapters you kept are read.
+     Then the storyboard is shown, one page for everything. **On top**, what happens in the whole ebook. **Below it**, the list of the chapters, and beside it the panel of the selected one: its summary, its options, its characters, its scenes and their shots.
+     🡆 does the next step and comes back to the same panel, with more in it: the shots of each scene and the voices, a picture of each character and place, then the pictures and the sounds of one scene, as a sample. The text above 🡆 says which one comes next.
+     The last 🡆 makes all that is still missing, then the audiobook and its movie. 🡄 goes back to the main page, your changes are saved.
+     You can correct anything at any time, 🡆 then only makes again what your correction changes. Click a title in the panel to fold its part.
+     What you corrected stays, there is nothing to tick: what has 🔒 in a list is kept, the ⇄ under this list replaces only the rest.
+     To let go of a voice, a picture or a sound, the ⇄ beside it makes another one. A scene stays as you corrected it, until you correct it again.
+     The English text of a picture or of a sound stays too, until the character, the place or the scene it tells about changes.
+     The summaries are told in the language of the interface. A very short chapter has none. They are only there to help you: the movie does not use them, and the command line does not make them.
      **স্টোরিবোর্ড**-এ টিক থাকা অবস্থায় আপনি শুধু ভিডিওসহ আউটপুট ফরম্যাট বাছতে পারেন: `mp4`, `mov` বা `webm`।
-     মূল পাতায় **স্টোরিবোর্ড**-এর পাশের তালিকাগুলো পুরো চলচ্চিত্রের জন্য: ই-বুকের ধরন, LLM, ছবি ও সেগুলোর **শৈলী**, চলচ্চিত্রের আকার, তার গতি ও তার শব্দ।
+     - **The options of the movie**. The lists beside **Storyboard**, on the main page, are for the whole movie: the type of the ebook, the LLM, the image model or no pictures at all, the **style** of the pictures, the size of the movie or no movie, its motion and its sound.
      শৈলী হতে পারে সিনেমাটিক, 3D অ্যানিমেশন, কার্টুন, তালিকার অন্য যেকোনোটি, অথবা ইংরেজিতে আপনার নিজের ভাষা। স্বয়ংক্রিয়: বইয়ের সঙ্গে মানানসইটি LLM বেছে নেয়।
-     অধ্যায় পাতায় প্রতিটি অধ্যায়ের নিজস্ব শৈলী, গতি ও শব্দ আছে, সবই **স্বয়ংক্রিয়**: মূল পাতা যেমন বলে তেমন, পরে সেখানে বদলালেও। অন্য কিছু বাছুন, তাহলে শুধু এই অধ্যায়েই তা হবে।
-     সঙ্গীত বা পরিবেশের শব্দ আছে এমন অধ্যায়ের নিজস্ব সঙ্গীতশৈলী ও ভলিউমও আছে, সেগুলোও **স্বয়ংক্রিয়**: শব্দের পাতা পুরো চলচ্চিত্রের জন্য যেমন বলে তেমন। বেছে নিন বা টাইপ করুন।
+     Each chapter has its own style, motion and sound on top of its panel, all on **Auto**: as the main page says, also when you change it there later. Pick another one, and only this chapter has it.
+     A chapter with music or ambience also has its own style of the music and its own volumes, on **Auto** too: as **The whole movie** says. Pick or type them.
      LLM, ইমেজ মডেল ও আকার সবগুলোর জন্য একই: LLM পুরো ই-বুক পড়ে, একটি চরিত্র একটিই মডেল আঁকে, আর একটি চলচ্চিত্রের একটিই আকার।
-     একটি চরিত্র বা স্থানকে যে যে শৈলীতে দেখা যায়, তার প্রতিটির জন্য একটি ছবি থাকে, একই চেহারা ও একই কথায়। আপনার নিজের ছবি সব শৈলীতে যেমন আছে তেমনই থাকে।
-     একটি চরিত্র প্রতিটি অধ্যায়ে একই, স্থানও তাই: একবার সংশোধন করলে সর্বত্র বদলে যায়।
-     ✚ একটি চরিত্র যোগ করে আর 🗑 একটি মুছে দেয়। আবার পড়লে সেটি ফের পাওয়া যেতে পারে: চিরতরে বাদ দিতে চাইলে বরং **চলচ্চিত্রে আছে** থেকে টিক তুলে দিন।
-     চরিত্র লক করার কোনো বাক্স নেই: পুরো ই-বুকে সে একই। ⇄ আপনার সংশোধিত চরিত্রগুলো রেখে দেয়, আর 🡆 সবাইকে লক করে (🔒): তারপর থেকে আবার পড়লে বা অন্য অধ্যায় নিলে শুধু নতুনরা যোগ হয়।
-     তবু আপনি তাদের সংশোধন করতে পারেন। কাউকে আবার পড়াতে 🗑 তারপর ⇄।
-     **একটি চরিত্রের আপনার নিজের ছবি** তার শিটের ওপর ছেড়ে দিন, পুরো চলচ্চিত্রে তার চেহারা তেমনই হবে: নিচে **আপনার ছবি** দেখুন।
-     **চলচ্চিত্রের দৈর্ঘ্য**, পুরোটার, টাইপ করুন, তারপর ✂: সেটি ছাড়া গল্প কী হারায় তার ভিত্তিতে প্রতিটি দৃশ্য রাখা (✔), ছোট করা (✂) বা বাদ দেওয়া (✖) হয়, শেষেরটি সব সময়ই গুরুত্বপূর্ণ।
-     এটি একটি প্রস্তাব: যেকোনো দৃশ্যের জন্য তা বদলান, আর ছোট করা দৃশ্যের কী পড়া হবে তাতে টিক দিন। অন্য দৈর্ঘ্যেও আপনার পছন্দ থেকে যায় (🔒), ✂ অন্য দৃশ্য দিয়ে তা পুষিয়ে নেয়।
+     - **The whole movie**, under the summary: click it to open it. Type the **length of the movie**, then ✂: each scene is kept (✔), shortened (✂) or left out (✖), from what the story loses without it, the last one always counts.
+     This is a proposal: change it for any scene. Your choices stay (🔒) with another length, ✂ makes up for them with the other scenes. **Auto** takes yours back: the scene is what the length of the movie gives it.
      দৈর্ঘ্যটি একটি অনুমান, সেকেন্ডে 13 অক্ষর আর দুটি শটের মাঝে এক সেকেন্ড নীরবতা: ধীর কণ্ঠে চলচ্চিত্র আরও লম্বা হয়।
      পুরো বাক্য বাদ যায়, কখনও তার অংশ নয়, আর সেগুলোর জায়গায় কিছু লেখা হয় না: গুরুত্বপূর্ণ দৃশ্যের যা বাকি আছে তা পড়ে নিন, ছোট LLM এমন কিছু বাদ দিতে পারে যার কথা পরের কোনো বাক্যে আছে।
      যা বাদ গেছে তা পড়া হয় না, আঁকা হয় না, অডিওবুকেও থাকে না, তবে প্রকল্প ফাইলে থেকে যায়: যখন ইচ্ছা ফিরিয়ে আনুন, তখন 🡆 শুধু যা নেই তা তৈরি করে।
-     💬 **সংলাপ** খোলে, কোনটি কে বলে তা যাচাই করতে: একটি অধ্যায় বাছুন, তারপর একটি সংলাপ, পাশের লেখায় দেখা যায় সেটি কোথায় বলা হয়েছে। কে বলে তা বাছুন, অথবা নতুন নাম টাইপ করুন, তাতে চরিত্রটি যোগ হয়; পুরোনো নামের সব সংলাপে নতুন নাম দিতে নিচের বাক্সে টিক দিন।
-     **কথক** লাইনটিকে সংলাপ থেকে সরিয়ে দেয়। বক্তাদের তালিকা তাদের মধ্যে শুধু একজনের সংলাপ দেখায়।
-     এখানে বা চিত্রনাট্য পাতায় সংশোধন করা সংলাপ দুই জায়গাতেই সংশোধিত হয়। 🡄 অধ্যায়ে ফিরে যায়।
-     **চিত্রনাট্য** পাতায় ওপরে থাকে একটি দৃশ্যের শিট, নিচে শট ধরে ধরে তার চিত্রনাট্য: সংশোধন করতে একটি শটে ক্লিক করুন। ✂ একটি দৃশ্য বা শটকে দুই ভাগ করে, ⤒ তাকে আগেরটির সঙ্গে জোড়ে, **চলচ্চিত্রে আছে** একটি শট বাদ দেয় বা ফিরিয়ে আনে।
-     **কীভাবে অভিনীত হয়** হলো অভিনেতাদের কাছে আপনার চাওয়া: নিজের মতো করে লিখুন, তারপর দৃশ্যের ⇄ তা থেকে শটগুলো আবার তৈরি করে।
-     📜 পুরো চলচ্চিত্রের চিত্রনাট্য পড়া বা ছাপার জন্য ডাউনলোড করে, [Fountain](https://fountain.io)-এ, যা চিত্রনাট্যের প্রোগ্রামগুলোর টেক্সট ফরম্যাট।
+     To tell the story in other, fewer words instead, [summarize the ebook](#summarize-ebook) first and convert its summary.
+     It also has the narration, read by the off voice or not, and once there are sounds the style of the music (**Automatic**: the LLM picks the one that suits the book) and the volumes.
+     - **Characters**: the ones who are in this chapter. A character is the same one in every chapter, and a place too: a correction changes it everywhere.
+     ✚ একটি চরিত্র যোগ করে আর 🗑 একটি মুছে দেয়। আবার পড়লে সেটি ফের পাওয়া যেতে পারে: চিরতরে বাদ দিতে চাইলে বরং **চলচ্চিত্রে আছে** থেকে টিক তুলে দিন।
+     ⇄ looks for the characters of the whole ebook again. It keeps the ones you corrected, and once you go on with 🡆 it keeps them all (🔒): from then on, another reading or other chapters only add new ones.
+     তবু আপনি তাদের সংশোধন করতে পারেন। কাউকে আবার পড়াতে 🗑 তারপর ⇄।
+     **একটি চরিত্রের আপনার নিজের ছবি** তার শিটের ওপর ছেড়ে দিন, পুরো চলচ্চিত্রে তার চেহারা তেমনই হবে: নিচে **আপনার ছবি** দেখুন।
+     The sheet also has the voice: hear a sample of it, pick another one, or let ⇄ do it. The list also has the voices you uploaded on the main page. The off voice is on top of the characters.
+     - **Scenes**: the ones of this chapter, ⇄ under the list looks for them again.
      দৃশ্যের **স্থান** হলো যেখানে তা ঘটে, চলচ্চিত্রের সেটের মতো। একই স্থানের সব দৃশ্য তার চেহারা ও ছবি ভাগ করে নেয়: একটি সংশোধন, বা সেই স্থানের আপনার নিজের ছবি, সবগুলোকে বদলে দেয়।
      শুধু এই দৃশ্যটি সরাতে অন্য স্থান বাছুন, বা নতুন একটি টাইপ করুন।
+     **কীভাবে অভিনীত হয়** হলো অভিনেতাদের কাছে আপনার চাওয়া: নিজের মতো করে লিখুন, তারপর দৃশ্যের ⇄ তা থেকে শটগুলো আবার তৈরি করে।
+     The scene also has its music and its ambience: the text of each one and a player. Untick it for a scene without it, correct the text then ⇄, or drop a file of your own on it.
+     - **The script of the scene**, shot by shot: click a shot or its picture to correct it. ✂ cuts a scene or a shot in two, ⤒ joins it to the one before it, **In the movie** leaves a shot out or puts it back.
+     **Who says it** is where you check the dialogue: pick somebody, or type a new name, which adds this character. Tick the box under it first to give the new name to all the lines of the old one. **—** is nobody: the off voice tells it.
      ই-বুকের কোনো লেখা সংলাপের বদলে **প্রম্পট** হতে পারে: তার শটের কণ্ঠ হিসেবে 🎬 **প্রম্পট** বাছুন। তখন লেখাটি হলো ছবিতে কী দেখা যায়, আর তা কীভাবে নড়ে, আপনার বাছা সেকেন্ড ধরে, এবং কেউ তা পড়ে না।
      ই-বুকেই, বা ইন্টারফেসে তার অধ্যায়গুলোতে, কোনো লেখার চারপাশে `[prompt]...[/prompt]` একই কাজ করে, আপনার যোগ করা লেখার চারপাশেও: `[prompt:6]A castle in the fog, ravens around the tower.[/prompt]`।
      LLM শুধু সেটি ইংরেজিতে অনুবাদ করে।
-     দৃশ্যের 🎬 বোতাম তার পুরো বর্ণনার জন্য এটি করে, আর কণ্ঠ পাতায় **নেপথ্য কণ্ঠ বর্ণনা পড়ে** থেকে টিক তুলে দিলে তা পুরো চলচ্চিত্র থেকে বাদ যায়: শুধু চরিত্রদের শোনা যায়।
+     The button 🎬 of a scene does it for all its narration, and unticking **The off voice reads the narration** in **The whole movie** leaves it out of all of it: only the characters are heard.
      অডিওবুকেও একই নীরবতা থাকে, সাবটাইটেলে সেখানে কিছু থাকে না।
-     কণ্ঠ পাতায় আপনি প্রতিটি কণ্ঠের নমুনা শুনতে পান, ⇄ অন্য একটি বেছে নেয়, আর তালিকায় মূল পাতায় আপনার আপলোড করা কণ্ঠগুলোও থাকে।
-     ছবির দুটি পাতা। **চেহারা**: চলচ্চিত্রের শৈলীতে চরিত্র ও স্থান, আর কোনো অধ্যায়ের প্রতিটি অন্য শৈলীর জন্য আরও একবার। **ছবি**: দৃশ্য ধরে ধরে শট; খোলার সময় নমুনা হিসেবে শুধু প্রথম দৃশ্যটি আঁকা হয়।
-     ইংরেজি লেখা বা আলো সংশোধন করুন, লেখার পাশের ⇄ এই ছবিটি আবার আঁকে, তালিকার নিচের ⇄ দৃশ্যে যা নেই তা, অথবা পুরোটাই অন্যভাবে।
-     দেখানো ছবিটি বদলাতে তার ওপর আপনার নিজের ছবি ছেড়ে দিন। 🡆 বাকি সব ছবি আঁকে, তারপর অডিওবুক ও তার চলচ্চিত্র তৈরি করে।
-     **স্টোরিবোর্ড**-এর তালিকাগুলো ইমেজ মডেল বাছে, বা একেবারেই ছবি নয়, এবং চলচ্চিত্রের আকার, বা চলচ্চিত্র নয়।
-     চলচ্চিত্রটি অডিওবুকের ওপরে চলে, ↧ দুটিই দেয়। একটি বাক্য সংশোধন করতে চলচ্চিত্রটি সেখানে থামান, ✎ তারপর ⇄: অডিওবুক ও চলচ্চিত্র আবার তৈরি হয়, শুধু এই বাক্যের ছবিটি আবার সচল করা হয়।
-     সবকিছু পুরো অধ্যায়ের জন্য যেমন ছিল তেমনই: তার কণ্ঠ, রূপান্তরের সময় TTS ইঞ্জিনের সেটিং, মূল পাতায় এখন যা-ই থাকুক, এবং তার শৈলী।
-     ছবিটি আবার আঁকা হয় না।
-     চলচ্চিত্র থাকলে পরের তালিকাটি হলো তার **গতি**: ধীর জুম, যে কথা বলে, বা প্রতিটি শট। তখন ছবির পাতায় প্রতিটি শটের গতি থাকে: **স্বয়ংক্রিয়** (যথেষ্ট কাছ থেকে দেখা কারও সংলাপ কথা বলে, বাকিটা তালিকা অনুযায়ী নড়ে বা নড়ে না), কথা বলে, নড়ে বা শুধু ধীর জুম, আর কী নড়ে, ইংরেজিতে।
+     - **The pictures** are where they belong: in the sheet of the character, of the place or of the shot. The characters and the places are drawn once more for each other style a chapter has.
+     একটি চরিত্র বা স্থানকে যে যে শৈলীতে দেখা যায়, তার প্রতিটির জন্য একটি ছবি থাকে, একই চেহারা ও একই কথায়। আপনার নিজের ছবি সব শৈলীতে যেমন আছে তেমনই থাকে।
+     Correct the English text, or the light of the scene, and ⇄ beside the text draws this one again. 🖼, on top of the panel, makes all the pictures and the sounds this chapter misses.
+     Drop a picture of your own on the one shown to replace it. To keep a drawn one whatever you correct later, download it and drop it back: it is yours then.
+     - **The motion** of the movie is slow zoom, who speaks, or every shot. Each shot then has its own: **automatic** (a speech of somebody seen from near enough speaks, the rest moves or not as the list says), speaks, moves or slow zoom only, and what moves, in English.
      চলচ্চিত্র তৈরি হলে ✎-এ সেই বাক্যের শটের জন্য দুটিই থাকে: ✔ সেগুলো রেখে দেয়, ⇄ এই শটটি আবার তৈরি করে।
      কোনো বদল ছাড়া ✔ মানে আরেকটি টেক।
-     পাশের তালিকাটি হলো তার **শব্দ**: শুধু কণ্ঠ, সঙ্গীত, পরিবেশের শব্দ, বা দুটিই। তখন ছবির পরের পাতায়, দৃশ্য ধরে ধরে, প্রতিটির লেখা ও একটি প্লেয়ার থাকে: যে দৃশ্যে তা চান না সেখানে টিক তুলে দিন, লেখা সংশোধন করে ⇄, অথবা তার ওপর আপনার নিজের ফাইল ছেড়ে দিন।
-     ওপরের সঙ্গীতশৈলী ও ভলিউম পুরো চলচ্চিত্রের জন্য, তালিকার পাশেরগুলো শুধু এই দৃশ্যের অধ্যায়ের জন্য, অধ্যায় পাতার মতো।
-     তালিকার নিচের ⇄ সব দৃশ্যে যা নেই তা তৈরি করে, যাতে 🡆 করার আগেই শোনা যায়।
+     - **Files**: under the list of the chapters, ↧ downloads the project, 🡅 takes one back, and 📜 downloads the script of the whole movie to read or print it, in [Fountain](https://fountain.io), the text format of the programs for scripts.
+     - **The movie** is played above the audiobook, ↧ gives both. To correct a sentence, stop the movie on it, ✎ then ⇄: the audiobook and the movie are made again, only the picture of this sentence is animated again.
+     সবকিছু পুরো অধ্যায়ের জন্য যেমন ছিল তেমনই: তার কণ্ঠ, রূপান্তরের সময় TTS ইঞ্জিনের সেটিং, মূল পাতায় এখন যা-ই থাকুক, এবং তার শৈলী।
+     ছবিটি আবার আঁকা হয় না।
    - **ইন্টারফেসবিহীন মোড**: একই শিটগুলো একটি প্রকল্প ফাইলে থাকে, `<ebook name>.story.json`
      `--story` অপশনের জন্য ভিডিওসহ `--output_format` দরকার: `mp4` (ডিফল্ট), `mov` বা `webm`।
      1. কোন সংলাপ কে বলে তা লিখে সেখানেই থামা:
@@ -477,12 +481,12 @@ https://github.com/user-attachments/assets/81c4baad-117e-4db5-ac86-efc2b7fea921
      ```bash
      ./ebook2videobook.command --headless --ebook '/path/to/file' --language eng --story --movie_sound all --music_volume 80
      ```
-     ইন্টারফেস একই ফাইল নেয় (অধ্যায় পাতায় 🡅 ও ↧), অথবা ছবি ও শব্দসহ তার zip (সেগুলোর পাতায় ↧)।
+     The interface takes the same file (🡅 and ↧ under the list of the chapters), or a zip of it with its pictures and sounds, which ↧ gives once it has some.
    - **LLM**: প্রথম ব্যবহারে ডাউনলোড হয় (সবচেয়ে ছোটটি 2.7 GB) এবং llama.cpp তা আপনার GPU-তে, বা ধীরে CPU-তে চালায়। `--llm_model` অন্য একটি বাছে, যেকোনো `.gguf` ফাইলও।
      Intel CPU-র Mac-এর জন্য llama.cpp-এর কোনো প্যাকেজ নেই: প্রথমবার এটি কম্পাইল করা হয়, 5 থেকে 30 মিনিটে, e2v-এর ইনস্টল করা `cmake` আর macOS-এর কম্পাইলার (`xcode-select --install`) দিয়ে।
      এসব মেশিনে LLM ধীর, বিশেষ করে 8 GB RAM থাকলে: অন্য একটি কম্পিউটার তার সার্ভার হতে পারে, নিচে দেখুন।
    - চরিত্র ও স্থানের **আপনার ছবি**, JPEG, PNG বা WebP: LLM প্রতিটি দেখে এবং যা দেখে তা লেখে, আর এই চরিত্র বা স্থানের প্রতিটি শটের প্রম্পটে শিটের কথা নয়, এই কথাগুলোই থাকে।
-     চেহারা পাতায় আপনি এগুলো সংশোধন করতে পারেন। `flux2-klein` ছবিটি থেকেও আঁকে: একই মুখ, একই পোশাক।
+     You can correct them in the sheet of the character or of the place. `flux2-klein` also draws from the picture itself: same face, same clothes.
      `dreamshaper-lcm` চরিত্রের আপনার ছবি থেকে মুখ ও চুল নেয়, পোশাক ও স্থানের জন্য তার কাছে শুধু কথাগুলোই থাকে।
      ক্যামেরার দিকে তাকানো একটি মুখ, খুব দূরে নয়, সবচেয়ে ভালো কাজ করে। দেখার জন্য LLM-এর আরও একটি ফাইল লাগে, যা প্রথমবার ডাউনলোড হয় (সবচেয়ে ছোটটির জন্য 0.7 GB)। আপনার নিজের `.gguf` ফাইলের পাশে তার `mmproj` ফাইল দরকার, আপনার নিজের সার্ভারে ছবি পড়তে পারে এমন মডেল: এগুলো ছাড়া শিটের কথা ব্যবহার হয় এবং আপনাকে জানানো হয়।
    - **আপনার নিজের LLM সার্ভার** (Ollama, LM Studio, vLLM, কোনো ক্লাউড API...): `--llm_url`, ওয়েব ইন্টারফেসের জন্যও। ই-বুকের লেখা, আর চরিত্র ও স্থানের আপনার ছবি, সেই সার্ভারে পাঠানো হয়।
@@ -933,6 +937,72 @@ examples:
   translate_ebook.py --list --from eng
 ```
 
+<a id="summarize-ebook"></a>
+### Summarize an ebook out of e2v: `tools/summarize_ebook/summarize_ebook.py`
+Writes a short ebook from a long one: what happens in the whole book, then in each of its chapters, in a few sentences.
+Give this short ebook to e2v to hear it, or to make a short movie of it with the [storyboard](#storyboard).
+It reads every format e2v reads, and the LLM is the one of the storyboard: downloaded on first use, on this machine, or your own server with `--llm_url`.
+   - **Linux/MacOS**
+     ```bash
+     ./python_env/bin/python tools/summarize_ebook/summarize_ebook.py '/path/to/book.epub'
+     ```
+   - **Windows**
+     ```bash
+     python_env\Scripts\python.exe tools\summarize_ebook\summarize_ebook.py "C:\path\to\book.epub"
+     ```
+   - The summary is `<ebook name>.summary.epub`, beside the ebook. `-o` gives another name, `.txt` for a plain text.
+   - `--sentences` is the length: 6 sentences at most for each chapter by default, up to 30.
+   - `--to fra` tells it in another language than the one of the ebook. The titles of the chapters stay as they are.
+   - `--language` is needed for a PDF, TXT, DOCX... which does not say its language.
+   - `--list_chapters` prints the chapters, `--chapters 3-14` takes only these ones: without the preface or the index.
+   - Chapters of less than 600 letters, a title page or a dedication, are left out, and the licence of Project Gutenberg too.
+   - Interrupted, the same command goes on where it stopped.
+   - **Speed**: on 4 CPU cores with the smallest LLM, a novel of 26,000 words (12 chapters) took 20 minutes. A GPU is much faster, and a larger LLM makes fewer mistakes: the smallest one sometimes mixes up who does what.
+```bash
+usage: summarize_ebook.py [-h] [-o OUTPUT] [-l LANGUAGE] [--to LANGUAGE] [--sentences SENTENCES]
+                          [--chapters CHAPTERS] [--list_chapters] [--overwrite] [--no_cache]
+                          [--device DEVICE] [--llm_model LLM_MODEL] [--llm_url LLM_URL]
+                          ebook
+
+Summarize an entire ebook, out of e2v, with the LLM of its storyboard, on this machine or on your own server.
+It writes a short ebook: what happens in the whole book, then in each of its chapters. Give it to e2v to
+hear it, or to make a short movie of it.
+It reads every format e2v reads. Interrupted, the same command goes on where it stopped.
+
+positional arguments:
+  ebook                 Ebook to summarize, in any format e2v reads
+
+options:
+  -h, --help            show this help message and exit
+  -o OUTPUT, --output OUTPUT
+                        Summary to write, .epub or .txt (default: <ebook name>.summary.epub beside the
+                        ebook)
+  -l LANGUAGE, --language LANGUAGE
+                        Language of the ebook, ISO-639-1 or ISO-639-3 code (default: the one the ebook says.
+                        PDF, TXT, DOCX... do not say it)
+  --to LANGUAGE         Language of the summary (default: the one of the ebook)
+  --sentences SENTENCES
+                        Sentences for each chapter at most, 1 to 30 (default: 6)
+  --chapters CHAPTERS   Chapters to summarize, as numbered by --list_chapters, i.e. 3-14,16 (default: all of
+                        them)
+  --list_chapters       Print the chapters of the ebook and stop
+  --overwrite           Write the summary again even if it exists
+  --no_cache            Ask the LLM again: without it, what was already summarized the same way is taken as
+                        it is
+  --device DEVICE       Device of the LLM, named as in e2v (default: the one e2v was installed for)
+  --llm_model LLM_MODEL
+                        LLM, as e2v's --llm_model (default: e2v's own)
+  --llm_url LLM_URL     OpenAI compatible server to use instead, as e2v's --llm_url, i.e.
+                        http://localhost:11434/v1 for Ollama. The text of the ebook is sent to it
+
+examples:
+  summarize_ebook.py book.epub
+  summarize_ebook.py book.epub --to fra --sentences 12
+  summarize_ebook.py book.txt --language eng -o /path/to/short.txt
+  summarize_ebook.py book.epub --list_chapters
+  summarize_ebook.py book.epub --chapters 3-14,16 --llm_url http://localhost:11434/v1
+```
+
 <a id="check-audiobook-hallucinations"></a>
 ### ভুল-ত্রুটি আছে কিনা তা দেখতে একটি অডিওবুক পরীক্ষা করুন: `tools/check_audiobook_hallucinations.py`
 একটি সম্পূর্ণ হওয়া e2v অডিওবুকের সেইসব বাক্য তালিকাভুক্ত করে যা তাদের টেক্সট বলে না: অস্পষ্ট শব্দ, একটি শব্দ বা একটি বাক্যাংশ দুবার বলা হয়েছে
@@ -1009,8 +1079,8 @@ examples:
 পুরো ই-বুক রূপান্তর না করে [storyboard](#storyboard)-এর একটি অধ্যায়ের চলচ্চিত্র তৈরি করে, যাতে কণ্ঠ ও ছবি পরখ করা যায়: প্রতি চরিত্রে একটি কণ্ঠ, প্রতি শটে ধীর জুম বা প্যানসহ একটি ছবি, বন্ধ করা যায় এমন সাবটাইটেল।
 এটি `<ebook name>.story.json` পড়ে, সংশোধিত হোক বা না হোক: কে কথা বলে, শটগুলো ও সেগুলোতে কী দেখা যায় সব সেখান থেকেই আসে।
 মডেল ও প্যাকেজ প্রথম ব্যবহারে ডাউনলোড হয়।
-   1. কথা বলা প্রতিটি চরিত্রের কণ্ঠ স্টোরিবোর্ডে তার জন্য বাছা কণ্ঠ (`--story_step voices` বা কণ্ঠ পাতা), নইলে সে `voices/` থেকে তার বয়স ও লিঙ্গ অনুযায়ী একটি পায়, শুধু তার বলা কথার জন্য: "আনা বলল" কথকের কণ্ঠেই থাকে। e2v অধ্যায়টি `--tts_engine`-এর ইঞ্জিনে বলে (শুধু XTTS দিয়ে পরখ করা), আর যেসব অপশন এই টুল জানে না (`--speed`, `--temperature`...) সেগুলো তাকে দেওয়া হয়।
-   2. শটগুলোতে স্টোরিবোর্ডের ছবি থাকে (`--story_step images` বা ছবির পাতা)। যেগুলো নেই সেগুলো একইভাবে, স্টোরিবোর্ডের পাশে, e2v-এর LLM (`--llm_model`, `--llm_url`) ও ইমেজ মডেল (`--image_model`) দিয়ে আঁকা হয়।
+   1. Each character who speaks has the voice picked for it in the storyboard (`--story_step voices` or the interface), else it gets one of `voices/` of its age and gender, for the words it says only: "said Anna" stays in the narrator's voice. e2v speaks the chapter with the engine of `--tts_engine` (tried with XTTS only), the options this tool does not know (`--speed`, `--temperature`...) are given to it.
+   2. The shots have the pictures of the storyboard (`--story_step images` or the interface). The missing ones are drawn the same way, beside the storyboard, with the LLM (`--llm_model`, `--llm_url`) and the image model (`--image_model`) of e2v.
    3. পুরো ই-বুকের চলচ্চিত্রের মতোই এটি জোড়া হয়, শট শুরু হলে তার ছবি বদলায়।
 
    - **Linux/MacOS**

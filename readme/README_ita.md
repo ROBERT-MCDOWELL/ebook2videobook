@@ -104,6 +104,7 @@ https://github.com/user-attachments/assets/81c4baad-117e-4db5-ac86-efc2b7fea921
 - [Tools](#tools)
   - [Preload models for offline installs](#preload-models)
   - [Translate ebooks out of e2v](#translate-ebooks)
+  - [Summarize an ebook out of e2v](#summarize-ebook)
   - [Check an audiobook for hallucinations](#check-audiobook-hallucinations)
   - [Turn a chapter of the storyboard into a video](#chapter2video)
   
@@ -131,7 +132,7 @@ https://github.com/user-attachments/assets/81c4baad-117e-4db5-ac86-efc2b7fea921
 - 🌐 **Supporta 1696 lingue** ([supported languages list](https://dl.fbaipublicfiles.com/mms/tts/all-tts-languages.html))
 - 💻 **Adatto a risorse limitate** — funziona con **2 GB di RAM / 1 GB di VRAM (minimo)**
 - 🎵 **Formati di output dell'audiolibro**: mono or stereo `aac`, `flac`, `mp3`, `m4b`, `m4a`, `mp4`, `mov`, `ogg`, `wav`, `webm`
-- 🎭 **Storyboard dell'ebook** fatto da un LLM, su questa macchina o sul tuo server: chi dice ogni battuta, i personaggi, le scene e le inquadrature, poi una voce per personaggio, un'immagine per inquadratura e la musica e l'ambiente di ogni scena, da correggere e bloccare prima del film ([see below](#storyboard))
+- 🎭 **Storyboard of the ebook** made by an LLM, on this machine or on your own server: who says each line, characters, scenes and shots, then one voice per character, one picture per shot and the music and the ambience of each scene, to correct before the movie ([see below](#storyboard))
 - 🎬 **Film dell'ebook** (`mp4`), fatto con l'audiolibro: le immagini delle inquadrature in lento movimento, o animate da un modello video con le labbra sulla voce (GPU), le voci, i capitoli e i sottotitoli ([see below](#storyboard))
 - 🧠 **Tag SML supportati** — controllo granulare di interruzioni, pause, cambio voce e altro ([see below](#sml-tags-available))
 - 🧩 **Modello personalizzato opzionale** utilizzando il tuo modello addestrato (XTTSv2, VITS, FAIRSEQ, PIPER, others on request)
@@ -338,7 +339,7 @@ Da un ebook a un film: un LLM legge tutto l'ebook e scrive
 
 | Type | `--ebook_type` | How it is read |
 |---|---|---|
-| Automatic | `auto` | The LLM tells the type once, from a few extracts. You are told which one, and the title of the chapters page has it |
+| Automatic | `auto` | The LLM tells the type once, from a few extracts. You are told which one, and the title of the storyboard has it |
 | Novel | `novel` | An invented story: who says each line, its characters, its scenes as actors play them |
 | Children's story | `children` | The same, with simple actions and big gestures, nothing more frightening than the text |
 | Narrative | `narrative` | A true story (biography, memoir, history, travel): the same, its people, places and dates as they were, nothing made more dramatic |
@@ -363,54 +364,57 @@ Non ha bisogno di GPU.
 Con una GPU da 12 GB o più, un modello video può **mettere in movimento le inquadrature**, ognuna a partire dalla sua immagine: il personaggio che si vede parlare dice le sue parole, con le labbra sulla sua voce, fermo mentre il narratore continua (`said Alice`), e le altre inquadrature si muovono come ha scritto l'LLM: un gesto, delle foglie, la luce.
 
 Come usarlo:
-   - **Interfaccia web**: spunta **Storyboard** e converti. Dopo l'anteprima dei capitoli, se è attiva, l'LLM legge i dialoghi, i personaggi e le scene: ci vuole un po'.
-     Poi vengono mostrati i capitoli, la sceneggiatura, le voci, le immagini e i suoni, prima di qualsiasi sintesi vocale. Vengono letti solo i capitoli che hai tenuto. Correggi quello che vuoi, 🡆 va avanti, 🡄 torna indietro.
-     Ciò che hai corretto è **bloccato** (🔒), la casella si spunta da sola: rileggere l'ebook (⇄) lo conserva e sostituisce solo il resto. Togli la spunta perché ⇄ sostituisca anche quello.
-     La pagina dei **capitoli** mostra un capitolo alla volta, scelto nel suo elenco, o tutto il film: i personaggi presenti, le sue scene e i loro luoghi. 🡆 va avanti con tutti i capitoli.
+   - **Web interface**: tick **Storyboard** and convert. After the preview of the chapters, if it is enabled, the LLM reads the dialogue, the characters, what happens and the scenes: this takes a while. Only the chapters you kept are read.
+     Then the storyboard is shown, one page for everything. **On top**, what happens in the whole ebook. **Below it**, the list of the chapters, and beside it the panel of the selected one: its summary, its options, its characters, its scenes and their shots.
+     🡆 does the next step and comes back to the same panel, with more in it: the shots of each scene and the voices, a picture of each character and place, then the pictures and the sounds of one scene, as a sample. The text above 🡆 says which one comes next.
+     The last 🡆 makes all that is still missing, then the audiobook and its movie. 🡄 goes back to the main page, your changes are saved.
+     You can correct anything at any time, 🡆 then only makes again what your correction changes. Click a title in the panel to fold its part.
+     What you corrected stays, there is nothing to tick: what has 🔒 in a list is kept, the ⇄ under this list replaces only the rest.
+     To let go of a voice, a picture or a sound, the ⇄ beside it makes another one. A scene stays as you corrected it, until you correct it again.
+     The English text of a picture or of a sound stays too, until the character, the place or the scene it tells about changes.
+     The summaries are told in the language of the interface. A very short chapter has none. They are only there to help you: the movie does not use them, and the command line does not make them.
      Finché **Storyboard** è spuntato, puoi scegliere solo un formato di uscita con video: `mp4`, `mov` o `webm`.
-     Gli elenchi accanto a **Storyboard**, nella pagina principale, valgono per tutto il film: il tipo dell'ebook, l'LLM, le immagini e il loro **stile**, le dimensioni del film, il suo movimento e il suo suono.
+     - **The options of the movie**. The lists beside **Storyboard**, on the main page, are for the whole movie: the type of the ebook, the LLM, the image model or no pictures at all, the **style** of the pictures, the size of the movie or no movie, its motion and its sound.
      Lo stile è cinema, animazione 3D, cartone animato, un altro qualsiasi dell'elenco, o le tue parole in inglese. Automatico: l'LLM sceglie quello che si addice al libro.
-     Nella pagina dei capitoli, ogni capitolo ha il proprio stile, movimento e suono, tutti su **Auto**: come dice la pagina principale, anche quando lo cambi lì più tardi. Scegline un altro, e lo ha solo questo capitolo.
-     Un capitolo con musica o ambiente ha anche il proprio stile della musica e i propri volumi, anch'essi su **Auto**: come dice la pagina dei suoni per tutto il film. Sceglili o scrivili.
+     Each chapter has its own style, motion and sound on top of its panel, all on **Auto**: as the main page says, also when you change it there later. Pick another one, and only this chapter has it.
+     A chapter with music or ambience also has its own style of the music and its own volumes, on **Auto** too: as **The whole movie** says. Pick or type them.
      L'LLM, il modello di immagini e le dimensioni sono gli stessi per tutti: l'LLM legge tutto l'ebook, un personaggio è disegnato da un solo modello, e un film ha una sola dimensione.
-     Un personaggio o un luogo ha un'immagine per ogni stile in cui si vede, con lo stesso aspetto e le stesse parole. Le tue immagini restano come sono in ogni stile.
-     Un personaggio è lo stesso in ogni capitolo, e anche un luogo: una correzione lo cambia ovunque.
-     ✚ aggiunge un personaggio e 🗑 ne elimina uno. Un'altra lettura può ritrovarlo: togli piuttosto la spunta a **Nel film** per escluderlo definitivamente.
-     Non c'è una casella per bloccare un personaggio: è lo stesso per tutto l'ebook. ⇄ conserva quelli che hai corretto, e 🡆 li blocca tutti (🔒): da quel momento, un'altra lettura o altri capitoli ne aggiungono solo di nuovi.
-     Puoi ancora correggerli. Per farne rileggere uno, 🗑 poi ⇄.
-     Trascina **la tua immagine di un personaggio** sulla sua scheda, e ha questo aspetto in tutto il film: vedi **Le tue immagini** più sotto.
-     Scrivi la **durata del film**, quella intera, poi ✂: ogni scena è tenuta (✔), accorciata (✂) o esclusa (✖), secondo ciò che la storia perde senza di essa, l'ultima conta sempre.
-     È una proposta: cambiala per qualsiasi scena, e spunta ciò che viene letto di una scena accorciata. Le tue scelte restano (🔒) con un'altra durata, ✂ le compensa con le altre scene.
+     - **The whole movie**, under the summary: click it to open it. Type the **length of the movie**, then ✂: each scene is kept (✔), shortened (✂) or left out (✖), from what the story loses without it, the last one always counts.
+     This is a proposal: change it for any scene. Your choices stay (🔒) with another length, ✂ makes up for them with the other scenes. **Auto** takes yours back: the scene is what the length of the movie gives it.
      La durata è una stima, 13 lettere al secondo e un secondo di silenzio tra due inquadrature: una voce lenta fa un film più lungo.
      Se ne vanno frasi intere, mai una parte di una, e niente viene scritto al loro posto: leggi ciò che resta di una scena importante, un LLM piccolo può escludere ciò di cui parla una frase successiva.
      Ciò che è escluso non viene letto né disegnato e non è nell'audiolibro, ma resta nel file del progetto: rimettilo quando vuoi, 🡆 allora fa solo ciò che manca.
-     💬 apre i **dialoghi**, per controllare chi dice ogni battuta: scegli un capitolo, poi una battuta, e il testo accanto mostra dove viene detta. Scegli chi la dice, o scrivi un nome nuovo, il che aggiunge questo personaggio; spunta la casella sotto per dare il nome nuovo a tutte le battute di quello vecchio.
-     **Narratore** toglie la battuta dai dialoghi. L'elenco di chi parla mostra solo le battute di uno di loro.
-     Una battuta corretta qui, o nella pagina della sceneggiatura, è corretta in entrambe. 🡄 torna ai capitoli.
-     Nella pagina della **sceneggiatura** la scheda di una scena è in alto, e sotto c'è la sua sceneggiatura, inquadratura per inquadratura: fai clic su un'inquadratura per correggerla. ✂ taglia in due una scena o un'inquadratura, ⤒ la unisce a quella precedente, **Nel film** esclude un'inquadratura o la rimette.
-     **Come è recitata** è ciò che chiedi agli attori: scrivilo a modo tuo, poi il ⇄ della scena ne rifà le inquadrature.
-     📜 scarica la sceneggiatura di tutto il film per leggerla o stamparla, in [Fountain](https://fountain.io), il formato di testo dei programmi di sceneggiatura.
+     To tell the story in other, fewer words instead, [summarize the ebook](#summarize-ebook) first and convert its summary.
+     It also has the narration, read by the off voice or not, and once there are sounds the style of the music (**Automatic**: the LLM picks the one that suits the book) and the volumes.
+     - **Characters**: the ones who are in this chapter. A character is the same one in every chapter, and a place too: a correction changes it everywhere.
+     ✚ aggiunge un personaggio e 🗑 ne elimina uno. Un'altra lettura può ritrovarlo: togli piuttosto la spunta a **Nel film** per escluderlo definitivamente.
+     ⇄ looks for the characters of the whole ebook again. It keeps the ones you corrected, and once you go on with 🡆 it keeps them all (🔒): from then on, another reading or other chapters only add new ones.
+     Puoi ancora correggerli. Per farne rileggere uno, 🗑 poi ⇄.
+     Trascina **la tua immagine di un personaggio** sulla sua scheda, e ha questo aspetto in tutto il film: vedi **Le tue immagini** più sotto.
+     The sheet also has the voice: hear a sample of it, pick another one, or let ⇄ do it. The list also has the voices you uploaded on the main page. The off voice is on top of the characters.
+     - **Scenes**: the ones of this chapter, ⇄ under the list looks for them again.
      Il **luogo** di una scena è dove si svolge, come il set di un film. Tutte le scene con lo stesso luogo ne condividono l'aspetto e l'immagine: una correzione, o una tua immagine del luogo, le cambia tutte.
      Scegli un altro luogo, o scrivine uno nuovo, per spostare solo questa scena.
+     **Come è recitata** è ciò che chiedi agli attori: scrivilo a modo tuo, poi il ⇄ della scena ne rifà le inquadrature.
+     The scene also has its music and its ambience: the text of each one and a player. Untick it for a scene without it, correct the text then ⇄, or drop a file of your own on it.
+     - **The script of the scene**, shot by shot: click a shot or its picture to correct it. ✂ cuts a scene or a shot in two, ⤒ joins it to the one before it, **In the movie** leaves a shot out or puts it back.
+     **Who says it** is where you check the dialogue: pick somebody, or type a new name, which adds this character. Tick the box under it first to give the new name to all the lines of the old one. **—** is nobody: the off voice tells it.
      Un testo dell'ebook può essere un **prompt** invece di una battuta: scegli 🎬 **Prompt** come voce della sua inquadratura. Il suo testo è allora ciò che mostra l'immagine, e come si muove, per i secondi che scegli, e nessuno lo legge.
      Nell'ebook stesso, o nei suoi capitoli nell'interfaccia, `[prompt]...[/prompt]` attorno a un testo fa lo stesso, anche attorno a uno che aggiungi: `[prompt:6]A castle in the fog, ravens around the tower.[/prompt]`.
      L'LLM lo traduce soltanto in inglese.
-     Il pulsante 🎬 di una scena lo fa per tutta la sua narrazione, e togliere la spunta a **La voce fuori campo legge la narrazione** nella pagina delle voci la esclude da tutto il film: si sentono solo i personaggi.
+     The button 🎬 of a scene does it for all its narration, and unticking **The off voice reads the narration** in **The whole movie** leaves it out of all of it: only the characters are heard.
      L'audiolibro ha gli stessi silenzi, i sottotitoli lì non hanno niente.
-     Nella pagina delle voci senti un campione di ogni voce, ⇄ ne sceglie un'altra, e l'elenco ha anche le voci che hai caricato nella pagina principale.
-     Le immagini hanno due pagine. **Aspetti**: i personaggi e i luoghi nello stile del film, e ancora una volta per ogni altro stile di un capitolo. **Immagini**: le inquadrature, scena per scena; all'apertura viene disegnata solo la prima scena, come campione.
-     Correggi il testo inglese o la luce, ⇄ accanto al testo ridisegna questa immagine, ⇄ sotto l'elenco ciò che manca nella scena, o tutta la scena in un altro modo.
-     Trascina una tua immagine su quella mostrata per sostituirla. 🡆 disegna tutte quelle che mancano, poi fa l'audiolibro e il suo film.
-     Gli elenchi di **Storyboard** scelgono il modello di immagini, o nessuna immagine, e le dimensioni del film, o nessun film.
-     Si guarda sopra l'audiolibro, ↧ dà entrambi. Per correggere una frase, ferma il film su di essa, ✎ poi ⇄: l'audiolibro e il film vengono rifatti, solo l'immagine di questa frase viene animata di nuovo.
-     Tutto è come per il capitolo intero: le sue voci, le impostazioni del motore TTS quando è stato convertito, qualunque cosa dica ora la pagina principale, e il suo stile.
-     L'immagine non viene ridisegnata.
-     L'elenco successivo, quando c'è un film, è il suo **movimento**: zoom lento, chi parla, o ogni inquadratura. La pagina delle immagini ha allora il movimento di ogni inquadratura: **automatico** (la battuta di qualcuno visto abbastanza da vicino parla, il resto si muove o no come dice l'elenco), parla, si muove o solo zoom lento, e che cosa si muove, in inglese.
+     - **The pictures** are where they belong: in the sheet of the character, of the place or of the shot. The characters and the places are drawn once more for each other style a chapter has.
+     Un personaggio o un luogo ha un'immagine per ogni stile in cui si vede, con lo stesso aspetto e le stesse parole. Le tue immagini restano come sono in ogni stile.
+     Correct the English text, or the light of the scene, and ⇄ beside the text draws this one again. 🖼, on top of the panel, makes all the pictures and the sounds this chapter misses.
+     Drop a picture of your own on the one shown to replace it. To keep a drawn one whatever you correct later, download it and drop it back: it is yours then.
+     - **The motion** of the movie is slow zoom, who speaks, or every shot. Each shot then has its own: **automatic** (a speech of somebody seen from near enough speaks, the rest moves or not as the list says), speaks, moves or slow zoom only, and what moves, in English.
      Una volta fatto il film, ✎ ha entrambi per l'inquadratura della frase: ✔ li conserva, ⇄ rifà questa inquadratura.
      ✔ senza modifiche dà un'altra ripresa.
-     L'elenco accanto è il suo **suono**: solo voci, musica, ambiente, o entrambi. La pagina dopo le immagini ha allora, scena per scena, il testo di ognuno e un lettore: togli la spunta per una scena senza, correggi il testo poi ⇄, o trascinaci sopra un tuo file.
-     Lo stile della musica e i volumi in alto valgono per tutto il film, quelli accanto all'elenco solo per il capitolo di questa scena, come nella pagina dei capitoli.
-     ⇄ sotto l'elenco fa ciò che manca in tutte le scene, per ascoltarlo prima che lo faccia 🡆.
+     - **Files**: under the list of the chapters, ↧ downloads the project, 🡅 takes one back, and 📜 downloads the script of the whole movie to read or print it, in [Fountain](https://fountain.io), the text format of the programs for scripts.
+     - **The movie** is played above the audiobook, ↧ gives both. To correct a sentence, stop the movie on it, ✎ then ⇄: the audiobook and the movie are made again, only the picture of this sentence is animated again.
+     Tutto è come per il capitolo intero: le sue voci, le impostazioni del motore TTS quando è stato convertito, qualunque cosa dica ora la pagina principale, e il suo stile.
+     L'immagine non viene ridisegnata.
    - **Modalità senza interfaccia**: le stesse schede sono in un file di progetto, `<ebook name>.story.json`
      L'opzione `--story` richiede un `--output_format` con video: `mp4` (predefinito), `mov` o `webm`.
      1. Scrivere chi dice ogni battuta e fermarsi lì:
@@ -477,12 +481,12 @@ Come usarlo:
      ```bash
      ./ebook2videobook.command --headless --ebook '/path/to/file' --language eng --story --movie_sound all --music_volume 80
      ```
-     L'interfaccia accetta lo stesso file (🡅 e ↧ nella pagina dei capitoli), o uno zip con le sue immagini e i suoi suoni (↧ nelle loro pagine).
+     The interface takes the same file (🡅 and ↧ under the list of the chapters), or a zip of it with its pictures and sounds, which ↧ gives once it has some.
    - **LLM**: scaricato al primo uso (2,7 GB per il più piccolo) ed eseguito da llama.cpp sulla tua GPU, o lentamente sulla CPU. `--llm_model` ne sceglie un altro, anche qualsiasi file `.gguf`.
      Su un Mac con CPU Intel llama.cpp non ha un pacchetto: viene compilato la prima volta, da 5 a 30 minuti, con il `cmake` che e2v installa e il compilatore di macOS (`xcode-select --install`).
      Un LLM è lento su queste macchine, soprattutto con 8 GB di RAM: un altro computer può fargli da server, vedi più sotto.
    - **Le tue immagini** di personaggi e luoghi, in JPEG, PNG o WebP: l'LLM le guarda una per una e scrive ciò che vede, e queste parole, non quelle della scheda, sono nel prompt di ogni inquadratura con questo personaggio o questo luogo.
-     Puoi correggerle nella pagina degli aspetti. `flux2-klein` disegna anche a partire dall'immagine stessa: stesso volto, stessi vestiti.
+     You can correct them in the sheet of the character or of the place. `flux2-klein` also draws from the picture itself: same face, same clothes.
      `dreamshaper-lcm` prende il volto e i capelli dalla tua immagine di un personaggio, e ha solo le parole per i vestiti e i luoghi.
      Un solo volto che guarda l'obiettivo, non troppo lontano, funziona meglio. Per vedere, l'LLM ha bisogno di un altro file, scaricato la prima volta (0,7 GB per il più piccolo). Un tuo file `.gguf` ha bisogno del suo file `mmproj` accanto, il tuo server di un modello che legge le immagini: senza, si usano le parole della scheda e vieni avvisato.
    - **Il tuo server LLM** (Ollama, LM Studio, vLLM, un'API nel cloud...): `--llm_url`, anche per l'interfaccia web. Il testo dell'ebook, e le tue immagini di personaggi e luoghi, vengono inviati a quel server.
@@ -933,6 +937,72 @@ examples:
   translate_ebook.py --list --from eng
 ```
 
+<a id="summarize-ebook"></a>
+### Summarize an ebook out of e2v: `tools/summarize_ebook/summarize_ebook.py`
+Writes a short ebook from a long one: what happens in the whole book, then in each of its chapters, in a few sentences.
+Give this short ebook to e2v to hear it, or to make a short movie of it with the [storyboard](#storyboard).
+It reads every format e2v reads, and the LLM is the one of the storyboard: downloaded on first use, on this machine, or your own server with `--llm_url`.
+   - **Linux/MacOS**
+     ```bash
+     ./python_env/bin/python tools/summarize_ebook/summarize_ebook.py '/path/to/book.epub'
+     ```
+   - **Windows**
+     ```bash
+     python_env\Scripts\python.exe tools\summarize_ebook\summarize_ebook.py "C:\path\to\book.epub"
+     ```
+   - The summary is `<ebook name>.summary.epub`, beside the ebook. `-o` gives another name, `.txt` for a plain text.
+   - `--sentences` is the length: 6 sentences at most for each chapter by default, up to 30.
+   - `--to fra` tells it in another language than the one of the ebook. The titles of the chapters stay as they are.
+   - `--language` is needed for a PDF, TXT, DOCX... which does not say its language.
+   - `--list_chapters` prints the chapters, `--chapters 3-14` takes only these ones: without the preface or the index.
+   - Chapters of less than 600 letters, a title page or a dedication, are left out, and the licence of Project Gutenberg too.
+   - Interrupted, the same command goes on where it stopped.
+   - **Speed**: on 4 CPU cores with the smallest LLM, a novel of 26,000 words (12 chapters) took 20 minutes. A GPU is much faster, and a larger LLM makes fewer mistakes: the smallest one sometimes mixes up who does what.
+```bash
+usage: summarize_ebook.py [-h] [-o OUTPUT] [-l LANGUAGE] [--to LANGUAGE] [--sentences SENTENCES]
+                          [--chapters CHAPTERS] [--list_chapters] [--overwrite] [--no_cache]
+                          [--device DEVICE] [--llm_model LLM_MODEL] [--llm_url LLM_URL]
+                          ebook
+
+Summarize an entire ebook, out of e2v, with the LLM of its storyboard, on this machine or on your own server.
+It writes a short ebook: what happens in the whole book, then in each of its chapters. Give it to e2v to
+hear it, or to make a short movie of it.
+It reads every format e2v reads. Interrupted, the same command goes on where it stopped.
+
+positional arguments:
+  ebook                 Ebook to summarize, in any format e2v reads
+
+options:
+  -h, --help            show this help message and exit
+  -o OUTPUT, --output OUTPUT
+                        Summary to write, .epub or .txt (default: <ebook name>.summary.epub beside the
+                        ebook)
+  -l LANGUAGE, --language LANGUAGE
+                        Language of the ebook, ISO-639-1 or ISO-639-3 code (default: the one the ebook says.
+                        PDF, TXT, DOCX... do not say it)
+  --to LANGUAGE         Language of the summary (default: the one of the ebook)
+  --sentences SENTENCES
+                        Sentences for each chapter at most, 1 to 30 (default: 6)
+  --chapters CHAPTERS   Chapters to summarize, as numbered by --list_chapters, i.e. 3-14,16 (default: all of
+                        them)
+  --list_chapters       Print the chapters of the ebook and stop
+  --overwrite           Write the summary again even if it exists
+  --no_cache            Ask the LLM again: without it, what was already summarized the same way is taken as
+                        it is
+  --device DEVICE       Device of the LLM, named as in e2v (default: the one e2v was installed for)
+  --llm_model LLM_MODEL
+                        LLM, as e2v's --llm_model (default: e2v's own)
+  --llm_url LLM_URL     OpenAI compatible server to use instead, as e2v's --llm_url, i.e.
+                        http://localhost:11434/v1 for Ollama. The text of the ebook is sent to it
+
+examples:
+  summarize_ebook.py book.epub
+  summarize_ebook.py book.epub --to fra --sentences 12
+  summarize_ebook.py book.txt --language eng -o /path/to/short.txt
+  summarize_ebook.py book.epub --list_chapters
+  summarize_ebook.py book.epub --chapters 3-14,16 --llm_url http://localhost:11434/v1
+```
+
 <a id="check-audiobook-hallucinations"></a>
 ### Controlla un audiolibro per verificare la presenza di allucinazioni: `tools/check_audiobook_hallucinations.py`
 Elenca le frasi di un audiolibro e2v completato che non pronunciano il loro testo: balbettio, una parola o una frase pronunciata due volte
@@ -1009,8 +1079,8 @@ examples:
 Fa il film di un capitolo dello [storyboard](#storyboard) senza convertire tutto l'ebook, per provarvi voci e immagini: una voce per personaggio, un'immagine per inquadratura con uno zoom o una panoramica lenti, sottotitoli disattivabili.
 Legge `<ebook name>.story.json`, corretto o no: chi parla, le inquadrature e ciò che mostrano vengono da lì.
 I modelli e i pacchetti vengono scaricati al primo uso.
-   1. Ogni personaggio che parla ha la voce scelta per lui nello storyboard (`--story_step voices` o la pagina delle voci), altrimenti ne riceve una di `voices/` della sua età e del suo genere, solo per le parole che dice: «disse Anna» resta alla voce del narratore. e2v dice il capitolo con il motore di `--tts_engine` (provato solo con XTTS), e riceve le opzioni che questo strumento non conosce (`--speed`, `--temperature`...).
-   2. Le inquadrature hanno le immagini dello storyboard (`--story_step images` o la pagina delle immagini). Quelle che mancano vengono disegnate allo stesso modo, accanto allo storyboard, con l'LLM (`--llm_model`, `--llm_url`) e il modello di immagini (`--image_model`) di e2v.
+   1. Each character who speaks has the voice picked for it in the storyboard (`--story_step voices` or the interface), else it gets one of `voices/` of its age and gender, for the words it says only: "said Anna" stays in the narrator's voice. e2v speaks the chapter with the engine of `--tts_engine` (tried with XTTS only), the options this tool does not know (`--speed`, `--temperature`...) are given to it.
+   2. The shots have the pictures of the storyboard (`--story_step images` or the interface). The missing ones are drawn the same way, beside the storyboard, with the LLM (`--llm_model`, `--llm_url`) and the image model (`--image_model`) of e2v.
    3. È montato come il film di un ebook intero, ogni immagine cambia quando comincia la sua inquadratura.
 
    - **Linux/MacOS**
