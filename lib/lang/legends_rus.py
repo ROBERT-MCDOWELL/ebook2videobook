@@ -739,7 +739,6 @@ legends = {
     'msg_motion_memory': 'Фильм: {model} рассчитана на GPU с {needed} ГБ, у этого {found}: памяти может не хватить',
     'msg_motion_saved': 'Движение этого плана сохранено. Когда редактор закрыт, ⇄ делает его клип заново',
     'error_motion': '{model} не смогла привести картинку в движение: {error}',
-    'error_motion_option': 'для --movie_motion нужны --story и фильм: ни --image_model none, ни --movie_size none',
     'error_story_motion': 'motion — это {{"mode": one of {modes}, "text": what moves}}',
     'msg_music_style': 'Музыка: стиль книги...',
     'msg_sound_texts': 'Звуки: описание {idx}/{total}',

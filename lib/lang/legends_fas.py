@@ -739,7 +739,6 @@ legends = {
     'msg_motion_memory': 'فیلم: {model} برای GPU با {needed} GB ساخته شده، این یکی {found} دارد: شاید جا نشود',
     'msg_motion_saved': 'حرکت این نما نگه داشته شد. پس از بستن ویرایشگر، ⇄ کلیپ آن را دوباره می‌سازد',
     'error_motion': '{model} نتوانست تصویری را به حرکت درآورد: {error}',
-    'error_motion_option': 'گزینه --movie_motion به --story و یک فیلم نیاز دارد: نه --image_model none و نه --movie_size none',
     'error_story_motion': 'motion به این شکل است: {{"mode": one of {modes}, "text": what moves}}',
     'msg_music_style': 'موسیقی: سبک کتاب...',
     'msg_sound_texts': 'صداها: توضیح {idx}/{total}',

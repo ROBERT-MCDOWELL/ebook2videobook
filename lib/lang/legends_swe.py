@@ -739,7 +739,6 @@ legends = {
     'msg_motion_memory': 'Film: {model} är gjord för en GPU med {needed} GB, den här har {found}: det kanske inte räcker',
     'msg_motion_saved': 'Tagningens rörelse är sparad. När redigeraren är stängd gör ⇄ om dess klipp',
     'error_motion': '{model} kunde inte sätta en bild i rörelse: {error}',
-    'error_motion_option': '--movie_motion kräver --story och en film: varken --image_model none eller --movie_size none',
     'error_story_motion': 'motion är {{"mode": one of {modes}, "text": what moves}}',
     'msg_music_style': 'Musik: bokens stil...',
     'msg_sound_texts': 'Ljud: beskrivning {idx}/{total}',

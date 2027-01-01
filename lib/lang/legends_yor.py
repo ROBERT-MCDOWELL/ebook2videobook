@@ -739,7 +739,6 @@ legends = {
     'msg_motion_memory': 'Fíìmù: a ṣe {model} fún GPU tó ní {needed} GB, èyí ní {found}: ó lè má gbà á',
     'msg_motion_saved': 'A ti tọ́jú ìṣípòpadà ìyàwòrán yìí. Lẹ́yìn tí a bá ti ti olóòtú pa, ⇄ máa tún àgékù fídíò rẹ̀ ṣe',
     'error_motion': '{model} kò lè mú àwòrán ṣípò padà: {error}',
-    'error_motion_option': '--movie_motion nílò --story àti fíìmù: kì í ṣe --image_model none tàbí --movie_size none',
     'error_story_motion': 'motion jẹ́ {{"mode": one of {modes}, "text": what moves}}',
     'msg_music_style': 'Orin: irú ìwé náà...',
     'msg_sound_texts': 'Àwọn ìró: àpèjúwe {idx}/{total}',

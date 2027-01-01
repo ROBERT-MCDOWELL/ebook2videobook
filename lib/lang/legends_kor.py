@@ -739,7 +739,6 @@ legends = {
     'msg_motion_memory': '영화: {model}은(는) {needed} GB GPU용입니다. 이 GPU는 {found}이라 메모리가 부족할 수 있습니다',
     'msg_motion_saved': '이 숏의 움직임을 저장했습니다. 편집기를 닫으면 ⇄로 클립을 다시 만듭니다',
     'error_motion': '{model}이(가) 그림에 움직임을 넣지 못했습니다: {error}',
-    'error_motion_option': '--movie_motion 에는 --story 와 영화가 필요합니다: --image_model none 과 --movie_size none 은 안 됩니다',
     'error_story_motion': 'motion 형식: {{"mode": one of {modes}, "text": what moves}}',
     'msg_music_style': '음악: 책의 스타일...',
     'msg_sound_texts': '소리: 설명 {idx}/{total}',

@@ -739,7 +739,6 @@ legends = {
     'msg_motion_memory': 'Película: {model} está hecho para una GPU de {needed} GB, esta tiene {found}: puede que no quepa',
     'msg_motion_saved': 'Se conserva el movimiento de este plano. Una vez cerrado el editor, ⇄ rehace su clip',
     'error_motion': '{model} no pudo poner una imagen en movimiento: {error}',
-    'error_motion_option': '--movie_motion necesita --story y una película: ni --image_model none ni --movie_size none',
     'error_story_motion': 'motion es {{"mode": one of {modes}, "text": what moves}}',
     'msg_music_style': 'Música: estilo del libro...',
     'msg_sound_texts': 'Sonidos: descripción {idx}/{total}',

@@ -739,7 +739,6 @@ legends = {
     'msg_motion_memory': 'సినిమా: {model} {needed} GB ఉన్న GPU కోసం తయారైంది, దీనిలో {found} ఉంది: సరిపోకపోవచ్చు',
     'msg_motion_saved': 'ఈ షాట్ కదలిక భద్రపరచబడింది. ఎడిటర్ మూసిన తర్వాత ⇄ దాని క్లిప్‌ను మళ్లీ తయారు చేస్తుంది',
     'error_motion': '{model} చిత్రాన్ని కదిలించలేకపోయింది: {error}',
-    'error_motion_option': '--movie_motion కు --story, ఒక సినిమా అవసరం: --image_model none గానీ --movie_size none గానీ కాకూడదు',
     'error_story_motion': 'motion అంటే {{"mode": one of {modes}, "text": what moves}}',
     'msg_music_style': 'సంగీతం: పుస్తకం శైలి...',
     'msg_sound_texts': 'ధ్వనులు: వివరణ {idx}/{total}',

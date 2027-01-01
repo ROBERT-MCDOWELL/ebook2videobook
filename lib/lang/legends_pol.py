@@ -739,7 +739,6 @@ legends = {
     'msg_motion_memory': 'Film: {model} jest przeznaczony dla GPU z {needed} GB, to ma {found}: może się nie zmieścić',
     'msg_motion_saved': 'Ruch tego ujęcia jest zachowany. Po zamknięciu edytora ⇄ robi jego klip na nowo',
     'error_motion': '{model} nie zdołał wprawić obrazu w ruch: {error}',
-    'error_motion_option': '--movie_motion wymaga --story i filmu: ani --image_model none, ani --movie_size none',
     'error_story_motion': 'motion to {{"mode": one of {modes}, "text": what moves}}',
     'msg_music_style': 'Muzyka: styl książki...',
     'msg_sound_texts': 'Dźwięki: opis {idx}/{total}',

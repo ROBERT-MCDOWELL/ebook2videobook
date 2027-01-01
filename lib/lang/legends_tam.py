@@ -739,7 +739,6 @@ legends = {
     'msg_motion_memory': 'திரைப்படம்: {model} {needed} GB கொண்ட GPU க்காக உருவாக்கப்பட்டது, இதில் {found} உள்ளது: இடம் போதாமல் இருக்கலாம்',
     'msg_motion_saved': 'இந்த ஷாட்டின் அசைவு சேமிக்கப்பட்டது. திருத்தி மூடப்பட்ட பிறகு, ⇄ அதன் காணொளித் துண்டை மீண்டும் உருவாக்கும்',
     'error_motion': '{model} ஒரு படத்திற்கு அசைவூட்ட முடியவில்லை: {error}',
-    'error_motion_option': '--movie_motion க்கு --story யும் ஒரு திரைப்படமும் தேவை: --image_model none அல்லது --movie_size none கூடாது',
     'error_story_motion': 'motion என்பது {{"mode": one of {modes}, "text": what moves}}',
     'msg_music_style': 'இசை: புத்தகத்தின் பாணி...',
     'msg_sound_texts': 'ஒலிகள்: விளக்கம் {idx}/{total}',

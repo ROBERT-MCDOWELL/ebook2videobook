@@ -739,7 +739,6 @@ legends = {
     'msg_motion_memory': 'Film: {model} {needed} GB\'lık bir GPU için yapılmıştır, bunda {found} var: sığmayabilir',
     'msg_motion_saved': 'Bu çekimin hareketi saklandı. Düzenleyici kapanınca ⇄ klibini yeniden yapar',
     'error_motion': '{model} bir resmi hareketlendiremedi: {error}',
-    'error_motion_option': '--movie_motion için --story ve bir film gerekir: ne --image_model none ne de --movie_size none',
     'error_story_motion': 'motion şöyledir: {{"mode": one of {modes}, "text": what moves}}',
     'msg_music_style': 'Müzik: kitabın stili...',
     'msg_sound_texts': 'Sesler: açıklama {idx}/{total}',

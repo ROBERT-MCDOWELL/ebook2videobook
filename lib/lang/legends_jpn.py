@@ -739,7 +739,6 @@ legends = {
     'msg_motion_memory': '映画: {model} は {needed} GB の GPU 向けです。この GPU は {found} なので、収まらない可能性があります',
     'msg_motion_saved': 'このショットの動きを保存しました。エディターを閉じたあと、⇄ でクリップを作り直せます',
     'error_motion': '{model} は画像に動きをつけられませんでした: {error}',
-    'error_motion_option': '--movie_motion には --story と映画が必要です: --image_model none と --movie_size none は使えません',
     'error_story_motion': 'motion の形式: {{"mode": one of {modes}, "text": what moves}}',
     'msg_music_style': '音楽: 本のスタイル...',
     'msg_sound_texts': '音: 説明 {idx}/{total}',
