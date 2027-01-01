@@ -6,7 +6,7 @@ from check import finish, ok, work_dir, without_tts
 
 without_tts()
 
-import numpy as np, soundfile as sf, lib.classes.motion as MM
+import numpy as np, soundfile as sf, lib.classes.motion as MM, lib.classes.image_engine as IE
 
 from types import SimpleNamespace as NS
 from PIL import Image
@@ -15,6 +15,7 @@ from lib.classes.scenes import Scenes
 from lib.classes.pictures import Pictures
 from lib.classes.movie import Movie, MovieCancelled
 from lib.classes.motion import Motion
+from lib.classes.motion_engine import MotionEngine
 from lib.classes.image_engine import ImageCancelled, ImageMemory
 from lib.conf_motion import *
 from lib.lang import legends
@@ -217,6 +218,35 @@ ok('says nothing: no clip', m2.voice({**clips[0], "start": 2.5, "end": 5.5}, sen
 long = [{"shot": shot(9, 'moves', prompt='l'), "others": [], "start": 0, "end": 60}]
 m, r9, _ = run(long, [0], [])
 ok('a minute: the model stops before', count('animate')[0][3] == Motion.longest('moves') and r9[0]['frames'] == 361, Engine.log)
+# the other model of the shots that move
+def by(model:str)->dict:
+    item = {**long[0], "shot": shot(9, 'moves', prompt='l')}
+    item['shot']['motion']['model'] = model
+    return item
+
+m, r10, _ = run([by('ltx')], [0], [])
+ok('the model picked for it', count('start') == [('start', 'ltx')] and count('animate')[0][3] == Motion.longest('ltx') == 481 and r10[0]['file'] != r9[0]['file'], Engine.log)
+m, r11, _ = run([by('moves')], [0], [])
+ok('the first one again: its clip is still there', r11 == r9 and not Engine.log, Engine.log)
+ok('a voice has one model', set(motion_movers.values()) == set(motion_models) - {'speaks'} and default_motion_model in motion_movers)
+for name in motion_movers.values():
+    cfg = motion_models[name]
+    ok(f'{name}: frames its model can make, as many for a second as the movie', all((cfg[key] - 1) % cfg['frames_step'] == 0 for key in ('frames', 'frames_min')) and cfg['fps'] == 25)
+
+class GatedRepoError(OSError):
+    # as the one of huggingface_hub, told by its name
+    pass
+
+def refuse(*args, **options)->None:
+    raise GatedRepoError('403')
+
+download, IE.hf_download = IE.hf_download, refuse
+try:
+    MotionEngine('cuda', 'ltx')._download(motion_models['ltx'])
+    ok('conditions not accepted', False)
+except RuntimeError as e:
+    ok('conditions not accepted: where to do it', str(e) == legends['error_orpheus_gated'].format(repo=motion_models['ltx']['repo']), e)
+IE.hf_download = download
 # failures
 Engine.fail = {"start_speaks": RuntimeError('no network')}
 fresh = lambda k: [{**c, "shot": {**c['shot'], "motion": {**c['shot']['motion'], "seed": k}} if c['shot'] else None} for c in clips]

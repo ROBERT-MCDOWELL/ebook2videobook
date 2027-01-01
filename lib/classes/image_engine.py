@@ -4,7 +4,7 @@ from typing import Any, Callable, Optional
 from lib.classes.subprocess_pipe import SubprocessPipe
 from lib.classes.device_installer import DeviceInstaller
 from lib.classes.tts_engines.common.hf_download import hf_download
-from lib.conf import devices, tts_dir
+from lib.conf import devices, hf_refused, tts_dir
 from lib.conf_image import image_models, image_model_auto, image_auto_order, image_packages
 from lib.lang import legends
 
@@ -78,7 +78,13 @@ class ImageEngine:
         path = ''
         msg = legends['msg_image_downloading'].format(model=cfg['label'], size=cfg['size_gb'])
         for file in cfg['files']:
-            path = hf_download(self.progress_bar, msg, repo_id=cfg['repo'], filename=file, revision=cfg['revision'], cache_dir=tts_dir)
+            try:
+                path = hf_download(self.progress_bar, msg, repo_id=cfg['repo'], filename=file, revision=cfg['revision'], cache_dir=tts_dir)
+            except Exception as e:
+                if not hf_refused(e):
+                    raise
+                error = legends['error_orpheus_gated'].format(repo=cfg['repo'])
+                raise RuntimeError(error) from e
         return path
 
     def unload(self)->None:

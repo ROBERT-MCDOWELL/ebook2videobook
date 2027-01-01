@@ -534,12 +534,12 @@ span[data-testid="block-info"] {
 	overflow: visible !important;
 	padding: 20px 0 20px 10px !important;
 }
-#gr_ebook_mode, #gr_interlude_model, #gr_ebook_type, #gr_llm_model, #gr_image_model, #gr_image_style, #gr_movie_size, #gr_movie_motion, #gr_movie_sound {
+#gr_ebook_mode, #gr_interlude_model, #gr_ebook_type, #gr_llm_model, #gr_image_model, #gr_image_style, #gr_movie_size, #gr_movie_motion, #gr_motion_model, #gr_movie_sound {
 	display: flex !important;
 	flex-direction: column !important;
 	justify-content: center !important;
 }
-#gr_ebook_mode > .container, #gr_interlude_model > .container, #gr_ebook_type > .container, #gr_llm_model > .container, #gr_image_model > .container, #gr_image_style > .container, #gr_movie_size > .container, #gr_movie_motion > .container, #gr_movie_sound > .container {
+#gr_ebook_mode > .container, #gr_interlude_model > .container, #gr_ebook_type > .container, #gr_llm_model > .container, #gr_image_model > .container, #gr_image_style > .container, #gr_movie_size > .container, #gr_movie_motion > .container, #gr_motion_model > .container, #gr_movie_sound > .container {
 	height: auto !important;
 }
 /* the storyboard on lines of its own, as wide as the group: three cells on each, two when it is narrow. All but its LLM once it
@@ -548,15 +548,15 @@ span[data-testid="block-info"] {
 	flex-wrap: wrap !important;
 	align-items: stretch !important;
 }
-#gr_story_enabled, #gr_ebook_type, #gr_llm_model, #gr_image_model, #gr_image_style, #gr_movie_size, #gr_movie_motion, #gr_movie_sound {
+#gr_story_enabled, #gr_ebook_type, #gr_llm_model, #gr_image_model, #gr_image_style, #gr_movie_size, #gr_movie_motion, #gr_motion_model, #gr_movie_sound {
 	flex: 1 1 max(30%, min(48%, 200px)) !important;
 }
 /* a long name ends before the arrow */
-#gr_ebook_type input, #gr_llm_model input, #gr_image_model input, #gr_image_style input {
+#gr_ebook_type input, #gr_llm_model input, #gr_image_model input, #gr_image_style input, #gr_motion_model input {
 	padding-right: 20px !important;
 	text-overflow: ellipsis !important;
 }
-#gr_row_story:not(:has(#gr_story_enabled input:checked)) :is(#gr_ebook_type, #gr_image_model, #gr_image_style, #gr_movie_size, #gr_movie_motion, #gr_movie_sound) {
+#gr_row_story:not(:has(#gr_story_enabled input:checked)) :is(#gr_ebook_type, #gr_image_model, #gr_image_style, #gr_movie_size, #gr_movie_motion, #gr_motion_model, #gr_movie_sound) {
 	display: none !important;
 }
 /* checkbox and label on the right, against the music model */

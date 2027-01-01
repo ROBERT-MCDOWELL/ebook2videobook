@@ -5,7 +5,7 @@ import sys
 from unittest.mock import MagicMock
 from check import finish, ok, root_dir, work_dir
 
-for module in ('torch', 'diffusers', 'diffusers.image_processor', 'transformers'):
+for module in ('torch', 'diffusers', 'diffusers.image_processor', 'diffusers.pipelines', 'diffusers.pipelines.ltx2', 'diffusers.pipelines.ltx2.utils', 'transformers'):
     sys.modules[module] = MagicMock()
 sys.path.insert(0, f'{root_dir}/lib/classes/tts_engines/workers')
 
@@ -15,9 +15,10 @@ from types import SimpleNamespace
 from PIL import Image, ImageChops, ImageOps
 from picture_helpers import crop_face, find_border
 from image_worker import Painter
-from motion_worker import Animator
+from motion_worker import Animator, animators
 from sound_worker import SoundMaker
 from lib.conf_image import image_models
+from lib.conf_motion import motion_models, motion_movers
 from lib.conf_sound import default_sound_model, sound_models
 
 width, height = 768, 432
@@ -116,6 +117,31 @@ fitted = animator._fit(framed.copy())
 ok('a clip starts without the border', fitted.size == (864, 480) and find_border(fitted) is None, fitted.size)
 fitted = animator._fit(plain.copy())
 ok('a picture without a border is only resized', ImageChops.difference(fitted, ImageOps.fit(plain, (864, 480), Image.Resampling.LANCZOS, centering=(0.5, 0.3))).getbbox() is None)
+ok('each model of the clips has its class', {model['pipeline'] for model in motion_models.values()} == set(animators))
+for name in motion_movers.values():
+    model = motion_models[name]
+    mover = animators[model['pipeline']](dict(model), '/x', 'cuda')
+    for frames in (1, 13, 97, model['frames'], model['frames'] + 12, model['parts_max'] * (model['frames'] - 1) + 1):
+        parts = mover.parts(frames)
+        ok(f'{name}: {frames} frames in parts it can make', len(parts) <= model['parts_max'] and sum(parts) - len(parts) + 1 >= frames and all(model['frames_min'] <= count <= model['frames'] and count % model['frames_step'] == 1 for count in parts), parts)
+# LTX-2.5, the last one: its memory, its options
+kind = mover.diffusers.LTX2VideoTransformer3DModel
+kind.__name__ = 'LTX2VideoTransformer3DModel'
+for free, weights in ((25e9, 18e9), (5e9, 1e9)):
+    mover.torch.cuda.mem_get_info.return_value = (free, 30e9)
+    mover._load()
+    spread = kind.from_pretrained.call_args.kwargs
+    ok(f'{free / 1e9:.0f} GB free: room for its work, the other layers wait in the RAM', spread['device_map'] == 'auto' and spread['max_memory'] == {0: weights, "cpu": 10 ** 15}, spread)
+mover._compressed = lambda picture: picture
+options = mover._options('a picture', 'words', 'words for the sound', 'mask')
+ok('one pass for each step', (options['stg_scale'], options['modality_scale'], options['audio_guidance_scale'], options['audio_stg_scale'], options['audio_modality_scale']) == (0.0, 1.0, 1.0, 0.0, 1.0) and options['frame_rate'] == 25.0, options)
+ok('what was read before', mover.pipe.connectors('anything', padding_side='left') == ('words', 'words for the sound', 'mask') and (options['prompt_embeds'], options['prompt_attention_mask']) == ('words', 'mask'))
+del mover._compressed
+pressed = mover._compressed(plain)
+difference = np.asarray(pressed).astype(int) - np.asarray(plain)
+ok('a picture compressed as a video: nearly the same', pressed.size == plain.size and 0 < np.abs(difference).mean() < 4 and np.abs(difference.mean(axis=(0, 1))).max() < 2, np.abs(difference).mean(), difference.mean(axis=(0, 1)))
+mover.model['crf'] = 'x'
+ok('not possible here: as it is', mover._compressed(plain) is plain)
 cfg = sound_models[default_sound_model]
 for device, takes in (('cpu', 1), ('cuda', cfg['takes'])):
     maker = SoundMaker(dict(cfg), '', device)

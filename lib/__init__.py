@@ -68,7 +68,7 @@ from .conf_image import image_models, image_model_auto, image_model_none, defaul
 
 from .conf_movie import movie_sizes, movie_size_none, default_movie_size, video_formats
 
-from .conf_motion import motion_none, movie_motions, default_movie_motion, motion_modes, motion_models
+from .conf_motion import motion_none, movie_motions, default_movie_motion, motion_modes, motion_models, motion_movers, default_motion_model
 
 from .conf_sound import sound_none, movie_sounds, default_movie_sound, sound_models, default_sound_model, music_styles, sound_volume_max, default_sound_volume
 
@@ -124,7 +124,7 @@ __all__ = [
     "movie_sizes", "movie_size_none", "default_movie_size", "video_formats",
 
     # from conf_motion
-    "motion_none", "movie_motions", "default_movie_motion", "motion_modes", "motion_models",
+    "motion_none", "movie_motions", "default_movie_motion", "motion_modes", "motion_models", "motion_movers", "default_motion_model",
 
     # from conf_sound
     "sound_none", "movie_sounds", "default_movie_sound", "sound_models", "default_sound_model", "music_styles", "sound_volume_max", "default_sound_volume"

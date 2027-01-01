@@ -9,7 +9,7 @@ from lib.conf_llm import llm_models, llm_model_auto, llm_url_env, llm_model_env,
 from lib.conf_ebook import ebook_types, ebook_type_auto
 from lib.conf_image import image_models, image_model_auto, image_model_none, default_image_model, image_styles, image_style_auto
 from lib.conf_movie import movie_sizes, movie_size_none, default_movie_size, video_formats
-from lib.conf_motion import movie_motions, motion_none, motion_models, default_movie_motion
+from lib.conf_motion import movie_motions, motion_none, motion_models, motion_movers, default_movie_motion, default_motion_model
 from lib.conf_sound import movie_sounds, sound_none, sound_models, music_styles, sound_volume_max, default_movie_sound, default_sound_model
 from lib.lang import legends
 
@@ -487,6 +487,8 @@ the audio, the chapters and the subtitles (default: {default_movie_size}). {movi
     headless_optional_group.add_argument(cli_options[49], type=str, default=None, choices=movie_motions, help=f'''(with --story, optional) Shots a video model sets in motion, on a GPU of {motion_models['speaks']['memory_gb']} GB or more: speech, the characters
 seen speaking, their lips on their voice ({motion_models['speaks']['size_gb']} GB to download), or all, the other shots too ({motion_models['moves']['size_gb']} GB more).
 Default is {default_movie_motion}: a slow zoom or pan on each picture. "motion" in the project file: how one shot moves.''')
+    headless_optional_group.add_argument(cli_options[56], type=str, default=None, choices=list(motion_movers), help=f'''(with --movie_motion all, optional) Video model of the shots where nobody speaks: {', '.join(f"{name} ({motion_models[model]['label']}, {motion_models[model]['size_gb']} GB to download, a GPU of {motion_models[model]['memory_gb']} GB or more)" for name, model in motion_movers.items())}.
+Default is {default_motion_model}. ltx: accept its conditions at https://huggingface.co/{motion_models['ltx']['repo']} first, then set HF_TOKEN to a token of your account.''')
     headless_optional_group.add_argument(cli_options[50], type=str, default=None, choices=list(movie_sounds), help=f'''(with --story, optional) What is heard under the voices of the movie: music, made from the mood of each scene by the model of --interlude_model,
 ambience, the sounds of its place ({sound_models[default_sound_model]['size_gb']} GB to download), or all. Both are lower while somebody speaks, the audiobook has none of them.
 Default is {default_movie_sound}. "music" and "ambience" of a scene in the project file: their text, a file of your own, or false for none.''')
@@ -681,7 +683,7 @@ in the words of the ebook. Default is 0, the whole ebook. "outline" of a scene i
                 error = legends['error_image_option'].format(steps='|'.join(story_image_steps))
             elif args.get('movie_size') and (not args['story_enabled'] or (args.get('image_model') == image_model_none and args['movie_size'] != movie_size_none)):
                 error = legends['error_movie_option']
-            elif (args.get('movie_motion') or motion_none) != motion_none and (not args['story_enabled'] or args.get('image_model') == image_model_none or args.get('movie_size') == movie_size_none):
+            elif ((args.get('movie_motion') or motion_none) != motion_none or args.get('motion_model')) and (not args['story_enabled'] or args.get('image_model') == image_model_none or args.get('movie_size') == movie_size_none):
                 error = legends['error_motion_option']
             elif (args.get('movie_sound') or sound_none) != sound_none and (not args['story_enabled'] or args.get('image_model') == image_model_none or args.get('movie_size') == movie_size_none):
                 error = legends['error_sound_option']

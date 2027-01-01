@@ -11,16 +11,24 @@ motion_modes = ['auto', 'speaks', 'moves', 'still']
 # a mouth too small, or out of the picture, does not speak by itself
 motion_speech_framings = ('close-up', 'medium', 'full')
 
-# mode -> its model, run by diffusers in its own worker (workers/motion_worker.py): name shown, repo at a pinned commit and its
-# files, size_gb of the download, memory_gb of the GPU it is made for.
-# width and height: multiples of 16, as wide as the pictures. fps: the frames of the model for a second of the movie, whose
-# frames they are: made for 24 per second, the ones of "moves" are read a little faster.
-# frames: the most at once, frames_min: the least. parts_max: a longer shot goes on from there, up to this many times, then its
-# last frame stays: after some of them faces and colors drift
+# option value (the list beside the one of the motion, --motion_model): the one of motion_models for the shots that move and do not
+# speak. Only "speaks" gives a voice its lips
+motion_movers = {"kandinsky": 'moves', "ltx": 'ltx'}
+default_motion_model = 'kandinsky'
+
+# mode, or one of motion_movers -> its model, run by diffusers in its own worker (workers/motion_worker.py): name shown, repo at a
+# pinned commit and its files, size_gb of the download, memory_gb of the GPU it is made for.
+# width and height: multiples of 16, of 32 for "ltx", as wide as the pictures. fps: the frames of the model for a second of the movie,
+# whose frames they are: made for 24 per second, the ones of "moves" are read a little faster.
+# frames: the most at once, frames_min: the least, both a multiple of frames_step and one. parts_max: a longer shot goes on from
+# there, up to this many times, then its last frame stays: after some of them faces and colors drift
+# ltx: LTX-2.x Community License, free under 10 million dollars of revenue a year. Its conditions are accepted on its page of Hugging
+# Face first. work_gb: what it needs on the GPU beside its weights for a clip of "frames": the ones that do not fit stay in the RAM.
+# crf: the picture is compressed as the videos it learned from
 motion_models = {
     "speaks": {
         "label": 'Kandinsky S2V Lite', "repo": 'kandinskylab/Kandinsky-S2V-1.0-Lite-distill-Diffusers', "revision": 'ed1a9b2cd3c61e967d590df3897e6c43a7487bf6', "size_gb": 24, "memory_gb": 12,
-        "speaks": True, "pipeline": 'KandinskyS2VDistilledAutoBlocks', "encoder": 'Qwen2_5OmniThinkerForConditionalGeneration', "processor": 'Qwen2_5OmniProcessor',
+        "pipeline": 'KandinskyS2VDistilledAutoBlocks', "encoder": 'Qwen2_5OmniThinkerForConditionalGeneration', "processor": 'Qwen2_5OmniProcessor',
         "steps": 16, "fps": 25, "frames": 125, "frames_min": 117, "parts_max": 12, "width": 864, "height": 480,
         "files": [
             'modular_model_index.json', 'scheduler/scheduler_config.json', 'text_encoder/config.json', 'text_encoder/generation_config.json', 'text_encoder/model.safetensors',
@@ -31,14 +39,30 @@ motion_models = {
     },
     "moves": {
         "label": 'Kandinsky 6 Lite', "repo": 'kandinskylab/Kandinsky-6.0-Lite-distill-5s-Diffusers', "revision": '4c487e8b4aeeb9059e5a77905aa2ddb59ec28f81', "size_gb": 25, "memory_gb": 12,
-        "speaks": False, "pipeline": 'Kandinsky6TI2VAPipeline', "encoder": 'Qwen2_5_VLForConditionalGeneration', "processor": 'Qwen2_5_VLProcessor',
-        "steps": 10, "fps": 25, "frames": 121, "frames_min": 25, "parts_max": 3, "width": 864, "height": 480,
+        "pipeline": 'Kandinsky6TI2VAPipeline', "encoder": 'Qwen2_5_VLForConditionalGeneration', "processor": 'Qwen2_5_VLProcessor',
+        "steps": 10, "fps": 25, "frames": 121, "frames_min": 25, "frames_step": 4, "parts_max": 3, "width": 864, "height": 480,
         "files": [
             'model_index.json', 'scheduler/scheduler_config.json', 'text_encoder/config.json', 'text_encoder/generation_config.json', 'text_encoder/model-00001-of-00005.safetensors',
             'text_encoder/model-00002-of-00005.safetensors', 'text_encoder/model-00003-of-00005.safetensors', 'text_encoder/model-00004-of-00005.safetensors',
             'text_encoder/model-00005-of-00005.safetensors', 'text_encoder/model.safetensors.index.json', 'text_encoder_2/config.json', 'text_encoder_2/model.safetensors',
             'tokenizer/chat_template.jinja', 'tokenizer/processor_config.json', 'tokenizer/tokenizer.json', 'tokenizer/tokenizer_config.json', 'tokenizer_2/tokenizer.json',
             'tokenizer_2/tokenizer_config.json', 'transformer/config.json', 'transformer/diffusion_pytorch_model.safetensors', 'vae/config.json', 'vae/diffusion_pytorch_model.safetensors'
+        ]
+    },
+    "ltx": {
+        "label": 'LTX-2.5', "repo": 'Lightricks/LTX-2.5-Diffusers', "revision": '6c8059af7e66620e0c6bab3237cd591e2fdf61b7', "size_gb": 70, "memory_gb": 16,
+        "pipeline": 'LTX2ImageToVideoPipeline', "encoder": 'Gemma4UnifiedForConditionalGeneration', "processor": '',
+        "steps": 8, "fps": 25, "frames": 241, "frames_min": 25, "frames_step": 8, "parts_max": 2, "width": 1024, "height": 576, "work_gb": 7, "crf": 18,
+        "files": [
+            'model_index.json', 'audio_vae/config.json', 'audio_vae/diffusion_pytorch_model.safetensors', 'connectors/config.json',
+            'connectors/diffusion_pytorch_model-00001-of-00002.safetensors', 'connectors/diffusion_pytorch_model-00002-of-00002.safetensors',
+            'connectors/diffusion_pytorch_model.safetensors.index.json', 'scheduler/scheduler_config.json', 'text_encoder/config.json', 'text_encoder/generation_config.json',
+            'text_encoder/model-00001-of-00005.safetensors', 'text_encoder/model-00002-of-00005.safetensors', 'text_encoder/model-00003-of-00005.safetensors',
+            'text_encoder/model-00004-of-00005.safetensors', 'text_encoder/model-00005-of-00005.safetensors', 'text_encoder/model.safetensors.index.json',
+            'tokenizer/chat_template.jinja', 'tokenizer/tokenizer.json', 'tokenizer/tokenizer_config.json', 'transformer/config.json',
+            'transformer/diffusion_pytorch_model-00001-of-00004.safetensors', 'transformer/diffusion_pytorch_model-00002-of-00004.safetensors',
+            'transformer/diffusion_pytorch_model-00003-of-00004.safetensors', 'transformer/diffusion_pytorch_model-00004-of-00004.safetensors',
+            'transformer/diffusion_pytorch_model.safetensors.index.json', 'vae/config.json', 'vae/diffusion_pytorch_model.safetensors'
         ]
     }
 }

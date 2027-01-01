@@ -37,7 +37,7 @@ cli_options = [
     '--story', '--story_step', '--llm_model', '--llm_url',
     '--image_model', '--image_style', '--movie_size', '--movie_motion',
     '--movie_sound', '--music_style', '--music_volume', '--ambience_volume',
-    '--movie_length', '--ebook_type'
+    '--movie_length', '--ebook_type', '--motion_model'
 ]
 
 workflow_id = 'ba800d22-ee51-11ef-ac34-d4ae52cfd9ce'

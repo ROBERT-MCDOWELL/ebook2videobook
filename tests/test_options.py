@@ -58,5 +58,15 @@ ok('the ones with video', [run('--story', '--output_format', name)[0] for name i
 for name in [name for name in output_formats if name not in video_formats]:
     found, output = run('--story', '--output_format', name)
     ok(f'{name} is refused', found is None and legends['error_story_format'].format(ext=name, formats='mp4, mov, webm') in output, (found, output))
+######## --motion_model
+
+ok('its default', run('--story', '--movie_motion', 'all')[0] == 'mp4' and converted[0]['motion_model'] is None)
+ok('the one picked', run('--story', '--movie_motion', 'all', '--motion_model', 'ltx')[0] == 'mp4' and converted[0]['motion_model'] == 'ltx')
+for options in (('--motion_model', 'ltx'), ('--story', '--motion_model', 'ltx', '--movie_size', 'none'), ('--story', '--motion_model', 'ltx', '--image_model', 'none')):
+    found, output = run(*options)
+    ok(f"refused without a movie: {' '.join(options)}", found is None and legends['error_motion_option'] in output, (found, output))
+
+######## --story_step
+
 ok('also to stop after a step', run('--story', '--story_step', 'scenes', '--output_format', 'm4b')[0] is None and run('--story', '--story_step', 'scenes')[0] == 'mp4')
 finish()

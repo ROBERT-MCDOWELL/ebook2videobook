@@ -49,6 +49,7 @@ def set_story_options(session:DictProxy, args:dict)->None:
     session['image_style'] = ' '.join(str(args.get('image_style') or image_style_auto).split())
     session['movie_size'] = args.get('movie_size') if args.get('movie_size') in [movie_size_none, *movie_sizes] else default_movie_size
     session['movie_motion'] = args.get('movie_motion') if args.get('movie_motion') in movie_motions else default_movie_motion
+    session['motion_model'] = args.get('motion_model') if args.get('motion_model') in motion_movers else default_motion_model
     session['movie_sound'] = args.get('movie_sound') if args.get('movie_sound') in movie_sounds else default_movie_sound
     session['music_style'] = str(args.get('music_style') or '')
     session['movie_length'] = args.get('movie_length')
@@ -691,16 +692,17 @@ def change_motion(session_id:str, block:int, sentence:int, mode:str, text:str)->
         owners = json.load(f)
     for owner in owners:
         if owner['shot']['id'] == shot['id']:
-            owner['shot']['motion'] = shot_motion(pictures, shot, owner['scene'].get('style', ''), option)
+            owner['shot']['motion'] = shot_motion(pictures, shot, owner['shot']['motion'].get('model', 'moves'), owner['scene'].get('style', ''), option)
     with open(shots_json, 'w', encoding='utf-8') as f:
         json.dump(owners, f, ensure_ascii=False)
     return True
 
-def shot_motion(pictures:Pictures, shot:dict, style:str='', option:str='')->dict:
-    # what Motion needs of a shot. style, option: the ones its movie was made with, else the ones of its chapter
+def shot_motion(pictures:Pictures, shot:dict, model:str, style:str='', option:str='')->dict:
+    # what Motion needs of a shot. model: the one of motion_models when it only moves. style, option: the ones its movie was made
+    # with, else the ones of its chapter
     option = option or pictures.motion_of(pictures.scene_of[shot['id']])
     mode = pictures.movement(shot, option)
-    return {"option": option, "mode": mode, "prompt": pictures.motion_prompt(shot, style, option) if mode != 'still' else '', "seed": shot.get('motion', {}).get('seed', 0)}
+    return {"option": option, "mode": mode, "model": model, "prompt": pictures.motion_prompt(shot, style, option) if mode != 'still' else '', "seed": shot.get('motion', {}).get('seed', 0)}
 
 def story_owners(session_id:str, story:Story)->dict:
     # the shot of each sentence of the audiobook, (block, sentence) as its subtitles number them, with what a movie needs of it
@@ -718,7 +720,7 @@ def story_owners(session_id:str, story:Story)->dict:
                 scene, shot = owner
                 owners[(x, i)] = {
                     "block": x, "sentence": i, "spoken": spoken, "scene": {**{key: scene[key] for key in ('id', 'chapter', 'place', 'time')}, "style": pictures.style_of(scene), "sounds": sounds.used(scene)},
-                    "shot": {"id": shot['id'], "speaker": shot['speaker'], "framing": shot['framing'], "picture": {"file": shot['picture']['file']} if shot.get('picture') else None, "motion": shot_motion(pictures, shot)}
+                    "shot": {"id": shot['id'], "speaker": shot['speaker'], "framing": shot['framing'], "picture": {"file": shot['picture']['file']} if shot.get('picture') else None, "motion": shot_motion(pictures, shot, motion_movers[session['motion_model']])}
                 }
     return owners
 

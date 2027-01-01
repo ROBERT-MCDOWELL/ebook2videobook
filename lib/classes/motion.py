@@ -159,6 +159,9 @@ class Motion:
         for i, (clip, picture) in enumerate(zip(clips, files)):
             shot = clip['shot']
             model = shot['motion']['mode'] if shot is not None and shot.get('motion') else 'still'
+            if model == 'moves':
+                # none in the shots of a movie made before there was a choice
+                model = shot['motion'].get('model', model)
             # the picture of another shot, or of the place, is not what the prompt tells
             if model not in motion_models or model in self.lost or not shot.get('picture') or self.pictures.path(shot['picture']['file']) != picture:
                 continue

@@ -52,7 +52,7 @@ def fresh(done:str='outline', **k)->Any:
     # the last step
     session = Session(
         id='x', status=core.status_tags['EDIT'], story_page=done, story_done=done, story_json=path, story_step='', story_again=False, story_scope='', process_dir=work_dir, filename_noext='book',
-        cancellation_requested=False, is_gui_process=True, image_model='auto', movie_size='720p', movie_motion='all', movie_sound='all', ebook_type='auto', image_style='auto', metadata={"title": 'Book', "creator": ''}, ebook='book.epub',
+        cancellation_requested=False, is_gui_process=True, image_model='auto', movie_size='720p', movie_motion='all', motion_model='kandinsky', movie_sound='all', ebook_type='auto', image_style='auto', metadata={"title": 'Book', "creator": ''}, ebook='book.epub',
         language='eng', translate_enabled=False, translate=None, voice=None, custom_model=None, tts_engine='xtts', voice_dir=f'{work_dir}/v',
         blocks_current={"blocks": [
             {"id": 'a', "keep": True, "title": 'The door', "text": 'Ann opens it. “Come in!” “No!”'}, {"id": 'n', "keep": False, "text": 'Not this one.'}, {"id": 'e', "keep": True, "text": ' '},

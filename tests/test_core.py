@@ -324,7 +324,7 @@ def engine(session_id:str, kind:str)->Maker:
 core_story.LLMEngine, core_story.sound_engine = Writer, engine
 core.cleanup_models_cache = lambda *_: None
 made, failing = [], {}
-options = {"image_model": 'auto', "movie_size": '480p', "movie_motion": 'none', "movie_sound": 'all', "image_style": 'auto', "music_style": '', "music_volume": None, "ambience_volume": None, "story_scope": '', "llm_model": 'auto', "script_mode": 'native', "interlude_model": 'audiocraft'}
+options = {"image_model": 'auto', "movie_size": '480p', "movie_motion": 'none', "motion_model": 'kandinsky', "movie_sound": 'all', "image_style": 'auto', "music_style": '', "music_volume": None, "ambience_volume": None, "story_scope": '', "llm_model": 'auto', "script_mode": 'native', "interlude_model": 'audiocraft'}
 s = session(**options)
 ok('steps of the options', core_story.story_steps_of(s)[-1] == 'sounds' and core_story.story_steps_of({**s, "movie_sound": 'none'})[-1] == 'images' and core_story.story_steps_of({**s, "movie_size": 'none'})[-1] == 'images' and core_story.story_steps_of({**s, "image_model": 'none'})[-1] == 'voices')
 alerts.clear()
@@ -356,11 +356,28 @@ alerts.clear()
 core_story.story_bar = lambda session_id, work: work(lambda share, desc: None)
 e = core_story.create_story('x', ['sounds'])
 ok('interface: made again, and its page', e is None and data()['scenes'][0]['ambience']['file'] != 'nowhere/rain.mp3' and s['story_page'] == 'sounds' and any('rain.mp3' in alert for alert in alerts), (e, alerts))
+######## the video model of the shots that move
+
+s.update(is_gui_process=False, movie_motion='all', motion_model='ltx')
+story = core_story.Story(s['story_json'], '')
+story.load()
+owners = core_story.story_owners('x', story)
+ok('the one picked', {owner['shot']['motion']['model'] for owner in owners.values()} == {'ltx'}, owners)
+os.makedirs(f"{s['process_dir']}/movie", exist_ok=True)
+shots_json = f"{s['process_dir']}/movie/shots.json"
+json.dump(list(owners.values()), open(shots_json, 'w'))
+# the editor of a sentence is in the interface, where the project file is the one of its session
+story.path = core_story.story_file(s)
+story.save()
+s['motion_model'] = 'kandinsky'
+block, sentence = next(iter(owners))
+ok('corrected later: the one its movie was made with', core_story.change_motion('x', block, sentence, 'moves', 'The door opens') and (motion := json.load(open(shots_json))[0]['shot']['motion'])['model'] == 'ltx' and motion['mode'] == 'moves' and 'The door opens' in motion['prompt'], json.load(open(shots_json))[0]['shot'])
+
 ######## what the outline leaves out
 
 def outlined(shots:list, **k)->Any:
     # shots: the numbers of the ones of the first chapter that go
-    s = session(movie_size='720p', image_model='none', movie_motion='zoom', movie_sound='none', final_name='b.m4b', **k)
+    s = session(movie_size='720p', image_model='none', movie_motion='zoom', motion_model='kandinsky', movie_sound='none', final_name='b.m4b', **k)
     core_story.create_story('x', ['voices'])
     d = data()
     d['scenes'][0].update(outline='shorten', outline_locked=True)

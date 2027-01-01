@@ -14,6 +14,7 @@ from lib import core, gradio_story, output_formats
 from lib.classes.pictures import Pictures
 from lib.conf_ebook import ebook_types
 from lib.conf_image import image_styles
+from lib.conf_motion import default_motion_model, motion_movers, movie_motions
 from lib.conf_sound import music_styles
 from lib.conf_llm import story_first_steps
 from lib.lang import legends, ui_language
@@ -227,6 +228,11 @@ ok('the styles', [label for label, _ in updates['gr_image_style']['choices']][:4
 ok('a legend for each', all(f'image_style_{name}' in legends for name in image_styles) and all(f'ebook_type_{name}' in legends for name in ebook_types))
 ok('a wrong type is automatic', fresh(ebook_type='nothing') and ui.update_options('x')[ui.gr_ebook_type]['value'] == 'auto')
 ok('no pictures: no style', all(update.get('visible') is False for update in gradio_story._change_gr_image_model('x', 'none')) and ui.update_options('x')[ui.gr_image_style]['visible'] is False)
+s = fresh()
+ok('the video model: only when every shot moves', [gradio_story._change_gr_movie_motion('x', motion)['visible'] for motion in movie_motions] == [False, False, True] and s['movie_motion'] == 'all')
+s['motion_model'] = 'gone'
+update = ui.update_options('x')[ui.gr_motion_model]
+ok('its list, and its default for one that is gone', [value for _, value in update['choices']] == list(motion_movers) and update['value'] == s['motion_model'] == default_motion_model and 'LTX-2.5 (70 GB)' in dict((value, label) for label, value in update['choices'])['ltx'], update)
 
 pick = lambda enabled: (gradio_story._change_gr_story_enabled('x', enabled), s['output_format'])
 s = fresh(story_enabled=False, output_format='mp3')

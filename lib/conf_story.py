@@ -2,7 +2,7 @@ from lib.conf_llm import default_llm_model
 from lib.conf_ebook import ebook_type_auto
 from lib.conf_image import default_image_model, image_style_auto
 from lib.conf_movie import default_movie_size
-from lib.conf_motion import default_movie_motion
+from lib.conf_motion import default_movie_motion, default_motion_model
 from lib.conf_sound import default_movie_sound
 
 # what a session knows of the storyboard and of its movie, beside what an audiobook needs (lib/core_story.py)
@@ -22,6 +22,8 @@ story_options = {
     "movie_size": default_movie_size,
     # its shots set in motion by a video model, one of movie_motions
     "movie_motion": default_movie_motion,
+    # the video model of the ones where nobody speaks, one of motion_movers
+    "motion_model": default_motion_model,
     # what is heard under the voices of the movie, one of movie_sounds
     "movie_sound": default_movie_sound,
     # given in headless mode: the minutes of the movie, None: the ones of the storyboard

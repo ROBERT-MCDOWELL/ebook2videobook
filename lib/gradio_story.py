@@ -64,6 +64,9 @@ def movie_size_options()->list:
 def movie_motion_options()->list:
     return [(legends[f'gr_movie_motion_{motion}'], motion) for motion in movie_motions]
 
+def motion_model_options()->list:
+    return [(legends['gr_llm_model'].format(model=motion_models[model]['label'], size=motion_models[model]['size_gb']), name) for name, model in motion_movers.items()]
+
 def movie_sound_options()->list:
     return [(legends[f'gr_movie_sound_{sound}'], sound) for sound in movie_sounds]
 
@@ -163,6 +166,15 @@ def _update_gr_movie_motion(session_id:str)->dict:
         return gr.update(choices=movie_motion_options(), value=session['movie_motion'], interactive=True, visible=has_movie(session))
     return gr.update()
 
+def _update_gr_motion_model(session_id:str)->dict:
+    session = context.get_session(session_id)
+    if session and session.get('id', False):
+        if session.get('motion_model') not in motion_movers:
+            session['motion_model'] = default_motion_model
+        # the characters who speak have one model only
+        return gr.update(choices=motion_model_options(), value=session['motion_model'], interactive=True, visible=has_movie(session) and session['movie_motion'] == 'all')
+    return gr.update()
+
 def _update_gr_movie_sound(session_id:str)->dict:
     session = context.get_session(session_id)
     if session and session.get('id', False):
@@ -173,11 +185,15 @@ def _update_gr_movie_sound(session_id:str)->dict:
 
 def _change_gr_image_model(session_id:str, model:str)->tuple:
     _change_option(session_id, 'image_model', model if model in [image_model_none, *image_models] else default_image_model)
-    return gr.update(visible=model != image_model_none), gr.update(visible=model != image_model_none), _update_gr_movie_motion(session_id), _update_gr_movie_sound(session_id)
+    return gr.update(visible=model != image_model_none), gr.update(visible=model != image_model_none), _update_gr_movie_motion(session_id), _update_gr_motion_model(session_id), _update_gr_movie_sound(session_id)
 
 def _change_gr_movie_size(session_id:str, size:str)->tuple:
     _change_option(session_id, 'movie_size', size if size in [movie_size_none, *movie_sizes] else default_movie_size)
-    return _update_gr_movie_motion(session_id), _update_gr_movie_sound(session_id)
+    return _update_gr_movie_motion(session_id), _update_gr_motion_model(session_id), _update_gr_movie_sound(session_id)
+
+def _change_gr_movie_motion(session_id:str, motion:str)->dict:
+    _change_option(session_id, 'movie_motion', motion if motion in movie_motions else default_movie_motion)
+    return _update_gr_motion_model(session_id)
 
 ######## the movie of the audiobook
 
@@ -894,8 +910,9 @@ class StoryInterface:
             self.gr_image_style = gr.Dropdown(show_label=False, elem_id='gr_image_style', choices=image_style_options(), allow_custom_value=True, type='value', value=image_style_auto, interactive=True, scale=1, min_width=130)
             self.gr_movie_size = gr.Dropdown(show_label=False, elem_id='gr_movie_size', choices=movie_size_options(), type='value', value=default_movie_size, interactive=True, scale=1, min_width=130)
             self.gr_movie_motion = gr.Dropdown(show_label=False, elem_id='gr_movie_motion', choices=movie_motion_options(), type='value', value=default_movie_motion, interactive=True, scale=1, min_width=130)
+            self.gr_motion_model = gr.Dropdown(show_label=False, elem_id='gr_motion_model', choices=motion_model_options(), type='value', value=default_motion_model, visible=default_movie_motion == 'all', interactive=True, scale=1, min_width=130)
             self.gr_movie_sound = gr.Dropdown(show_label=False, elem_id='gr_movie_sound', choices=movie_sound_options(), type='value', value=default_movie_sound, interactive=True, scale=1, min_width=130)
-        self.options = [self.gr_story_enabled, self.gr_ebook_type, self.gr_llm_model, self.gr_image_model, self.gr_image_style, self.gr_movie_size, self.gr_movie_motion, self.gr_movie_sound]
+        self.options = [self.gr_story_enabled, self.gr_ebook_type, self.gr_llm_model, self.gr_image_model, self.gr_image_style, self.gr_movie_size, self.gr_movie_motion, self.gr_motion_model, self.gr_movie_sound]
 
     def build_movie_player(self)->None:
         # above the player of the audiobook
@@ -1137,6 +1154,7 @@ class StoryInterface:
             self.gr_image_style: _update_gr_image_style(session_id),
             self.gr_movie_size: _update_gr_movie_size(session_id),
             self.gr_movie_motion: _update_gr_movie_motion(session_id),
+            self.gr_motion_model: _update_gr_motion_model(session_id),
             self.gr_movie_sound: _update_gr_movie_sound(session_id)
         }
 
@@ -1440,7 +1458,7 @@ class StoryInterface:
         self.gr_image_model.change(
             fn=_change_gr_image_model,
             inputs=[gr_session, self.gr_image_model],
-            outputs=[self.gr_image_style, self.gr_movie_size, self.gr_movie_motion, self.gr_movie_sound]
+            outputs=[self.gr_image_style, self.gr_movie_size, self.gr_movie_motion, self.gr_motion_model, self.gr_movie_sound]
         )
         self.gr_image_style.change(
             fn=lambda session_id, val: _change_option(session_id, 'image_style', _style_value(Story.style(val))),
@@ -1450,11 +1468,16 @@ class StoryInterface:
         self.gr_movie_size.change(
             fn=_change_gr_movie_size,
             inputs=[gr_session, self.gr_movie_size],
-            outputs=[self.gr_movie_motion, self.gr_movie_sound]
+            outputs=[self.gr_movie_motion, self.gr_motion_model, self.gr_movie_sound]
         )
         self.gr_movie_motion.change(
-            fn=lambda session_id, val: _change_option(session_id, 'movie_motion', val if val in movie_motions else default_movie_motion),
+            fn=_change_gr_movie_motion,
             inputs=[gr_session, self.gr_movie_motion],
+            outputs=[self.gr_motion_model]
+        )
+        self.gr_motion_model.change(
+            fn=lambda session_id, val: _change_option(session_id, 'motion_model', val if val in motion_movers else default_motion_model),
+            inputs=[gr_session, self.gr_motion_model],
             outputs=None
         )
         self.gr_movie_sound.change(

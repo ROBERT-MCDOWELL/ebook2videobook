@@ -13,15 +13,15 @@
 #             {"ok": false, "error": "...", "oom": bool} for both
 #   EOF on stdin -> exit 0 (that is how e2v unloads the model)
 #
-# The model that reads the prompts, and the voices, is three times bigger than the one that draws: they never are in the memory
-# together, and what does not fit on the GPU is read from the RAM or the disk
-import os, gc, sys, json, time, argparse, tempfile, faulthandler
+# The model that reads the prompts, and the voices, is as big as the one that draws, or three times bigger: they never are in the
+# memory together, and what does not fit on the GPU is read from the RAM or the disk
+import os, gc, sys, json, time, shutil, argparse, tempfile, faulthandler, subprocess
 from typing import Any, Callable
 from worker_helpers import exit_on_sigint, stdout_to_stderr
 from picture_helpers import trim_border
 
 class Animator:
-    # what both models have in common
+    # what the models have in common
     def __init__(self, model:dict, path:str, device:str)->None:
         import torch
         import diffusers
@@ -47,16 +47,19 @@ class Animator:
         if self.device != 'cpu':
             getattr(self.torch, self.device).empty_cache()
 
+    def _room(self)->dict:
+        # {the GPU as accelerate names it: its free bytes}, empty on a CPU
+        if self.device == 'cuda':
+            return {0: self.torch.cuda.mem_get_info()[0]}
+        # these ones do not tell what is free
+        if self.device == 'xpu':
+            return {0: self.torch.xpu.get_device_properties(0).total_memory * 0.875}
+        return {'mps': self.torch.mps.recommended_max_memory() * 0.875} if self.device == 'mps' else {}
+
     def _load_encoder(self, folder:str)->Any:
         # on the GPU as much as there is room, the rest in the RAM, then on the disk: each layer comes to the GPU for its turn
         import psutil
-        memory = {'cpu': int(psutil.virtual_memory().available * 0.6)}
-        if self.device == 'cuda':
-            memory[0] = int(self.torch.cuda.mem_get_info()[0] * 0.8)
-        elif self.device == 'xpu':
-            memory[0] = int(self.torch.xpu.get_device_properties(0).total_memory * 0.7)
-        elif self.device == 'mps':
-            memory = {'mps': int(self.torch.mps.recommended_max_memory() * 0.7), **memory}
+        memory = {**{gpu: int(room * 0.8) for gpu, room in self._room().items()}, "cpu": int(psutil.virtual_memory().available * 0.6)}
         return getattr(self.transformers, self.model['encoder']).from_pretrained(
             os.path.join(self.path, 'text_encoder'), dtype=self.dtype, local_files_only=True, device_map='auto', max_memory=memory, offload_folder=folder
         )
@@ -80,6 +83,10 @@ class Animator:
     def _read(self, shots:list, encoder:Any)->None:
         raise NotImplementedError
 
+    def _finish(self, shots:list)->None:
+        # what is left to read of them once the encoder gave its memory back
+        pass
+
     def _load(self)->None:
         raise NotImplementedError
 
@@ -98,6 +105,8 @@ class Animator:
             encoder = self._load_encoder(folder)
             self._read(shots, encoder)
             del encoder
+            self.free()
+            self._finish(shots)
         self.free()
 
     def animate(self, prompt:str, audio:str, picture:str, frames:int, file:str, seed:int, on_progress:Callable[[float], None])->dict:
@@ -146,12 +155,12 @@ class Animator:
 class Mover(Animator):
     # a picture and what happens next. The model makes a few seconds at once: a longer shot goes on from its last frame
     def parts(self, frames:int)->list:
-        # the frames of each part, a multiple of 4 and one, the first of a following one is the last of the one before
+        # the frames of each part, a multiple of frames_step and one, the first of a following one is the last of the one before
         longest, shortest = self.model['frames'], self.model['frames_min']
         parts, left = [], frames
         while left > 0:
             wanted = min(longest, max(shortest, left + (1 if parts else 0)))
-            wanted += (1 - wanted) % 4
+            wanted += (1 - wanted) % self.model['frames_step']
             parts.append(min(longest, wanted))
             left -= parts[-1] - (1 if len(parts) > 1 else 0)
         return parts
@@ -177,17 +186,96 @@ class Mover(Animator):
     def _load(self)->None:
         self.pipe = self._pipeline(text_encoder=None, tokenizer=None, text_encoder_2=None, tokenizer_2=None).to(self.device)
 
+    def _options(self, picture:Any, *read:Any)->dict:
+        # what this pipeline alone is given. read: what was kept of the prompt
+        embeds, pooled = read
+        return {"prompt_embeds": embeds, "pooled_prompt_embeds": pooled, "image": picture, "num_inference_steps": self.model['steps'], "sample_audio": False}
+
     def _frames(self, prompt:str, audio:str, picture:Any, frames:int, seed:int)->Any:
         from PIL import Image
-        embeds, pooled = (value.to(self.device) for value in self.embeds[(prompt, audio)])
+        read = [value.to(self.device) for value in self.embeds[(prompt, audio)]]
         for i, count in enumerate(self.parts(frames)):
             result = self.pipe(
-                prompt_embeds=embeds, pooled_prompt_embeds=pooled, image=picture, width=self.model['width'], height=self.model['height'], num_frames=count,
-                num_inference_steps=self.model['steps'], guidance_scale=1.0, sample_audio=False, generator=self.torch.Generator('cpu').manual_seed(seed + i), output_type='np'
+                **self._options(picture, *read), width=self.model['width'], height=self.model['height'], num_frames=count, guidance_scale=1.0,
+                generator=self.torch.Generator('cpu').manual_seed(seed + i), output_type='np'
             )
             part = self._bytes(result.frames[0])
             picture = Image.fromarray(part[-1])
             yield part[1 if i else 0:]
+
+class LTXMover(Mover):
+    # the same with LTX-2.5, much bigger. What its encoder says of a prompt goes through its connectors, 6 GB more: they work once
+    # the encoder is gone, before the model that draws comes
+    def _part(self, name:str, folder:str, **options:Any)->Any:
+        # the double precision of its positions is not known by the GPU of a Mac
+        if self.device == 'mps' and folder in ('connectors', 'transformer'):
+            options['rope_double_precision'] = False
+        return getattr(self.diffusers, name).from_pretrained(os.path.join(self.path, folder), dtype=self.dtype, local_files_only=True, **options)
+
+    def _pipeline(self, **parts:Any)->Any:
+        # the ones it can do without are not downloaded
+        pipe = getattr(self.diffusers, self.model['pipeline']).from_pretrained(
+            self.path, local_files_only=True, connectors=None, vocoder=None, processor=None, prompt_enhancer=None, duration_head=None, **parts
+        )
+        pipe.set_progress_bar_config(disable=True)
+        return pipe
+
+    def _read(self, shots:list, encoder:Any)->None:
+        tokenizer = self.transformers.AutoTokenizer.from_pretrained(os.path.join(self.path, 'tokenizer'), local_files_only=True)
+        pipe = self._pipeline(text_encoder=encoder, tokenizer=tokenizer, transformer=None, vae=None, audio_vae=None, scheduler=None)
+        # without its last layer, which guesses the next word: 1 GB of memory
+        pipe.text_encoder = encoder.model
+        for prompt, audio in shots:
+            embeds, mask, *_ = pipe.encode_prompt(prompt, do_classifier_free_guidance=False, device=self.torch.device(self.device))
+            # 0.4 MB for a word, the empty places before the first one are not kept
+            self.embeds[(prompt, audio)] = (embeds[mask.bool()].cpu(), mask.cpu())
+
+    def _finish(self, shots:list)->None:
+        connectors = self._part('LTX2TextConnectors', 'connectors').to(self.device)
+        for shot in shots:
+            words, mask = (value.to(self.device) for value in self.embeds[shot])
+            embeds = words.new_zeros(*mask.shape, words.shape[-1])
+            embeds[mask.bool()] = words
+            self.embeds[shot] = tuple(value.cpu() for value in connectors(embeds, mask))
+
+    def _load(self)->None:
+        parts = {name: self._part(kind, name).to(self.device) for name, kind in (('vae', 'AutoencoderKLLTX2Video'), ('audio_vae', 'AutoencoderKLLTX2Audio'))}
+        kind, options = self.diffusers.LTX2VideoTransformer3DModel, {}
+        room = self._room()
+        if room:
+            # as many of its blocks on the GPU as there is room for beside their work, the others come there for their turn. In the RAM
+            # they are the files themselves (mmap): the system takes this memory back when it needs it, and reads them again. 1 GB at
+            # least: with nothing of it on the GPU, it would work on the CPU
+            kind._no_split_modules = kind._repeated_blocks
+            options = {"device_map": 'auto', "max_memory": {**{gpu: max(10 ** 9, int(free - self.model['work_gb'] * 1e9)) for gpu, free in room.items()}, "cpu": 10 ** 15}}
+        self.pipe = self._pipeline(text_encoder=None, tokenizer=None, transformer=self._part(kind.__name__, 'transformer', **options), **parts)
+        # it also makes a sound track, nobody would hear it
+        self.pipe.vocoder = lambda sound: None
+
+    def _options(self, picture:Any, *read:Any)->dict:
+        from diffusers.pipelines.ltx2.utils import DISTILLED_SIGMA_VALUES
+        # already done in _finish()
+        self.pipe.connectors = lambda *args, **options: read
+        # one pass for each step, as it was distilled: no guidance of any kind
+        return {
+            "prompt_embeds": read[0], "prompt_attention_mask": read[2], "image": self._compressed(picture), "image_crf": 0, "frame_rate": float(self.model['fps']), "sigmas": DISTILLED_SIGMA_VALUES,
+            "stg_scale": 0.0, "modality_scale": 1.0, "audio_guidance_scale": 1.0, "audio_stg_scale": 0.0, "audio_modality_scale": 1.0
+        }
+
+    def _compressed(self, picture:Any)->Any:
+        # as the first frame of a video, what it learned from. diffusers asks for PyAV to do it, e2v has ffmpeg
+        from PIL import Image
+        ffmpeg = [shutil.which('ffmpeg') or 'ffmpeg', '-loglevel', 'error']
+        raw, soft = ['-f', 'rawvideo', '-pix_fmt', 'rgb24'], ['-sws_flags', 'bilinear']
+        x264 = ['-c:v', 'libx264', '-preset', 'veryfast', '-crf', str(self.model['crf']), '-pix_fmt', 'yuv420p', '-f', 'h264']
+        try:
+            video = subprocess.run([*ffmpeg, *raw, '-s', f'{picture.width}x{picture.height}', '-r', '1', '-i', '-', *soft, *x264, '-'], input=picture.tobytes(), capture_output=True, check=True).stdout
+            frame = subprocess.run([*ffmpeg, '-f', 'h264', '-i', '-', *soft, *raw, '-'], input=video, capture_output=True, check=True).stdout
+            return Image.frombytes('RGB', picture.size, frame)
+        except (OSError, ValueError, subprocess.CalledProcessError) as e:
+            # a ffmpeg without x264: the picture as it is
+            print(f'LTXMover._compressed(): {e}', file=sys.stderr)
+            return picture
 
 class Speaker(Animator):
     # a picture and a voice: who is on it says these words
@@ -238,6 +326,9 @@ class Speaker(Animator):
         )
         yield self._bytes(videos[0])
 
+# by their pipeline
+animators = {"KandinskyS2VDistilledAutoBlocks": Speaker, "Kandinsky6TI2VAPipeline": Mover, "LTX2ImageToVideoPipeline": LTXMover}
+
 def pick_device(wanted:str)->str:
     # e2v's device names: the ROCm and Jetson builds of torch run through torch.cuda
     import torch
@@ -262,7 +353,7 @@ def main()->int:
 
     try:
         model = json.loads(args.model)
-        animator = (Speaker if model['speaks'] else Mover)(model, args.path, pick_device(args.device))
+        animator = animators[model['pipeline']](model, args.path, pick_device(args.device))
     except Exception as e:
         reply({'ready': False, 'error': f'{type(e).__name__}: {e}'})
         return 1
