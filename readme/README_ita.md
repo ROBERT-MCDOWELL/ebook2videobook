@@ -132,7 +132,7 @@ https://github.com/user-attachments/assets/81c4baad-117e-4db5-ac86-efc2b7fea921
 - 🌐 **Supporta 1696 lingue** ([supported languages list](https://dl.fbaipublicfiles.com/mms/tts/all-tts-languages.html))
 - 💻 **Adatto a risorse limitate** — funziona con **2 GB di RAM / 1 GB di VRAM (minimo)**
 - 🎵 **Formati di output dell'audiolibro**: mono or stereo `aac`, `flac`, `mp3`, `m4b`, `m4a`, `mp4`, `mov`, `ogg`, `wav`, `webm`
-- 🎭 **Storyboard of the ebook** made by an LLM, on this machine or on your own server: who says each line, characters, scenes and shots, then one voice per character, one picture per shot and the music and the ambience of each scene, to correct before the movie ([see below](#storyboard))
+- 🎭 **Storyboard dell'e-book** realizzato da un LLM, su questo computer o sul tuo server: chi pronuncia ogni battuta, personaggi, scene e inquadrature, quindi una voce per personaggio, un'immagine per inquadratura e la musica e l'atmosfera di ogni scena, da correggere prima del film ([see below](#storyboard))
 - 🎬 **Film dell'ebook** (`mp4`), fatto con l'audiolibro: le immagini delle inquadrature in lento movimento, o animate da un modello video con le labbra sulla voce (GPU), le voci, i capitoli e i sottotitoli ([see below](#storyboard))
 - 🧠 **Tag SML supportati** — controllo granulare di interruzioni, pause, cambio voce e altro ([see below](#sml-tags-available))
 - 🧩 **Modello personalizzato opzionale** utilizzando il tuo modello addestrato (XTTSv2, VITS, FAIRSEQ, PIPER, others on request)
@@ -374,45 +374,45 @@ Come usarlo:
      Anche il testo in inglese di un'immagine o di un suono rimane invariato finché non cambiano il personaggio, il luogo o la scena di cui parla.
      I riepiloghi sono redatti nella lingua dell'interfaccia. Un capitolo molto breve non ne ha. Sono presenti solo per aiutarti: il filmato non li utilizza e la riga di comando non li crea.
      Finché **Storyboard** è spuntato, puoi scegliere solo un formato di uscita con video: `mp4`, `mov` o `webm`.
-     - **The options of the movie**. The lists beside **Storyboard**, on the main page, are for the whole movie: the type of the ebook, the LLM, the image model or no pictures at all, the **style** of the pictures, the size of the movie or no movie, its motion and its sound.
+     - **Le opzioni del filmato**. Gli elenchi accanto a **Storyboard**, nella pagina principale, riguardano l'intero filmato: il tipo di ebook, l'LLM, il modello di immagine o l'assenza di immagini, lo **stile** delle immagini, le dimensioni del filmato o l'assenza di filmato, il movimento e l'audio.
      Lo stile è cinema, animazione 3D, cartone animato, un altro qualsiasi dell'elenco, o le tue parole in inglese. Automatico: l'LLM sceglie quello che si addice al libro.
-     Each chapter has its own style, motion and sound on top of its panel, all on **Auto**: as the main page says, also when you change it there later. Pick another one, and only this chapter has it.
-     A chapter with music or ambience also has its own style of the music and its own volumes, on **Auto** too: as **The whole movie** says. Pick or type them.
+     Ogni capitolo ha il proprio stile, animazione e suono sopra il pannello, tutti su **Auto**: come indicato nella pagina principale, anche quando li modifichi successivamente. Scegline un altro e solo questo capitolo lo avrà.
+     Anche un capitolo con musica o atmosfera ha il proprio stile musicale e i propri volumi, anche su **Auto**: come indicato in **L'intero film**. Selezionali o scrivili.
      L'LLM, il modello di immagini e le dimensioni sono gli stessi per tutti: l'LLM legge tutto l'ebook, un personaggio è disegnato da un solo modello, e un film ha una sola dimensione.
-     - **The whole movie**, under the summary: click it to open it. Type the **length of the movie**, then ✂: each scene is kept (✔), shortened (✂) or left out (✖), from what the story loses without it, the last one always counts.
-     This is a proposal: change it for any scene. Your choices stay (🔒) with another length, ✂ makes up for them with the other scenes. **Auto** takes yours back: the scene is what the length of the movie gives it.
+     - **L'intero film**, sotto la trama: cliccaci sopra per aprirlo. Digita la **durata del film**, quindi ✂: ogni scena viene mantenuta (✔), accorciata (✂) o esclusa (✖); in base a ciò che la storia perde senza di essa, conta sempre l'ultima.
+     Questa è una proposta: cambiala per qualsiasi scena. Le tue scelte rimangono (🔒) con un'altra durata, ✂ le compensa con le altre scene. **Auto** ripristina le tue scelte: la scena ha la durata che le viene assegnata dalla lunghezza del film.
      La durata è una stima, 13 lettere al secondo e un secondo di silenzio tra due inquadrature: una voce lenta fa un film più lungo.
      Se ne vanno frasi intere, mai una parte di una, e niente viene scritto al loro posto: leggi ciò che resta di una scena importante, un LLM piccolo può escludere ciò di cui parla una frase successiva.
      Ciò che è escluso non viene letto né disegnato e non è nell'audiolibro, ma resta nel file del progetto: rimettilo quando vuoi, 🡆 allora fa solo ciò che manca.
-     To tell the story in other, fewer words instead, [summarize the ebook](#summarize-ebook) first and convert its summary.
-     It also has the narration, read by the off voice or not, and once there are sounds the style of the music (**Automatic**: the LLM picks the one that suits the book) and the volumes.
-     - **Characters**: the ones who are in this chapter. A character is the same one in every chapter, and a place too: a correction changes it everywhere.
+     Per raccontare la storia in modo diverso, con meno parole, [summarize the ebook](#summarize-ebook) prima e converti il riassunto.
+     Comprende anche la narrazione, letta o meno dalla voce fuori campo, e, una volta presenti i suoni, lo stile della musica (**Automatico**: il LLM sceglie quello più adatto al libro) e i volumi.
+     - **Personaggi**: quelli che compaiono in questo capitolo. Un personaggio è lo stesso in ogni capitolo, così come un luogo: una correzione lo modifica ovunque.
      ✚ aggiunge un personaggio e 🗑 ne elimina uno. Un'altra lettura può ritrovarlo: togli piuttosto la spunta a **Nel film** per escluderlo definitivamente.
-     ⇄ looks for the characters of the whole ebook again. It keeps the ones you corrected, and once you go on with 🡆 it keeps them all (🔒): from then on, another reading or other chapters only add new ones.
+     ⇄ cerca nuovamente i caratteri dell'intero ebook. Mantiene quelli che hai corretto e, una volta che prosegui con 🡆, li mantiene tutti (🔒): da quel momento in poi, un'altra lettura o altri capitoli aggiungono solo quelli nuovi.
      Puoi ancora correggerli. Per farne rileggere uno, 🗑 poi ⇄.
      Trascina **la tua immagine di un personaggio** sulla sua scheda, e ha questo aspetto in tutto il film: vedi **Le tue immagini** più sotto.
-     The sheet also has the voice: hear a sample of it, pick another one, or let ⇄ do it. The list also has the voices you uploaded on the main page. The off voice is on top of the characters.
-     - **Scenes**: the ones of this chapter, ⇄ under the list looks for them again.
+     Il foglio contiene anche la voce: ascolta un campione, scegline un'altra o lascia fare a ⇄. L'elenco contiene anche le voci che hai caricato nella pagina principale. La voce fuori campo è sopra i personaggi.
+     - **Scene**: quelle di questo capitolo, ⇄ cercale di nuovo sotto l'elenco.
      Il **luogo** di una scena è dove si svolge, come il set di un film. Tutte le scene con lo stesso luogo ne condividono l'aspetto e l'immagine: una correzione, o una tua immagine del luogo, le cambia tutte.
      Scegli un altro luogo, o scrivine uno nuovo, per spostare solo questa scena.
      **Come è recitata** è ciò che chiedi agli attori: scrivilo a modo tuo, poi il ⇄ della scena ne rifà le inquadrature.
-     The scene also has its music and its ambience: the text of each one and a player. Untick it for a scene without it, correct the text then ⇄, or drop a file of your own on it.
-     - **The script of the scene**, shot by shot: click a shot or its picture to correct it. ✂ cuts a scene or a shot in two, ⤒ joins it to the one before it, **In the movie** leaves a shot out or puts it back.
-     **Who says it** is where you check the dialogue: pick somebody, or type a new name, which adds this character. Tick the box under it first to give the new name to all the lines of the old one. **—** is nobody: the off voice tells it.
+     La scena ha anche la sua musica e la sua atmosfera: il testo di ciascuna e un lettore. Deselezionalo per una scena senza, correggi il testo e poi ⇄, oppure trascina un tuo file su di esso.
+     - **Il copione della scena**, inquadratura per inquadratura: clicca su un'inquadratura o sulla sua immagine per correggerla. ✂ taglia una scena o un'inquadratura in due, ⤒ la unisce a quella precedente, **Nel film** esclude un'inquadratura o la reinserisce.
+     **Chi lo dice** è la sezione in cui controlli il dialogo: scegli qualcuno o digita un nuovo nome, che aggiunge questo personaggio. Per prima cosa, spunta la casella sottostante per assegnare il nuovo nome a tutte le battute del personaggio precedente. **—** indica che non parla nessuno: è la voce fuori campo a pronunciare la battuta.
      Un testo dell'ebook può essere un **prompt** invece di una battuta: scegli 🎬 **Prompt** come voce della sua inquadratura. Il suo testo è allora ciò che mostra l'immagine, e come si muove, per i secondi che scegli, e nessuno lo legge.
      Nell'ebook stesso, o nei suoi capitoli nell'interfaccia, `[prompt]...[/prompt]` attorno a un testo fa lo stesso, anche attorno a uno che aggiungi: `[prompt:6]A castle in the fog, ravens around the tower.[/prompt]`.
      L'LLM lo traduce soltanto in inglese.
-     The button 🎬 of a scene does it for all its narration, and unticking **The off voice reads the narration** in **The whole movie** leaves it out of all of it: only the characters are heard.
+     Il pulsante 🎬 di una scena lo fa per tutta la sua narrazione, mentre deselezionando **La voce fuori campo legge la narrazione** in **L'intero film** la esclude da tutta la narrazione: si sentono solo i personaggi.
      L'audiolibro ha gli stessi silenzi, i sottotitoli lì non hanno niente.
-     - **The pictures** are where they belong: in the sheet of the character, of the place or of the shot. The characters and the places are drawn once more for each other style a chapter has.
+     - **Le immagini** sono dove devono essere: nella scheda del personaggio, del luogo o della scena. I personaggi e i luoghi vengono disegnati ancora una volta per ogni stile presente in un capitolo.
      Un personaggio o un luogo ha un'immagine per ogni stile in cui si vede, con lo stesso aspetto e le stesse parole. Le tue immagini restano come sono in ogni stile.
-     Correct the English text, or the light of the scene, and ⇄ beside the text draws this one again. 🖼, on top of the panel, makes all the pictures and the sounds this chapter misses.
-     Drop a picture of your own on the one shown to replace it. To keep a drawn one whatever you correct later, download it and drop it back: it is yours then.
-     - **The motion** of the movie is slow zoom, who speaks, or every shot. Each shot then has its own: **automatic** (a speech of somebody seen from near enough speaks, the rest moves or not as the list says), speaks, moves or slow zoom only, and what moves, in English.
+     Correggi il testo in inglese o la luce della scena e ⇄ accanto al testo disegna di nuovo questa immagine. 🖼, nella parte superiore del pannello, crea tutte le immagini e i suoni che mancano in questo capitolo.
+     Trascina un'immagine di tua proprietà su quella mostrata per sostituirla. Per conservare un disegno, indipendentemente dalle modifiche che apporterai in seguito, scaricalo e trascinalo di nuovo: a quel punto sarà tuo.
+     - **Il movimento** del film è zoom lento, chi parla o ogni inquadratura. Ogni inquadratura ha quindi la sua specifica: **automatica** (il discorso di qualcuno visto abbastanza da vicino parla, il resto si muove o meno come indicato nell'elenco), parla, si muove o solo zoom lento, e cosa si muove, in inglese.
      Una volta fatto il film, ✎ ha entrambi per l'inquadratura della frase: ✔ li conserva, ⇄ rifà questa inquadratura.
      ✔ senza modifiche dà un'altra ripresa.
-     - **Files**: under the list of the chapters, ↧ downloads the project, 🡅 takes one back, and 📜 downloads the script of the whole movie to read or print it, in [Fountain](https://fountain.io), the text format of the programs for scripts.
-     - **The movie** is played above the audiobook, ↧ gives both. To correct a sentence, stop the movie on it, ✎ then ⇄: the audiobook and the movie are made again, only the picture of this sentence is animated again.
+     - **File**: sotto l'elenco dei capitoli, ↧ scarica il progetto, 🡅 riporta indietro e 📜 scarica il copione dell'intero film per leggerlo o stamparlo, in [Fountain](https://fountain.io), il formato di testo dei programmi per i copioni.
+     - **Il filmato** viene riprodotto sopra l'audiolibro, ↧ fornisce entrambi. Per correggere una frase, ferma il filmato su di essa, ✎ quindi ⇄: l'audiolibro e il filmato vengono riprodotti di nuovo, ma solo l'immagine di questa frase viene animata nuovamente.
      Tutto è come per il capitolo intero: le sue voci, le impostazioni del motore TTS quando è stato convertito, qualunque cosa dica ora la pagina principale, e il suo stile.
      L'immagine non viene ridisegnata.
    - **Modalità senza interfaccia**: le stesse schede sono in un file di progetto, `<ebook name>.story.json`
@@ -471,7 +471,7 @@ Come usarlo:
      ```
      11. `--movie_motion speech` mette in movimento le inquadrature in cui si vede parlare un personaggio, `all` anche le altre. Ogni inquadratura ha il suo `"motion"`:
          `"mode"` è `auto`, `speaks`, `moves` o `still`, `"text"` che cosa si muove, in inglese (vuoto: lo scrive l'LLM), `"seed"` un altro numero per un'altra ripresa.
-         With `all`, `--motion_model ltx` gives the shots where nobody speaks to a bigger model, see **Motion** below.
+         Con `all`, `--motion_model ltx` mostra le inquadrature in cui nessuno parla a un modello più grande, vedere **Movimento** di seguito.
          Dalla anche a `--story_step images`, per leggere e correggere questi testi prima del film. Viene rifatto solo ciò che è cambiato:
      ```bash
      ./ebook2videobook.command --headless --ebook '/path/to/file' --language eng --story --movie_motion speech
@@ -482,12 +482,12 @@ Come usarlo:
      ```bash
      ./ebook2videobook.command --headless --ebook '/path/to/file' --language eng --story --movie_sound all --music_volume 80
      ```
-     The interface takes the same file (🡅 and ↧ under the list of the chapters), or a zip of it with its pictures and sounds, which ↧ gives once it has some.
+     L'interfaccia accetta lo stesso file (🡅 e ↧ sotto l'elenco dei capitoli), oppure un file zip contenente il file e le relative immagini e suoni, che ↧ fornisce una volta che ne contiene alcuni.
    - **LLM**: scaricato al primo uso (2,7 GB per il più piccolo) ed eseguito da llama.cpp sulla tua GPU, o lentamente sulla CPU. `--llm_model` ne sceglie un altro, anche qualsiasi file `.gguf`.
      Su un Mac con CPU Intel llama.cpp non ha un pacchetto: viene compilato la prima volta, da 5 a 30 minuti, con il `cmake` che e2v installa e il compilatore di macOS (`xcode-select --install`).
      Un LLM è lento su queste macchine, soprattutto con 8 GB di RAM: un altro computer può fargli da server, vedi più sotto.
    - **Le tue immagini** di personaggi e luoghi, in JPEG, PNG o WebP: l'LLM le guarda una per una e scrive ciò che vede, e queste parole, non quelle della scheda, sono nel prompt di ogni inquadratura con questo personaggio o questo luogo.
-     You can correct them in the sheet of the character or of the place. `flux2-klein` also draws from the picture itself: same face, same clothes.
+     Puoi correggerli nella scheda del personaggio o del luogo. `flux2-klein` attinge anche dall'immagine stessa: stesso viso, stessi vestiti.
      `dreamshaper-lcm` prende il volto e i capelli dalla tua immagine di un personaggio, e ha solo le parole per i vestiti e i luoghi.
      Un solo volto che guarda l'obiettivo, non troppo lontano, funziona meglio. Per vedere, l'LLM ha bisogno di un altro file, scaricato la prima volta (0,7 GB per il più piccolo). Un tuo file `.gguf` ha bisogno del suo file `mmproj` accanto, il tuo server di un modello che legge le immagini: senza, si usano le parole della scheda e vieni avvisato.
    - **Il tuo server LLM** (Ollama, LM Studio, vLLM, un'API nel cloud...): `--llm_url`, anche per l'interfaccia web. Il testo dell'ebook, e le tue immagini di personaggi e luoghi, vengono inviati a quel server.
@@ -504,10 +504,10 @@ Come usarlo:
      Un bordo uniforme lasciato attorno a un dipinto viene tagliato. Le immagini sono larghe circa 1024 pixel: `1080p` dà un film più fluido, non più nitido. Le inquadrature di una scena più brevi di 2 secondi condividono un'immagine.
    - **Movimento**: `--movie_motion`, nessuno di norma. [Kandinsky S2V Lite](https://huggingface.co/kandinskylab/Kandinsky-S2V-1.0-Lite-distill-Diffusers) (24 GB da scaricare) per i personaggi che parlano, [Kandinsky 6 Lite](https://huggingface.co/kandinskylab/Kandinsky-6.0-Lite-distill-5s-Diffusers) (25 GB) per le altre inquadrature, su una GPU da 12 GB o più, e 32 GB di RAM: leggono le voci e i testi con un modello da 18 GB, che passa sul disco quando la memoria manca.
      Su una CPU funziona ma richiede circa un'ora per secondo di film.
-     `--motion_model ltx` gives these other shots to [LTX-2.5](https://huggingface.co/Lightricks/LTX-2.5-Diffusers) (70 GB), a much bigger model, for a GPU of 16 GB or more: what does not fit on it waits in the RAM, up to 32 GB of it, and is read from the disk again with less.
-     Accept its conditions on its page with your Hugging Face account first, and set `HF_TOKEN` to a token of this account. Its license is free under 10 million dollars of revenue a year.
-     Its clips are 1024x576, the size of the pictures, up to 19 seconds long. The characters who speak stay with Kandinsky S2V Lite, the only one that moves their lips on their voice.
-     The clips of Kandinsky are 864x480. All of them are made larger for `720p` and `1080p`, and stay in `<ebook name>.story_pictures/`: a conversion that was stopped goes on from there. The zip of the interface leaves them out.
+     `--motion_model ltx` fornisce queste altre immagini a [LTX-2.5](https://huggingface.co/Lightricks/LTX-2.5-Diffusers) (70 GB), un modello molto più grande, per una GPU di almeno 16 GB: ciò che non vi trova spazio attende nella RAM, fino a 32 GB, e viene nuovamente letto dal disco con una capacità inferiore.
+     Innanzitutto, accetta le sue condizioni sulla relativa pagina con il tuo account Hugging Face e imposta `HF_TOKEN` su un token di questo account. La sua licenza è gratuita per un fatturato inferiore a 10 milioni di dollari all'anno.
+     Le sue clip hanno una risoluzione di 1024x576, la stessa delle immagini, e una durata massima di 19 secondi. I personaggi che parlano rimangono con Kandinsky S2V Lite, l'unico che muove le labbra in sincronia con la voce.
+     Le clip di Kandinsky sono 864x480. Tutti vengono ingranditi per `720p` e `1080p` e rimangono in `<ebook name>.story_pictures/`: una conversione che è stata interrotta riprende da lì. Il file zip dell'interfaccia li esclude.
      Una battuta dura almeno 4,7 secondi per il modello, anche una sola parola. Un'inquadratura che non si può fare conserva il suo zoom lento, il film non si ferma mai per questo.
      Parla meglio con una sola persona nell'immagine: con due, anche l'altra può muovere le labbra, scegli `still` o `moves` per questa inquadratura.
    - **Suono**: `--movie_sound`, nessuno di norma. La musica viene dal modello degli interludi (`--interlude_model`), secondo l'atmosfera della scena: le scene di un capitolo con la stessa atmosfera ne condividono una.
@@ -946,10 +946,10 @@ examples:
 ```
 
 <a id="summarize-ebook"></a>
-### Summarize an ebook out of e2v: `tools/summarize_ebook/summarize_ebook.py`
-Writes a short ebook from a long one: what happens in the whole book, then in each of its chapters, in a few sentences.
-Give this short ebook to e2v to hear it, or to make a short movie of it with the [storyboard](#storyboard).
-It reads every format e2v reads, and the LLM is the one of the storyboard: downloaded on first use, on this machine, or your own server with `--llm_url`.
+### Riassumi un ebook da e2v: `tools/summarize_ebook/summarize_ebook.py`
+Scrive un breve e-book a partire da uno lungo: riassume in poche frasi cosa succede nell'intero libro e poi in ciascuno dei suoi capitoli.
+Consegna questo breve e-book a e2v per ascoltarlo o per realizzarne un breve filmato con [storyboard](#storyboard).
+Legge tutti i formati supportati da e2v e l'LLM è quello dello storyboard: scaricato al primo utilizzo, su questo computer o sul tuo server con `--llm_url`.
    - **Linux/MacOS**
      ```bash
      ./python_env/bin/python tools/summarize_ebook/summarize_ebook.py '/path/to/book.epub'
@@ -958,14 +958,14 @@ It reads every format e2v reads, and the LLM is the one of the storyboard: downl
      ```bash
      python_env\Scripts\python.exe tools\summarize_ebook\summarize_ebook.py "C:\path\to\book.epub"
      ```
-   - The summary is `<ebook name>.summary.epub`, beside the ebook. `-o` gives another name, `.txt` for a plain text.
-   - `--sentences` is the length: 6 sentences at most for each chapter by default, up to 30.
-   - `--to fra` tells it in another language than the one of the ebook. The titles of the chapters stay as they are.
-   - `--language` is needed for a PDF, TXT, DOCX... which does not say its language.
-   - `--list_chapters` prints the chapters, `--chapters 3-14` takes only these ones: without the preface or the index.
-   - Chapters of less than 600 letters, a title page or a dedication, are left out, and the licence of Project Gutenberg too.
-   - Interrupted, the same command goes on where it stopped.
-   - **Speed**: on 4 CPU cores with the smallest LLM, a novel of 26,000 words (12 chapters) took 20 minutes. A GPU is much faster, and a larger LLM makes fewer mistakes: the smallest one sometimes mixes up who does what.
+   - Il riassunto è `<ebook name>.summary.epub`, accanto all'e-book. `-o` indica un altro nome, `.txt` per un testo semplice.
+   - `--sentences` è la lunghezza: al massimo 6 frasi per ogni capitolo per impostazione predefinita, fino a 30.
+   - `--to fra` lo racconta in una lingua diversa da quella dell'e-book. I titoli dei capitoli rimangono invariati.
+   - `--language` è necessario per un file PDF, TXT, DOCX... che non indica la sua lingua.
+   - `--list_chapters` stampa i capitoli, `--chapters 3-14` prende solo questi: senza la prefazione o l'indice.
+   - I capitoli di meno di 600 lettere, la pagina del titolo o la dedica, nonché la licenza del Progetto Gutenberg, vengono omessi.
+   - Interrotto, lo stesso comando riprende da dove si è interrotto.
+   - **Velocità**: su 4 core della CPU con il LLM più piccolo, un romanzo di 26.000 parole (12 capitoli) ha richiesto 20 minuti. Una GPU è molto più veloce e un LLM più grande commette meno errori: quello più piccolo a volte confonde chi fa cosa.
 ```bash
 usage: summarize_ebook.py [-h] [-o OUTPUT] [-l LANGUAGE] [--to LANGUAGE] [--sentences SENTENCES]
                           [--chapters CHAPTERS] [--list_chapters] [--overwrite] [--no_cache]
@@ -1087,8 +1087,8 @@ examples:
 Fa il film di un capitolo dello [storyboard](#storyboard) senza convertire tutto l'ebook, per provarvi voci e immagini: una voce per personaggio, un'immagine per inquadratura con uno zoom o una panoramica lenti, sottotitoli disattivabili.
 Legge `<ebook name>.story.json`, corretto o no: chi parla, le inquadrature e ciò che mostrano vengono da lì.
 I modelli e i pacchetti vengono scaricati al primo uso.
-   1. Each character who speaks has the voice picked for it in the storyboard (`--story_step voices` or the interface), else it gets one of `voices/` of its age and gender, for the words it says only: "said Anna" stays in the narrator's voice. e2v speaks the chapter with the engine of `--tts_engine` (tried with XTTS only), the options this tool does not know (`--speed`, `--temperature`...) are given to it.
-   2. The shots have the pictures of the storyboard (`--story_step images` or the interface). The missing ones are drawn the same way, beside the storyboard, with the LLM (`--llm_model`, `--llm_url`) and the image model (`--image_model`) of e2v.
+   1. A ogni personaggio che parla viene assegnata la voce scelta per lui nello storyboard (`--story_step voices` o nell'interfaccia); in caso contrario, gli viene assegnata una delle `voices/` della sua età e del suo sesso. Per quanto riguarda le parole che pronuncia, solo "disse Anna" rimane con la voce del narratore. e2v legge il capitolo con il motore di `--tts_engine` (provato solo con XTTS); le opzioni che questo strumento non conosce (`--speed`, `--temperature`...) gli vengono fornite.
+   2. Le inquadrature mostrano le immagini dello storyboard (`--story_step images` o dell'interfaccia). Quelle mancanti vengono disegnate allo stesso modo, accanto allo storyboard, con l'LLM (`--llm_model`, `--llm_url`) e il modello di immagine (`--image_model`) di e2v.
    3. È montato come il film di un ebook intero, ogni immagine cambia quando comincia la sua inquadratura.
 
    - **Linux/MacOS**
